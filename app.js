@@ -468,7 +468,7 @@ function showMobileInlineUpdate(release){
  $('updateCurrentVersion').textContent='v'+(release.type==='profile'?APP_PROFILE_VERSION:APP_VERSION);
  $('updateNewVersion').textContent='v'+release.version;
  const rawNotes=Array.isArray(release.notes)?release.notes:String(release.notes||'Melhorias e ajustes no aplicativo.');
- const notes=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\\r?\\n|;/)).map(item=>String(item).trim()).filter(Boolean);
+ const notes=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\r?\n|;/)).map(item=>String(item).trim()).filter(Boolean);
  $('mobileUpdateInlineDescription').textContent=notes.length?notes.join(' · '):'Uma nova versão está pronta para instalação.';
  $('mobileUpdateInlineStatus').textContent='Atualização encontrada · v'+release.version;
  $('mobileUpdateInlineProgress').hidden=true;
