@@ -1,7 +1,7 @@
 {
-  "version": "2.15.14",
+  "version": "2.15.15",
   "desktop": "2.15.0",
-  "mobile": "2.16.2",
+  "mobile": "2.16.3",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
@@ -15,7 +15,8 @@
     "Restaura a faixa preta superior mobile histórica de 36px, conforme commit 44d7861.",
     "Usa viewport-fit=cover e uma máscara preta fixa na área segura superior do iPhone, sem deslocar o conteúdo.",
     "Desloca a interface mobile 36px para baixo, mantendo a máscara preta fixa na área segura superior.",
-    "Desce o conjunto da barra de navegação e do botão de adicionar em 5px no mobile."
+    "Desce o conjunto da barra de navegação e do botão de adicionar em 5px no mobile.",
+    "Desce mais 5px o conjunto fixo da navegação mobile e do botão de adicionar."
   ],
   "profileNotes": {
     "shared": [
@@ -35,7 +36,8 @@
       "Restaura o bloco histórico de faixa preta superior de 36px e o espaçamento original do cabeçalho.",
       "Substitui a faixa de 36px com deslocamento por uma máscara preta fixa limitada à área segura superior, sem deslocar o conteúdo.",
       "Adiciona 36px de espaço superior ao conteúdo mobile, sem deslocar a máscara preta fixa.",
-      "Desloca 5px para baixo o conjunto fixo da navegação mobile e do botão de adicionar."
+      "Desloca 5px para baixo o conjunto fixo da navegação mobile e do botão de adicionar.",
+      "Desce mais 5px o conjunto fixo da navegação mobile e do botão de adicionar."
     ]
   }
 }
