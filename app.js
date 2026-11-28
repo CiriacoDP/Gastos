@@ -2179,17 +2179,51 @@ function switchView(name){
   const outgoing=document.getElementById(current);
   const incoming=document.getElementById(name);
   const goingBack=name==='connection';
-  const duration=180;
+  const duration=350;
+  const parent=outgoing.parentElement;
+  const outgoingOffset=outgoing.offsetTop;
+  const previousIncomingStyle={
+   position:incoming.style.position,
+   top:incoming.style.top,
+   left:incoming.style.left,
+   width:incoming.style.width,
+   zIndex:incoming.style.zIndex,
+   display:incoming.style.display
+  };
+  incoming.style.position='absolute';
+  incoming.style.top=outgoingOffset+'px';
+  incoming.style.left='0';
+  incoming.style.width='100%';
+  incoming.style.zIndex='2';
+  incoming.style.display='block';
+  outgoing.style.position='relative';
+  outgoing.style.zIndex='1';
   const playSlide=(element,from,to)=>new Promise(resolve=>{
-   const animation=element.animate([{transform:from},{transform:to}],{duration,easing:'cubic-bezier(.22,.8,.25,1)',fill:'forwards'});
+   const animation=element.animate([{transform:from},{transform:to}],{
+    duration,
+    easing:'cubic-bezier(.32,.72,0,1)',
+    fill:'forwards'
+   });
    animation.addEventListener('finish',()=>{animation.cancel();resolve();},{once:true});
    animation.addEventListener('cancel',resolve,{once:true});
   });
   settingsTransitionBusy=true;
-  playSlide(outgoing,'translateX(0)',goingBack?'translateX(100%)':'translateX(-100%)').then(()=>{
+  Promise.all([
+   playSlide(outgoing,'translateX(0)',goingBack?'translateX(100%)':'translateX(-100%)'),
+   playSlide(incoming,goingBack?'translateX(-100%)':'translateX(100%)','translateX(0)')
+  ]).then(()=>{
    applyView();
-   return playSlide(incoming,goingBack?'translateX(-100%)':'translateX(100%)','translateX(0)');
-  }).finally(()=>{settingsTransitionBusy=false;});
+  }).finally(()=>{
+   incoming.style.position=previousIncomingStyle.position;
+   incoming.style.top=previousIncomingStyle.top;
+   incoming.style.left=previousIncomingStyle.left;
+   incoming.style.width=previousIncomingStyle.width;
+   incoming.style.zIndex=previousIncomingStyle.zIndex;
+   incoming.style.display=previousIncomingStyle.display;
+   outgoing.style.position='';
+   outgoing.style.zIndex='';
+   settingsTransitionBusy=false;
+  });
  }else{
   applyView();
  }
