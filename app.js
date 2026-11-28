@@ -2203,7 +2203,7 @@ function switchView(name){
   const playSlide=(element,from,to)=>new Promise(resolve=>{
    const animation=element.animate([{transform:from},{transform:to}],{
     duration,
-    easing:'cubic-bezier(.32,.72,0,1)',
+    easing:'cubic-bezier(.42,0,.58,1)',
     fill:'forwards'
    });
    animation.addEventListener('finish',()=>{animation.cancel();resolve();},{once:true});
