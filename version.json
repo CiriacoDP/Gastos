@@ -1,10 +1,11 @@
 {
-  "version": "2.16.7",
+  "version": "2.16.8",
   "desktop": "2.15.0",
-  "mobile": "2.17.2",
+  "mobile": "2.17.3",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Ajusta a curva da transição lateral das telas de Configurações para ease-in-out, com aceleração e desaceleração suaves.",
     "Aprimora a transição lateral entre as telas de Configurações no mobile, com movimentos simultâneos e duração de 350ms.",
     "Aplica uma paleta de iluminação com quatro tonalidades de azul na navegação mobile, preservando os efeitos e as animações.",
     "Adapta a cor do botão ativo da navegação mobile ao tema claro, preservando o tema escuro.",
@@ -62,12 +63,14 @@
       "Exibe separadamente a versão do app e a versão do serviço compartilhado nas informações de atualização.",
       "Ativa viewport-fit=cover para permitir a máscara superior alcançar a área física da tela.",
       "Permite que a área segura superior do iOS seja coberta pela máscara preta no perfil mobile.",
-      "Atualiza o controlador de navegação compartilhado para sincronizar a transição lateral das telas de Configurações."
+      "Atualiza o controlador de navegação compartilhado para sincronizar a transição lateral das telas de Configurações.",
+      "Atualiza a versão compartilhada para aplicar a curva ease-in-out na transição das telas de Configurações."
     ],
     "desktop": [
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "A transição lateral das telas de Configurações usa ease-in-out, acelerando no início e desacelerando no final.",
       "Nas telas de Configurações, aplica transição lateral simultânea de 350ms, no estilo de navegação do iPhone.",
       "Substitui as cores multicoloridas do brilho da navegação por quatro tonalidades de azul, mantendo os efeitos e as animações.",
       "No tema claro, aplica fundo azul-claro e texto azul-escuro ao botão ativo da navegação, preservando brilho e animações.",
