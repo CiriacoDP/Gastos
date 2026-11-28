@@ -1,10 +1,11 @@
 {
   "version": "2.16.3",
   "desktop": "2.15.0",
-  "mobile": "2.16.24",
+  "mobile": "2.16.25",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Ajusta o espaçamento interno do card Sobre no mobile.",
     "Corrige a nitidez do texto e a aparência do botão superior quando a atualização está pronta para instalar.",
     "Remove o aviso textual de atualização pronta e seu separador no mobile.",
     "Remove o título e o texto explicativo do aviso de atualização pronta no mobile.",
@@ -60,6 +61,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Ajusta o espaçamento interno do card Sobre no mobile, mantendo conteúdo e funcionalidades.",
       "No estado pronto, exibe 'Instalar agora' sem desfoque e mantém o botão superior visualmente ativo.",
       "Remove o título e a descrição do aviso de atualização pronta, sem alterar progresso, novidades ou botões.",
       "Oculta o título e a descrição do aviso de atualização pronta, preservando progresso, novidades e ações.",
