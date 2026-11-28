@@ -1,10 +1,11 @@
 {
-  "version": "2.16.1",
+  "version": "2.16.2",
   "desktop": "2.15.0",
   "mobile": "2.16.17",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Restaura a animação original de progresso do card superior, mantendo a verificação e instalação reais.",
     "Restaura os tempos originais das transições do card superior de atualização.",
     "Conecta o card superior mobile à verificação real de atualizações, preservando suas animações e seu layout.",
     "Aplica 16px de espaço após o card de demonstração para manter a separação visual entre os cards de Atualizações no mobile.",
@@ -35,6 +36,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Restaura a animação original de progresso de 5.200ms do card superior e mantém a integração real de atualização.",
       "Restaura os parâmetros originais de 1.500ms, 1.400ms e 5.200ms nas transições do card superior.",
       "Conecta o card superior mobile à verificação real de atualizações, preservando suas animações e seu layout.",
       "Atualiza a versão compartilhada para acompanhar a correção mobile.",
