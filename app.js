@@ -799,6 +799,10 @@ function initModelUpdatePreview(){
  }
  ub.addEventListener('click',()=>{if(busy)return;if(upd.dataset.s==='ready')install();else if(upd.dataset.s==='idle'||upd.dataset.s==='done')checkUpdate()});
  lt.addEventListener('click',postpone);
+ window.addEventListener('app-update-installed',()=>{
+  setState('done','Atualizado','Versão '+APP_PROFILE_VERSION+' · Você está na versão mais recente');
+  setTimeout(()=>setState('idle','Verificar atualização','Versão '+APP_PROFILE_VERSION+' · Você está na versão mais recente'),2200);
+ });
 }
 function initAppUpdateChecker(){
  if(APP_PROFILE==='mobile')initModelUpdatePreview();
@@ -857,6 +861,7 @@ function initAppUpdateChecker(){
     if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
     clearInterval(progressTimer);
     paintUpdateProgress(100);
+    window.dispatchEvent(new Event('app-update-installed'));
     setTimeout(()=>{
      $('updateInstallingOverlay').hidden=true;
      clearAppUpdateHandoff();
