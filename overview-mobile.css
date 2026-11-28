@@ -5430,7 +5430,7 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 .model-update-card .uh{display:grid;gap:2px;margin:2px 2px 14px}
 .model-update-card .uh b{font-size:.95rem}
 .model-update-card .vs{font-size:.8125rem;color:var(--muted)}
-.model-update-card .ub{width:100%;min-height:48px;border:0;border-radius:12px;cursor:pointer;font:inherit;font-weight:700;color:#fff;background:linear-gradient(90deg,#4ba3fa 0%,#2b83e6 100%);box-shadow:0 4px 14px rgba(43,131,230,.25);display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .2s,filter .2s,box-shadow .2s}
+.model-update-card .ub{width:100%;min-height:48px;border:0;border-radius:12px;cursor:pointer;font:inherit;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(90deg,#4ba3fa 0%,#2b83e6 100%);box-shadow:0 4px 14px rgba(43,131,230,.25);display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .2s,filter .2s,box-shadow .2s}
 .model-update-card .ub:hover{filter:brightness(1.07)}
 .model-update-card[data-s="done"] .ub{background:linear-gradient(90deg,#22c55e 0%,#16a34a 100%);box-shadow:0 4px 14px rgba(22,163,74,.22)}
 .model-update-card .ub:active{transform:scale(.98)}
