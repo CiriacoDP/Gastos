@@ -1,4 +1,4 @@
-/* overview-version: 2.16.23 */
+/* overview-version: 2.16.24 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -5505,3 +5505,7 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 .mobile-update-inline{margin-top:0;padding-top:0;border-top:0}
 .mobile-update-inline-status,
 .mobile-update-inline-description{display:none!important}
+
+/* Estado pronto: rótulo nítido e botão superior sem aparência desativada. */
+#manualUpdateCheck.is-update-ready{opacity:1!important;filter:none!important;cursor:default}
+#manualUpdateCheck.is-update-ready #manualUpdateLabelReady{position:relative;opacity:1;transform:translateY(0);filter:blur(0)}
