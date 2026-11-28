@@ -511,7 +511,7 @@ async function checkMobileUpdatesTab(){
  mobileUpdatesManualFlow=true;
  setMobileUpdateFeedback(false);
  setMobileUpdateButtonState('loading');
- const started=Date.now(),deadline=started+2200;
+ const started=Date.now(),deadline=started+1500;
  let found=false;
  while(Date.now()<deadline){
   try{
@@ -775,15 +775,26 @@ function initModelUpdatePreview(){
   }
   const version=appUpdatePending.version;
   setState('found','Atualização encontrada','Versão '+version+' disponível');
-  await sleep(450);
+  await sleep(1400);
   setState('down','Baixando atualização','Baixando a versão '+version);
-  while($('mobileUpdateInline').hidden||$('mobileUpdateInlineActions').hidden){
-   if($('mobileUpdateInline').hidden||!appUpdatePending) return;
-   const pct=Number.parseInt($('mobileUpdateInlinePercent').textContent,10);
-   if(Number.isFinite(pct))paint(pct/100);
-   await sleep(50);
-  }
-  paint(1);
+  const download=()=>new Promise(resolve=>{
+   const started=performance.now(),duration=5200;
+   const step=now=>{
+    const progress=Math.min(1,(now-started)/duration);
+    paint(Math.min(1,Math.max(0,progress+.04*Math.sin(progress*14))));
+    if(progress<1)requestAnimationFrame(step);else{paint(1);resolve();}
+   };
+   requestAnimationFrame(step);
+  });
+  const waitForReady=async()=>{
+   while($('mobileUpdateInline').hidden||$('mobileUpdateInlineActions').hidden){
+    if($('mobileUpdateInline').hidden||!appUpdatePending)return false;
+    await sleep(50);
+   }
+   return true;
+  };
+  const [,ready]=await Promise.all([download(),waitForReady()]);
+  if(!ready)return;
   setState('ready','Instalar agora','Versão '+version+' pronta para instalar');
  }
  async function install(){
