@@ -1,10 +1,11 @@
 {
   "version": "2.15.18",
   "desktop": "2.15.0",
-  "mobile": "2.16.9",
+  "mobile": "2.16.10",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Inclui na aba Atualizações o HTML original do modelo, isolado em iframe para preservar o código sem interferir no aplicativo.",
     "Substitui o card experimental pelo código do modelo fornecido, mantendo suas dimensões e animações e conectando-o à atualização real.",
     "Adiciona abaixo do card existente uma segunda apresentação de atualização baseada no modelo fornecido, preservando dimensões e comportamento e adaptando somente as cores.",
     "Adapta o fluxo de atualização mobile ao tema do aplicativo e apresenta as novidades da versão publicada.",
@@ -36,6 +37,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Inclui na aba Atualizações o HTML original do modelo, isolado em iframe para preservar o código sem interferir no aplicativo.",
       "Substitui o card experimental pelo código do modelo fornecido, mantendo suas dimensões e animações e conectando-o à atualização real.",
       "Adiciona abaixo do card existente uma segunda apresentação de atualização baseada no modelo fornecido, preservando dimensões e comportamento e adaptando somente as cores.",
       "Adapta o fluxo de atualização mobile ao tema do aplicativo e apresenta as novidades da versão publicada.",
