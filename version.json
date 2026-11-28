@@ -1,7 +1,7 @@
 {
-  "version": "2.15.16",
+  "version": "2.15.17",
   "desktop": "2.15.0",
-  "mobile": "2.16.4",
+  "mobile": "2.16.5",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
@@ -17,7 +17,8 @@
     "Desloca a interface mobile 36px para baixo, mantendo a máscara preta fixa na área segura superior.",
     "Desce o conjunto da barra de navegação e do botão de adicionar em 5px no mobile.",
     "Desce mais 5px o conjunto fixo da navegação mobile e do botão de adicionar.",
-    "Desce mais 10px o conjunto fixo da navegação mobile e do botão de adicionar."
+    "Desce mais 10px o conjunto fixo da navegação mobile e do botão de adicionar.",
+    "Adiciona transição lateral entre as telas de Configurações no mobile."
   ],
   "profileNotes": {
     "shared": [
@@ -39,7 +40,8 @@
       "Adiciona 36px de espaço superior ao conteúdo mobile, sem deslocar a máscara preta fixa.",
       "Desloca 5px para baixo o conjunto fixo da navegação mobile e do botão de adicionar.",
       "Desce mais 5px o conjunto fixo da navegação mobile e do botão de adicionar.",
-      "Desce mais 10px o conjunto fixo da navegação mobile e do botão de adicionar."
+      "Desce mais 10px o conjunto fixo da navegação mobile e do botão de adicionar.",
+      "Adiciona transição lateral entre as telas de Configurações no mobile."
     ]
   }
 }
