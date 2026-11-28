@@ -1,4 +1,4 @@
-/* overview-version: 2.16.0 */
+/* overview-version: 2.16.1 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -5321,6 +5321,7 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 
 /* Máscara preta fixa na área segura superior do iPhone. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
+ body{padding-top:36px!important}
  body::before{
   content:"";position:fixed;top:0;left:0;right:0;
   height:env(safe-area-inset-top,0px);
