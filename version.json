@@ -1,10 +1,11 @@
 {
-  "version": "2.16.4",
+  "version": "2.16.5",
   "desktop": "2.15.0",
-  "mobile": "2.17.0",
+  "mobile": "2.17.1",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Adapta a cor do botão ativo da navegação mobile ao tema claro, preservando o tema escuro.",
     "Remove o desfoque temporário do texto no botão de atualização mobile.",
     "Ajusta o espaçamento interno do card Sobre no mobile.",
     "Corrige a nitidez do texto e a aparência do botão superior quando a atualização está pronta para instalar.",
@@ -45,6 +46,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Atualiza a versão compartilhada para corrigir a aparência da navegação mobile no tema claro.",
       "Mantém o aplicativo oculto durante a atualização mobile até a interface terminar de carregar.",
       "Restaura a animação original de progresso de 5.200ms do card superior e mantém a integração real de atualização.",
       "Restaura os parâmetros originais de 1.500ms, 1.400ms e 5.200ms nas transições do card superior.",
@@ -62,6 +64,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "No tema claro, aplica fundo azul-claro e texto azul-escuro ao botão ativo da navegação, preservando brilho e animações.",
       "Integra a instalação da atualização ao botão principal: após o download, o mesmo botão passa a instalar a nova versão.",
       "Remove o desfoque temporário dos textos no botão de atualização mobile, preservando as transições.",
       "Ajusta o espaçamento interno do card Sobre no mobile, mantendo conteúdo e funcionalidades.",
