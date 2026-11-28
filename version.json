@@ -1,10 +1,11 @@
 {
   "version": "2.16.3",
   "desktop": "2.15.0",
-  "mobile": "2.16.20",
+  "mobile": "2.16.21",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Corrige estrutura HTML após a remoção do card inferior de atualização mobile.",
     "Remove o card inferior de atualização mobile e mantém o botão real e o fluxo de instalação no card superior.",
     "Inverte a posição dos dois botões de atualização na tela mobile, preservando seus identificadores e comportamentos.",
     "Replica no card superior mobile a iluminação, o brilho, o pulso e as transições de texto do botão inferior.",
