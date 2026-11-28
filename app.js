@@ -873,6 +873,7 @@ function initAppUpdateChecker(){
    updateType==='profile'?true:waitForAppServiceWorker(registration,15000)
   ).then(async ready=>{
    if(ready){
+    if(APP_PROFILE==='mobile'&&window.__appInitialLoadReady)await window.__appInitialLoadReady;
     const remaining=Math.max(0,minimumDisplayTime-(Date.now()-progressStartedAt));
     if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
     clearInterval(progressTimer);
@@ -880,18 +881,21 @@ function initAppUpdateChecker(){
     window.dispatchEvent(new Event('app-update-installed'));
     setTimeout(()=>{
      $('updateInstallingOverlay').hidden=true;
+     document.documentElement.classList.remove('update-handoff-loading');
      clearAppUpdateHandoff();
      toast('Atualização instalada e pronta.');
     },450);
    }else{
     clearInterval(progressTimer);
     $('updateInstallingOverlay').hidden=true;
+    document.documentElement.classList.remove('update-handoff-loading');
     clearAppUpdateHandoff();
     toast('A versão nova abriu. A instalação do cache será tentada novamente quando a conexão estiver estável.',true);
    }
   }).catch(()=>{
    clearInterval(progressTimer);
    $('updateInstallingOverlay').hidden=true;
+   document.documentElement.classList.remove('update-handoff-loading');
    clearAppUpdateHandoff();
    toast('A versão nova abriu, mas não foi possível confirmar o cache local.',true);
   });
@@ -3439,7 +3443,7 @@ initPrivacyMode();
 initAppUpdateChecker();
 if(!loadCachedMonth(month))render();
 switchView('overview');
-load().then(showPendingReminder);
+window.__appInitialLoadReady=load().then(showPendingReminder);
 
 /* Mede a área real da janela e atualiza o perfil ao redimensionar/orientar. */
 (function syncViewportProfile(){
