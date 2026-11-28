@@ -517,7 +517,6 @@ async function checkMobileUpdatesTab(){
     if(release?.ready===true&&validAppVersion(release.version)&&validAppVersion(profileVersion)){
      const sharedOrder=compareAppVersions(release.version,APP_VERSION),profileOrder=compareAppVersions(profileVersion,APP_PROFILE_VERSION);
      if(sharedOrder>0||profileOrder>0){found=true;break;}
-     if(sharedOrder<0||profileOrder<0)break;
     }
    }
   }catch(error){}
@@ -639,21 +638,25 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
   if(manual)message('manualUpdateMessage','Não foi possível verificar agora. Confira a conexão e tente novamente.',true);
  }finally{
   if(manualButton&&APP_PROFILE==='mobile'){
-   // Mantém o estado de carregamento por pelo menos 2,2 s, como no botão de referência.
-   const loadingRemaining=Math.max(0,2200-(Date.now()-manualStartedAt));
-   if(loadingRemaining)await new Promise(resolve=>setTimeout(resolve,loadingRemaining));
-   if(alreadyLatest){
-    setMobileUpdateButtonState('done');
-    await new Promise(resolve=>setTimeout(resolve,2400));
-    setMobileUpdateButtonState('idle');
-   }else if(updateAvailable){
-    setMobileUpdateButtonState('outdated');
+   if(fromUpdatesTab){
+    if(!updateAvailable)setMobileUpdateButtonState('idle');
    }else{
-    setMobileUpdateButtonState('idle');
+    // Mantém o estado de carregamento por pelo menos 2,2 s, como no botão de referência.
+    const loadingRemaining=Math.max(0,2200-(Date.now()-manualStartedAt));
+    if(loadingRemaining)await new Promise(resolve=>setTimeout(resolve,loadingRemaining));
+    if(alreadyLatest){
+     setMobileUpdateButtonState('done');
+     await new Promise(resolve=>setTimeout(resolve,2400));
+     setMobileUpdateButtonState('idle');
+    }else if(updateAvailable){
+     setMobileUpdateButtonState('outdated');
+    }else{
+     setMobileUpdateButtonState('idle');
+    }
+    setMobileUpdateFeedback(false);
+    // Pequena pausa após a transição de retorno antes de aceitar outro toque.
+    await new Promise(resolve=>setTimeout(resolve,450));
    }
-   setMobileUpdateFeedback(false);
-   // Pequena pausa após a transição de retorno antes de aceitar outro toque.
-   await new Promise(resolve=>setTimeout(resolve,450));
   }else if(manualButton){
    manualButton.disabled=false;
    manualButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg> Verificar atualizações';
