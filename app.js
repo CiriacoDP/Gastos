@@ -735,6 +735,17 @@ function initModelUpdatePreview(){
   pb.textContent=fmt(p*TOTAL)+' de '+fmt(TOTAL)+' MB';
   pr.setAttribute('aria-valuenow',String(pct));
  }
+ function download(){
+  return new Promise(resolve=>{
+   const t0=performance.now(),dur=5200;
+   const step=t=>{
+    const k=Math.min(1,(t-t0)/dur);
+    paint(Math.min(1,Math.max(0,k+.04*Math.sin(k*14))));
+    if(k<1)requestAnimationFrame(step);else{paint(1);resolve()}
+   };
+   requestAnimationFrame(step);
+  });
+ }
  async function checkUpdate(){
   paint(0);
   setState('check','Procurando atualização…','Verificando…');
@@ -777,15 +788,6 @@ function initModelUpdatePreview(){
   setState('found','Atualização encontrada','Versão '+version+' disponível');
   await sleep(1400);
   setState('down','Baixando atualização','Baixando a versão '+version);
-  const download=()=>new Promise(resolve=>{
-   const started=performance.now(),duration=5200;
-   const step=now=>{
-    const progress=Math.min(1,(now-started)/duration);
-    paint(Math.min(1,Math.max(0,progress+.04*Math.sin(progress*14))));
-    if(progress<1)requestAnimationFrame(step);else{paint(1);resolve();}
-   };
-   requestAnimationFrame(step);
-  });
   const waitForReady=async()=>{
    while($('mobileUpdateInline').hidden||$('mobileUpdateInlineActions').hidden){
     if($('mobileUpdateInline').hidden||!appUpdatePending)return false;
