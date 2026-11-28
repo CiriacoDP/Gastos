@@ -1,4 +1,4 @@
-/* overview-version: 2.16.24 */
+/* overview-version: 2.16.25 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -5509,3 +5509,27 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 /* Estado pronto: rótulo nítido e botão superior sem aparência desativada. */
 #manualUpdateCheck.is-update-ready{opacity:1!important;filter:none!important;cursor:default}
 #manualUpdateCheck.is-update-ready #manualUpdateLabelReady{position:relative;opacity:1;transform:translateY(0);filter:blur(0)}
+
+
+/* Ajuste de espaçamento do card Sobre — somente mobile. */
+.about-settings-card{
+ padding:24px!important;
+}
+.about-settings-card h3{
+ margin:0 0 12px!important;
+ line-height:1.3;
+}
+.about-settings-card .app-update-current-line{
+ margin:0!important;
+ padding:15px 0!important;
+ gap:12px;
+ line-height:1.4;
+ font-size:14px;
+}
+.about-settings-card .app-update-current-line strong{
+ font-size:14px;
+ line-height:1.4;
+}
+.about-settings-card .app-update-current-line:last-child{
+ padding-bottom:0!important;
+}
