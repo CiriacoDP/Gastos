@@ -5420,6 +5420,48 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 
 
 
+/* Replica no card superior os efeitos do botão de atualização inferior. */
+.model-update-card .ub{
+ position:relative;overflow:hidden;isolation:isolate;
+ min-height:46px;
+ box-shadow:0 4px 14px rgba(43,131,230,.25);
+ transition:filter .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),box-shadow .45s cubic-bezier(.22,1,.36,1);
+ -webkit-tap-highlight-color:transparent;
+}
+.model-update-card .ub::before{
+ content:"";position:absolute;inset:0;z-index:-2;
+ background:linear-gradient(90deg,#22c55e 0%,#16a34a 100%);
+ opacity:0;transition:opacity .6s cubic-bezier(.22,1,.36,1);
+}
+.model-update-card[data-s="done"] .ub::before{opacity:1}
+.model-update-card .ub::after{
+ content:"";position:absolute;z-index:0;top:0;left:-85%;width:65%;height:100%;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
+ transform:skewX(-20deg);opacity:0;pointer-events:none;
+}
+.model-update-card[data-s="check"] .ub{animation:modelUpdateTopButtonPulse 1.6s ease-in-out infinite}
+.model-update-card[data-s="check"] .ub::after{opacity:1;animation:modelUpdateTopButtonShimmer 1.35s cubic-bezier(.4,0,.2,1) infinite}
+.model-update-card .ub:not([aria-disabled="true"]):hover{
+ filter:brightness(1.07);transform:translateY(-1px);
+ box-shadow:0 10px 26px -2px rgba(75,163,250,.38);
+}
+.model-update-card .ub:not([aria-disabled="true"]):active{
+ transform:scale(.99);filter:brightness(1.03);
+ box-shadow:0 3px 10px rgba(43,131,230,.24);transition-duration:.18s;
+}
+.model-update-card .ub:focus-visible{outline:3px solid color-mix(in srgb,#4ba3fa 45%,transparent);outline-offset:3px}
+.model-update-card .ub span{position:relative;z-index:1;transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),filter .45s cubic-bezier(.22,1,.36,1)}
+.model-update-card .ub span.sw{opacity:0;transform:translateY(-9px);filter:blur(2px)}
+.model-update-card .sp,.model-update-card .ck{position:relative;z-index:1}
+@keyframes modelUpdateTopButtonShimmer{0%{left:-85%}100%{left:140%}}
+@keyframes modelUpdateTopButtonPulse{
+ 0%,100%{box-shadow:0 6px 20px rgba(75,163,250,.28);filter:brightness(1.02)}
+ 50%{box-shadow:0 10px 28px rgba(75,163,250,.48);filter:brightness(1.08)}
+}
+@media(prefers-reduced-motion:reduce){
+ .model-update-card .ub,.model-update-card .ub::before,.model-update-card .ub::after,.model-update-card .ub span{animation:none!important;transition:none!important}
+}
+
 /* Demonstração mobile baseada no HTML original enviado. Estilos isolados para não afetar o aplicativo. */
 .model-update-card{
  --ink:var(--ink);--muted:var(--mut);
