@@ -1,10 +1,11 @@
 {
-  "version": "2.15.19",
+  "version": "2.15.20",
   "desktop": "2.15.0",
-  "mobile": "2.16.12",
+  "mobile": "2.16.13",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Remove o contêiner externo do card de demonstração mobile e iguala sua largura horizontal à do card superior.",
     "Adiciona abaixo do card atual, somente no mobile, uma demonstração independente do HTML original com animações e interações.",
     "Remove o card de demonstração e mantém somente o card real de atualização na tela mobile.",
     "Substitui o card experimental pelo código do modelo fornecido, mantendo suas dimensões e animações e conectando-o à atualização real.",
@@ -38,6 +39,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Remove o contêiner externo do card de demonstração e ajusta sua largura para coincidir com a do card superior.",
       "Adiciona abaixo do card atual, somente no mobile, uma demonstração independente do HTML original com animações e interações.",
       "Remove o modelo de teste da aba Atualizações; mantém somente o card real do aplicativo.",
       "Substitui o card experimental pelo código do modelo fornecido, mantendo suas dimensões e animações e conectando-o à atualização real.",
