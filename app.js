@@ -439,7 +439,7 @@ function setMobileUpdateButtonState(state){
  button.classList.toggle('is-update-found',state==='found');
  button.classList.toggle('is-update-downloading',state==='downloading');
  button.classList.toggle('is-update-ready',state==='ready');
- button.disabled=state==='loading'||phases.includes(state);
+ button.disabled=state==='loading'||state==='found'||state==='downloading';
  const labels={loading:'Verificando atualizações',done:'Atualizado',outdated:'Não atualizado',found:'Atualização encontrada',downloading:'Baixando atualização',ready:'Instalar agora',idle:'Verificar atualizações'};
  button.setAttribute('aria-label',labels[state]||labels.idle);
  if(labelStack){
@@ -825,11 +825,14 @@ function initAppUpdateChecker(){
  if($('sidebarAppVersion'))$('sidebarAppVersion').textContent='Versão '+APP_VERSION;
  $('manualUpdateCheck').addEventListener('click',()=>{
   appUpdateDismissedVersion='';
+  if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()&&$('manualUpdateCheck').classList.contains('is-update-ready')){
+   $('updateNowBtn').click();
+   return;
+  }
   if(isMobileUpdatesViewActive())clearMobileInlineUpdate();
   checkForAppUpdate(true);
  });
  if(APP_PROFILE==='mobile'){
-  $('mobileUpdateInlineInstall').addEventListener('click',()=>{$('updateNowBtn').click();});
   $('mobileUpdateInlineLater').addEventListener('click',()=>{
    if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;
    clearMobileInlineUpdate();
