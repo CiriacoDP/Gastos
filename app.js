@@ -714,10 +714,9 @@ function initModelUpdatePreview(){
  const ub=get('Button'),lb=get('Label'),lt=get('Later'),uv=get('Version');
  const pf=get('Fill'),pp=get('Percent'),pb=get('Downloaded'),pr=get('Progress');
  const exP=get('ProgressPanel'),exN=get('NewsPanel');
- let ver=4,busy=false;
+ let busy=false;
  const TOTAL=48,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
- const cv=()=> 'Versão 2.'+ver+'.0',nv=()=> '2.'+(ver+1)+'.0';
  function setState(s,label,status){
   upd.dataset.s=s;
   busy=s!=='idle'&&s!=='ready';
@@ -736,43 +735,74 @@ function initModelUpdatePreview(){
   pb.textContent=fmt(p*TOTAL)+' de '+fmt(TOTAL)+' MB';
   pr.setAttribute('aria-valuenow',String(pct));
  }
- function download(){
-  return new Promise(resolve=>{
-   const t0=performance.now(),dur=5200;
-   const step=t=>{
-    const k=Math.min(1,(t-t0)/dur);
-    paint(Math.min(1,Math.max(0,k+.04*Math.sin(k*14))));
-    if(k<1)requestAnimationFrame(step);else{paint(1);resolve()}
-   };
-   requestAnimationFrame(step);
-  });
- }
  async function checkUpdate(){
   paint(0);
   setState('check','Procurando atualização…','Verificando…');
-  await sleep(1500);
-  setState('found','Atualização encontrada','Versão '+nv()+' disponível');
-  await sleep(1400);
-  setState('down','Baixando atualização','Baixando a versão '+nv());
-  await download();
-  setState('ready','Instalar agora','Versão '+nv()+' pronta para instalar');
+  mobileUpdatesManualFlow=true;
+  const started=Date.now(),deadline=started+2200;
+  let found=false,checkedSuccessfully=false;
+  while(Date.now()<deadline&&!found){
+   try{
+    const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
+    if(response.ok){
+     const release=await response.json();
+     const profileVersion=release?.[APP_PROFILE]||release?.version;
+     if(release?.ready===true&&validAppVersion(release.version)&&validAppVersion(profileVersion)){
+      checkedSuccessfully=true;
+      const hasUpdate=compareAppVersions(release.version,APP_VERSION)>0||compareAppVersions(profileVersion,APP_PROFILE_VERSION)>0;
+      if(hasUpdate){
+       await checkForAppUpdate(true,true);
+       found=!!appUpdatePending&&!$('mobileUpdateInline').hidden;
+      }
+     }
+    }
+   }catch(error){}
+   if(!found){
+    const remaining=deadline-Date.now();
+    if(remaining>0)await sleep(Math.min(400,remaining));
+   }
+  }
+  mobileUpdatesManualFlow=false;
+  if(!found){
+   if(!checkedSuccessfully){
+    setState('idle','Verificar atualização','Não foi possível verificar. Tente novamente.');
+    return;
+   }
+   setState('done','Atualizado','Versão '+APP_PROFILE_VERSION+' · Você está na versão mais recente');
+   await sleep(2200);
+   setState('idle','Verificar atualização','Versão '+APP_PROFILE_VERSION+' · Você está na versão mais recente');
+   return;
+  }
+  const version=appUpdatePending.version;
+  setState('found','Atualização encontrada','Versão '+version+' disponível');
+  await sleep(450);
+  setState('down','Baixando atualização','Baixando a versão '+version);
+  while(!$('mobileUpdateInlineActions').hidden&&!$('mobileUpdateInline').hidden===false){
+   await sleep(50);
+  }
+  while($('mobileUpdateInline').hidden||$('mobileUpdateInlineActions').hidden){
+   if($('mobileUpdateInline').hidden||!appUpdatePending) return;
+   const pct=Number.parseInt($('mobileUpdateInlinePercent').textContent,10);
+   if(Number.isFinite(pct))paint(pct/100);
+   await sleep(50);
+  }
+  paint(1);
+  setState('ready','Instalar agora','Versão '+version+' pronta para instalar');
  }
  async function install(){
-  setState('install','Instalando…','Instalando a versão '+nv());
+  if(!appUpdatePending||$('mobileUpdateInline').hidden)return;
+  setState('install','Instalando…','Instalando a versão '+appUpdatePending.version);
   await sleep(2200);
-  ver++;
-  setState('done','Atualizado',cv()+' · Você está na versão mais recente');
-  await sleep(2200);
-  setState('idle','Verificar atualização',cv()+' · Você está na versão mais recente');
+  $('mobileUpdateInlineInstall').click();
  }
  function postpone(){
-  setState('idle','Verificar atualização',cv()+' · Atualização '+nv()+' adiada');
+  if(appUpdatePending&&!$('mobileUpdateInline').hidden)$('mobileUpdateInlineLater').click();
+  setState('idle','Verificar atualização','Atualização adiada');
   ub.focus({preventScroll:true});
  }
- ub.addEventListener('click',()=>{if(busy)return;if(upd.dataset.s==='ready')install();else checkUpdate()});
+ ub.addEventListener('click',()=>{if(busy)return;if(upd.dataset.s==='ready')install();else if(upd.dataset.s==='idle'||upd.dataset.s==='done')checkUpdate()});
  lt.addEventListener('click',postpone);
 }
-
 function initAppUpdateChecker(){
  if(APP_PROFILE==='mobile')initModelUpdatePreview();
  appUpdateDismissedVersion='';
