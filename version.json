@@ -1,10 +1,11 @@
 {
-  "version": "2.15.24",
+  "version": "2.16.0",
   "desktop": "2.15.0",
   "mobile": "2.16.17",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Conecta o card superior mobile à verificação real de atualizações, preservando suas animações e seu layout.",
     "Aplica 16px de espaço após o card de demonstração para manter a separação visual entre os cards de Atualizações no mobile.",
     "Restaura o espaçamento de 16px entre os cards na tela mobile de Atualizações.",
     "Inverte a posição dos cards na tela mobile de Atualizações, exibindo o modelo abaixo do título antes do card de atualização do aplicativo.",
@@ -33,6 +34,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Conecta o card superior mobile à verificação real de atualizações, preservando suas animações e seu layout.",
       "Atualiza a versão compartilhada para acompanhar a correção mobile.",
       "Atualiza a versão compartilhada para acompanhar a correção mobile.",
       "Atualiza a versão compartilhada para acompanhar a publicação mobile.",
