@@ -1,10 +1,11 @@
 {
-  "version": "2.15.22",
+  "version": "2.15.23",
   "desktop": "2.15.0",
-  "mobile": "2.16.15",
+  "mobile": "2.16.16",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Restaura o espaçamento de 16px entre os cards na tela mobile de Atualizações.",
     "Inverte a posição dos cards na tela mobile de Atualizações, exibindo o modelo abaixo do título antes do card de atualização do aplicativo.",
     "Copia para o card inferior a identidade visual azul do card superior, incluindo o fundo, texto e estados de atualização.",
     "Remove o contêiner externo do card de demonstração mobile e iguala sua largura horizontal à do card superior.",
@@ -31,6 +32,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Atualiza a versão compartilhada para acompanhar a correção mobile.",
       "Atualiza a versão compartilhada para acompanhar a publicação mobile.",
       "Atualiza a lógica de verificação e encaminhamento da instalação.",
       "Remove viewport-fit=cover para respeitar a área segura nativa do iOS.",
@@ -42,6 +44,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Corrige a regra de margem que anulava o espaçamento de 16px entre os cards de Atualizações.",
       "Inverte a posição dos dois cards na tela de Atualizações.",
       "Iguala as cores do card inferior às do card superior na tela de Atualizações.",
       "Remove o contêiner externo do card de demonstração e ajusta sua largura para coincidir com a do card superior.",
