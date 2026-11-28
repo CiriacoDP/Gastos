@@ -1,10 +1,11 @@
 {
   "version": "2.15.18",
   "desktop": "2.15.0",
-  "mobile": "2.16.7",
+  "mobile": "2.16.8",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Adiciona abaixo do card existente uma segunda apresentação de atualização baseada no modelo fornecido, preservando dimensões e comportamento e adaptando somente as cores.",
     "Adapta o fluxo de atualização mobile ao tema do aplicativo e apresenta as novidades da versão publicada.",
     "Adiciona fluxo de atualização manual no mobile com tentativas adicionais, progresso visual e instalação integrada ao card.",
     "Aprimora o card de atualização mobile, mantendo a verificação e instalação reais.",
@@ -34,6 +35,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Adiciona abaixo do card existente uma segunda apresentação de atualização baseada no modelo fornecido, preservando dimensões e comportamento e adaptando somente as cores.",
       "Adapta o fluxo de atualização mobile ao tema do aplicativo e apresenta as novidades da versão publicada.",
       "Apresenta atualizações no próprio card, com progresso visual e opções para instalar ou deixar para depois.",
       "Aprimora o card de atualização mobile com animações de carregamento e feedback acessível.",
