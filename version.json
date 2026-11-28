@@ -1,5 +1,5 @@
 {
-  "version": "2.16.3",
+  "version": "2.16.4",
   "desktop": "2.15.0",
   "mobile": "2.17.0",
   "ready": true,
@@ -45,7 +45,7 @@
   ],
   "profileNotes": {
     "shared": [
-      "Atualiza a versão compartilhada para acompanhar o ajuste visual mobile.",
+      "Mantém o aplicativo oculto durante a atualização mobile até a interface terminar de carregar.",
       "Restaura a animação original de progresso de 5.200ms do card superior e mantém a integração real de atualização.",
       "Restaura os parâmetros originais de 1.500ms, 1.400ms e 5.200ms nas transições do card superior.",
       "Conecta o card superior mobile à verificação real de atualizações, preservando suas animações e seu layout.",
