@@ -511,7 +511,7 @@ async function checkMobileUpdatesTab(){
  mobileUpdatesManualFlow=true;
  setMobileUpdateFeedback(false);
  setMobileUpdateButtonState('loading');
- const started=Date.now(),deadline=started+1500;
+ const started=Date.now(),deadline=started+2200;
  let found=false;
  while(Date.now()<deadline){
   try{
@@ -739,7 +739,7 @@ function initModelUpdatePreview(){
   paint(0);
   setState('check','Procurando atualização…','Verificando…');
   mobileUpdatesManualFlow=true;
-  const started=Date.now(),deadline=started+2200;
+  const started=Date.now(),deadline=started+1500;
   let found=false,checkedSuccessfully=false;
   while(Date.now()<deadline&&!found){
    try{
