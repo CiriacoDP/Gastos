@@ -1,10 +1,11 @@
 {
   "version": "2.16.3",
   "desktop": "2.15.0",
-  "mobile": "2.16.19",
+  "mobile": "2.16.20",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Remove o card inferior de atualização mobile e mantém o botão real e o fluxo de instalação no card superior.",
     "Inverte a posição dos dois botões de atualização na tela mobile, preservando seus identificadores e comportamentos.",
     "Replica no card superior mobile a iluminação, o brilho, o pulso e as transições de texto do botão inferior.",
     "Restaura a animação original de progresso do card superior, mantendo a verificação e instalação reais.",
