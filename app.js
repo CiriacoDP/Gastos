@@ -461,6 +461,13 @@ function isMobileUpdatesViewActive(){
 }
 let mobileInlineProgressTimer=null;
 let mobileUpdatesManualFlow=false;
+function syncMobileModelCard(state,label,status){
+ const card=$("mobileUpdateModel");if(!card)return;
+ card.dataset.s=state;$("mobileModelLabel").textContent=label;$("mobileModelVersion").textContent=status;
+ $("mobileModelCheck").setAttribute("aria-disabled",String(["check","found","down","install"].includes(state)));
+ $("mobileModelProgressWrap").classList.toggle("open",["down","ready","install"].includes(state));
+ $("mobileModelNewsWrap").classList.toggle("open",state==="ready");$("mobileModelNewsWrap").inert=state!=="ready";
+}
 function showMobileInlineUpdate(release){
  const panel=$('mobileUpdateInline');
  if(!panel)return;
@@ -471,6 +478,9 @@ function showMobileInlineUpdate(release){
  const notes=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\r?\n|;/)).map(item=>String(item).trim()).filter(Boolean);
  $('mobileUpdateInlineDescription').textContent=notes.length?notes.join(' · '):'Uma nova versão está pronta para instalação.';
  $('mobileUpdateInlineStatus').textContent='Atualização encontrada · v'+release.version;
+ $('mobileModelNews').innerHTML='';notes.forEach(note=>{const li=document.createElement('li');li.textContent=note;$('mobileModelNews').appendChild(li)});
+ $('mobileModelVersion').textContent='Versão '+(release.type==='profile'?APP_PROFILE_VERSION:APP_VERSION)+' · Nova versão '+release.version;
+ syncMobileModelCard('found','Atualização encontrada','Versão '+release.version+' disponível');
  $('mobileUpdateInlineProgress').hidden=true;
  $('mobileUpdateInlineActions').hidden=true;
  $('mobileUpdateInlineFill').style.width='0%';
@@ -480,17 +490,17 @@ function showMobileInlineUpdate(release){
  setTimeout(()=>{
   if(panel.hidden||!isMobileUpdatesViewActive())return;
   $('mobileUpdateInlineProgress').hidden=false;
-  $('mobileUpdateInlineStatus').textContent='Baixando atualização';
+  $('mobileUpdateInlineStatus').textContent='Baixando atualização';syncMobileModelCard('down','Baixando atualização','Baixando a versão '+release.version);
   setMobileUpdateButtonState('downloading');
   const started=Date.now();
   if(mobileInlineProgressTimer)clearInterval(mobileInlineProgressTimer);
   mobileInlineProgressTimer=setInterval(()=>{
    const pct=Math.min(100,Math.round((Date.now()-started)/1800*100));
    $('mobileUpdateInlineFill').style.width=pct+'%';
-   $('mobileUpdateInlinePercent').textContent=pct+'%';
+   $('mobileUpdateInlinePercent').textContent=pct+'%';$('mobileModelFill').style.width=pct+'%';$('mobileModelPercent').textContent=pct+'%';$('mobileModelBytes').textContent=(48*pct/100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' de 48,0 MB';
    if(pct>=100){
     clearInterval(mobileInlineProgressTimer);mobileInlineProgressTimer=null;
-    $('mobileUpdateInlineStatus').textContent='Atualização pronta para instalar';
+    $('mobileUpdateInlineStatus').textContent='Atualização pronta para instalar';syncMobileModelCard('ready','Instalar agora','Versão '+release.version+' pronta para instalar');
     $('mobileUpdateInlineDescription').textContent='A atualização está pronta. Você pode instalar agora ou deixar para depois.';
     $('mobileUpdateInlineActions').hidden=false;
     setMobileUpdateButtonState('ready');
@@ -716,6 +726,8 @@ function initAppUpdateChecker(){
   checkForAppUpdate(true);
  });
  if(APP_PROFILE==='mobile'){
+  $('mobileModelCheck').addEventListener('click',()=>{if($('mobileUpdateInlineActions').hidden)$('manualUpdateCheck').click();else $('updateNowBtn').click();});
+  $('mobileModelLater').addEventListener('click',()=>{$('mobileUpdateInlineLater').click();});
   $('mobileUpdateInlineInstall').addEventListener('click',()=>{$('updateNowBtn').click();});
   $('mobileUpdateInlineLater').addEventListener('click',()=>{
    if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;
