@@ -113,10 +113,15 @@
    </button>
    <div class="mobile-update-inline" id="mobileUpdateInline" hidden>
     <div class="mobile-update-inline-status" id="mobileUpdateInlineStatus">Atualização encontrada</div>
-    <p id="mobileUpdateInlineDescription">Preparando a atualização…</p>
+    <p class="mobile-update-inline-description" id="mobileUpdateInlineDescription">Preparando a atualização…</p>
     <div class="mobile-update-inline-progress" id="mobileUpdateInlineProgress" hidden>
-     <div class="mobile-update-inline-track"><span id="mobileUpdateInlineFill"></span></div>
-     <div class="mobile-update-inline-progress-meta"><span>Baixando atualização</span><strong id="mobileUpdateInlinePercent">0%</strong></div>
+     <div class="mobile-update-inline-progress-title">Baixando atualização</div>
+     <div class="mobile-update-inline-track" role="progressbar" aria-label="Progresso da atualização" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="mobileUpdateInlineFill"></span></div>
+     <div class="mobile-update-inline-progress-meta"><span id="mobileUpdateInlineDownloaded">Preparando arquivos…</span><strong id="mobileUpdateInlinePercent">0%</strong></div>
+    </div>
+    <div class="mobile-update-inline-news">
+     <strong>Novidades</strong>
+     <p id="mobileUpdateInlineNews">Melhorias e ajustes no aplicativo.</p>
     </div>
     <div class="mobile-update-inline-actions" id="mobileUpdateInlineActions" hidden>
      <button class="primary" id="mobileUpdateInlineInstall" type="button">Instalar agora</button>
