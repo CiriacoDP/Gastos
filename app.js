@@ -523,7 +523,15 @@ async function checkMobileUpdatesTab(){
   const remaining=deadline-Date.now();
   if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.min(450,remaining)));
  }
- if(found){await checkForAppUpdate(true,true);return;}
+ if(found){
+  while(Date.now()<deadline){
+   setMobileUpdateButtonState('loading');
+   await checkForAppUpdate(true,true);
+   if(!$('mobileUpdateInline').hidden)return;
+   const remaining=deadline-Date.now();
+   if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.min(350,remaining)));
+  }
+ }
  const remaining=Math.max(0,2200-(Date.now()-started));
  if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
  setMobileUpdateButtonState('done');
