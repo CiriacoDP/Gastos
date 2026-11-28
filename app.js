@@ -267,6 +267,7 @@ function showAppUpdate(release){
  }else{
   notes.textContent=noteItems[0]||'Melhorias e ajustes no aplicativo.';
  }
+ if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()){showMobileInlineUpdate(release);return;}
  $('updateOverlay').hidden=false;
  $('updateNowBtn').disabled=false;
  $('updateLaterBtn').disabled=false;
@@ -429,13 +430,20 @@ function setMobileUpdateButtonState(state){
  const labelStack=button.querySelector('.mobile-update-label-stack');
  const currentWidth=labelStack?labelStack.getBoundingClientRect().width:0;
  if(labelStack&&currentWidth)labelStack.style.width=currentWidth+'px';
+ const phases=['found','downloading','ready'];
  button.classList.toggle('is-loading',state==='loading');
  button.classList.toggle('is-done',state==='done');
  button.classList.toggle('is-outdated',state==='outdated');
- button.disabled=state==='loading';
- button.setAttribute('aria-label',state==='loading'?'Verificando atualizações':state==='done'?'Atualizado':state==='outdated'?'Não atualizado':'Verificar atualizações');
+ button.classList.toggle('is-update-phase',phases.includes(state));
+ button.classList.toggle('is-update-found',state==='found');
+ button.classList.toggle('is-update-downloading',state==='downloading');
+ button.classList.toggle('is-update-ready',state==='ready');
+ button.disabled=state==='loading'||phases.includes(state);
+ const labels={loading:'Verificando atualizações',done:'Atualizado',outdated:'Não atualizado',found:'Atualização encontrada',downloading:'Baixando atualização',ready:'Instalar agora',idle:'Verificar atualizações'};
+ button.setAttribute('aria-label',labels[state]||labels.idle);
  if(labelStack){
-  const activeLabel=document.getElementById(state==='loading'?'manualUpdateLabelLoading':state==='done'?'manualUpdateLabelDone':state==='outdated'?'manualUpdateLabelOutdated':'manualUpdateLabelIdle');
+  const ids={loading:'Loading',done:'Done',outdated:'Outdated',found:'Found',downloading:'Downloading',ready:'Ready',idle:'Idle'};
+  const activeLabel=document.getElementById('manualUpdateLabel'+(ids[state]||'Idle'));
   if(activeLabel)labelStack.style.width=activeLabel.getBoundingClientRect().width+'px';
  }
  if(state==='loading')startMobileUpdateSpin();
@@ -447,7 +455,86 @@ function setMobileUpdateFeedback(visible){
  if(feedback)feedback.classList.toggle('mobile-update-message-visible',!!visible);
 }
 
-async function checkForAppUpdate(manual=false){
+function isMobileUpdatesViewActive(){
+ return APP_PROFILE==='mobile'&&document.querySelector('.view.active')?.id==='settingsUpdates';
+}
+let mobileInlineProgressTimer=null;
+function showMobileInlineUpdate(release){
+ const panel=$('mobileUpdateInline');
+ if(!panel)return;
+ appUpdatePending=release;
+ $('updateCurrentVersion').textContent='v'+(release.type==='profile'?APP_PROFILE_VERSION:APP_VERSION);
+ $('updateNewVersion').textContent='v'+release.version;
+ const rawNotes=Array.isArray(release.notes)?release.notes:String(release.notes||'Melhorias e ajustes no aplicativo.');
+ const notes=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\\r?\\n|;/)).map(item=>String(item).trim()).filter(Boolean);
+ $('mobileUpdateInlineDescription').textContent=notes.length?notes.join(' · '):'Uma nova versão está pronta para instalação.';
+ $('mobileUpdateInlineStatus').textContent='Atualização encontrada · v'+release.version;
+ $('mobileUpdateInlineProgress').hidden=true;
+ $('mobileUpdateInlineActions').hidden=true;
+ $('mobileUpdateInlineFill').style.width='0%';
+ $('mobileUpdateInlinePercent').textContent='0%';
+ panel.hidden=false;
+ setMobileUpdateButtonState('found');
+ setTimeout(()=>{
+  if(panel.hidden||!isMobileUpdatesViewActive())return;
+  $('mobileUpdateInlineProgress').hidden=false;
+  $('mobileUpdateInlineStatus').textContent='Baixando atualização';
+  setMobileUpdateButtonState('downloading');
+  const started=Date.now();
+  if(mobileInlineProgressTimer)clearInterval(mobileInlineProgressTimer);
+  mobileInlineProgressTimer=setInterval(()=>{
+   const pct=Math.min(100,Math.round((Date.now()-started)/1800*100));
+   $('mobileUpdateInlineFill').style.width=pct+'%';
+   $('mobileUpdateInlinePercent').textContent=pct+'%';
+   if(pct>=100){
+    clearInterval(mobileInlineProgressTimer);mobileInlineProgressTimer=null;
+    $('mobileUpdateInlineStatus').textContent='Atualização pronta para instalar';
+    $('mobileUpdateInlineDescription').textContent='A atualização está pronta. Você pode instalar agora ou deixar para depois.';
+    $('mobileUpdateInlineActions').hidden=false;
+    setMobileUpdateButtonState('ready');
+   }
+  },50);
+ },450);
+}
+function clearMobileInlineUpdate(){
+ if(mobileInlineProgressTimer){clearInterval(mobileInlineProgressTimer);mobileInlineProgressTimer=null;}
+ $('mobileUpdateInline').hidden=true;
+ $('mobileUpdateInlineProgress').hidden=true;
+ $('mobileUpdateInlineActions').hidden=true;
+ setMobileUpdateButtonState('idle');
+}
+async function checkMobileUpdatesTab(){
+ if(appUpdateCheckRunning||!$('overlay').hidden)return;
+ setMobileUpdateFeedback(false);
+ setMobileUpdateButtonState('loading');
+ const started=Date.now(),deadline=started+2200;
+ let found=false;
+ while(Date.now()<deadline){
+  try{
+   const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
+   if(response.ok){
+    const release=await response.json(),profileVersion=release?.[APP_PROFILE]||release?.version;
+    if(release?.ready===true&&validAppVersion(release.version)&&validAppVersion(profileVersion)){
+     const sharedOrder=compareAppVersions(release.version,APP_VERSION),profileOrder=compareAppVersions(profileVersion,APP_PROFILE_VERSION);
+     if(sharedOrder>0||profileOrder>0){found=true;break;}
+     if(sharedOrder<0||profileOrder<0)break;
+    }
+   }
+  }catch(error){}
+  const remaining=deadline-Date.now();
+  if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.min(450,remaining)));
+ }
+ if(found){await checkForAppUpdate(true,true);return;}
+ const remaining=Math.max(0,2200-(Date.now()-started));
+ if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
+ setMobileUpdateButtonState('done');
+ await new Promise(resolve=>setTimeout(resolve,2400));
+ setMobileUpdateButtonState('idle');
+ setMobileUpdateFeedback(false);
+ await new Promise(resolve=>setTimeout(resolve,450));
+}
+async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
+ if(manual&&APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()&&!fromUpdatesTab)return checkMobileUpdatesTab();
  if(appUpdateCheckRunning||!$('overlay').hidden){
   if(manual)message('manualUpdateMessage','Já existe uma verificação em andamento.',true);
   return;
