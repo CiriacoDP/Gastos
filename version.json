@@ -1,10 +1,11 @@
 {
-  "version": "2.16.2",
+  "version": "2.16.3",
   "desktop": "2.15.0",
-  "mobile": "2.16.17",
+  "mobile": "2.16.18",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Replica no card superior mobile a iluminação, o brilho, o pulso e as transições de texto do botão inferior.",
     "Restaura a animação original de progresso do card superior, mantendo a verificação e instalação reais.",
     "Restaura os tempos originais das transições do card superior de atualização.",
     "Conecta o card superior mobile à verificação real de atualizações, preservando suas animações e seu layout.",
@@ -36,6 +37,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Atualiza a versão compartilhada para acompanhar o ajuste visual mobile.",
       "Restaura a animação original de progresso de 5.200ms do card superior e mantém a integração real de atualização.",
       "Restaura os parâmetros originais de 1.500ms, 1.400ms e 5.200ms nas transições do card superior.",
       "Conecta o card superior mobile à verificação real de atualizações, preservando suas animações e seu layout.",
@@ -52,6 +54,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Replica no card superior mobile os efeitos visuais e as transições do botão inferior, sem alterar a lógica de atualização.",
       "Corrige a separação visual entre os cards usando margem inferior no primeiro card.",
       "Corrige a regra de margem que anulava o espaçamento de 16px entre os cards de Atualizações.",
       "Inverte a posição dos dois cards na tela de Atualizações.",
