@@ -1918,7 +1918,9 @@ document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEven
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
 document.getElementById('settingsConnectionBack').addEventListener('click',()=>switchView('connection'));
 
+let settingsTransitionBusy=false;
 function switchView(name){
+ if(settingsTransitionBusy)return;
  const previousScrollY=window.scrollY;
  const applyView=()=>{
   document.body.classList.toggle('settings-detail-open',name.startsWith('settings'));
@@ -1943,7 +1945,26 @@ function switchView(name){
  };
  const current=document.querySelector('.view.active')?.id;
  if(current===name)return;
- applyView();
+ const isSettingsView=id=>id==='connection'||id.startsWith('settings');
+ const useSettingsSlide=window.__overviewProfile==='mobile'&&current&&isSettingsView(current)&&isSettingsView(name)&&!document.documentElement.classList.contains('screen-reduce-motion');
+ if(useSettingsSlide){
+  const outgoing=document.getElementById(current);
+  const incoming=document.getElementById(name);
+  const goingBack=name==='connection';
+  const duration=180;
+  const playSlide=(element,from,to)=>new Promise(resolve=>{
+   const animation=element.animate([{transform:from},{transform:to}],{duration,easing:'cubic-bezier(.22,.8,.25,1)',fill:'forwards'});
+   animation.addEventListener('finish',()=>{animation.cancel();resolve();},{once:true});
+   animation.addEventListener('cancel',resolve,{once:true});
+  });
+  settingsTransitionBusy=true;
+  playSlide(outgoing,'translateX(0)',goingBack?'translateX(100%)':'translateX(-100%)').then(()=>{
+   applyView();
+   return playSlide(incoming,goingBack?'translateX(-100%)':'translateX(100%)','translateX(0)');
+  }).finally(()=>{settingsTransitionBusy=false;});
+ }else{
+  applyView();
+ }
  if(name.startsWith('settings')){
   requestAnimationFrame(()=>{
    const root=document.documentElement;
