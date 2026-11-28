@@ -8,8 +8,6 @@ body
 }
 .shell
 {width:min(100% - 32px,1100px);margin:auto}
-header
-{padding-top:calc(14px + env(safe-area-inset-top))}
 .bar
 {display:flex;justify-content:space-between;align-items:center;min-height:40px}
 .brand
@@ -279,8 +277,6 @@ body
 }
 .shell
 {width:min(calc(100% - 48px),1220px)}
-header
-{padding-top:calc(20px + env(safe-area-inset-top))}
 .bar
 {min-height:48px}
 .brand
@@ -607,8 +603,6 @@ button:focus-visible,input:focus-visible
 {outline:2px solid rgba(99,170,255,.8);outline-offset:3px}
 @media(min-width:760px){.shell
 {width:min(calc(100% - 72px),1220px)}
-header
-{padding-top:22px}
 .overview-grid
 {grid-template-columns:minmax(0,1.55fr) minmax(310px,.9fr);gap:20px}
 .summary
@@ -624,9 +618,7 @@ header
 }
 @media(max-width:600px){.shell
 {width:calc(100% - 24px)}
-header
-{padding-top:calc(12px + env(safe-area-inset-top))}
-.view-heading
+ .view-heading
 {margin-bottom:17px}
 .view-heading h2
 {font-size:22px}
@@ -1684,10 +1676,6 @@ body.privacy-mode #budgetFeedback::after
   padding-left:var(--safe-area-left)!important;
   padding-right:var(--safe-area-right)!important;
  }
-header.shell
-{
-  padding-top:calc(12px + var(--safe-area-top))!important;
- }
 .overlay
 {
   padding-left:var(--safe-area-left);
@@ -1696,11 +1684,6 @@ header.shell
 .toast
 {
   max-width:calc(100% - var(--safe-area-left) - var(--safe-area-right) - 32px);
- }
-}
-@media(max-width:979px) and (orientation:landscape){header.shell
-{
-  padding-top:calc(10px + var(--safe-area-top))!important;
  }
 }
 @media(max-width:979px){header .bar
@@ -4657,7 +4640,7 @@ body.settings-detail-open header.shell,body.settings-detail-open main.shell
 @media(hover:none) and (pointer:coarse)
 {
  body{padding-left:0!important;padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
- header.shell{width:calc(100% - 24px)!important;margin:0 auto!important;padding-top:calc(12px + env(safe-area-inset-top))!important}
+ header.shell{width:calc(100% - 24px)!important;margin:0 auto!important}
  header .bar{justify-content:space-between!important;min-height:40px!important}
  header .brand{display:flex!important;align-items:center!important;gap:10px!important}
  header .brand-mark{display:grid!important;width:38px!important;height:38px!important;flex:0 0 38px!important}
@@ -5321,6 +5304,7 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 
 /* Máscara preta fixa na área segura superior do iPhone. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
+ header.shell{padding-top:calc(12px + env(safe-area-inset-top))!important}
  body{padding-top:36px!important}
  body::before{
   content:"";position:fixed;top:0;left:0;right:0;
