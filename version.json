@@ -1,7 +1,7 @@
 {
-  "version": "2.15.11",
+  "version": "2.15.12",
   "desktop": "2.15.0",
-  "mobile": "2.15.24",
+  "mobile": "2.16.0",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
@@ -12,13 +12,15 @@
     "Exibe separadamente a versão do app (perfil Mobile/Desktop) e a versão do serviço compartilhado.",
     "Usa viewport-fit=cover e amplia a máscara preta fixa para cobrir a área segura superior do iPhone mais 18px.",
     "Substitui a faixa preta superior por uma máscara localizada sobre a Dynamic Island no mobile.",
-    "Restaura a faixa preta superior mobile histórica de 36px, conforme commit 44d7861."
+    "Restaura a faixa preta superior mobile histórica de 36px, conforme commit 44d7861.",
+    "Usa viewport-fit=cover e uma máscara preta fixa na área segura superior do iPhone, sem deslocar o conteúdo."
   ],
   "profileNotes": {
     "shared": [
       "Remove viewport-fit=cover para respeitar a área segura nativa do iOS.",
       "Exibe separadamente a versão do app e a versão do serviço compartilhado nas informações de atualização.",
-      "Ativa viewport-fit=cover para permitir a máscara superior alcançar a área física da tela."
+      "Ativa viewport-fit=cover para permitir a máscara superior alcançar a área física da tela.",
+      "Permite que a área segura superior do iOS seja coberta pela máscara preta no perfil mobile."
     ],
     "desktop": [
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
@@ -28,7 +30,8 @@
       "Mantém uma máscara preta fixa de 18px no topo do mobile, independente da rolagem, sem deslocar o conteúdo da página.",
       "A máscara preta fixa cobre a área segura superior do iPhone mais 18px, sem acompanhar a rolagem.",
       "Aplica máscara preta somente sobre a Dynamic Island, sem faixa horizontal nem deslocamento extra do cabeçalho.",
-      "Restaura o bloco histórico de faixa preta superior de 36px e o espaçamento original do cabeçalho."
+      "Restaura o bloco histórico de faixa preta superior de 36px e o espaçamento original do cabeçalho.",
+      "Substitui a faixa de 36px com deslocamento por uma máscara preta fixa limitada à área segura superior, sem deslocar o conteúdo."
     ]
   }
 }
