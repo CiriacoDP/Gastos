@@ -1,10 +1,11 @@
 {
-  "version": "2.15.17",
+  "version": "2.15.18",
   "desktop": "2.15.0",
-  "mobile": "2.16.5",
+  "mobile": "2.16.6",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Adiciona fluxo de atualização manual no mobile com tentativas adicionais, progresso visual e instalação integrada ao card.",
     "Aprimora o card de atualização mobile, mantendo a verificação e instalação reais.",
     "Remove viewport-fit=cover para respeitar a área segura do iOS.",
     "Adiciona faixa preta fixa no topo do mobile com altura de 18px.",
@@ -22,6 +23,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Atualiza a lógica de verificação e encaminhamento da instalação.",
       "Remove viewport-fit=cover para respeitar a área segura nativa do iOS.",
       "Exibe separadamente a versão do app e a versão do serviço compartilhado nas informações de atualização.",
       "Ativa viewport-fit=cover para permitir a máscara superior alcançar a área física da tela.",
@@ -31,6 +33,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Apresenta atualizações no próprio card, com progresso visual e opções para instalar ou deixar para depois.",
       "Aprimora o card de atualização mobile com animações de carregamento e feedback acessível.",
       "Mantém uma máscara preta fixa de 18px no topo do mobile, independente da rolagem, sem deslocar o conteúdo da página.",
       "A máscara preta fixa cobre a área segura superior do iPhone mais 18px, sem acompanhar a rolagem.",
