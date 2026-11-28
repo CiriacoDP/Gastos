@@ -1867,6 +1867,7 @@ header .brand>div:last-child
 {display:flex;justify-content:space-between;gap:10px;color:#8fa8c2;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
 .app-update-settings-card
 {margin-top:16px}
+#settingsUpdates>.app-update-settings-card{margin-top:16px}
 .app-update-settings-heading
 {display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .app-update-settings-heading h3
