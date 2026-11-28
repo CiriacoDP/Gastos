@@ -247,6 +247,7 @@ function validAppVersion(value){
 
 function showAppUpdate(release){
  if(!release||!$('overlay').hidden)return;
+ if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()&&!mobileUpdatesManualFlow)return;
  if(appUpdatePending&&appUpdatePending.key===release.key)return;
  appUpdatePending=release;
  const updateCard=$('updateOverlay').querySelector('.update-card');
@@ -459,6 +460,7 @@ function isMobileUpdatesViewActive(){
  return APP_PROFILE==='mobile'&&document.querySelector('.view.active')?.id==='settingsUpdates';
 }
 let mobileInlineProgressTimer=null;
+let mobileUpdatesManualFlow=false;
 function showMobileInlineUpdate(release){
  const panel=$('mobileUpdateInline');
  if(!panel)return;
@@ -499,12 +501,14 @@ function showMobileInlineUpdate(release){
 function clearMobileInlineUpdate(){
  if(mobileInlineProgressTimer){clearInterval(mobileInlineProgressTimer);mobileInlineProgressTimer=null;}
  $('mobileUpdateInline').hidden=true;
+ appUpdatePending=null;
  $('mobileUpdateInlineProgress').hidden=true;
  $('mobileUpdateInlineActions').hidden=true;
  setMobileUpdateButtonState('idle');
 }
 async function checkMobileUpdatesTab(){
  if(appUpdateCheckRunning||!$('overlay').hidden)return;
+ mobileUpdatesManualFlow=true;
  setMobileUpdateFeedback(false);
  setMobileUpdateButtonState('loading');
  const started=Date.now(),deadline=started+2200;
@@ -527,13 +531,14 @@ async function checkMobileUpdatesTab(){
   while(Date.now()<deadline){
    setMobileUpdateButtonState('loading');
    await checkForAppUpdate(true,true);
-   if(!$('mobileUpdateInline').hidden)return;
+   if(!$('mobileUpdateInline').hidden){mobileUpdatesManualFlow=false;return;}
    const remaining=deadline-Date.now();
    if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.min(350,remaining)));
   }
  }
  const remaining=Math.max(0,2200-(Date.now()-started));
  if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
+ mobileUpdatesManualFlow=false;
  setMobileUpdateButtonState('done');
  await new Promise(resolve=>setTimeout(resolve,2400));
  setMobileUpdateButtonState('idle');
