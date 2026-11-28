@@ -1,10 +1,11 @@
 {
   "version": "2.16.3",
   "desktop": "2.15.0",
-  "mobile": "2.16.21",
+  "mobile": "2.16.22",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Remove o título e o texto explicativo do aviso de atualização pronta no mobile.",
     "Corrige estrutura HTML após a remoção do card inferior de atualização mobile.",
     "Remove o card inferior de atualização mobile e mantém o botão real e o fluxo de instalação no card superior.",
     "Inverte a posição dos dois botões de atualização na tela mobile, preservando seus identificadores e comportamentos.",
@@ -57,6 +58,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Oculta o título e a descrição do aviso de atualização pronta, preservando progresso, novidades e ações.",
       "Replica no card superior mobile os efeitos visuais e as transições do botão inferior, sem alterar a lógica de atualização.",
       "Corrige a separação visual entre os cards usando margem inferior no primeiro card.",
       "Corrige a regra de margem que anulava o espaçamento de 16px entre os cards de Atualizações.",
