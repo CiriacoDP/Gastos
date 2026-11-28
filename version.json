@@ -5,6 +5,7 @@
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Adapta o fluxo de atualização mobile ao tema do aplicativo e apresenta as novidades da versão publicada.",
     "Adiciona fluxo de atualização manual no mobile com tentativas adicionais, progresso visual e instalação integrada ao card.",
     "Aprimora o card de atualização mobile, mantendo a verificação e instalação reais.",
     "Remove viewport-fit=cover para respeitar a área segura do iOS.",
@@ -33,7 +34,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
-      "ATUALIZAÇÃO FICTÍCIA PARA TESTE — não instalar; simulação temporária do fluxo de atualização.",
+      "Adapta o fluxo de atualização mobile ao tema do aplicativo e apresenta as novidades da versão publicada.",
       "Apresenta atualizações no próprio card, com progresso visual e opções para instalar ou deixar para depois.",
       "Aprimora o card de atualização mobile com animações de carregamento e feedback acessível.",
       "Mantém uma máscara preta fixa de 18px no topo do mobile, independente da rolagem, sem deslocar o conteúdo da página.",
