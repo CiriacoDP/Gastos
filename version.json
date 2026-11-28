@@ -1,10 +1,11 @@
 {
-  "version": "2.16.0",
+  "version": "2.16.1",
   "desktop": "2.15.0",
   "mobile": "2.16.17",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Restaura os tempos originais das transições do card superior de atualização.",
     "Conecta o card superior mobile à verificação real de atualizações, preservando suas animações e seu layout.",
     "Aplica 16px de espaço após o card de demonstração para manter a separação visual entre os cards de Atualizações no mobile.",
     "Restaura o espaçamento de 16px entre os cards na tela mobile de Atualizações.",
@@ -34,6 +35,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Restaura os parâmetros originais de 1.500ms, 1.400ms e 5.200ms nas transições do card superior.",
       "Conecta o card superior mobile à verificação real de atualizações, preservando suas animações e seu layout.",
       "Atualiza a versão compartilhada para acompanhar a correção mobile.",
       "Atualiza a versão compartilhada para acompanhar a correção mobile.",
