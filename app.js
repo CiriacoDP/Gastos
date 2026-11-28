@@ -777,9 +777,6 @@ function initModelUpdatePreview(){
   setState('found','Atualização encontrada','Versão '+version+' disponível');
   await sleep(450);
   setState('down','Baixando atualização','Baixando a versão '+version);
-  while(!$('mobileUpdateInlineActions').hidden&&!$('mobileUpdateInline').hidden===false){
-   await sleep(50);
-  }
   while($('mobileUpdateInline').hidden||$('mobileUpdateInlineActions').hidden){
    if($('mobileUpdateInline').hidden||!appUpdatePending) return;
    const pct=Number.parseInt($('mobileUpdateInlinePercent').textContent,10);
