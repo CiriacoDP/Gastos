@@ -705,7 +705,76 @@ function setDisplayedVersionRows(){
   serviceValue.textContent='v'+APP_VERSION;
  });
 }
+
+function initModelUpdatePreview(){
+ const upd=document.getElementById('modelUpdateCard');
+ if(!upd||upd.dataset.initialized)return;
+ upd.dataset.initialized='1';
+ const get=id=>document.getElementById('modelUpdate'+id);
+ const ub=get('Button'),lb=get('Label'),lt=get('Later'),uv=get('Version');
+ const pf=get('Fill'),pp=get('Percent'),pb=get('Downloaded'),pr=get('Progress');
+ const exP=get('ProgressPanel'),exN=get('NewsPanel');
+ let ver=4,busy=false;
+ const TOTAL=48,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+ const cv=()=> 'Versão 2.'+ver+'.0',nv=()=> '2.'+(ver+1)+'.0';
+ function setState(s,label,status){
+  upd.dataset.s=s;
+  busy=s!=='idle'&&s!=='ready';
+  ub.setAttribute('aria-disabled',String(busy));
+  lb.classList.add('sw');
+  setTimeout(()=>{lb.textContent=label;lb.classList.remove('sw')},120);
+  uv.textContent=status;
+  exP.classList.toggle('open',s==='down'||s==='ready'||s==='install');
+  exN.classList.toggle('open',s==='ready');
+  exN.inert=s!=='ready';
+ }
+ function paint(p){
+  const pct=Math.round(p*100);
+  pf.style.width=(p*100)+'%';
+  pp.textContent=pct+'%';
+  pb.textContent=fmt(p*TOTAL)+' de '+fmt(TOTAL)+' MB';
+  pr.setAttribute('aria-valuenow',String(pct));
+ }
+ function download(){
+  return new Promise(resolve=>{
+   const t0=performance.now(),dur=5200;
+   const step=t=>{
+    const k=Math.min(1,(t-t0)/dur);
+    paint(Math.min(1,Math.max(0,k+.04*Math.sin(k*14))));
+    if(k<1)requestAnimationFrame(step);else{paint(1);resolve()}
+   };
+   requestAnimationFrame(step);
+  });
+ }
+ async function checkUpdate(){
+  paint(0);
+  setState('check','Procurando atualização…','Verificando…');
+  await sleep(1500);
+  setState('found','Atualização encontrada','Versão '+nv()+' disponível');
+  await sleep(1400);
+  setState('down','Baixando atualização','Baixando a versão '+nv());
+  await download();
+  setState('ready','Instalar agora','Versão '+nv()+' pronta para instalar');
+ }
+ async function install(){
+  setState('install','Instalando…','Instalando a versão '+nv());
+  await sleep(2200);
+  ver++;
+  setState('done','Atualizado',cv()+' · Você está na versão mais recente');
+  await sleep(2200);
+  setState('idle','Verificar atualização',cv()+' · Você está na versão mais recente');
+ }
+ function postpone(){
+  setState('idle','Verificar atualização',cv()+' · Atualização '+nv()+' adiada');
+  ub.focus({preventScroll:true});
+ }
+ ub.addEventListener('click',()=>{if(busy)return;if(upd.dataset.s==='ready')install();else checkUpdate()});
+ lt.addEventListener('click',postpone);
+}
+
 function initAppUpdateChecker(){
+ if(APP_PROFILE==='mobile')initModelUpdatePreview();
  appUpdateDismissedVersion='';
  setDisplayedVersionRows();
  $('headerAppVersion').textContent='v'+APP_PROFILE_VERSION;
