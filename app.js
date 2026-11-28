@@ -2181,6 +2181,8 @@ function switchView(name){
   const goingBack=name==='connection';
   const duration=350;
   const parent=outgoing.parentElement;
+  const previousParentPosition=parent.style.position;
+  parent.style.position='relative';
   const outgoingOffset=outgoing.offsetTop;
   const previousIncomingStyle={
    position:incoming.style.position,
@@ -2222,6 +2224,7 @@ function switchView(name){
    incoming.style.display=previousIncomingStyle.display;
    outgoing.style.position='';
    outgoing.style.zIndex='';
+   parent.style.position=previousParentPosition;
    settingsTransitionBusy=false;
   });
  }else{
