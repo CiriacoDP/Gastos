@@ -1,4 +1,4 @@
-/* overview-version: 2.16.11 */
+/* overview-version: 2.16.17 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -1867,7 +1867,8 @@ header .brand>div:last-child
 {display:flex;justify-content:space-between;gap:10px;color:#8fa8c2;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
 .app-update-settings-card
 {margin-top:16px}
-#settingsUpdates>.app-update-settings-card{margin-top:16px}
+#settingsUpdates>.model-update-card{margin-bottom:16px!important}
+#settingsUpdates>.app-update-settings-card{margin-top:0!important}
 .app-update-settings-heading
 {display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .app-update-settings-heading h3
