@@ -5391,18 +5391,22 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 }
 
 /* Fluxo de atualização dentro do card mobile de Configurações. */
-.mobile-update-inline{margin-top:14px;padding-top:14px;border-top:1px solid var(--sep);animation:mobile-update-expand .32s cubic-bezier(.22,1,.36,1) both}
+.mobile-update-inline{margin-top:14px;padding-top:14px;border-top:1px solid var(--sep);color:var(--ink);animation:mobile-update-expand .32s cubic-bezier(.22,1,.36,1) both}
 .mobile-update-inline[hidden]{display:none}
-.mobile-update-inline-status{font-size:13px;font-weight:800;color:var(--text)}
-.mobile-update-inline p{margin:7px 0 0;color:var(--mut);font-size:12px;line-height:1.55}
-.mobile-update-inline-progress{margin-top:15px}
-.mobile-update-inline-track{height:7px;overflow:hidden;border-radius:99px;background:var(--sep)}
-.mobile-update-inline-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#438fe8,#75c2ff);transition:width .12s linear}
-.mobile-update-inline-progress-meta{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:var(--mut);font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
-.mobile-update-inline-actions{display:grid;gap:9px;margin-top:15px;animation:mobile-update-expand .32s cubic-bezier(.22,1,.36,1) both}
+.mobile-update-inline-status{font-size:15px;font-weight:800;color:var(--ink)}
+.mobile-update-inline p{margin:7px 0 0;color:var(--mut);font-size:14px;line-height:1.55}
+.mobile-update-inline-progress{margin-top:22px}
+.mobile-update-inline-track{height:7px;overflow:hidden;border-radius:99px;background:var(--fill)}
+.mobile-update-inline-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--blue),#75c2ff);transition:width .12s linear}
+.mobile-update-inline-progress-meta{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:var(--mut);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.mobile-update-inline-actions{display:grid;gap:9px;margin-top:22px;animation:mobile-update-expand .32s cubic-bezier(.22,1,.36,1) both}
 .mobile-update-inline-actions[hidden]{display:none}
 .mobile-update-inline-actions button{width:100%;min-height:43px}
-.mobile-update-inline-later{border:1px solid var(--sep);border-radius:12px;background:transparent;color:var(--text);font:inherit;font-weight:700}
+.mobile-update-inline-later{border:1px solid var(--sep);border-radius:14px;background:transparent;color:var(--ink);font:inherit;font-weight:700}
+.mobile-update-inline-progress-title{margin-bottom:10px;color:var(--mut);font-size:12px;font-weight:700}
+.mobile-update-inline-news{display:grid;gap:8px;margin-top:20px;color:var(--ink)}
+.mobile-update-inline-news>strong{font-size:15px;font-weight:800}
+.mobile-update-inline-news p{margin:0;color:var(--mut);font-size:14px;line-height:1.55}
 #manualUpdateCheck.is-update-phase{opacity:1;cursor:default}
 #manualUpdateCheck.is-update-phase #manualUpdateLabelIdle,#manualUpdateCheck.is-update-phase #manualUpdateLabelLoading,#manualUpdateCheck.is-update-phase #manualUpdateLabelDone,#manualUpdateCheck.is-update-phase #manualUpdateLabelOutdated{position:absolute;opacity:0;transform:translateY(-9px)}
 #manualUpdateCheck.is-update-phase #manualUpdateLabelFound,#manualUpdateCheck.is-update-phase #manualUpdateLabelDownloading,#manualUpdateCheck.is-update-phase #manualUpdateLabelReady{position:absolute;opacity:0;transform:translateY(9px)}
