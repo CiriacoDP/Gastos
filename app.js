@@ -699,8 +699,16 @@ function initAppUpdateChecker(){
  if($('sidebarAppVersion'))$('sidebarAppVersion').textContent='Versão '+APP_VERSION;
  $('manualUpdateCheck').addEventListener('click',()=>{
   appUpdateDismissedVersion='';
+  if(isMobileUpdatesViewActive())clearMobileInlineUpdate();
   checkForAppUpdate(true);
  });
+ if(APP_PROFILE==='mobile'){
+  $('mobileUpdateInlineInstall').addEventListener('click',()=>{$('updateNowBtn').click();});
+  $('mobileUpdateInlineLater').addEventListener('click',()=>{
+   if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;
+   clearMobileInlineUpdate();
+  });
+ }
  const updateUrl=new URL(window.location.href);
  const updateHandoff=updateUrl.searchParams.has('_app_update');
  const updateType=updateUrl.searchParams.get('updateType')==='profile'?'profile':'shared';
@@ -783,17 +791,13 @@ function initAppUpdateChecker(){
   if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;
   closeAppUpdate();
  });
- setTimeout(checkForAppUpdate,1200);
- setInterval(()=>{
-  if(!document.hidden)checkForAppUpdate();
- },APP_UPDATE_INTERVAL);
+ setTimeout(()=>{if(!isMobileUpdatesViewActive())checkForAppUpdate();},1200);
+ setInterval(()=>{if(!document.hidden&&!isMobileUpdatesViewActive())checkForAppUpdate();},APP_UPDATE_INTERVAL);
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden){
-   appUpdateDismissedVersion='';
-   checkForAppUpdate();
-  }
+  if(!document.hidden&&!isMobileUpdatesViewActive()){appUpdateDismissedVersion='';checkForAppUpdate();}
  });
  window.addEventListener('focus',()=>{
+  if(isMobileUpdatesViewActive())return;
   appUpdateDismissedVersion='';
   checkForAppUpdate();
  });
