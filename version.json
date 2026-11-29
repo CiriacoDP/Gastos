@@ -120,6 +120,5 @@
       "Adiciona a fase Instalando… e uma tela com desfoque e barra de progresso antes da instalação real.",
       "Organiza o botão de atualização mobile, remove regras redundantes e mantém os efeitos e a instalação."
     ]
-  },
-  "mobileInstallTest": true
+  }
 }
