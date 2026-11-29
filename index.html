@@ -131,20 +131,24 @@ html.update-handoff-loading .update-progress-meta{display:flex!important;justify
  const income=document.getElementById('income');
  const transactions=document.getElementById('transactions');
  try{
-  const versionResponse=await fetch('./version.json?profile='+Date.now(),{cache:'no-store'});
-  if(!versionResponse.ok)throw new Error('Não foi possível consultar as versões do aplicativo.');
-  const release=await versionResponse.json();
   const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
-  if(release.ready!==true||release.version!==indexVersion)throw new Error('As versões compartilhadas ainda estão sendo publicadas.');
-  const sharedVersion=release.version;
-  const profileVersion=release[profile]||sharedVersion;
+  let release={};
+  try{
+   const versionResponse=await fetch('./version.json?profile='+Date.now(),{cache:'no-store'});
+   if(versionResponse.ok){
+    const publishedRelease=await versionResponse.json();
+    if(publishedRelease&&typeof publishedRelease==='object')release=publishedRelease;
+   }
+  }catch(error){}
+  const sharedVersion=indexVersion;
+  const declaredProfileVersion=release[profile]||'';
   window.__overviewProfile=profile;
-  window.__overviewVersion=profileVersion;
-  const response=await fetch('./overview-'+profile+'.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
+  const response=await fetch('./overview-'+profile+'.html?v='+encodeURIComponent(declaredProfileVersion||Date.now()),{cache:'no-store'});
   if(!response.ok)throw new Error('Não foi possível carregar as telas do perfil.');
   const profileHtml=await response.text();
   const overviewVersion=profileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
-  if(overviewVersion!==profileVersion)throw new Error('A versão do HTML do perfil ainda está sendo publicada.');
+  const profileVersion=overviewVersion||declaredProfileVersion||sharedVersion;
+  window.__overviewVersion=profileVersion;
   const profileTemplate=document.createElement('template');
   profileTemplate.innerHTML=profileHtml;
   const navigationFragment=profileTemplate.content.querySelector('[data-navigation-profile]');
