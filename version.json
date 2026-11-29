@@ -1,10 +1,11 @@
 {
   "version": "2.16.12",
   "desktop": "2.15.1",
-  "mobile": "2.17.7",
+  "mobile": "2.17.8",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Corrige o recuo superior da aba Configurações no iPhone, respeitando a área segura da tela.",
     "Oculta o cabeçalho global nas telas principal e secundárias da aba Configurações, sem afetar as demais áreas.",
     "Corrige as cores do card de atualização no tema claro manual do mobile.",
     "Corrige o deslocamento vertical ao trocar entre as telas de Configurações no mobile, preservando a transição lateral de 350ms e a curva ease-in-out.",
@@ -80,6 +81,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Ajusta o espaçamento superior da aba Configurações conforme a área segura do iPhone, sem deslocar as demais telas.",
       "Oculta o cabeçalho global na tela principal e nas páginas secundárias de Configurações.",
       "Aplica as cores do tema claro manual ao card de atualização e à tela de instalação mobile.",
       "Impede que a animação vertical de entrada seja reativada após a transição lateral das telas de Configurações.",
