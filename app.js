@@ -2152,6 +2152,7 @@ function switchView(name){
  const previousScrollY=window.scrollY;
  const applyView=()=>{
   document.body.classList.toggle('settings-detail-open',name.startsWith('settings'));
+  document.body.classList.toggle('settings-section-open',name==='connection'||name.startsWith('settings'));
   document.body.classList.toggle('expenses-screen-open',name==='transactions');
   if(name==='connection')showSettingsHome();
   if(name!=='transactions'){
