@@ -484,6 +484,7 @@ const MOBILE_UPDATE_SHARED_FILES=[
 let mobileInlineProgressTimer=null;
 let mobileUpdatesManualFlow=false;
 let mobileUpdateStageReady=false;
+let mobileAutoInstallRunning=false;
 function formatMobileUpdateBytes(bytes){
  if(bytes<1024)return Math.round(bytes)+' B';
  if(bytes<1048576)return (bytes/1024).toLocaleString('pt-BR',{maximumFractionDigits:1})+' KB';
@@ -546,8 +547,11 @@ async function downloadMobileUpdate(){
   mobileUpdateStageReady=true;
   $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Núcleo compartilhado':'Perfil mobile')+' · pronto para instalar · v'+release.version;
   $('mobileUpdateInlineDescription').textContent='Toque em Instalar agora. O aplicativo baixará e instalará todos os arquivos durante a próxima tela.';
-  $('mobileUpdateInlineActions').hidden=false;
-  setMobileUpdateButtonState('ready');
+  $('mobileUpdateInlineActions').hidden=true;
+  setMobileUpdateButtonState('installing');
+  $('mobileUpdateInlineStatus').textContent='Instalando automaticamente · '+(release.type==='shared'?'núcleo compartilhado':'perfil mobile')+' · v'+release.version;
+  $('mobileUpdateInlineDescription').textContent='A atualização foi encontrada e será instalada automaticamente.';
+  $('updateNowBtn').click();
  }catch(error){
   mobileUpdateStageReady=false;
   $('mobileUpdateInlineStatus').textContent='Não foi possível preparar a atualização';
@@ -602,7 +606,7 @@ function showMobileInlineUpdate(release){
  const rawNotes=Array.isArray(release.notes)?release.notes:String(release.notes||'Melhorias e ajustes no aplicativo.');
  const notes=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\r?\n|;/)).map(item=>String(item).trim()).filter(Boolean);
  const description=notes.length?notes.join(' · '):'Uma nova versão está disponível.';
- $('mobileUpdateInlineDescription').textContent=description+' Toque em Iniciar download para baixar os arquivos.';
+ $('mobileUpdateInlineDescription').textContent=description+' A instalação será iniciada automaticamente quando a verificação confirmar os arquivos.';
  $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Núcleo compartilhado':'Perfil mobile')+' · atualização encontrada · v'+release.version;
  $('mobileUpdateInlineProgress').hidden=true;
  $('mobileUpdateInlineActions').hidden=true;
@@ -611,6 +615,25 @@ function showMobileInlineUpdate(release){
  $('mobileUpdateInlineDownloaded').textContent='Aguardando início do download';
  panel.hidden=false;
  setMobileUpdateButtonState('found');
+}
+async function runMobileUpdatesAutoCheck(){
+ if(APP_PROFILE!=='mobile'||!isMobileUpdatesViewActive()||document.hidden||mobileAutoInstallRunning||appUpdateCheckRunning||!$('overlay').hidden)return;
+ mobileAutoInstallRunning=true;
+ try{
+  if(!appUpdatePending||$('mobileUpdateInline').hidden){
+   mobileUpdatesManualFlow=true;
+   await checkForAppUpdate(false,true);
+   mobileUpdatesManualFlow=false;
+  }
+  if(appUpdatePending&&!$('mobileUpdateInline').hidden&&!mobileUpdateStageReady){
+   await downloadMobileUpdate();
+  }
+ }catch(error){
+  console.error('[App Update] Verificação automática:',error);
+ }finally{
+  mobileUpdatesManualFlow=false;
+  mobileAutoInstallRunning=false;
+ }
 }
 function clearMobileInlineUpdate(){
  if(mobileInlineProgressTimer){clearInterval(mobileInlineProgressTimer);mobileInlineProgressTimer=null;}
@@ -938,7 +961,7 @@ function initAppUpdateChecker(){
   closeAppUpdate();
  });
  setTimeout(()=>{if(!isMobileUpdatesViewActive())checkForAppUpdate();},1200);
- setInterval(()=>{if(!document.hidden&&!isMobileUpdatesViewActive())checkForAppUpdate();},APP_UPDATE_INTERVAL);
+ setInterval(()=>{if(document.hidden)return;if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()){runMobileUpdatesAutoCheck();return;}checkForAppUpdate();},APP_PROFILE==='mobile'?2000:APP_UPDATE_INTERVAL);
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!isMobileUpdatesViewActive()){appUpdateDismissedVersion='';checkForAppUpdate();}
  });
