@@ -5,28 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<script>
-(function(){
- const isMobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
- if(isMobile&&new URLSearchParams(window.location.search).has('_app_update')){
-  document.documentElement.classList.add('update-handoff-loading');
- }
-})();
-</script>
-<style>
-html.update-handoff-loading,html.update-handoff-loading body{min-height:100%;background:#090e14!important}
-html.update-handoff-loading body>*:not(#updateInstallingOverlay):not(script){visibility:hidden!important}
-html.update-handoff-loading #updateInstallingOverlay{display:flex!important;position:fixed!important;inset:0!important;z-index:2147483000!important;align-items:center!important;justify-content:center!important;padding:28px!important;background:#090e14!important;color:#f4f7fb!important;visibility:visible!important}
-html.update-handoff-loading .update-installing-card{width:min(100%,340px)!important;padding:30px 24px!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:24px!important;background:#111a25!important;box-shadow:0 24px 70px rgba(0,0,0,.38)!important;text-align:center!important}
-html.update-handoff-loading .update-wallet-animation{display:block!important;width:84px!important;height:76px!important;margin:0 auto 22px!important}
-html.update-handoff-loading .update-wallet-animation svg{width:100%!important;height:100%!important}
-html.update-handoff-loading #updateInstallingTitle{display:block!important;margin:0 0 9px!important;font-size:19px!important;font-weight:700!important}
-html.update-handoff-loading #updateInstallingText{margin:0 0 24px!important;color:#aab8c8!important;font-size:14px!important;line-height:1.5!important}
-html.update-handoff-loading .update-progress{height:5px!important;overflow:hidden!important;border-radius:99px!important;background:#26384b!important}
-html.update-handoff-loading .update-progress-fill{display:block!important;height:100%!important;border-radius:99px!important;background:#58a6ed!important;transition:width .15s linear!important}
-html.update-handoff-loading .update-progress-meta{display:flex!important;justify-content:space-between!important;gap:12px!important;margin-top:11px!important;color:#9eafc1!important;font-size:12px!important}
-</style>
-<meta name="app-version" content="2.16.13">
+
+<meta name="app-version" content="2.16.14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -56,34 +36,6 @@ html.update-handoff-loading .update-progress-meta{display:flex!important;justify
 
  <div id="settingsProfile"></div>
 </main>
-
-<div class="update-installing-overlay" id="updateInstallingOverlay" hidden>
- <div class="update-installing-card">
-  <span class="update-wallet-animation" aria-hidden="true">
-   <svg viewBox="0 0 112 76" role="presentation">
-    <defs><linearGradient id="walletBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#347db9"/><stop offset="1" stop-color="#1c4268"/></linearGradient></defs>
-    <path class="wallet-shadow" d="M16 27h76a8 8 0 0 1 8 8v25a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8V35a8 8 0 0 1 4-8Z"/>
-    <path class="wallet-body" d="M15 27.5h76a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8v-24a8 8 0 0 1 3-8Z"/>
-    <path class="wallet-flap" d="M14 31V21a7 7 0 0 1 7-7h59a7 7 0 0 1 7 7v6"/>
-    <path class="wallet-pocket" d="M73 38h27v19H73a7 7 0 0 1-7-7v-5a7 7 0 0 1 7-7Z"/>
-    <circle class="wallet-button" cx="80" cy="47.5" r="3"/>
-    <g class="wallet-bill">
-     <rect x="30" y="5" width="43" height="25" rx="4"/>
-     <path d="M36 10h31M36 25h31"/>
-     <circle cx="51.5" cy="17.5" r="6"/>
-     <path d="M50 14.5c3-1 5 1 3 3-1 1-4 1-4 3 0 2 3 3 5 1"/>
-    </g>
-    <g class="wallet-coin"><circle cx="89" cy="13" r="8"/><path d="M87 10.5c3-1 5 1 3 3-1 1-4 1-4 3 0 2 3 2 5 1"/></g>
-   </svg>
-  </span>
-  <strong id="updateInstallingTitle">Baixando atualização</strong>
-  <p id="updateInstallingText">Preparando os arquivos da nova versão…</p>
-  <div class="update-progress" role="progressbar" aria-label="Progresso da atualização" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-   <span class="update-progress-fill" id="updateProgressFill"></span>
-  </div>
-  <div class="update-progress-meta"><span id="updateProgressLabel">Aguarde um instante</span><strong id="updateProgressPercent">0%</strong></div>
- </div>
-</div>
 
 <div class="update-overlay" id="updateOverlay" hidden>
  <section class="update-card" role="dialog" aria-modal="true" aria-labelledby="updateTitle" aria-describedby="updateDescription">
@@ -193,8 +145,6 @@ html.update-handoff-loading .update-progress-meta{display:flex!important;justify
   const app=document.createElement('script');
   app.src='./app.js?v='+encodeURIComponent(sharedVersion);
   app.onerror=()=>{
-   document.documentElement.classList.remove('update-handoff-loading');
-   document.getElementById('updateInstallingOverlay').hidden=true;
    overview.textContent='Não foi possível iniciar o aplicativo. Atualize a página.';
    income.textContent='Não foi possível iniciar o aplicativo. Atualize a página.';
    transactions.textContent='Não foi possível iniciar o aplicativo. Atualize a página.';
@@ -202,8 +152,6 @@ html.update-handoff-loading .update-progress-meta{display:flex!important;justify
   document.body.appendChild(app);
  }catch(error){
   console.error(error);
-  document.documentElement.classList.remove('update-handoff-loading');
-  document.getElementById('updateInstallingOverlay').hidden=true;
   overview.textContent='Não foi possível carregar o aplicativo. Verifique sua conexão e atualize a página.';
   income.textContent='Não foi possível carregar o aplicativo. Verifique sua conexão e atualize a página.';
   transactions.textContent='Não foi possível carregar o aplicativo. Verifique sua conexão e atualize a página.';
