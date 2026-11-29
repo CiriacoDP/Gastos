@@ -1,13 +1,13 @@
 {
-  "version": "2.16.17",
-  "desktop": "2.15.3",
+  "version": "2.16.18",
+  "desktop": "2.15.4",
   "mobile": "2.17.18",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
     "Evita que o pré-download da atualização substitua arquivos do cache ativo antes da instalação.",
     "Adiciona download real da atualização mobile, com progresso em bytes e instalação somente após confirmação.",
-    "Estende a navegação lateral desktop até as bordas superior e inferior da tela.",
+    "Estende somente a parte inferior da barra lateral desktop até a borda da tela, preservando o recuo superior de 16px.",
     "Remove a margem superior redundante de 12px das telas secundárias de Configurações no mobile.",
     "Remove cinco regras de Configurações mobile integralmente sobrescritas, preservando os espaçamentos e dimensões efetivos.",
     "Remove o fundo preto e a cor branca forçados do cabeçalho mobile, respeitando as cores do tema.",
