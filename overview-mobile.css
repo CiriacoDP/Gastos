@@ -4280,14 +4280,6 @@ header .brand .status>.status-pill i
 {margin-bottom:13px;font-size:13px;line-height:1.45}
 .settings-connection-screen .settings-card label
 {margin:10px 0 5px;font-size:12px}
-.settings-connection-screen .connection-input-row
-{
- grid-template-columns:minmax(0,1fr) 104px;gap:8px;
-}
-.settings-connection-screen .connection-input-row #connectBtn
-{
- min-height:44px;padding:0 10px;border-radius:12px;
-}
 .settings-connection-screen .last-sync-line
 {
  margin-top:13px!important;padding-top:11px;font-size:11px;
@@ -4302,12 +4294,8 @@ body.settings-detail-open main.shell
 {font-size:21px!important}
 .settings-connection-screen .settings-card
 {padding:17px 16px!important}
-.settings-connection-screen .connection-input-row
-{grid-template-columns:minmax(0,1fr) 92px;gap:7px}
 .settings-connection-screen .connection-input-row #apiUrl
 {font-size:16px;min-width:0}
-.settings-connection-screen .connection-input-row #connectBtn
-{min-height:44px;font-size:13px}
 }
 @media(min-width:1100px){body.settings-detail-open
 {padding-left:28px!important}
@@ -4441,9 +4429,6 @@ body.settings-detail-open header.shell,body.settings-detail-open main.shell
 }
 .settings-connection-intro,.settings-detail-intro
 {margin-top:0!important}
-@media(max-width:979px){.settings-connection-intro,.settings-detail-intro
-{padding:0!important}
-}
 /* Cards principais do resumo: altura independente conforme o conteúdo (desktop). */
 @media(min-width:980px)
 {
