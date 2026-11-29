@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '2.16.16';
+const APP_VERSION = '2.16.17';
 const CACHE_PREFIX = 'meu-dinheiro-pwa-';
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 const UPDATE_STAGE_CACHE = 'meu-dinheiro-update-stage-v1';
@@ -127,6 +127,9 @@ function compareVersions(a, b) {
 
 async function networkFirstDocument(request) {
   const cache = await caches.open(CACHE_NAME);
+  if (new URL(request.url).searchParams.has('_update_download')) {
+    return fetch(request, { cache: 'no-store' });
+  }
   const staged = await getStagedResponse(ROOT_KEY) || await getStagedResponse(INDEX_URL);
   if (staged) {
     const stagedHtml = await staged.clone().text();
@@ -165,6 +168,9 @@ async function networkFirstDocument(request) {
 }
 
 async function networkFirstResource(request, canonicalUrl) {
+  if (new URL(request.url).searchParams.has('_update_download')) {
+    return fetch(request, { cache: 'no-store' });
+  }
   const staged = await getStagedResponse(canonicalUrl);
   if (staged) {
     const cache = await caches.open(CACHE_NAME);
