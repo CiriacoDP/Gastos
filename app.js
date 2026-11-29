@@ -841,6 +841,8 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
  }
 }
 function setDisplayedVersionRows(){
+ const updateVersion=$('manualUpdateCurrentVersion');
+ if(updateVersion)updateVersion.textContent='Versão instalada · v'+APP_PROFILE_VERSION;
  const profileLabel=APP_PROFILE==='mobile'?'Mobile':'Desktop';
  const rows=[
   {appId:'settingsAppVersion',serviceId:'settingsServiceVersion',appLabel:'Versão do app ('+profileLabel+')'},
