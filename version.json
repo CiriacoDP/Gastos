@@ -1,10 +1,11 @@
 {
   "version": "2.16.19",
   "desktop": "2.15.5",
-  "mobile": "2.17.19",
+  "mobile": "2.17.20",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Consolida os estilos do botão de atualização mobile, remove regras obsoletas e corrige o desfoque dos estados de download.",
     "Evita que o pré-download da atualização substitua arquivos do cache ativo antes da instalação.",
     "Adiciona download real da atualização mobile, com progresso em bytes e instalação somente após confirmação.",
     "Adiciona notificação de atualização no canto inferior direito do desktop, com botão Instalar; mantém o fluxo mobile inalterado.",
@@ -99,6 +100,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Consolida os estilos do botão de atualização mobile, remove regras obsoletas e corrige o desfoque dos estados de download.",
       "Atualização fictícia para testar o download, a barra de progresso e a instalação manual. Nenhuma funcionalidade foi alterada."
     ]
   }
