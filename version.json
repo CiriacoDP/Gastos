@@ -1,10 +1,11 @@
 {
-  "version": "2.17.8",
+  "version": "2.17.9",
   "desktop": "2.15.6",
   "mobile": "2.18.3",
   "ready": true,
   "releasedAt": "2026-11-29",
   "notes": [
+    "Na aba Atualizações mobile, verifica novas versões a cada 2 segundos e inicia a instalação automaticamente.",
     "Diferencia visualmente a versão do perfil instalado da versão do núcleo compartilhado no card de atualização mobile.",
     "Identifica explicitamente se a atualização disponível é do núcleo compartilhado ou do perfil mobile.",
     "Exibe e registra no console a causa original quando a preparação da instalação mobile falha.",
