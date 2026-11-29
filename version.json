@@ -1,10 +1,11 @@
 {
-  "version": "2.16.23",
+  "version": "2.16.24",
   "desktop": "2.15.6",
   "mobile": "2.17.24",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Define duração visual mínima de 6 segundos no download mobile, preservando o download, a validação e a instalação reais.",
     "Adiciona efeitos visuais próprios aos estados Atualizado, Não atualizado, Iniciar download, Baixando atualização e Instalar agora no botão mobile.",
     "Exibe a versão instalada diretamente no card de atualização mobile.",
     "Individualiza as regras visuais das sete frases do botão de atualização mobile, preservando as transições de 450ms.",
@@ -73,6 +74,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Aplica duração mínima de 6 segundos ao fluxo de download mobile, sem alterar a validação ou a instalação.",
       "Atualiza o texto da versão instalada no card de atualização mobile.",
       "Mantém os arquivos baixados em cache temporário até a confirmação da instalação, sem alterar o cache ativo antecipadamente.",
       "Prepara os arquivos da atualização antes da instalação e mantém o recarregamento condicionado ao toque em Instalar agora.",
