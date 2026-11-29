@@ -1,10 +1,11 @@
 {
   "version": "2.16.14",
   "desktop": "2.15.2",
-  "mobile": "2.17.14",
+  "mobile": "2.17.15",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Remove o fundo preto e a cor branca forçados do cabeçalho mobile, respeitando as cores do tema.",
     "Remove a máscara preta fixa da área segura superior no mobile, preservando o cabeçalho.",
     "Remove a tela intermediária de instalação, mantendo a confirmação do Service Worker e o aviso de conclusão.",
     "Consolida o espaço superior mobile, fixa o cabeçalho abaixo da área segura e padroniza a barra de status preta no iOS.",
@@ -90,6 +91,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Remove as cores fixas do cabeçalho; sua aparência volta a acompanhar o tema ativo.",
       "Remove a máscara preta fixa superior; mantém o cabeçalho e a reserva da área segura.",
       "Remove a tela intermediária de instalação e mantém o aplicativo visível durante a confirmação do cache.",
       "Remove o alinhamento duplicado do cabeçalho, reserva a área segura uma única vez e mantém a exceção de espaçamento nas Configurações.",
