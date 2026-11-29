@@ -269,6 +269,21 @@ function showAppUpdate(release){
   notes.textContent=noteItems[0]||'Melhorias e ajustes no aplicativo.';
  }
  if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()){showMobileInlineUpdate(release);return;}
+ if(APP_PROFILE==='desktop'){
+  let notice=document.getElementById('desktopUpdateNotice');
+  if(!notice){
+   notice=document.createElement('aside');
+   notice.id='desktopUpdateNotice';
+   notice.className='desktop-update-notice';
+   notice.setAttribute('role','status');
+   notice.innerHTML='<div class="desktop-update-notice-copy"><strong>Atualização disponível</strong><span>Uma nova versão do Meu dinheiro está pronta.</span></div><button type="button" class="desktop-update-install">Instalar</button>';
+   document.body.appendChild(notice);
+   notice.querySelector('.desktop-update-install').addEventListener('click',()=>$('updateNowBtn').click());
+  }
+  notice.querySelector('.desktop-update-install').disabled=false;
+  notice.hidden=false;
+  return;
+ }
  $('updateOverlay').hidden=false;
  $('updateNowBtn').disabled=false;
  $('updateLaterBtn').disabled=false;
