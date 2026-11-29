@@ -1,4 +1,4 @@
-/* overview-version: 2.15.4 */
+/* overview-version: 2.15.5 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -4643,3 +4643,31 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 
 /* Oculta o cabeçalho global somente durante a navegação em Configurações. */
 body.settings-section-open #appHeader{display:none!important}
+
+
+/* Aviso de atualização exclusivo do desktop. */
+@media (min-width:980px) and (hover:hover) and (pointer:fine){
+ .desktop-update-notice{
+  position:fixed;right:24px;bottom:24px;z-index:500;
+  display:flex;align-items:center;gap:18px;
+  width:min(390px,calc(100vw - 48px));padding:17px 18px;
+  border:1px solid var(--sep);border-radius:16px;
+  background:var(--card);color:var(--ink);
+  box-shadow:0 14px 38px rgba(0,0,0,.24);
+  animation:desktopUpdateNoticeIn .28s cubic-bezier(.2,.8,.2,1);
+ }
+ .desktop-update-notice[hidden]{display:none!important}
+ .desktop-update-notice-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+ .desktop-update-notice-copy strong{font-size:14px;font-weight:750}
+ .desktop-update-notice-copy span{font-size:12px;line-height:1.4;color:var(--mut)}
+ .desktop-update-install{
+  flex:none;padding:10px 16px;border:0;border-radius:10px;
+  background:var(--blue);color:#fff;font-size:13px;font-weight:750;cursor:pointer;
+ }
+ .desktop-update-install:disabled{opacity:.6;cursor:wait}
+}
+@keyframes desktopUpdateNoticeIn{
+ from{opacity:0;transform:translateY(12px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){.desktop-update-notice{animation:none!important}}
