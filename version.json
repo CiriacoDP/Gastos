@@ -1,10 +1,11 @@
 {
-  "version": "2.16.13",
-  "desktop": "2.15.1",
-  "mobile": "2.17.12",
+  "version": "2.16.14",
+  "desktop": "2.15.2",
+  "mobile": "2.17.13",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Remove a tela intermediária de instalação, mantendo a confirmação do Service Worker e o aviso de conclusão.",
     "Consolida o espaço superior mobile, fixa o cabeçalho abaixo da área segura e padroniza a barra de status preta no iOS.",
     "Consolida os estilos do card de atualizações mobile, remove sobreposições e corrige a adaptação aos temas claro, escuro e automático.",
     "Remove 10 regras CSS obsoletas da antiga tela de atualização em Conexão.",
@@ -59,6 +60,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Remove a tela intermediária de instalação e preserva a confirmação real da atualização.",
       "Atualiza a cor da barra de status do iOS para preto.",
       "Controla a visibilidade do cabeçalho global conforme a tela ativa de Configurações.",
       "Restaura a posição vertical somente após a conclusão e a limpeza da transição lateral das telas de Configurações.",
@@ -82,10 +84,12 @@
       "Atualiza a versão compartilhada para aplicar a curva ease-in-out na transição das telas de Configurações."
     ],
     "desktop": [
+      "Remove a tela intermediária de instalação sem alterar o fluxo de atualização.",
       "Oculta o cabeçalho global na tela principal e nas páginas secundárias de Configurações.",
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Remove a tela intermediária de instalação e mantém o aplicativo visível durante a confirmação do cache.",
       "Remove o alinhamento duplicado do cabeçalho, reserva a área segura uma única vez e mantém a exceção de espaçamento nas Configurações.",
       "Consolida o CSS do card de Atualizações, remove regras conflitantes e mantém visíveis status e descrição durante o processo.",
       "Remove regras antigas da tela de atualização que não correspondem mais ao HTML atual.",
