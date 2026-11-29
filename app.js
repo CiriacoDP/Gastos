@@ -739,7 +739,7 @@ async function checkMobileUpdatesTab(){
     const release=await response.json(),profileVersion=release?.[APP_PROFILE]||release?.version;
     if(release?.ready===true&&validAppVersion(release.version)&&validAppVersion(profileVersion)){
      const sharedOrder=compareAppVersions(release.version,APP_VERSION),profileOrder=compareAppVersions(profileVersion,APP_PROFILE_VERSION);
-     if(sharedOrder>0||profileOrder>0){found=true;break;}
+     if(release?.mobileInstallTest===true||sharedOrder>0||profileOrder>0){found=true;break;}
     }
    }
   }catch(error){}
