@@ -1,10 +1,11 @@
 {
   "version": "2.16.12",
   "desktop": "2.15.1",
-  "mobile": "2.17.8",
+  "mobile": "2.17.9",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Remove regras CSS obsoletas e não utilizadas da tela de Atualizações mobile, preservando os estilos ativos.",
     "Corrige o recuo superior da aba Configurações no iPhone, respeitando a área segura da tela.",
     "Oculta o cabeçalho global nas telas principal e secundárias da aba Configurações, sem afetar as demais áreas.",
     "Corrige as cores do card de atualização no tema claro manual do mobile.",
@@ -81,6 +82,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Enxuga estilos antigos e de demonstração não utilizados na tela de Atualizações, mantendo os estados e interações atuais.",
       "Ajusta o espaçamento superior da aba Configurações conforme a área segura do iPhone, sem deslocar as demais telas.",
       "Oculta o cabeçalho global na tela principal e nas páginas secundárias de Configurações.",
       "Aplica as cores do tema claro manual ao card de atualização e à tela de instalação mobile.",
