@@ -705,6 +705,15 @@ function showMobileInlineUpdate(release){
  $('mobileUpdateInlinePercent').textContent='0%';
  $('mobileUpdateInlineDownloaded').textContent='Aguardando início do download';
  panel.hidden=false;
+ if(release.fake){
+  mobileUpdateStageReady=true;
+  $('mobileUpdateInlineStatus').textContent='Teste de instalação disponível';
+  $('mobileUpdateInlineDescription').textContent='Sinal fictício recebido. Toque em Instalar agora para testar a tela de instalação. Nenhum arquivo será substituído.';
+  $('mobileUpdateInlineActions').hidden=false;
+  $('mobileUpdateInlineNews').textContent='Teste visual temporário da instalação.';
+  setMobileUpdateButtonState('ready');
+  return;
+ }
  setMobileUpdateButtonState('found');
 }
 function clearMobileInlineUpdate(){
@@ -762,7 +771,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
   return;
  }
  appUpdateCheckRunning=true;
- let alreadyLatest=false,updateAvailable=false;
+ let alreadyLatest=false,updateAvailable=false,mobileInstallTestAvailable=false;
  const manualStartedAt=manual&&APP_PROFILE==='mobile'?Date.now():0;
  const manualButton=manual?$('manualUpdateCheck'):null;
  if(manualButton){
@@ -792,8 +801,10 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
   const sharedOrder=compareAppVersions(release.version,APP_VERSION);
   const profileOrder=compareAppVersions(profileVersion,APP_PROFILE_VERSION);
   let update=null;
-
-  if(sharedOrder>0){
+  if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()&&release.mobileInstallTest===true){
+   update={type:'profile',version:APP_PROFILE_VERSION,notes:['Teste visual temporário da tela de instalação.'],key:'mobile-install-test:'+APP_PROFILE_VERSION,fake:true};
+   mobileInstallTestAvailable=true;
+  }else if(sharedOrder>0){
    const htmlResponse=await fetch('./index.html?check='+cacheKey,{cache:'no-store'});
    if(!htmlResponse.ok){
     if(manual)message('manualUpdateMessage','A nova versão foi anunciada, mas a publicação ainda está terminando. Tente novamente em instantes.',true);
@@ -872,7 +883,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
      await new Promise(resolve=>setTimeout(resolve,2400));
      setMobileUpdateButtonState('idle');
     }else if(updateAvailable){
-     setMobileUpdateButtonState('outdated');
+     setMobileUpdateButtonState(mobileInstallTestAvailable?'ready':'outdated');
     }else{
      setMobileUpdateButtonState('idle');
     }
@@ -1089,22 +1100,54 @@ function initAppUpdateChecker(){
   if(!appUpdatePending)return;
   if(appUpdatePending.fake&&APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()){
    const testedRelease=appUpdatePending;
+   const installOverlay=document.getElementById('mobileUpdateInstallOverlay');
+   const installTrack=installOverlay?.querySelector('.mobile-update-install-track');
+   const installFill=installTrack?.querySelector('span');
+   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    $('updateNowBtn').disabled=true;
    $('updateLaterBtn').disabled=true;
    $('updateNowBtn').textContent='Testando instalação…';
-   $('mobileUpdateInlineStatus').textContent='Confirmando instalação fictícia…';
-   $('mobileUpdateInlineDescription').textContent='Simulação em andamento. O aplicativo e seus arquivos permanecem inalterados.';
-   setTimeout(()=>{
+   setMobileUpdateButtonState('installing');
+   try{
+    if(!installOverlay||!installTrack||!installFill)throw new Error('Tela de instalação indisponível.');
+    if(installOverlay.parentElement!==document.body)document.body.appendChild(installOverlay);
+    installTrack.hidden=false;
+    installTrack.classList.remove('is-complete');
+    installFill.style.width='0%';
+    installOverlay.hidden=false;
+    requestAnimationFrame(()=>installOverlay.classList.add('is-visible'));
+    await pause(250);
+    installFill.style.width='40%';
+    await pause(1300);
+    installFill.style.width='100%';
+    await pause(1300);
+    installTrack.classList.add('is-complete');
+    await pause(350);
+    installTrack.hidden=true;
+    installOverlay.classList.remove('is-visible');
+    await pause(1250);
+    installOverlay.hidden=true;
     if(appUpdatePending!==testedRelease)return;
     $('mobileUpdateInlineStatus').textContent='Teste concluído';
-    $('mobileUpdateInlineDescription').textContent='A sequência de atualização foi testada com sucesso. Nenhuma versão foi instalada e nenhum arquivo foi substituído.';
+    $('mobileUpdateInlineDescription').textContent='A tela de instalação foi exibida. Nenhuma versão foi instalada e nenhum arquivo foi substituído.';
     $('mobileUpdateInlineActions').hidden=true;
     $('updateNowBtn').disabled=false;
     $('updateLaterBtn').disabled=false;
     $('updateNowBtn').textContent='Atualizar agora';
     setMobileUpdateButtonState('done');
     setTimeout(()=>{if(appUpdatePending===testedRelease)clearMobileInlineUpdate();},2600);
-   },1400);
+   }catch(error){
+    if(installOverlay){
+     installOverlay.classList.remove('is-visible');
+     await pause(500);
+     installOverlay.hidden=true;
+    }
+    $('updateNowBtn').disabled=false;
+    $('updateLaterBtn').disabled=false;
+    $('updateNowBtn').textContent='Atualizar agora';
+    setMobileUpdateButtonState('ready');
+    toast('Não foi possível executar o teste da tela de instalação.',true);
+   }
    return;
   }
   if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()&&!mobileUpdateStageReady)return;
