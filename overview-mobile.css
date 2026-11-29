@@ -1,4 +1,4 @@
-/* overview-version: 2.18.0 */
+/* overview-version: 2.18.1 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -5278,7 +5278,7 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
  padding:24px;background:rgba(5,10,18,.72);
  -webkit-backdrop-filter:blur(19px) saturate(.72);
  backdrop-filter:blur(19px) saturate(.72);
- opacity:0;transition:opacity .45s cubic-bezier(.22,1,.36,1);
+ opacity:0;transition:opacity 1.25s cubic-bezier(.22,1,.36,1);
 }
 .mobile-update-install-overlay[hidden]{display:none}
 .mobile-update-install-overlay.is-visible{opacity:1}
@@ -5286,19 +5286,18 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
  width:min(58vw,220px);height:6px;overflow:hidden;border-radius:99px;
  background:rgba(255,255,255,.24);
  box-shadow:0 0 18px rgba(90,170,255,.16);
+ transition:opacity .28s ease;
+}
+.mobile-update-install-track.is-complete{opacity:0
 }
 .mobile-update-install-track span{
  display:block;width:0;height:100%;border-radius:inherit;
  background:linear-gradient(90deg,#3998f5,#9bd4ff);
- animation:mobile-update-install-progress 2.6s cubic-bezier(.4,0,.2,1) forwards;
-}
-@keyframes mobile-update-install-progress{
- from{width:0}
- to{width:100%}
+ transition:width 1.3s cubic-bezier(.4,0,.2,1),opacity .28s ease;
 }
 @media(prefers-reduced-motion:reduce){
  .mobile-update-install-overlay{transition:none}
- .mobile-update-install-track span{animation:none;width:100%}
+ .mobile-update-install-track span{transition:none}
 }
 
 /* Ajuste de espaçamento do card Sobre — somente mobile. */
