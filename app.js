@@ -2190,8 +2190,10 @@ function switchView(name){
    left:incoming.style.left,
    width:incoming.style.width,
    zIndex:incoming.style.zIndex,
-   display:incoming.style.display
+   display:incoming.style.display,
+   animation:incoming.style.animation
   };
+  incoming.style.animation='none';
   incoming.style.position='absolute';
   incoming.style.top=outgoingOffset+'px';
   incoming.style.left='0';
@@ -2222,6 +2224,7 @@ function switchView(name){
    incoming.style.width=previousIncomingStyle.width;
    incoming.style.zIndex=previousIncomingStyle.zIndex;
    incoming.style.display=previousIncomingStyle.display;
+   incoming.style.animation=previousIncomingStyle.animation;
    outgoing.style.position='';
    outgoing.style.zIndex='';
    parent.style.position=previousParentPosition;
