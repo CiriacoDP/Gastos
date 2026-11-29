@@ -2268,9 +2268,9 @@ document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEven
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
 document.getElementById('settingsConnectionBack').addEventListener('click',()=>switchView('connection'));
 
-let settingsTransitionBusy=false;
+let mobileViewTransitionBusy=false;
 function switchView(name){
- if(settingsTransitionBusy)return;
+ if(mobileViewTransitionBusy)return;
  const previousScrollY=window.scrollY;
  const applyView=()=>{
   document.body.classList.toggle('settings-detail-open',name.startsWith('settings'));
@@ -2297,11 +2297,17 @@ function switchView(name){
  const current=document.querySelector('.view.active')?.id;
  if(current===name)return;
  const isSettingsView=id=>id==='connection'||id.startsWith('settings');
- const useSettingsSlide=window.__overviewProfile==='mobile'&&current&&isSettingsView(current)&&isSettingsView(name)&&!document.documentElement.classList.contains('screen-reduce-motion');
- if(useSettingsSlide){
+ const useMobileSlide=window.__overviewProfile==='mobile'&&current&&!document.documentElement.classList.contains('screen-reduce-motion');
+ if(useMobileSlide){
   const outgoing=document.getElementById(current);
   const incoming=document.getElementById(name);
-  const goingBack=name==='connection';
+  const currentNavigationView=isSettingsView(current)?'connection':current;
+  const nextNavigationView=isSettingsView(name)?'connection':name;
+  const currentNavigationIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===currentNavigationView);
+  const nextNavigationIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===nextNavigationView);
+  const goingBack=(isSettingsView(current)&&isSettingsView(name))
+   ?name==='connection'
+   :currentNavigationIndex>=0&&nextNavigationIndex>=0&&nextNavigationIndex<currentNavigationIndex;
   const duration=350;
   const parent=outgoing.parentElement;
   const previousParentPosition=parent.style.position;
@@ -2333,7 +2339,7 @@ function switchView(name){
    animation.addEventListener('finish',()=>{animation.cancel();resolve();},{once:true});
    animation.addEventListener('cancel',resolve,{once:true});
   });
-  settingsTransitionBusy=true;
+  mobileViewTransitionBusy=true;
   Promise.all([
    playSlide(outgoing,'translateX(0)',goingBack?'translateX(100%)':'translateX(-100%)'),
    playSlide(incoming,goingBack?'translateX(-100%)':'translateX(100%)','translateX(0)')
@@ -2349,7 +2355,7 @@ function switchView(name){
    outgoing.style.position='';
    outgoing.style.zIndex='';
    parent.style.position=previousParentPosition;
-   settingsTransitionBusy=false;
+   mobileViewTransitionBusy=false;
    if(name.startsWith('settings')){
     requestAnimationFrame(()=>{
      const root=document.documentElement;
@@ -2363,7 +2369,7 @@ function switchView(name){
  }else{
   applyView();
  }
- if(name.startsWith('settings')&&!useSettingsSlide){
+ if(name.startsWith('settings')&&!useMobileSlide){
   requestAnimationFrame(()=>{
    const root=document.documentElement;
    const previousBehavior=root.style.scrollBehavior;
