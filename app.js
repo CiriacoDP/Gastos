@@ -450,7 +450,7 @@ function setMobileUpdateButtonState(state){
  const labelStack=button.querySelector('.mobile-update-label-stack');
  const currentWidth=labelStack?labelStack.getBoundingClientRect().width:0;
  if(labelStack&&currentWidth)labelStack.style.width=currentWidth+'px';
- const phases=['found','downloading','ready'];
+ const phases=['found','downloading','ready','installing'];
  button.classList.toggle('is-loading',state==='loading');
  button.classList.toggle('is-done',state==='done');
  button.classList.toggle('is-outdated',state==='outdated');
@@ -458,11 +458,12 @@ function setMobileUpdateButtonState(state){
  button.classList.toggle('is-update-found',state==='found');
  button.classList.toggle('is-update-downloading',state==='downloading');
  button.classList.toggle('is-update-ready',state==='ready');
- button.disabled=state==='loading'||state==='downloading';
- const labels={loading:'Verificando atualizações',done:'Atualizado',outdated:'Não atualizado',found:'Iniciar download',downloading:'Baixando atualização',ready:'Instalar agora',idle:'Verificar atualizações'};
+ button.classList.toggle('is-update-installing',state==='installing');
+ button.disabled=state==='loading'||state==='downloading'||state==='installing';
+ const labels={loading:'Verificando atualizações',done:'Atualizado',outdated:'Não atualizado',found:'Iniciar download',downloading:'Baixando atualização',ready:'Instalar agora',installing:'Instalando…',idle:'Verificar atualizações'};
  button.setAttribute('aria-label',labels[state]||labels.idle);
  if(labelStack){
-  const ids={loading:'Loading',done:'Done',outdated:'Outdated',found:'Found',downloading:'Downloading',ready:'Ready',idle:'Idle'};
+  const ids={loading:'Loading',done:'Done',outdated:'Outdated',found:'Found',downloading:'Downloading',ready:'Ready',installing:'Installing',idle:'Idle'};
   const activeLabel=document.getElementById('manualUpdateLabel'+(ids[state]||'Idle'));
   if(activeLabel)labelStack.style.width=activeLabel.getBoundingClientRect().width+'px';
  }
@@ -1048,7 +1049,7 @@ function initAppUpdateChecker(){
   clearAppUpdateHandoff();
  }
 
- $('updateNowBtn').addEventListener('click',()=>{
+ $('updateNowBtn').addEventListener('click',async()=>{
   if(!appUpdatePending)return;
   if(appUpdatePending.fake&&APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()){
    const testedRelease=appUpdatePending;
@@ -1071,9 +1072,20 @@ function initAppUpdateChecker(){
    return;
   }
   if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()&&!mobileUpdateStageReady)return;
+  const mobileInstall=APP_PROFILE==='mobile'&&isMobileUpdatesViewActive();
   $('updateNowBtn').disabled=true;
   $('updateLaterBtn').disabled=true;
   $('updateNowBtn').textContent='Atualizando…';
+  if(mobileInstall){
+   setMobileUpdateButtonState('installing');
+   await new Promise(resolve=>setTimeout(resolve,450));
+   const installOverlay=document.getElementById('mobileUpdateInstallOverlay');
+   if(installOverlay){
+    installOverlay.hidden=false;
+    requestAnimationFrame(()=>installOverlay.classList.add('is-visible'));
+    await new Promise(resolve=>setTimeout(resolve,2600));
+   }
+  }
   $('updateOverlay').querySelector('.update-card')?.classList.add('is-updating');
   const feedback=$('updateActionFeedback');
   if(APP_PROFILE==='mobile'&&feedback){feedback.textContent='Preparando a atualização…';feedback.hidden=false;}
