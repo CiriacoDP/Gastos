@@ -5142,32 +5142,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 }
 
 
-/* Alinhamento fino do cabeçalho mobile: marca, status e ações no mesmo eixo. */
-@media(max-width:979px){
- header .bar{align-items:center!important}
- header .brand{align-items:center!important;align-self:center!important}
- header .brand-mark{
-  flex:0 0 50px!important;width:50px!important;height:50px!important;
-  align-self:center!important;margin:0!important;
- }
- header .brand>div:last-child{align-self:center!important}
- header .brand .status{
-  align-self:center!important;margin:0!important;gap:4px!important;
- }
- header .brand .status>.status-pill{
-  min-height:19px!important;padding:0 8px!important;
- }
- header .header-actions{
-  align-self:center!important;align-items:center!important;
-  margin:0!important;transform:none!important;
- }
- header .header-actions .icon{
-  align-self:center!important;flex:0 0 40px!important;
-  width:40px!important;height:40px!important;
- }
-}
-
-
 /* Cabeçalho mobile em uma única composição horizontal. */
 @media(max-width:979px){
  header .bar{
@@ -5227,14 +5201,21 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 }
 
 
-/* Máscara preta fixa na área segura superior do iPhone. */
+/* Cabeçalho fixo e proteção da área segura superior no mobile. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
- header.shell{padding-top:calc(12px + env(safe-area-inset-top))!important}
- body{padding-top:36px!important}
+ :root{padding-top:env(safe-area-inset-top,0px)}
+ header.shell{
+  position:sticky!important;
+  top:env(safe-area-inset-top,0px)!important;
+  z-index:11!important;
+  padding-top:0!important;
+  background:#000!important;
+  color:#fff!important;
+ }
  body::before{
-  content:"";position:fixed;top:0;left:0;right:0;
+  content:"";position:fixed;inset:0 0 auto;
   height:env(safe-area-inset-top,0px);
-  background:#000;z-index:9999;pointer-events:none;
+  background:#000;z-index:10;pointer-events:none;
  }
 }
 
@@ -5459,7 +5440,8 @@ body.settings-section-open #appHeader{display:none!important}
 
 /* Respeita a área segura superior ao abrir Configurações no iPhone. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
+ /* Compensa o recuo da área segura do html para manter 36px totais nas Configurações. */
  body.settings-section-open{
-  padding-top:max(36px,env(safe-area-inset-top,0px))!important;
+  padding-top:max(0px,calc(36px - env(safe-area-inset-top,0px)))!important;
  }
 }
