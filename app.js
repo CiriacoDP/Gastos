@@ -2278,6 +2278,7 @@ let mobileViewTransitionBusy=false;
 function switchView(name){
  if(mobileViewTransitionBusy)return;
  const previousScrollY=window.scrollY;
+ let mobileNavigationPreselected=false;
  const applyView=()=>{
   document.body.classList.toggle('settings-detail-open',name.startsWith('settings'));
   document.body.classList.toggle('settings-section-open',name==='connection'||name.startsWith('settings'));
@@ -2296,7 +2297,7 @@ function switchView(name){
   });
   const selected=name.startsWith('settings')?'connection':name;
   const selectedIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===selected);
-  if(selectedIndex>=0)window.selectMobileNav(selectedIndex,false);
+  if(!mobileNavigationPreselected&&selectedIndex>=0)window.selectMobileNav(selectedIndex,false);
   syncQuickAdd();
   if(!name.startsWith('settings'))window.scrollTo({top:0,behavior:'smooth'});
  };
@@ -2346,6 +2347,10 @@ function switchView(name){
    animation.addEventListener('cancel',resolve,{once:true});
   });
   mobileViewTransitionBusy=true;
+   if(nextNavigationIndex>=0){
+    window.selectMobileNav(nextNavigationIndex,false);
+    mobileNavigationPreselected=true;
+   }
   Promise.all([
    playSlide(outgoing,'translateX(0)',goingBack?'translateX(100%)':'translateX(-100%)'),
    playSlide(incoming,goingBack?'translateX(-100%)':'translateX(100%)','translateX(0)')
