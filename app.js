@@ -622,10 +622,20 @@ function waitMobileUpdateTest(ms){return new Promise(resolve=>setTimeout(resolve
 async function runMobileUpdateFlowTest(){
  if(APP_PROFILE!=='mobile'||!isMobileUpdatesViewActive()||mobileUpdateFlowTestRunning)return;
  const button=$('manualUpdateCheck'),panel=$('mobileUpdateInline'),progress=$('mobileUpdateInlineProgress');
- const overlay=document.getElementById('mobileUpdateInstallOverlay');
- const track=overlay?.querySelector('.mobile-update-install-track');
- const fill=track?.querySelector('span');
- if(!button||!panel||!progress||!overlay||!track||!fill){toast('Não foi possível iniciar o teste: estrutura incompleta.',true);return;}
+ let overlay=document.getElementById('mobileUpdateInstallOverlay');
+ if(!overlay){
+  overlay=document.createElement('div');
+  overlay.id='mobileUpdateInstallOverlay';
+  overlay.className='mobile-update-install-overlay';
+  overlay.hidden=true;
+  overlay.setAttribute('aria-hidden','true');
+  document.body.appendChild(overlay);
+ }
+ let track=overlay.querySelector('.mobile-update-install-track');
+ if(!track){track=document.createElement('div');track.className='mobile-update-install-track';overlay.appendChild(track);}
+ let fill=track.querySelector('span');
+ if(!fill){fill=document.createElement('span');track.appendChild(fill);}
+ if(!button||!panel||!progress){toast('Não foi possível iniciar o teste: elementos do card não encontrados.',true);return;}
  mobileUpdateFlowTestRunning=true;
  const originalPending=appUpdatePending,originalStage=mobileUpdateStageReady;
  const originalPanelHidden=panel.hidden,originalPanelHtml=panel.innerHTML;
