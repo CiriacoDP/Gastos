@@ -1,10 +1,11 @@
 {
-  "version": "2.17.10",
+  "version": "2.17.11",
   "desktop": "2.15.6",
   "mobile": "2.18.3",
   "ready": true,
   "releasedAt": "2026-11-29",
   "notes": [
+    "Remove as restrições de verificação de atualização ao iniciar, retornar à aba e recuperar o foco, inclusive dentro de Configurações.",
     "Adiciona teste visual do fluxo do botão Atualizar no mobile, incluindo a tela de instalação sem executar instalação real.",
     "Na aba Atualizações mobile, verifica novas versões a cada 2 segundos e inicia a instalação automaticamente.",
     "Diferencia visualmente a versão do perfil instalado da versão do núcleo compartilhado no card de atualização mobile.",
@@ -86,6 +87,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Permite executar as verificações de atualização ao recuperar o foco e a visibilidade, sem bloqueio pela tela de Configurações.",
       "Adiciona simulação visual das etapas de atualização e instalação no mobile, sem alterar arquivos ou cache.",
       "Atualiza a navegação mobile para usar a transição lateral de 350ms em todas as telas.",
       "Instala os arquivos preparados no cache durante a transição visual do mobile, antes da recarga final.",
