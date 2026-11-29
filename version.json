@@ -1,10 +1,11 @@
 {
   "version": "2.16.14",
   "desktop": "2.15.2",
-  "mobile": "2.17.16",
+  "mobile": "2.17.17",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Remove a margem superior redundante de 12px das telas secundárias de Configurações no mobile.",
     "Remove cinco regras de Configurações mobile integralmente sobrescritas, preservando os espaçamentos e dimensões efetivos.",
     "Remove o fundo preto e a cor branca forçados do cabeçalho mobile, respeitando as cores do tema.",
     "Remove a máscara preta fixa da área segura superior no mobile, preservando o cabeçalho.",
@@ -92,6 +93,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Remove a margem superior redundante de 12px das telas secundárias de Configurações; mantém a reserva superior compartilhada.",
       "Remove regras antigas de largura e altura do botão Conectar e paddings redundantes dos cabeçalhos introdutórios; mantém os valores finais.",
       "Remove as cores fixas do cabeçalho; sua aparência volta a acompanhar o tema ativo.",
       "Remove a máscara preta fixa superior; mantém o cabeçalho e a reserva da área segura.",
