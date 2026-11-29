@@ -5350,3 +5350,6 @@ body.settings-section-open #appHeader{display:none!important}
   padding-top:max(0px,calc(36px - env(safe-area-inset-top,0px)))!important;
  }
 }
+
+/* Versão instalada no card de atualização. */
+.model-update-card .uh small{color:var(--mut);font-size:12px;line-height:1.4}
