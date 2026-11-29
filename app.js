@@ -1127,7 +1127,7 @@ function readWeeklyReportSettings(){
 function formatWeeklyReportDate(value,emptyLabel='Ainda não configurada'){
  if(!value)return emptyLabel;
  const date=new Date(value);
- return Number.isNaN(date.getTime())?'—':date.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+ return Number.isNaN(date.getTime())?'—':date.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 }
 function renderWeeklyReportSettings(){
  if(!weeklyReportSettings)return;
