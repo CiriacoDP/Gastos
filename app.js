@@ -1081,6 +1081,7 @@ function initAppUpdateChecker(){
    await new Promise(resolve=>setTimeout(resolve,450));
    const installOverlay=document.getElementById('mobileUpdateInstallOverlay');
    if(installOverlay){
+    if(installOverlay.parentElement!==document.body)document.body.appendChild(installOverlay);
     installOverlay.hidden=false;
     requestAnimationFrame(()=>installOverlay.classList.add('is-visible'));
     await new Promise(resolve=>setTimeout(resolve,2600));
