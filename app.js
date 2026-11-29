@@ -1107,6 +1107,108 @@ function saveAppSettings(){
  try{localStorage.setItem(SETTINGS_STORAGE_KEY,JSON.stringify(appSettings))}catch(error){toast('Não foi possível salvar as preferências neste aparelho.',true)}
 }
 
+const WEEKLY_REPORT_STORAGE_KEY='gastos2026_weekly_report_v1';
+let weeklyReportSettings=null;
+function weeklyReportDefaults(){
+ return {email:'',enabled:false,day:'0',time:'20:00',period:'previous_week',installationId:'',createdAt:'',updatedAt:'',lastSentAt:'',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local',history:[]};
+}
+function createWeeklyReportInstallationId(){
+ const token=window.crypto?.randomUUID?window.crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
+ return 'inst-'+token;
+}
+function readWeeklyReportSettings(){
+ const defaults=weeklyReportDefaults();
+ try{
+  const saved=JSON.parse(localStorage.getItem(WEEKLY_REPORT_STORAGE_KEY)||'null');
+  weeklyReportSettings=saved&&typeof saved==='object'?{...defaults,...saved}:defaults;
+ }catch(error){weeklyReportSettings=defaults}
+ if(!Array.isArray(weeklyReportSettings.history))weeklyReportSettings.history=[];
+}
+function formatWeeklyReportDate(value){
+ if(!value)return 'Ainda não configurada';
+ const date=new Date(value);
+ return Number.isNaN(date.getTime())?'—':date.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+}
+function renderWeeklyReportSettings(){
+ if(!weeklyReportSettings)return;
+ $('weeklyReportEmail').value=weeklyReportSettings.email||'';
+ $('weeklyReportDay').value=String(weeklyReportSettings.day??'0');
+ $('weeklyReportTime').value=weeklyReportSettings.time||'20:00';
+ $('weeklyReportPeriod').value=weeklyReportSettings.period||'previous_week';
+ $('weeklyReportEnabled').checked=weeklyReportSettings.enabled===true;
+ $('weeklyReportStatus').textContent=weeklyReportSettings.enabled?'Ativação solicitada':'Desativada neste aparelho';
+ $('weeklyReportConnection').textContent=api()?'Planilha configurada':'URL não configurada';
+ $('weeklyReportService').textContent='Aguardando integração';
+ $('weeklyReportInstallId').textContent=weeklyReportSettings.installationId||'Ainda não cadastrado';
+ $('weeklyReportTimezone').textContent=weeklyReportSettings.timezone||'Fuso local';
+ $('weeklyReportUpdatedAt').textContent=formatWeeklyReportDate(weeklyReportSettings.updatedAt);
+ $('weeklyReportLastSent').textContent=formatWeeklyReportDate(weeklyReportSettings.lastSentAt);
+ const history=$('weeklyReportHistory');
+ history.replaceChildren();
+ if(!weeklyReportSettings.history.length){
+  const empty=document.createElement('p');empty.className='weekly-report-note';empty.textContent='Nenhuma atividade registrada.';history.appendChild(empty);
+ }else{
+  weeklyReportSettings.history.slice(0,10).forEach(item=>{
+   const row=document.createElement('div');row.className='weekly-report-history-item';
+   const label=document.createElement('span');label.textContent=item.label||'Configuração atualizada';
+   const date=document.createElement('time');date.textContent=formatWeeklyReportDate(item.at);
+   row.append(label,date);history.appendChild(row);
+  });
+ }
+}
+function persistWeeklyReportSettings(eventLabel){
+ const email=$('weeklyReportEmail').value.trim();
+ const enabled=$('weeklyReportEnabled').checked;
+ if(enabled&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  $('weeklyReportEnabled').checked=false;
+  toast('Informe um e-mail válido antes de ativar o relatório.',true);
+  return false;
+ }
+ const previousEnabled=weeklyReportSettings?.enabled===true;
+ const nowIso=new Date().toISOString();
+ weeklyReportSettings={
+  ...(weeklyReportSettings||weeklyReportDefaults()),
+  email,
+  enabled,
+  day:$('weeklyReportDay').value,
+  time:$('weeklyReportTime').value||'20:00',
+  period:$('weeklyReportPeriod').value||'previous_week',
+  timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local',
+  installationId:weeklyReportSettings?.installationId||createWeeklyReportInstallationId(),
+  createdAt:weeklyReportSettings?.createdAt||nowIso,
+  updatedAt:nowIso,
+  history:[...(weeklyReportSettings?.history||[])]
+ };
+ let activity=eventLabel||'Configuração salva';
+ if(previousEnabled!==enabled)activity=enabled?'Ativação solicitada':'Relatório desativado';
+ weeklyReportSettings.history.unshift({label:activity,at:nowIso});
+ weeklyReportSettings.history=weeklyReportSettings.history.slice(0,10);
+ try{
+  localStorage.setItem(WEEKLY_REPORT_STORAGE_KEY,JSON.stringify(weeklyReportSettings));
+ }catch(error){
+  toast('Não foi possível salvar a configuração neste aparelho.',true);
+  return false;
+ }
+ renderWeeklyReportSettings();
+ toast('Configuração do relatório salva neste aparelho.');
+ return true;
+}
+function initWeeklyReportSettings(){
+ readWeeklyReportSettings();
+ renderWeeklyReportSettings();
+ $('weeklyReportSave').addEventListener('click',()=>persistWeeklyReportSettings('Configuração salva'));
+ $('weeklyReportEnabled').addEventListener('change',()=>persistWeeklyReportSettings());
+ ['weeklyReportEmail','weeklyReportDay','weeklyReportTime','weeklyReportPeriod'].forEach(id=>{
+  $(id).addEventListener('change',()=>persistWeeklyReportSettings('Preferências atualizadas'));
+ });
+ $('weeklyReportRemove').addEventListener('click',async()=>{
+  if(!await appConfirm('Remover a configuração do relatório deste aparelho? O e-mail, a agenda, o identificador e o histórico local serão apagados.'))return;
+  try{localStorage.removeItem(WEEKLY_REPORT_STORAGE_KEY)}catch(error){}
+  weeklyReportSettings=weeklyReportDefaults();
+  renderWeeklyReportSettings();
+  toast('Configuração removida deste aparelho.');
+ });
+}
 function applyScreenSettings(){const r=document.documentElement;r.dataset.screenFont=appSettings.screenFont||'normal';r.dataset.screenDensity=appSettings.screenDensity||'normal';r.classList.toggle('screen-bold',!!appSettings.screenBold);r.classList.toggle('screen-high-contrast',!!appSettings.screenContrast);r.classList.toggle('screen-reduce-motion',!!appSettings.screenReduceMotion)}
 function applyAppearance(){
  const root=document.documentElement;
@@ -2269,7 +2371,7 @@ function showSettingsHome(){
  syncQuickAdd();
 }
 function openSettingsPage(name){
- const screens={connection:'settingsConnection',updates:'settingsUpdates',personalization:'settingsPersonalization',data:'settingsData',about:'settingsAbout'};
+ const screens={connection:'settingsConnection',updates:'settingsUpdates',personalization:'settingsPersonalization',weeklyReport:'settingsWeeklyReport',data:'settingsData',about:'settingsAbout'};
  if(screens[name])switchView(screens[name]);
 }
 document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsOpen)));
@@ -3628,6 +3730,7 @@ setInterval(async()=>{
 })();
 
 initAppSettings();
+initWeeklyReportSettings();
 initPrivacyMode();
 initAppUpdateChecker();
 if(!loadCachedMonth(month))render();
