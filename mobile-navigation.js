@@ -13,9 +13,7 @@
    button.setAttribute('aria-current',active?'page':'false');
   });
  }
- const desktopSelect=window.selectMobileNav;
  window.selectMobileNav=function(index){
-  if(typeof desktopSelect==='function')desktopSelect(index);
   select(index);
  };
  buttons.forEach(button=>{
