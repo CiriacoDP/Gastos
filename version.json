@@ -1,6 +1,6 @@
 {
   "version": "2.16.19",
-  "desktop": "2.15.5",
+  "desktop": "2.15.6",
   "mobile": "2.17.20",
   "ready": true,
   "releasedAt": "2026-11-28",
@@ -95,6 +95,7 @@
       "Atualiza a versão compartilhada para aplicar a curva ease-in-out na transição das telas de Configurações."
     ],
     "desktop": [
+      "Atualização fictícia para testar a notificação e o fluxo de instalação no desktop; sem alterações funcionais.",
       "Remove a tela intermediária de instalação sem alterar o fluxo de atualização.",
       "Oculta o cabeçalho global na tela principal e nas páginas secundárias de Configurações.",
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
