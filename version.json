@@ -1,11 +1,10 @@
 {
-  "version": "2.16.21",
+  "version": "2.16.22",
   "desktop": "2.15.6",
   "mobile": "2.17.21",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
-    "Adiciona modo de teste fictício no mobile para simular verificação, download com progresso e confirmação de instalação sem substituir arquivos reais.",
     "Individualiza as regras visuais das sete frases do botão de atualização mobile, preservando as transições de 450ms.",
     "Reduz para 2 segundos a verificação automática de atualizações no desktop para facilitar testes; mantém o intervalo mobile em 20 segundos.",
     "Consolida os estilos do botão de atualização mobile, remove regras obsoletas e corrige o desfoque dos estados de download.",
@@ -72,7 +71,6 @@
   ],
   "profileNotes": {
     "shared": [
-      "Adiciona simulação de atualização acessível por parâmetro de teste no mobile; não interfere no fluxo real nem instala arquivos fictícios.",
       "Mantém os arquivos baixados em cache temporário até a confirmação da instalação, sem alterar o cache ativo antecipadamente.",
       "Prepara os arquivos da atualização antes da instalação e mantém o recarregamento condicionado ao toque em Instalar agora.",
       "Remove a tela intermediária de instalação e preserva a confirmação real da atualização.",
