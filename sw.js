@@ -1,9 +1,8 @@
 'use strict';
 
-const APP_VERSION = '2.17.3';
+const APP_VERSION = '2.17.4';
 const CACHE_PREFIX = 'meu-dinheiro-pwa-';
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
-const UPDATE_STAGE_CACHE = 'meu-dinheiro-update-stage-v1';
 
 const APP_ROOT_URL = new URL('./', self.registration.scope);
 const ROOT_KEY = APP_ROOT_URL.href;
@@ -19,21 +18,8 @@ async function fetchNoStore(url) {
   });
 }
 
-async function getStagedResponse(url) {
-  try {
-    const stage = await caches.open(UPDATE_STAGE_CACHE);
-    return await stage.match(url);
-  } catch (error) {
-    return null;
-  }
-}
-
-async function fetchStagedOrNetwork(url) {
-  return await getStagedResponse(url) || await fetchNoStore(url);
-}
-
 async function installCurrentShell() {
-  const htmlResponse = await fetchStagedOrNetwork(INDEX_URL);
+  const htmlResponse = await fetchNoStore(INDEX_URL);
   if (!htmlResponse.ok) {
     throw new Error('O HTML da versão ' + APP_VERSION + ' ainda não está disponível');
   }
@@ -52,7 +38,7 @@ async function installCurrentShell() {
 
   // O manifesto pode estar terminando de propagar; só o guarda quando corresponder.
   try {
-    const versionResponse = await fetchStagedOrNetwork(VERSION_URL);
+    const versionResponse = await fetchNoStore(VERSION_URL);
     if (versionResponse.ok) {
       const release = await versionResponse.clone().json();
       if (release.version === APP_VERSION && release.ready === true) {
@@ -66,7 +52,7 @@ async function installCurrentShell() {
   // Arquivos auxiliares são opcionais; a versão principal não depende deles.
   for (const url of [MANIFEST_URL, ICON_URL]) {
     try {
-      const response = await fetchStagedOrNetwork(url);
+      const response = await fetchNoStore(url);
       if (response.ok) await cache.put(url, response.clone());
     } catch (error) {
       // A cópia local desses itens pode ser preenchida na próxima visita.
@@ -94,33 +80,7 @@ self.addEventListener('message', event => {
     event.ports[0].postMessage({ version: APP_VERSION });
     return;
   }
-  if (event.data?.type === 'INSTALL_STAGED_UPDATE') {
-    event.waitUntil((async () => {
-      const reply = event.ports && event.ports[0];
-      try {
-        const stage = await caches.open(UPDATE_STAGE_CACHE);
-        const metaUrl = new URL('__update_stage_meta__.json', APP_ROOT_URL).href;
-        const metaResponse = await stage.match(metaUrl);
-        if (!metaResponse) throw new Error('Metadados da atualização não encontrados.');
-        const meta = await metaResponse.json();
-        if (!Array.isArray(meta.files) || !meta.files.length) throw new Error('Lista de arquivos inválida.');
-        const cache = await caches.open(CACHE_NAME);
-        for (const path of meta.files) {
-          const url = new URL(path, APP_ROOT_URL).href;
-          const staged = await stage.match(url);
-          if (!staged) throw new Error('Arquivo temporário ausente: ' + path);
-          await cache.put(url, staged.clone());
-        }
-        if (reply) reply.postMessage({ ok: true, version: meta.version });
-      } catch (error) {
-        if (reply) reply.postMessage({ ok: false, error: error.message || String(error) });
-      }
-    })());
-    return;
-  }
-  if (event.data?.type === 'CLEAR_UPDATE_STAGE') {
-    event.waitUntil(caches.delete(UPDATE_STAGE_CACHE));
-  }
+
 });
 
 self.addEventListener('activate', event => {
@@ -151,18 +111,8 @@ function compareVersions(a, b) {
 
 async function networkFirstDocument(request) {
   const cache = await caches.open(CACHE_NAME);
-  if (new URL(request.url).searchParams.has('_update_download')) {
+  if (new URL(request.url).searchParams.has('_update_install')) {
     return fetch(request, { cache: 'no-store' });
-  }
-  const staged = await getStagedResponse(ROOT_KEY) || await getStagedResponse(INDEX_URL);
-  if (staged) {
-    const stagedHtml = await staged.clone().text();
-    const stagedVersion = extractVersionFromHtml(stagedHtml);
-    if (stagedVersion && compareVersions(stagedVersion, APP_VERSION) >= 0) {
-      await cache.put(ROOT_KEY, staged.clone());
-      await cache.put(INDEX_URL, staged.clone());
-      return staged;
-    }
   }
   try {
     const response = await fetch(request, { cache: 'no-store' });
@@ -192,14 +142,8 @@ async function networkFirstDocument(request) {
 }
 
 async function networkFirstResource(request, canonicalUrl) {
-  if (new URL(request.url).searchParams.has('_update_download')) {
+  if (new URL(request.url).searchParams.has('_update_install')) {
     return fetch(request, { cache: 'no-store' });
-  }
-  const staged = await getStagedResponse(canonicalUrl);
-  if (staged) {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.put(canonicalUrl, staged.clone());
-    return staged;
   }
   try {
     const response = await fetch(request, { cache: 'no-store' });
