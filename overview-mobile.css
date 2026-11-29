@@ -5440,3 +5440,8 @@ body.settings-section-open #appHeader{display:none!important}
  #manualUpdateCheck.is-update-ready{animation:none!important}
  #manualUpdateCheck.is-update-found::after{animation:none!important;opacity:0!important}
 }
+
+
+/* Botão de teste visual do fluxo de atualização — somente mobile. */
+.mobile-update-flow-test{display:block;width:100%;min-height:43px;margin-top:10px;padding:10px 14px;cursor:pointer}
+.mobile-update-flow-test:disabled{opacity:.6;cursor:wait}
