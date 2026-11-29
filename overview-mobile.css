@@ -1,4 +1,4 @@
-/* overview-version: 2.17.20 */
+/* overview-version: 2.17.21 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -4727,40 +4727,62 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 #manualUpdateCheck.is-done #manualUpdateSyncIcon{opacity:0;transform:scale(.5)}
 #manualUpdateCheck.is-done #manualUpdateCheckIcon{opacity:1;transform:scale(1)}
 .mobile-update-label-stack{position:relative;display:block;width:max-content;min-width:0;transition:width .45s cubic-bezier(.22,1,.36,1)}
-.mobile-update-label{position:absolute;top:0;left:0;white-space:nowrap;transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),filter .45s cubic-bezier(.22,1,.36,1)}
-#manualUpdateLabelIdle{position:relative}
-#manualUpdateLabelLoading,#manualUpdateLabelDone,#manualUpdateLabelOutdated{position:absolute}
-.mobile-update-label-visible{opacity:1;transform:translateY(0);filter:blur(0)}
-.mobile-update-label-hidden-down{opacity:0;transform:translateY(9px);filter:blur(2px);pointer-events:none}
-#manualUpdateCheck.is-loading #manualUpdateLabelIdle,
-#manualUpdateCheck.is-done #manualUpdateLabelIdle,#manualUpdateCheck.is-outdated #manualUpdateLabelIdle{position:absolute;opacity:0;transform:translateY(-9px);filter:blur(2px)}
-#manualUpdateCheck.is-loading #manualUpdateLabelLoading,
-#manualUpdateCheck.is-done #manualUpdateLabelDone,#manualUpdateCheck.is-outdated #manualUpdateLabelOutdated{position:relative;opacity:1;transform:translateY(0);filter:blur(0)}
+.mobile-update-label{position:absolute;top:0;left:0;white-space:nowrap}
+#manualUpdateLabelIdle{
+ position:relative;opacity:1;transform:translateY(0);filter:blur(0);pointer-events:auto;
+ transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),filter .45s cubic-bezier(.22,1,.36,1);
+}
+#manualUpdateLabelLoading{
+ position:absolute;opacity:0;transform:translateY(9px);filter:blur(2px);pointer-events:none;
+ transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),filter .45s cubic-bezier(.22,1,.36,1);
+}
+#manualUpdateLabelDone{
+ position:absolute;opacity:0;transform:translateY(9px);filter:blur(2px);pointer-events:none;
+ transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),filter .45s cubic-bezier(.22,1,.36,1);
+}
+#manualUpdateLabelOutdated{
+ position:absolute;opacity:0;transform:translateY(9px);filter:blur(2px);pointer-events:none;
+ transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),filter .45s cubic-bezier(.22,1,.36,1);
+}
+#manualUpdateLabelFound{
+ position:absolute;opacity:0;transform:translateY(9px);filter:blur(2px);pointer-events:none;
+ transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),filter .45s cubic-bezier(.22,1,.36,1);
+}
+#manualUpdateLabelDownloading{
+ position:absolute;opacity:0;transform:translateY(9px);filter:blur(2px);pointer-events:none;
+ transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),filter .45s cubic-bezier(.22,1,.36,1);
+}
+#manualUpdateLabelReady{
+ position:absolute;opacity:0;transform:translateY(9px);filter:blur(2px);pointer-events:none;
+ transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),filter .45s cubic-bezier(.22,1,.36,1);
+}
+#manualUpdateCheck.is-loading #manualUpdateLabelIdle{position:absolute;opacity:0;transform:translateY(-9px);filter:blur(2px);pointer-events:none}
+#manualUpdateCheck.is-done #manualUpdateLabelIdle{position:absolute;opacity:0;transform:translateY(-9px);filter:blur(2px);pointer-events:none}
+#manualUpdateCheck.is-outdated #manualUpdateLabelIdle{position:absolute;opacity:0;transform:translateY(-9px);filter:blur(2px);pointer-events:none}
+#manualUpdateCheck.is-update-phase #manualUpdateLabelIdle{position:absolute;opacity:0;transform:translateY(-9px);filter:blur(2px);pointer-events:none}
+#manualUpdateCheck.is-loading #manualUpdateLabelLoading{position:relative;opacity:1;transform:translateY(0);filter:blur(0);pointer-events:auto}
+#manualUpdateCheck.is-done #manualUpdateLabelDone{position:relative;opacity:1;transform:translateY(0);filter:blur(0);pointer-events:auto}
+#manualUpdateCheck.is-outdated #manualUpdateLabelOutdated{position:relative;opacity:1;transform:translateY(0);filter:blur(0);pointer-events:auto}
+#manualUpdateCheck.is-update-found #manualUpdateLabelFound{position:relative;opacity:1;transform:translateY(0);filter:blur(0);pointer-events:auto}
+#manualUpdateCheck.is-update-downloading #manualUpdateLabelDownloading{position:relative;opacity:1;transform:translateY(0);filter:blur(0);pointer-events:auto}
+#manualUpdateCheck.is-update-ready #manualUpdateLabelReady{position:relative;opacity:1;transform:translateY(0);filter:blur(0);pointer-events:auto}
+#manualUpdateCheck.is-update-phase #manualUpdateLabelLoading{position:absolute;opacity:0;transform:translateY(-9px);filter:blur(2px);pointer-events:none}
+#manualUpdateCheck.is-update-phase #manualUpdateLabelDone{position:absolute;opacity:0;transform:translateY(-9px);filter:blur(2px);pointer-events:none}
+#manualUpdateCheck.is-update-phase #manualUpdateLabelOutdated{position:absolute;opacity:0;transform:translateY(-9px);filter:blur(2px);pointer-events:none}
 #manualUpdateCheck:not(:disabled):hover{filter:brightness(1.07);transform:translateY(-1px);box-shadow:0 10px 26px -2px rgba(75,163,250,.38)}
 #manualUpdateCheck.is-done{box-shadow:0 4px 14px rgba(22,163,74,.22)}
 #manualUpdateCheck.is-update-phase{opacity:1;cursor:default}
-#manualUpdateCheck.is-update-phase #manualUpdateLabelIdle,
-#manualUpdateCheck.is-update-phase #manualUpdateLabelLoading,
-#manualUpdateCheck.is-update-phase #manualUpdateLabelDone,
-#manualUpdateCheck.is-update-phase #manualUpdateLabelOutdated{
- position:absolute;opacity:0;transform:translateY(-9px)
-}
-#manualUpdateCheck.is-update-phase #manualUpdateLabelFound,
-#manualUpdateCheck.is-update-phase #manualUpdateLabelDownloading,
-#manualUpdateCheck.is-update-phase #manualUpdateLabelReady{
- position:absolute;opacity:0;transform:translateY(9px)
-}
-#manualUpdateCheck.is-update-found #manualUpdateLabelFound,
-#manualUpdateCheck.is-update-downloading #manualUpdateLabelDownloading,
-#manualUpdateCheck.is-update-ready #manualUpdateLabelReady{
- position:relative;opacity:1;transform:translateY(0);filter:blur(0)
-}
 #manualUpdateCheck.is-update-ready{opacity:1!important;filter:none!important;cursor:default}
 
 @media(prefers-reduced-motion:reduce){
- #manualUpdateCheck::before,#manualUpdateCheck .mobile-update-icon-wrapper svg,
- #manualUpdateCheck .mobile-update-label{transition:none!important}
-
+ #manualUpdateCheck::before,#manualUpdateCheck .mobile-update-icon-wrapper svg{transition:none!important}
+ #manualUpdateLabelIdle,
+ #manualUpdateLabelLoading,
+ #manualUpdateLabelDone,
+ #manualUpdateLabelOutdated,
+ #manualUpdateLabelFound,
+ #manualUpdateLabelDownloading,
+ #manualUpdateLabelReady{transition:none!important}
 }
 
 
