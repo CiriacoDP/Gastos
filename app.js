@@ -2190,8 +2190,7 @@ function switchView(name){
    left:incoming.style.left,
    width:incoming.style.width,
    zIndex:incoming.style.zIndex,
-   display:incoming.style.display,
-   animation:incoming.style.animation
+   display:incoming.style.display
   };
   incoming.style.animation='none';
   incoming.style.position='absolute';
@@ -2224,16 +2223,24 @@ function switchView(name){
    incoming.style.width=previousIncomingStyle.width;
    incoming.style.zIndex=previousIncomingStyle.zIndex;
    incoming.style.display=previousIncomingStyle.display;
-   incoming.style.animation=previousIncomingStyle.animation;
    outgoing.style.position='';
    outgoing.style.zIndex='';
    parent.style.position=previousParentPosition;
    settingsTransitionBusy=false;
+   if(name.startsWith('settings')){
+    requestAnimationFrame(()=>{
+     const root=document.documentElement;
+     const previousBehavior=root.style.scrollBehavior;
+     root.style.scrollBehavior='auto';
+     window.scrollTo(0,previousScrollY);
+     requestAnimationFrame(()=>{root.style.scrollBehavior=previousBehavior;});
+    });
+   }
   });
  }else{
   applyView();
  }
- if(name.startsWith('settings')){
+ if(name.startsWith('settings')&&!useSettingsSlide){
   requestAnimationFrame(()=>{
    const root=document.documentElement;
    const previousBehavior=root.style.scrollBehavior;
