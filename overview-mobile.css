@@ -1,4 +1,4 @@
-/* overview-version: 2.17.9 */
+/* overview-version: 2.17.10 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -2122,55 +2122,15 @@ body.privacy-mode .category-breakdown
   font-size:11px;
   line-height:1.45;
  }
-#connection>.app-update-settings-card
-{
-  justify-content:flex-start;
- }
-#connection .app-update-settings-heading
-{
-  align-items:flex-start;
-  gap:12px;
-  margin-bottom:16px;
- }
-#connection .app-update-settings-icon
-{
-  flex-basis:46px;
-  width:46px;
-  height:46px;
-  border-radius:14px;
- }
-#connection .app-update-settings-heading h3
-{
-  margin:1px 0 6px;
- }
-#connection .app-update-settings-heading p
-{
-  max-width:34ch;
-  font-size:12px;
-  line-height:1.6;
- }
-#connection .app-update-current-line
-{
-  margin-top:0;
-  padding:11px 0;
-  font-size:12px;
- }
-#connection .app-update-current-line strong
-{
-  font-size:15px;
- }
-#connection .app-update-check-button
-{
-  min-height:48px;
-  margin-top:0;
- }
-#connection .app-update-check-message
-{
-  min-height:17px;
-  margin-top:8px;
-  font-size:11px;
-  line-height:1.45;
- }
+
+
+
+
+
+
+
+
+
 }
 @media(min-width:980px) and (max-width:1199px){#connection
 {grid-template-columns:minmax(0,1fr) minmax(290px,.85fr);gap:16px}
@@ -4871,7 +4831,7 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
  #manualUpdateCheck::before,#manualUpdateCheck .mobile-update-icon-wrapper svg,
  #manualUpdateCheck .mobile-update-label{transition:none!important}
  #manualUpdateCheck.is-loading #manualUpdateSyncIcon{animation:none!important}
- .app-update-check-message{transition:none!important}
+
 }
 
 
