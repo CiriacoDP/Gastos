@@ -542,47 +542,9 @@ function validateStagedMobileUpdate(release,texts){
   if(releaseData[profile]&&(htmlVersion!==releaseData[profile]||cssVersion!==releaseData[profile]))throw new Error('Os arquivos do perfil '+profile+' não correspondem à versão anunciada.');
  }
 }
-function isMobileUpdateTestMode(){
- return APP_PROFILE==='mobile'&&new URLSearchParams(window.location.search).get('test-update')==='1';
-}
-function showFakeMobileUpdate(){
- const release={
-  type:'profile',
-  version:'2.17.22',
-  notes:['Simulação de teste: download e instalação fictícios. Nenhum arquivo real será substituído.'],
-  key:'mobile-test:'+Date.now(),
-  fake:true
- };
- showMobileInlineUpdate(release);
- $('mobileUpdateInlineStatus').textContent='Atualização fictícia encontrada · v'+release.version;
- $('mobileUpdateInlineDescription').textContent='Modo de teste ativo. Toque em Iniciar download para simular a transferência.';
- $('mobileUpdateInlineDownloaded').textContent='Aguardando início do download fictício';
-}
-async function downloadFakeMobileUpdate(release){
- const totalBytes=3.6*1024*1024;
- const steps=30;
- $('mobileUpdateInlineProgress').hidden=false;
- $('mobileUpdateInlineActions').hidden=true;
- $('mobileUpdateInlineStatus').textContent='Baixando atualização fictícia · v'+release.version;
- $('mobileUpdateInlineDescription').textContent='Simulando o download. Nenhum arquivo real está sendo baixado.';
- setMobileUpdateButtonState('downloading');
- mobileUpdateStageReady=false;
- for(let step=1;step<=steps;step++){
-  if(appUpdatePending!==release||$('mobileUpdateInline').hidden)return;
-  await new Promise(resolve=>setTimeout(resolve,100));
-  const downloaded=Math.round(totalBytes*step/steps);
-  paintMobileUpdateProgress(step/steps*100,downloaded,totalBytes);
- }
- mobileUpdateStageReady=true;
- $('mobileUpdateInlineStatus').textContent='Download fictício concluído · v'+release.version;
- $('mobileUpdateInlineDescription').textContent='A simulação terminou. Toque em Instalar agora para testar a confirmação, sem instalar uma versão real.';
- $('mobileUpdateInlineActions').hidden=false;
- setMobileUpdateButtonState('ready');
-}
 async function downloadMobileUpdate(){
  if(APP_PROFILE!=='mobile'||!appUpdatePending||!isMobileUpdatesViewActive())return;
  const release=appUpdatePending;
- if(release.fake){await downloadFakeMobileUpdate(release);return;}
  const progress=$('mobileUpdateInlineProgress');
  const files=release.type==='profile'
   ?['overview-'+APP_PROFILE+'.html','overview-'+APP_PROFILE+'.css']
@@ -1038,10 +1000,6 @@ function initAppUpdateChecker(){
    }
    if(button.classList.contains('is-update-downloading')||button.classList.contains('is-loading'))return;
    clearMobileInlineUpdate();
-   if(isMobileUpdateTestMode()){
-    showFakeMobileUpdate();
-    return;
-   }
   }
   checkForAppUpdate(true);
  });
