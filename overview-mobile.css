@@ -1,4 +1,4 @@
-/* overview-version: 2.18.2 */
+/* overview-version: 2.18.3 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -39,7 +39,7 @@ body
  font-size:19px;color:var(--blue)
 }
 .view
-{display:none;animation:appear .18s ease}
+{display:none}
 .view.active
 {display:block}
 .view-heading
@@ -308,7 +308,7 @@ body
 .icon:active
 {transform:rotate(-35deg) scale(.96)}
 .view
-{animation:appear .2s ease}
+
 .view-heading
 {margin:2px 0 22px;align-items:center}
 .view-heading h2
