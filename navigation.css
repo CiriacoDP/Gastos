@@ -117,7 +117,7 @@
 /* Navegação lateral desktop: expansão ao hover e recorte móvel do item ativo. */
 @media(min-width:980px) and (hover:hover) and (pointer:fine){
  .app-sidebar{
-  position:fixed;z-index:120;left:-178px;top:0;bottom:0;
+  position:fixed;z-index:120;left:-178px;top:16px;bottom:0;
   width:232px;height:auto;margin:0;padding:0;overflow:visible;
   transition:left .32s cubic-bezier(.2,.8,.2,1);
  }
