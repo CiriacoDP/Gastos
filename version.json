@@ -1,10 +1,11 @@
 {
-  "version": "2.16.24",
+  "version": "2.16.25",
   "desktop": "2.15.6",
-  "mobile": "2.17.24",
+  "mobile": "2.17.25",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Adiciona a oitava fase do botão mobile, Instalando…, com tela de transição desfocada antes da instalação real.",
     "Define duração visual mínima de 6 segundos no download mobile, preservando o download, a validação e a instalação reais.",
     "Adiciona efeitos visuais próprios aos estados Atualizado, Não atualizado, Iniciar download, Baixando atualização e Instalar agora no botão mobile.",
     "Exibe a versão instalada diretamente no card de atualização mobile.",
@@ -74,6 +75,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Atualiza o fluxo compartilhado para iniciar a instalação após a transição visual do mobile.",
       "Aplica duração mínima de 6 segundos ao fluxo de download mobile, sem alterar a validação ou a instalação.",
       "Atualiza o texto da versão instalada no card de atualização mobile.",
       "Mantém os arquivos baixados em cache temporário até a confirmação da instalação, sem alterar o cache ativo antecipadamente.",
@@ -108,6 +110,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Adiciona a fase Instalando… e uma tela com desfoque e barra de progresso antes da instalação real.",
       "Organiza o botão de atualização mobile, remove regras redundantes e mantém os efeitos e a instalação."
     ]
   }
