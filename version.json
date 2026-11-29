@@ -1,10 +1,11 @@
 {
-  "version": "2.16.19",
+  "version": "2.16.20",
   "desktop": "2.15.6",
   "mobile": "2.17.20",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Reduz para 2 segundos a verificação automática de atualizações no desktop para facilitar testes; mantém o intervalo mobile em 20 segundos.",
     "Consolida os estilos do botão de atualização mobile, remove regras obsoletas e corrige o desfoque dos estados de download.",
     "Evita que o pré-download da atualização substitua arquivos do cache ativo antes da instalação.",
     "Adiciona download real da atualização mobile, com progresso em bytes e instalação somente após confirmação.",
