@@ -1,4 +1,4 @@
-/* overview-version: 2.17.19 */
+/* overview-version: 2.17.20 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -1814,14 +1814,6 @@ header .brand>div:last-child
 .update-card-copy h2
 {font-size:21px}
 }
-.app-update-check-button
-{
- display:flex!important;align-items:center;justify-content:center;gap:9px;
- width:100%;min-height:45px;
-}
-.app-update-check-button svg
-{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-
 .category-breakdown
 {margin:18px 0 4px;padding-top:16px;border-top:1px solid var(--line)}
 .category-breakdown-heading
@@ -4662,6 +4654,7 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 
 /* Botão de verificação de atualizações — exclusivo do perfil mobile. */
 .app-update-check-button{
+ display:flex;align-items:center;justify-content:center;width:100%;
  position:relative;overflow:hidden;isolation:isolate;
  min-height:46px!important;border:0;border-radius:12px;
  background:linear-gradient(90deg,#4ba3fa 0%,#2b83e6 100%)!important;
@@ -4692,10 +4685,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 .app-update-check-button:focus-visible{
  outline:3px solid color-mix(in srgb,#4ba3fa 45%,transparent);
  outline-offset:3px;
-}
-.app-update-check-button .update-check-spinner{
- position:relative;z-index:1;width:16px;height:16px;
- border:2px solid rgba(255,255,255,.3);border-top-color:#fff;
 }
 @keyframes mobileUpdateButtonShimmer{
  0%{left:-85%}
@@ -4737,7 +4726,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 #manualUpdateCheck #manualUpdateCheckIcon{opacity:0;transform:scale(.5)}
 #manualUpdateCheck.is-done #manualUpdateSyncIcon{opacity:0;transform:scale(.5)}
 #manualUpdateCheck.is-done #manualUpdateCheckIcon{opacity:1;transform:scale(1)}
-#manualUpdateCheck.is-loading #manualUpdateSyncIcon{animation:none}
 .mobile-update-label-stack{position:relative;display:block;width:max-content;min-width:0;transition:width .45s cubic-bezier(.22,1,.36,1)}
 .mobile-update-label{position:absolute;top:0;left:0;white-space:nowrap;transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),filter .45s cubic-bezier(.22,1,.36,1)}
 #manualUpdateLabelIdle{position:relative}
@@ -4750,10 +4738,28 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 #manualUpdateCheck.is-done #manualUpdateLabelDone,#manualUpdateCheck.is-outdated #manualUpdateLabelOutdated{position:relative;opacity:1;transform:translateY(0);filter:blur(0)}
 #manualUpdateCheck:not(:disabled):hover{filter:brightness(1.07);transform:translateY(-1px);box-shadow:0 10px 26px -2px rgba(75,163,250,.38)}
 #manualUpdateCheck.is-done{box-shadow:0 4px 14px rgba(22,163,74,.22)}
+#manualUpdateCheck.is-update-phase{opacity:1;cursor:default}
+#manualUpdateCheck.is-update-phase #manualUpdateLabelIdle,
+#manualUpdateCheck.is-update-phase #manualUpdateLabelLoading,
+#manualUpdateCheck.is-update-phase #manualUpdateLabelDone,
+#manualUpdateCheck.is-update-phase #manualUpdateLabelOutdated{
+ position:absolute;opacity:0;transform:translateY(-9px)
+}
+#manualUpdateCheck.is-update-phase #manualUpdateLabelFound,
+#manualUpdateCheck.is-update-phase #manualUpdateLabelDownloading,
+#manualUpdateCheck.is-update-phase #manualUpdateLabelReady{
+ position:absolute;opacity:0;transform:translateY(9px)
+}
+#manualUpdateCheck.is-update-found #manualUpdateLabelFound,
+#manualUpdateCheck.is-update-downloading #manualUpdateLabelDownloading,
+#manualUpdateCheck.is-update-ready #manualUpdateLabelReady{
+ position:relative;opacity:1;transform:translateY(0);filter:blur(0)
+}
+#manualUpdateCheck.is-update-ready{opacity:1!important;filter:none!important;cursor:default}
+
 @media(prefers-reduced-motion:reduce){
  #manualUpdateCheck::before,#manualUpdateCheck .mobile-update-icon-wrapper svg,
  #manualUpdateCheck .mobile-update-label{transition:none!important}
- #manualUpdateCheck.is-loading #manualUpdateSyncIcon{animation:none!important}
 
 }
 
@@ -5252,28 +5258,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 .mobile-update-inline-news{display:grid;gap:8px;margin-top:20px;color:var(--ink)}
 .mobile-update-inline-news>strong{font-size:15px;font-weight:800}
 .mobile-update-inline-news p{margin:0;color:var(--mut);font-size:14px;line-height:1.55}
-
-#manualUpdateCheck.is-update-phase{opacity:1;cursor:default}
-#manualUpdateCheck.is-update-phase #manualUpdateLabelIdle,
-#manualUpdateCheck.is-update-phase #manualUpdateLabelLoading,
-#manualUpdateCheck.is-update-phase #manualUpdateLabelDone,
-#manualUpdateCheck.is-update-phase #manualUpdateLabelOutdated{
- position:absolute;opacity:0;transform:translateY(-9px)
-}
-#manualUpdateCheck.is-update-phase #manualUpdateLabelFound,
-#manualUpdateCheck.is-update-phase #manualUpdateLabelDownloading,
-#manualUpdateCheck.is-update-phase #manualUpdateLabelReady{
- position:absolute;opacity:0;transform:translateY(9px)
-}
-#manualUpdateCheck.is-update-found #manualUpdateLabelFound,
-#manualUpdateCheck.is-update-downloading #manualUpdateLabelDownloading,
-#manualUpdateCheck.is-update-ready #manualUpdateLabelReady{
- position:relative;opacity:1;transform:translateY(0)
-}
-#manualUpdateCheck.is-update-ready{opacity:1!important;filter:none!important;cursor:default}
-#manualUpdateCheck.is-update-ready #manualUpdateLabelReady{
- position:relative;opacity:1;transform:translateY(0);filter:blur(0)
-}
 
 @keyframes mobile-update-expand{
  from{opacity:0;transform:translateY(-7px)}
