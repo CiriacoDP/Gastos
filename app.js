@@ -717,9 +717,6 @@ async function runMobileUpdatesAutoCheck(){
    await checkForAppUpdate(false,true);
    mobileUpdatesManualFlow=false;
   }
-  if(appUpdatePending&&!$('mobileUpdateInline').hidden&&!mobileUpdateStageReady){
-   await downloadMobileUpdate();
-  }
  }catch(error){
   console.error('[App Update] Verificação automática:',error);
  }finally{
