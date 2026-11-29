@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '2.17.0';
+const APP_VERSION = '2.17.1';
 const CACHE_PREFIX = 'meu-dinheiro-pwa-';
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 const UPDATE_STAGE_CACHE = 'meu-dinheiro-update-stage-v1';
@@ -92,6 +92,30 @@ self.addEventListener('install', event => {
 self.addEventListener('message', event => {
   if (event.data === 'GET_APP_VERSION' && event.ports && event.ports[0]) {
     event.ports[0].postMessage({ version: APP_VERSION });
+    return;
+  }
+  if (event.data?.type === 'INSTALL_STAGED_UPDATE') {
+    event.waitUntil((async () => {
+      const reply = event.ports && event.ports[0];
+      try {
+        const stage = await caches.open(UPDATE_STAGE_CACHE);
+        const metaUrl = new URL('__update_stage_meta__.json', APP_ROOT_URL).href;
+        const metaResponse = await stage.match(metaUrl);
+        if (!metaResponse) throw new Error('Metadados da atualização não encontrados.');
+        const meta = await metaResponse.json();
+        if (!Array.isArray(meta.files) || !meta.files.length) throw new Error('Lista de arquivos inválida.');
+        const cache = await caches.open(CACHE_NAME);
+        for (const path of meta.files) {
+          const url = new URL(path, APP_ROOT_URL).href;
+          const staged = await stage.match(url);
+          if (!staged) throw new Error('Arquivo temporário ausente: ' + path);
+          await cache.put(url, staged.clone());
+        }
+        if (reply) reply.postMessage({ ok: true, version: meta.version });
+      } catch (error) {
+        if (reply) reply.postMessage({ ok: false, error: error.message || String(error) });
+      }
+    })());
     return;
   }
   if (event.data?.type === 'CLEAR_UPDATE_STAGE') {
