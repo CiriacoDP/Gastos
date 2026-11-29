@@ -1124,8 +1124,8 @@ function readWeeklyReportSettings(){
  }catch(error){weeklyReportSettings=defaults}
  if(!Array.isArray(weeklyReportSettings.history))weeklyReportSettings.history=[];
 }
-function formatWeeklyReportDate(value){
- if(!value)return 'Ainda não configurada';
+function formatWeeklyReportDate(value,emptyLabel='Ainda não configurada'){
+ if(!value)return emptyLabel;
  const date=new Date(value);
  return Number.isNaN(date.getTime())?'—':date.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 }
@@ -1142,7 +1142,7 @@ function renderWeeklyReportSettings(){
  $('weeklyReportInstallId').textContent=weeklyReportSettings.installationId||'Ainda não cadastrado';
  $('weeklyReportTimezone').textContent=weeklyReportSettings.timezone||'Fuso local';
  $('weeklyReportUpdatedAt').textContent=formatWeeklyReportDate(weeklyReportSettings.updatedAt);
- $('weeklyReportLastSent').textContent=formatWeeklyReportDate(weeklyReportSettings.lastSentAt);
+ $('weeklyReportLastSent').textContent=formatWeeklyReportDate(weeklyReportSettings.lastSentAt,'Ainda não enviado');
  const history=$('weeklyReportHistory');
  history.replaceChildren();
  if(!weeklyReportSettings.history.length){
