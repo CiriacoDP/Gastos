@@ -844,58 +844,19 @@ function initAppUpdateChecker(){
  const serviceWorkerReady=initAppServiceWorker();
 
  if(updateHandoff){
-  $('updateInstallingOverlay').hidden=false;
-  const progressStartedAt=Date.now();
-  const targetParts=String(updateUrl.searchParams.get('target')||'').split('.').map(Number);
-  const currentParts=(updateType==='profile'?APP_PROFILE_VERSION:APP_VERSION).split('.').map(Number);
-  const majorChanged=targetParts[0]>currentParts[0];
-  const minorChanged=!majorChanged&&targetParts[1]>currentParts[1];
-  const minimumDisplayTime=majorChanged?5000:minorChanged?3000:1000;
-  let progress=0;
-  const paintUpdateProgress=value=>{
-   progress=Math.max(0,Math.min(100,Math.round(value)));
-   $('updateProgressFill').style.width=progress+'%';
-   $('updateProgressPercent').textContent=progress+'%';
-   $('updateProgressFill').parentElement.setAttribute('aria-valuenow',String(progress));
-   $('updateInstallingTitle').textContent=progress<58?'Baixando atualização':'Instalando atualização';
-   $('updateInstallingText').textContent=progress<58
-    ?'Baixando e preparando os arquivos da nova versão…'
-    :'Aplicando os arquivos e preparando o aplicativo…';
-   $('updateProgressLabel').textContent=progress<58?'Transferindo arquivos':'Finalizando instalação';
-  };
-  paintUpdateProgress(0);
-  const progressTimer=setInterval(()=>{
-   const elapsed=Date.now()-progressStartedAt;
-   // Progresso visual suave de aproximadamente 10 segundos; só chega a 100% após confirmação real.
-   paintUpdateProgress(Math.min(92,(elapsed/9000)*92));
-  },100);
   Promise.resolve(serviceWorkerReady).then(registration=>
    updateType==='profile'?true:waitForAppServiceWorker(registration,15000)
   ).then(async ready=>{
    if(ready){
     if(APP_PROFILE==='mobile'&&window.__appInitialLoadReady)await window.__appInitialLoadReady;
-    const remaining=Math.max(0,minimumDisplayTime-(Date.now()-progressStartedAt));
-    if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
-    clearInterval(progressTimer);
-    paintUpdateProgress(100);
     window.dispatchEvent(new Event('app-update-installed'));
-    setTimeout(()=>{
-     $('updateInstallingOverlay').hidden=true;
-     document.documentElement.classList.remove('update-handoff-loading');
-     clearAppUpdateHandoff();
-     toast('Atualização instalada e pronta.');
-    },450);
+    clearAppUpdateHandoff();
+    toast('Atualização instalada e pronta.');
    }else{
-    clearInterval(progressTimer);
-    $('updateInstallingOverlay').hidden=true;
-    document.documentElement.classList.remove('update-handoff-loading');
     clearAppUpdateHandoff();
     toast('A versão nova abriu. A instalação do cache será tentada novamente quando a conexão estiver estável.',true);
    }
   }).catch(()=>{
-   clearInterval(progressTimer);
-   $('updateInstallingOverlay').hidden=true;
-   document.documentElement.classList.remove('update-handoff-loading');
    clearAppUpdateHandoff();
    toast('A versão nova abriu, mas não foi possível confirmar o cache local.',true);
   });
