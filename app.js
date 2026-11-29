@@ -651,6 +651,42 @@ async function downloadMobileUpdate(){
   setMobileUpdateButtonState('found');
  }
 }
+async function installStagedMobileUpdate(release){
+ const registration=appServiceWorkerRegistration||await initAppServiceWorker();
+ if(!registration)throw new Error('Service Worker indisponível.');
+ if(release.type==='shared'){
+  await registration.update();
+  const deadline=Date.now()+15000;
+  let activeVersion='';
+  while(Date.now()<deadline){
+   const active=registration.active||navigator.serviceWorker?.controller;
+   activeVersion=await askServiceWorkerVersion(active);
+   if(activeVersion===release.version)break;
+   await new Promise(resolve=>setTimeout(resolve,180));
+  }
+  if(activeVersion!==release.version)throw new Error('A nova versão do Service Worker não foi ativada.');
+ }
+ const worker=registration.active||navigator.serviceWorker?.controller;
+ if(!worker)throw new Error('Nenhum Service Worker ativo para instalar os arquivos.');
+ await new Promise((resolve,reject)=>{
+  const channel=new MessageChannel();
+  let finished=false;
+  const finish=(error)=>{
+   if(finished)return;
+   finished=true;
+   clearTimeout(timer);
+   try{channel.port1.close();channel.port2.close()}catch(error){}
+   error?reject(error):resolve();
+  };
+  const timer=setTimeout(()=>finish(new Error('Tempo esgotado ao instalar os arquivos.')),12000);
+  channel.port1.onmessage=event=>{
+   if(event.data?.ok)finish();
+   else finish(new Error(event.data?.error||'Falha ao gravar os arquivos da atualização.'));
+  };
+  try{worker.postMessage({type:'INSTALL_STAGED_UPDATE'},[channel.port2]);}
+  catch(error){finish(error);}
+ });
+}
 function showMobileInlineUpdate(release){
  const panel=$('mobileUpdateInline');
  if(!panel)return;
@@ -1078,13 +1114,43 @@ function initAppUpdateChecker(){
   $('updateNowBtn').textContent='Atualizando…';
   if(mobileInstall){
    setMobileUpdateButtonState('installing');
-   await new Promise(resolve=>setTimeout(resolve,450));
    const installOverlay=document.getElementById('mobileUpdateInstallOverlay');
-   if(installOverlay){
+   const installTrack=installOverlay?.querySelector('.mobile-update-install-track');
+   const installFill=installTrack?.querySelector('span');
+   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+   try{
+    if(!installOverlay||!installTrack||!installFill)throw new Error('Tela de instalação indisponível.');
     if(installOverlay.parentElement!==document.body)document.body.appendChild(installOverlay);
+    installTrack.hidden=false;
+    installTrack.classList.remove('is-complete');
+    installFill.style.width='0%';
     installOverlay.hidden=false;
     requestAnimationFrame(()=>installOverlay.classList.add('is-visible'));
-    await new Promise(resolve=>setTimeout(resolve,2600));
+    await pause(250);
+    installFill.style.width='40%';
+    await pause(1300);
+    await installStagedMobileUpdate(appUpdatePending);
+    installFill.style.width='100%';
+    await pause(1300);
+    installTrack.classList.add('is-complete');
+    await pause(350);
+    installTrack.hidden=true;
+    installOverlay.classList.remove('is-visible');
+    await pause(1250);
+    installOverlay.hidden=true;
+   }catch(error){
+    if(installOverlay){
+     installOverlay.classList.remove('is-visible');
+     await pause(500);
+     installOverlay.hidden=true;
+    }
+    if(installTrack)installTrack.hidden=false;
+    $('updateNowBtn').disabled=false;
+    $('updateLaterBtn').disabled=false;
+    $('updateNowBtn').textContent='Atualizar agora';
+    setMobileUpdateButtonState('ready');
+    toast('Não foi possível preparar a instalação. Tente novamente.',true);
+    return;
    }
   }
   $('updateOverlay').querySelector('.update-card')?.classList.add('is-updating');
