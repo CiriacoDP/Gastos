@@ -362,8 +362,8 @@ async function waitForAppServiceWorker(registration,maxWait=20000){
 }
 
 function clearMobileUpdateStage(){
- const worker=navigator.serviceWorker?.controller||appServiceWorkerRegistration?.active;
- try{worker?.postMessage({type:'CLEAR_UPDATE_STAGE'});}catch(error){}
+ const workers=[navigator.serviceWorker?.controller,appServiceWorkerRegistration?.active].filter((worker,index,all)=>worker&&all.indexOf(worker)===index);
+ workers.forEach(worker=>{try{worker.postMessage({type:'CLEAR_UPDATE_STAGE'});}catch(error){}});
 }
 function clearAppUpdateHandoff(){
  try{
