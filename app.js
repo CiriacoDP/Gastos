@@ -1054,13 +1054,12 @@ function initAppUpdateChecker(){
   if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;
   closeAppUpdate();
  });
- setTimeout(()=>{if(!isMobileUpdatesViewActive())checkForAppUpdate();},1200);
+ setTimeout(()=>checkForAppUpdate(),1200);
  setInterval(()=>{if(document.hidden)return;if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()){runMobileUpdatesAutoCheck();return;}checkForAppUpdate();},APP_PROFILE==='mobile'?2000:APP_UPDATE_INTERVAL);
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&!isMobileUpdatesViewActive()){appUpdateDismissedVersion='';checkForAppUpdate();}
+  if(!document.hidden){appUpdateDismissedVersion='';checkForAppUpdate();}
  });
  window.addEventListener('focus',()=>{
-  if(isMobileUpdatesViewActive())return;
   appUpdateDismissedVersion='';
   checkForAppUpdate();
  });
