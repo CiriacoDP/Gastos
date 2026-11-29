@@ -5465,3 +5465,36 @@ body.settings-section-open #appHeader{display:none!important}
 .weekly-report-history-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--sep);font-size:12px}
 .weekly-report-history-item time{color:var(--mut);white-space:nowrap}
 @media(max-width:979px){.weekly-report-card{padding:18px!important}.weekly-report-actions button{flex-basis:100%}.weekly-report-history-item{flex-direction:column;gap:3px}.weekly-report-id{max-width:58%}}
+
+
+/* Organização do estado da automação do relatório semanal — mobile. */
+@media(max-width:979px){
+ #settingsWeeklyReport{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+ #settingsWeeklyReport .weekly-report-card .app-update-current-line{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:4px!important;
+  margin:0!important;
+  padding:12px 0!important;
+  border-bottom:1px solid var(--sep);
+  line-height:1.4;
+  font-size:13px;
+ }
+ #settingsWeeklyReport .weekly-report-card .app-update-current-line span{
+  display:block!important;
+  color:var(--mut);
+  font-size:12px;
+  line-height:1.35;
+ }
+ #settingsWeeklyReport .weekly-report-card .app-update-current-line strong{
+  display:block!important;
+  max-width:100%;
+  font-size:14px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+ }
+ #settingsWeeklyReport .weekly-report-card .weekly-report-history-title{margin-top:18px!important}
+ #settingsWeeklyReport .weekly-report-card:last-child{padding-bottom:24px!important}
+}
