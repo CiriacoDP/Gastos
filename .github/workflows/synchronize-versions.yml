@@ -35,17 +35,17 @@ jobs:
             desktop: release.desktop
           };
           for (const [name, version] of Object.entries(versions)) {
-            if (!/^\\d+\\.\\d+\\.\\d+$/.test(String(version || ''))) {
+            if (!/^\d+\.\d+\.\d+$/.test(String(version || ''))) {
               throw new Error('Invalid ' + name + ' version in version.json');
             }
           }
           const files = [
-            ['index.html', /(<meta\\s+name="app-version"\\s+content=")[^"]+(")/, versions.shared],
-            ['sw.js', /(const APP_VERSION\\s*=\\s*')[^']+(';)/, versions.shared],
-            ['overview-mobile.html', /(<!--\\s*overview-version:\\s*)[0-9.]+(\\s*-->)/, versions.mobile],
-            ['overview-desktop.html', /(<!--\\s*overview-version:\\s*)[0-9.]+(\\s*-->)/, versions.desktop],
-            ['overview-mobile.css', /(\\/\\*\\s*overview-version:\\s*)[0-9.]+(\\s*\\*\\/)/, versions.mobile],
-            ['overview-desktop.css', /(\\/\\*\\s*overview-version:\\s*)[0-9.]+(\\s*\\*\\/)/, versions.desktop]
+            ['index.html', /(<meta\s+name="app-version"\s+content=")[^"]+(")/, versions.shared],
+            ['sw.js', /(const APP_VERSION\s*=\s*')[^']+(';)/, versions.shared],
+            ['overview-mobile.html', /(<!--\s*overview-version:\s*)[0-9.]+(\s*-->)/, versions.mobile],
+            ['overview-desktop.html', /(<!--\s*overview-version:\s*)[0-9.]+(\s*-->)/, versions.desktop],
+            ['overview-mobile.css', /(\/\*\s*overview-version:\s*)[0-9.]+(\s*\*\/)/, versions.mobile],
+            ['overview-desktop.css', /(\/\*\s*overview-version:\s*)[0-9.]+(\s*\*\/)/, versions.desktop]
           ];
           for (const [file, pattern, version] of files) {
             const source = fs.readFileSync(file, 'utf8');
