@@ -1,10 +1,11 @@
 {
-  "version": "2.17.1",
+  "version": "2.17.2",
   "desktop": "2.15.6",
   "mobile": "2.18.2",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Ativa temporariamente um sinal fictício no mobile para testar a tela de instalação sem substituir arquivos.",
     "Corrige a visibilidade inicial do texto Instalando… no botão mobile; ele só aparece quando o estado 8 é acionado.",
     "Executa a instalação dos arquivos durante o progresso visual e só depois recolhe a barra e revela o aplicativo atualizado.",
     "Adiciona a oitava fase do botão mobile, Instalando…, com tela de transição desfocada antes da instalação real.",
@@ -77,6 +78,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Adiciona sinal fictício temporário para testar a tela de instalação no mobile, sem instalar uma versão real.",
       "Instala os arquivos preparados no cache durante a transição visual do mobile, antes da recarga final.",
       "Atualiza o fluxo compartilhado para iniciar a instalação após a transição visual do mobile.",
       "Aplica duração mínima de 6 segundos ao fluxo de download mobile, sem alterar a validação ou a instalação.",
@@ -118,5 +120,6 @@
       "Adiciona a fase Instalando… e uma tela com desfoque e barra de progresso antes da instalação real.",
       "Organiza o botão de atualização mobile, remove regras redundantes e mantém os efeitos e a instalação."
     ]
-  }
+  },
+  "mobileInstallTest": true
 }
