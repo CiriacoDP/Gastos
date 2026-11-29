@@ -1,10 +1,11 @@
 {
-  "version": "2.16.9",
+  "version": "2.16.10",
   "desktop": "2.15.0",
   "mobile": "2.17.4",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Centraliza a sincronização das versões e impede que divergências temporárias bloqueiem a abertura do aplicativo.",
     "Elimina o deslocamento vertical durante a transição lateral das telas de Configurações.",
     "Ajusta a curva da transição lateral das telas de Configurações para ease-in-out, com aceleração e desaceleração suaves.",
     "Aprimora a transição lateral entre as telas de Configurações no mobile, com movimentos simultâneos e duração de 350ms.",
@@ -50,6 +51,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Remove o bloqueio de inicialização causado por divergências temporárias entre os arquivos de versão.",
       "Atualiza o controlador de transição para impedir o deslocamento vertical das telas de Configurações.",
       "Atualiza a versão compartilhada para acompanhar a nova paleta azul da iluminação da navegação mobile.",
       "Atualiza a versão compartilhada para corrigir a aparência da navegação mobile no tema claro.",
