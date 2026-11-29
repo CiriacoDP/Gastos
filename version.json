@@ -1,7 +1,7 @@
 {
   "version": "2.16.23",
   "desktop": "2.15.6",
-  "mobile": "2.17.23",
+  "mobile": "2.17.24",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
@@ -106,11 +106,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
-      "Adiciona efeitos visuais próprios aos estados Atualizado, Não atualizado, Iniciar download, Baixando atualização e Instalar agora no botão mobile.",
-      "Exibe a versão mobile instalada abaixo do título do card de atualização.",
-      "Individualiza a visibilidade, posição, nitidez e transição de cada frase do botão de atualização mobile.",
-      "Consolida os estilos do botão de atualização mobile, remove regras obsoletas e corrige o desfoque dos estados de download.",
-      "Atualização fictícia para testar o download, a barra de progresso e a instalação manual. Nenhuma funcionalidade foi alterada."
+      "Organiza o botão de atualização mobile, remove regras redundantes e mantém os efeitos e a instalação."
     ]
   }
 }
