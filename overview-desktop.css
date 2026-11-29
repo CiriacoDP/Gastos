@@ -4671,3 +4671,23 @@ body.settings-section-open #appHeader{display:none!important}
  to{opacity:1;transform:translateY(0)}
 }
 @media(prefers-reduced-motion:reduce){.desktop-update-notice{animation:none!important}}
+
+
+.weekly-report-card .preference-field{margin-top:15px}
+.weekly-report-card .preference-field>label{display:block;margin:0 0 7px;color:var(--mut);font-size:12px;font-weight:650;letter-spacing:.1px}
+.weekly-report-card .settings-select{display:block;width:100%;min-height:46px;padding:0 12px;border:1px solid var(--sep);border-radius:11px;background:var(--fill);color:var(--ink);font:inherit;font-size:13px}
+.weekly-report-card .settings-select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 14%,transparent)}
+.weekly-report-card .preferences-switches{margin-top:18px;border-top:1px solid var(--sep)}
+.weekly-report-card .settings-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:61px;padding:12px 2px;border-bottom:1px solid var(--sep)}
+.weekly-report-card .settings-switch-row strong{display:block;font-size:13px;font-weight:700}
+.weekly-report-card .settings-switch-row small{display:block;margin-top:3px;color:var(--mut);font-size:11px;line-height:1.4}
+.weekly-report-card .settings-switch-row input{width:19px;height:19px;flex:0 0 19px;accent-color:var(--blue)}
+.weekly-report-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.weekly-report-actions button{flex:1 1 180px;min-height:44px}
+.weekly-report-note{margin:14px 0 0;color:var(--mut);font-size:12px;line-height:1.5}
+.weekly-report-id{max-width:58%;overflow-wrap:anywhere;text-align:right}
+.weekly-report-history-title{margin-top:20px!important;padding-top:14px;border-top:1px solid var(--sep)}
+.weekly-report-history{display:grid;gap:0}
+.weekly-report-history-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--sep);font-size:12px}
+.weekly-report-history-item time{color:var(--mut);white-space:nowrap}
+@media(max-width:979px){.weekly-report-card{padding:18px!important}.weekly-report-actions button{flex-basis:100%}.weekly-report-history-item{flex-direction:column;gap:3px}.weekly-report-id{max-width:58%}}
