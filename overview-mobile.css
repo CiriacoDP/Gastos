@@ -5149,8 +5149,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
   top:env(safe-area-inset-top,0px)!important;
   z-index:11!important;
   padding-top:0!important;
-  background:#000!important;
-  color:#fff!important;
  }
 }
 
