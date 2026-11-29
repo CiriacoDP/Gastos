@@ -1,10 +1,11 @@
 {
-  "version": "2.17.3",
+  "version": "2.17.4",
   "desktop": "2.15.6",
   "mobile": "2.18.3",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Torna a etapa inicial do download apenas visual e realiza o download real e a instalação juntos na tela de instalação mobile.",
     "Remove a animação de entrada das telas mobile, preservando a transição lateral das Configurações.",
     "Corrige a visibilidade inicial do texto Instalando… no botão mobile; ele só aparece quando o estado 8 é acionado.",
     "Executa a instalação dos arquivos durante o progresso visual e só depois recolhe a barra e revela o aplicativo atualizado.",
