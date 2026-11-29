@@ -5,6 +5,7 @@
   "ready": true,
   "releasedAt": "2026-11-29",
   "notes": [
+    "Diferencia visualmente a versão do perfil instalado da versão do núcleo compartilhado no card de atualização mobile.",
     "Identifica explicitamente se a atualização disponível é do núcleo compartilhado ou do perfil mobile.",
     "Exibe e registra no console a causa original quando a preparação da instalação mobile falha.",
     "Remove a rotina antiga de prévia de atualização mobile e sua chamada, preservando o fluxo ativo.",
