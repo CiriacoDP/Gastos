@@ -1,10 +1,11 @@
 {
-  "version": "2.17.6",
+  "version": "2.17.7",
   "desktop": "2.15.6",
   "mobile": "2.18.3",
   "ready": true,
   "releasedAt": "2026-11-29",
   "notes": [
+    "Exibe e registra no console a causa original quando a preparação da instalação mobile falha.",
     "Remove a rotina antiga de prévia de atualização mobile e sua chamada, preservando o fluxo ativo.",
     "Aplica a transição lateral de 350ms às trocas entre todas as telas do mobile, mantendo a curva cubic-bezier(.42,0,.58,1).",
     "Torna a etapa inicial do download apenas visual e realiza o download real e a instalação juntos na tela de instalação mobile.",
