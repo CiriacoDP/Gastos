@@ -1,10 +1,11 @@
 {
-  "version": "2.17.12",
+  "version": "2.17.13",
   "desktop": "2.15.7",
   "mobile": "2.18.4",
   "ready": true,
   "releasedAt": "2026-11-29",
   "notes": [
+    "Corrige o fluxo mobile para apenas detectar atualizações automaticamente; o download só começa após tocar em Iniciar download.",
     "Adiciona configuração local do relatório semanal por e-mail e metadados de última atualização.",
     "Remove as restrições de verificação de atualização ao iniciar, retornar à aba e recuperar o foco, inclusive dentro de Configurações.",
     "Adiciona teste visual do fluxo do botão Atualizar no mobile, incluindo a tela de instalação sem executar instalação real.",
@@ -88,6 +89,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Mantém a detecção automática de atualizações mobile sem iniciar o download até a ação explícita do usuário.",
       "Adiciona configuração local do relatório semanal por e-mail, com destinatário, agenda, período, identificador e histórico.",
       "Exibe data e hora da última publicação no card de atualização.",
       "Permite executar as verificações de atualização ao recuperar o foco e a visibilidade, sem bloqueio pela tela de Configurações.",
