@@ -376,10 +376,6 @@ async function waitForAppServiceWorker(registration,maxWait=20000){
  return false;
 }
 
-function clearMobileUpdateStage(){
- const workers=[navigator.serviceWorker?.controller,appServiceWorkerRegistration?.active].filter((worker,index,all)=>worker&&all.indexOf(worker)===index);
- workers.forEach(worker=>{try{worker.postMessage({type:'CLEAR_UPDATE_STAGE'});}catch(error){}});
-}
 function clearAppUpdateHandoff(){
  try{
   const currentUrl=new URL(window.location.href);
@@ -479,7 +475,6 @@ function setMobileUpdateFeedback(visible){
 function isMobileUpdatesViewActive(){
  return APP_PROFILE==='mobile'&&document.querySelector('.view.active')?.id==='settingsUpdates';
 }
-const MOBILE_UPDATE_STAGE_CACHE='meu-dinheiro-update-stage-v1';
 const MOBILE_UPDATE_SHARED_FILES=[
  'index.html','app.js','sw.js','version.json','manifest.webmanifest',
  'appearance.css','manual-light-theme.css','navigation.css','mobile-navigation.css',
@@ -504,22 +499,7 @@ function paintMobileUpdateProgress(percent,downloaded,total){
   ?formatMobileUpdateBytes(downloaded)+' / '+formatMobileUpdateBytes(total)
   :formatMobileUpdateBytes(downloaded)+' recebidos · total sendo calculado';
 }
-function updateStageMetaUrl(){
- return new URL('__update_stage_meta__.json',document.baseURI).href;
-}
-async function hasStagedMobileUpdate(release,cache){
- try{
-  const response=await cache.match(updateStageMetaUrl());
-  if(!response)return null;
-  const meta=await response.json();
-  if(meta?.key!==release.key||!Array.isArray(meta.files))return null;
-  for(const path of meta.files){
-   if(!await cache.match(new URL(path,document.baseURI).href))return null;
-  }
-  return meta;
- }catch(error){return null;}
-}
-function validateStagedMobileUpdate(release,texts){
+function validateMobileUpdateFiles(release,texts){
  if(release.type==='profile'){
   const html=texts.get('overview-'+APP_PROFILE+'.html')||'';
   const css=texts.get('overview-'+APP_PROFILE+'.css')||'';
@@ -546,112 +526,40 @@ function validateStagedMobileUpdate(release,texts){
 async function downloadMobileUpdate(){
  if(APP_PROFILE!=='mobile'||!appUpdatePending||!isMobileUpdatesViewActive())return;
  const release=appUpdatePending;
- const downloadStartedAt=Date.now();
  const progress=$('mobileUpdateInlineProgress');
- const files=release.type==='profile'
-  ?['overview-'+APP_PROFILE+'.html','overview-'+APP_PROFILE+'.css']
-  :MOBILE_UPDATE_SHARED_FILES.slice();
  progress.hidden=false;
  $('mobileUpdateInlineActions').hidden=true;
- $('mobileUpdateInlineStatus').textContent='Preparando download · v'+release.version;
- $('mobileUpdateInlineDescription').textContent='Baixando os arquivos da atualização. Você poderá continuar usando o aplicativo.';
- $('mobileUpdateInlineDownloaded').textContent='Preparando arquivos…';
+ $('mobileUpdateInlineStatus').textContent='Preparando atualização · v'+release.version;
+ $('mobileUpdateInlineDescription').textContent='Preparando a etapa de instalação. O download real acontecerá junto com a instalação.';
+ $('mobileUpdateInlineDownloaded').textContent='Aguardando instalação';
  paintMobileUpdateProgress(0,0,0);
  setMobileUpdateButtonState('downloading');
  mobileUpdateStageReady=false;
  try{
-  if(!('caches' in window))throw new Error('O armazenamento temporário não está disponível neste navegador.');
-  let cache=await caches.open(MOBILE_UPDATE_STAGE_CACHE);
-  const saved=await hasStagedMobileUpdate(release,cache);
-  if(saved){
-   mobileUpdateStageReady=true;
-   const total=Number(saved.totalBytes)||0;
-   paintMobileUpdateProgress(100,total,total);
-   $('mobileUpdateInlineStatus').textContent='Download concluído · v'+release.version;
-   $('mobileUpdateInlineDescription').textContent='A atualização já está baixada. Toque em Instalar agora quando quiser aplicar a nova versão.';
-   $('mobileUpdateInlineActions').hidden=false;
-   setMobileUpdateButtonState('ready');
-   return;
-  }
-  await caches.delete(MOBILE_UPDATE_STAGE_CACHE);
-  cache=await caches.open(MOBILE_UPDATE_STAGE_CACHE);
-  const base=new URL('./',document.baseURI);
-  let expectedTotal=0;
-  const sizes=await Promise.all(files.map(async path=>{
-   try{
-    const url=new URL(path,base);url.searchParams.set('_update_size',release.version);
-    const response=await fetch(url.href,{method:'HEAD',cache:'no-store'});
-    const size=Number(response.headers.get('content-length'));
-    return response.ok&&Number.isFinite(size)&&size>0?size:null;
-   }catch(error){return null;}
-  }));
-  const expectedKnown=sizes.every(size=>size!==null);
-  if(expectedKnown)expectedTotal=sizes.reduce((sum,size)=>sum+size,0);
-  let downloadedBytes=0,totalBytes=0;
-  const texts=new Map();
-  for(let index=0;index<files.length;index++){
-   const path=files[index];
-   const canonicalUrl=new URL(path,base).href;
-   const downloadUrl=new URL(canonicalUrl);downloadUrl.searchParams.set('_update_download',release.version);
-   const response=await fetch(downloadUrl.href,{cache:'no-store'});
-   if(!response.ok)throw new Error('Não foi possível baixar '+path+'.');
-   const chunks=[];
-   let fileBytes=0;
-   if(response.body&&typeof response.body.getReader==='function'){
-    const reader=response.body.getReader();
-    while(true){
-     const part=await reader.read();
-     if(part.done)break;
-     chunks.push(part.value);
-     fileBytes+=part.value.byteLength;
-     downloadedBytes+=part.value.byteLength;
-     const ratio=expectedKnown&&expectedTotal>0?downloadedBytes/expectedTotal:(index+Math.min(.95,fileBytes/(fileBytes+32768)))/files.length;
-     paintMobileUpdateProgress(Math.min(99,ratio*100),downloadedBytes,expectedKnown?expectedTotal:0);
-    }
-   }else{
-    const buffer=await response.arrayBuffer();
-    chunks.push(buffer);
-    fileBytes=buffer.byteLength;
-    downloadedBytes+=fileBytes;
-    const ratio=expectedKnown&&expectedTotal>0?downloadedBytes/expectedTotal:(index+1)/files.length;
-    paintMobileUpdateProgress(Math.min(99,ratio*100),downloadedBytes,expectedKnown?expectedTotal:0);
-   }
-   const blob=new Blob(chunks);
-   const headers=new Headers(response.headers);
-   ['content-length','content-encoding','transfer-encoding','content-range'].forEach(name=>headers.delete(name));
-   const stagedResponse=new Response(blob,{status:response.status,statusText:response.statusText,headers});
-   await cache.put(canonicalUrl,stagedResponse);
-   totalBytes+=fileBytes;
-   if(/\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await blob.text());
-   paintMobileUpdateProgress(Math.min(99,expectedKnown&&expectedTotal>0?downloadedBytes/expectedTotal*100:(index+1)/files.length*100),downloadedBytes,expectedKnown?expectedTotal:0);
-  }
-  validateStagedMobileUpdate(release,texts);
-  await cache.put(updateStageMetaUrl(),new Response(JSON.stringify({key:release.key,type:release.type,version:release.version,totalBytes,files}),{headers:{'Content-Type':'application/json'}}));
-  const remainingDelay=Math.max(0,6000-(Date.now()-downloadStartedAt));
-  if(remainingDelay>0){
-   const currentProgress=Number($('mobileUpdateInlinePercent').textContent.replace('%',''))||0;
-   const steps=Math.ceil(remainingDelay/200);
-   for(let step=1;step<=steps;step++){
-    await new Promise(resolve=>setTimeout(resolve,remainingDelay/steps));
-    paintMobileUpdateProgress(currentProgress+(99-currentProgress)*step/steps,totalBytes,totalBytes);
-   }
+  const duration=6000,steps=30;
+  for(let step=1;step<=steps;step++){
+   await new Promise(resolve=>setTimeout(resolve,duration/steps));
+   if(!appUpdatePending||appUpdatePending.key!==release.key)return;
+   paintMobileUpdateProgress(step/steps*100,0,0);
+   $('mobileUpdateInlineDownloaded').textContent='Download real após tocar em Instalar agora';
   }
   mobileUpdateStageReady=true;
-  paintMobileUpdateProgress(100,totalBytes,totalBytes);
-  $('mobileUpdateInlineStatus').textContent='Download concluído · v'+release.version;
-  $('mobileUpdateInlineDescription').textContent='Todos os arquivos foram baixados. Toque em Instalar agora para aplicar a atualização.';
+  $('mobileUpdateInlineStatus').textContent='Pronto para instalar · v'+release.version;
+  $('mobileUpdateInlineDescription').textContent='Toque em Instalar agora. O aplicativo baixará e instalará todos os arquivos durante a próxima tela.';
   $('mobileUpdateInlineActions').hidden=false;
   setMobileUpdateButtonState('ready');
  }catch(error){
-  await caches.delete(MOBILE_UPDATE_STAGE_CACHE).catch(()=>{});
   mobileUpdateStageReady=false;
-  $('mobileUpdateInlineStatus').textContent='Não foi possível concluir o download';
-  $('mobileUpdateInlineDescription').textContent='Verifique sua conexão e toque em Iniciar download para tentar novamente.';
-  $('mobileUpdateInlineDownloaded').textContent='Download não concluído';
+  $('mobileUpdateInlineStatus').textContent='Não foi possível preparar a atualização';
+  $('mobileUpdateInlineDescription').textContent='Toque em Iniciar download para tentar novamente.';
   setMobileUpdateButtonState('found');
  }
 }
-async function installStagedMobileUpdate(release){
+async function installMobileUpdateNow(release){
+ const files=release.type==='profile'
+  ?['overview-'+APP_PROFILE+'.html','overview-'+APP_PROFILE+'.css']
+  :MOBILE_UPDATE_SHARED_FILES.slice();
+ if(!('caches' in window))throw new Error('O armazenamento do aplicativo não está disponível.');
  const registration=appServiceWorkerRegistration||await initAppServiceWorker();
  if(!registration)throw new Error('Service Worker indisponível.');
  if(release.type==='shared'){
@@ -666,26 +574,23 @@ async function installStagedMobileUpdate(release){
   }
   if(activeVersion!==release.version)throw new Error('A nova versão do Service Worker não foi ativada.');
  }
- const worker=registration.active||navigator.serviceWorker?.controller;
- if(!worker)throw new Error('Nenhum Service Worker ativo para instalar os arquivos.');
- await new Promise((resolve,reject)=>{
-  const channel=new MessageChannel();
-  let finished=false;
-  const finish=(error)=>{
-   if(finished)return;
-   finished=true;
-   clearTimeout(timer);
-   try{channel.port1.close();channel.port2.close()}catch(error){}
-   error?reject(error):resolve();
-  };
-  const timer=setTimeout(()=>finish(new Error('Tempo esgotado ao instalar os arquivos.')),12000);
-  channel.port1.onmessage=event=>{
-   if(event.data?.ok)finish();
-   else finish(new Error(event.data?.error||'Falha ao gravar os arquivos da atualização.'));
-  };
-  try{worker.postMessage({type:'INSTALL_STAGED_UPDATE'},[channel.port2]);}
-  catch(error){finish(error);}
- });
+ const cacheVersion=release.type==='shared'?release.version:APP_VERSION;
+ const cache=await caches.open('meu-dinheiro-pwa-'+cacheVersion);
+ const base=new URL('./',document.baseURI);
+ const texts=new Map();
+ const downloaded=await Promise.all(files.map(async path=>{
+  const url=new URL(path,base);
+  url.searchParams.set('_update_install',release.version);
+  const response=await fetch(url.href,{cache:'no-store'});
+  if(!response.ok)throw new Error('Não foi possível baixar '+path+'.');
+  const blob=await response.blob();
+  const headers=new Headers(response.headers);
+  ['content-length','content-encoding','transfer-encoding','content-range'].forEach(name=>headers.delete(name));
+  if(/\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await blob.text());
+  return {url:new URL(path,base).href,response:new Response(blob,{status:response.status,statusText:response.statusText,headers})};
+ }));
+ validateMobileUpdateFiles(release,texts);
+ await Promise.all(downloaded.map(file=>cache.put(file.url,file.response)));
 }
 function showMobileInlineUpdate(release){
  const panel=$('mobileUpdateInline');
@@ -1069,7 +974,6 @@ function initAppUpdateChecker(){
    if(ready){
     if(APP_PROFILE==='mobile'&&window.__appInitialLoadReady)await window.__appInitialLoadReady;
     window.dispatchEvent(new Event('app-update-installed'));
-    clearMobileUpdateStage();
     clearAppUpdateHandoff();
     toast('Atualização instalada e pronta.');
    }else{
@@ -1096,7 +1000,6 @@ function initAppUpdateChecker(){
    const installOverlay=document.getElementById('mobileUpdateInstallOverlay');
    const installTrack=installOverlay?.querySelector('.mobile-update-install-track');
    const installFill=installTrack?.querySelector('span');
-   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    try{
     if(!installOverlay||!installTrack||!installFill)throw new Error('Tela de instalação indisponível.');
     if(installOverlay.parentElement!==document.body)document.body.appendChild(installOverlay);
@@ -1105,22 +1008,17 @@ function initAppUpdateChecker(){
     installFill.style.width='0%';
     installOverlay.hidden=false;
     requestAnimationFrame(()=>installOverlay.classList.add('is-visible'));
-    await pause(250);
+    await new Promise(resolve=>requestAnimationFrame(resolve));
     installFill.style.width='40%';
-    await pause(1300);
-    await installStagedMobileUpdate(appUpdatePending);
+    await installMobileUpdateNow(appUpdatePending);
     installFill.style.width='100%';
-    await pause(1300);
     installTrack.classList.add('is-complete');
-    await pause(350);
     installTrack.hidden=true;
     installOverlay.classList.remove('is-visible');
-    await pause(1250);
     installOverlay.hidden=true;
    }catch(error){
     if(installOverlay){
      installOverlay.classList.remove('is-visible');
-     await pause(500);
      installOverlay.hidden=true;
     }
     if(installTrack)installTrack.hidden=false;
