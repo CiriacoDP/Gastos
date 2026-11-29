@@ -222,7 +222,7 @@ function api(){return ($('apiUrl').value||stored||'').trim()}
 const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
 const APP_PROFILE=window.__overviewProfile==='mobile'?'mobile':'desktop';
 const APP_PROFILE_VERSION=window.__overviewVersion||APP_VERSION;
-const APP_UPDATE_INTERVAL=20000;
+const APP_UPDATE_INTERVAL=APP_PROFILE==='desktop'?2000:20000;
 let appUpdateCheckRunning=false;
 let appUpdateDismissedVersion='';
 let appUpdatePending=null;
