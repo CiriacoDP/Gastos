@@ -1,10 +1,11 @@
 {
-  "version": "2.16.10",
+  "version": "2.16.11",
   "desktop": "2.15.0",
-  "mobile": "2.17.4",
+  "mobile": "2.17.5",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Corrige o deslocamento vertical ao trocar entre as telas de Configurações no mobile, preservando a transição lateral de 350ms e a curva ease-in-out.",
     "Centraliza a sincronização das versões e impede que divergências temporárias bloqueiem a abertura do aplicativo.",
     "Elimina o deslocamento vertical durante a transição lateral das telas de Configurações.",
     "Ajusta a curva da transição lateral das telas de Configurações para ease-in-out, com aceleração e desaceleração suaves.",
@@ -51,6 +52,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Restaura a posição vertical somente após a conclusão e a limpeza da transição lateral das telas de Configurações.",
       "Remove o bloqueio de inicialização causado por divergências temporárias entre os arquivos de versão.",
       "Atualiza o controlador de transição para impedir o deslocamento vertical das telas de Configurações.",
       "Atualiza a versão compartilhada para acompanhar a nova paleta azul da iluminação da navegação mobile.",
@@ -74,6 +76,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Impede que a animação vertical de entrada seja reativada após a transição lateral das telas de Configurações.",
       "Desativa a animação vertical de entrada durante a transição lateral das telas de Configurações.",
       "A transição lateral das telas de Configurações usa ease-in-out, acelerando no início e desacelerando no final.",
       "Nas telas de Configurações, aplica transição lateral simultânea de 350ms, no estilo de navegação do iPhone.",
