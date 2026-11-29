@@ -632,7 +632,9 @@ async function runMobileUpdateFlowTest(){
  const originalButtonClass=button.className,originalButtonDisabled=button.disabled,originalButtonLabel=button.getAttribute('aria-label');
  const originalOverlayHidden=overlay.hidden,originalOverlayVisible=overlay.classList.contains('is-visible');
  const originalFillWidth=fill.style.width,originalTrackHidden=track.hidden,originalTrackComplete=track.classList.contains('is-complete');
- const checks=[];
+ const progressTitle=progress.querySelector('.mobile-update-inline-progress-title');
+ const originalProgressTitle=progressTitle?.textContent||'';
+ const checks=[];let completed=false;
  const mark=(name,ok)=>checks.push((ok?'✓ ':'✕ ')+name);
  const showStep=async(name,description,delay=1100)=>{
   $('mobileUpdateInlineStatus').textContent=name;
@@ -675,11 +677,12 @@ async function runMobileUpdateFlowTest(){
   mark('Tela de instalação',!overlay.hidden&&overlay.classList.contains('is-visible'));
   overlay.classList.remove('is-visible');overlay.hidden=true;
   setMobileUpdateButtonState('done');
-  $('mobileUpdateInlineStatus').textContent='Teste concluído · '+checks.filter(x=>x.startsWith('✓')).length+'/'+(checks.length+1)+' etapas aprovadas';
+  $('mobileUpdateInlineStatus').textContent='Teste concluído · '+(checks.filter(x=>x.startsWith('✓')).length+1)+'/'+(checks.length+1)+' etapas aprovadas';
   $('mobileUpdateInlineDescription').textContent=checks.join('  ·  ')+'  ·  ✓ Instalação real não executada.';
   $('mobileUpdateInlineDownloaded').textContent='Teste visual concluído';
   progress.hidden=true;
   mark('Conclusão do teste',true);
+  completed=true;
  }catch(error){
   console.error('[App Update] Falha no teste visual:',error);
   toast('Falha no teste visual: '+String(error?.message||error),true);
@@ -687,13 +690,10 @@ async function runMobileUpdateFlowTest(){
   overlay.classList.remove('is-visible');overlay.hidden=originalOverlayHidden;
   if(originalOverlayVisible)overlay.classList.add('is-visible');
   track.hidden=originalTrackHidden;track.classList.toggle('is-complete',originalTrackComplete);fill.style.width=originalFillWidth;
+  if(progressTitle)progressTitle.textContent=originalProgressTitle;
+  if(!completed){panel.innerHTML=originalPanelHtml;panel.hidden=originalPanelHidden;button.className=originalButtonClass;button.disabled=originalButtonDisabled;if(originalButtonLabel===null)button.removeAttribute('aria-label');else button.setAttribute('aria-label',originalButtonLabel);}
   appUpdatePending=originalPending;mobileUpdateStageReady=originalStage;
   mobileUpdateFlowTestRunning=false;
-  if(checks.length===0){
-   panel.innerHTML=originalPanelHtml;panel.hidden=originalPanelHidden;
-   button.className=originalButtonClass;button.disabled=originalButtonDisabled;
-   if(originalButtonLabel===null)button.removeAttribute('aria-label');else button.setAttribute('aria-label',originalButtonLabel);
-  }
  }
 }
 
