@@ -5498,3 +5498,12 @@ body.settings-section-open #appHeader{display:none!important}
  #settingsWeeklyReport .weekly-report-card .weekly-report-history-title{margin-top:18px!important}
  #settingsWeeklyReport .weekly-report-card:last-child{padding-bottom:24px!important}
 }
+
+/* Data e hora da última publicação no card de atualização mobile. */
+#settingsUpdates .model-update-card>.app-update-current-line{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ margin:12px 0 0;padding:11px 0 0;border-top:1px solid var(--sep);
+ font-size:13px;line-height:1.4;
+}
+#settingsUpdates .model-update-card>.app-update-current-line span{color:var(--mut)}
+#settingsUpdates .model-update-card>.app-update-current-line strong{text-align:right;font-size:13px}
