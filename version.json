@@ -1,10 +1,11 @@
 {
-  "version": "0.0.0",
-  "desktop": "0.0.0",
-  "mobile": "0.0.0",
+  "version": "2.17.12",
+  "desktop": "2.15.7",
+  "mobile": "2.18.4",
   "ready": true,
   "releasedAt": "2026-11-29",
   "notes": [
+    "Adiciona configuração local do relatório semanal por e-mail e metadados de última atualização.",
     "Remove as restrições de verificação de atualização ao iniciar, retornar à aba e recuperar o foco, inclusive dentro de Configurações.",
     "Adiciona teste visual do fluxo do botão Atualizar no mobile, incluindo a tela de instalação sem executar instalação real.",
     "Na aba Atualizações mobile, verifica novas versões a cada 2 segundos e inicia a instalação automaticamente.",
@@ -87,6 +88,8 @@
   ],
   "profileNotes": {
     "shared": [
+      "Adiciona configuração local do relatório semanal por e-mail, com destinatário, agenda, período, identificador e histórico.",
+      "Exibe data e hora da última publicação no card de atualização.",
       "Permite executar as verificações de atualização ao recuperar o foco e a visibilidade, sem bloqueio pela tela de Configurações.",
       "Adiciona simulação visual das etapas de atualização e instalação no mobile, sem alterar arquivos ou cache.",
       "Atualiza a navegação mobile para usar a transição lateral de 350ms em todas as telas.",
@@ -120,12 +123,15 @@
       "Atualiza a versão compartilhada para aplicar a curva ease-in-out na transição das telas de Configurações."
     ],
     "desktop": [
+      "Exibe a data e hora da última publicação no card de atualização.",
       "Atualização fictícia para testar a notificação e o fluxo de instalação no desktop; sem alterações funcionais.",
       "Remove a tela intermediária de instalação sem alterar o fluxo de atualização.",
       "Oculta o cabeçalho global na tela principal e nas páginas secundárias de Configurações.",
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Corrige a organização das informações e o espaço inferior na tela do relatório semanal.",
+      "Exibe a data e hora da última publicação no card de atualização.",
       "Remove a animação de entrada das telas mobile, sem alterar a transição lateral das Configurações.",
       "Oculta o texto Instalando… até o clique em Instalar agora.",
       "Executa a instalação durante o preenchimento da barra e faz a tela desfocada desaparecer lentamente ao final.",
