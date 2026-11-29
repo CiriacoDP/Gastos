@@ -1,4 +1,4 @@
-/* overview-version: 2.17.5 */
+/* overview-version: 2.17.6 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -5538,4 +5538,47 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 /* Remove o desfoque dos textos do botão de atualização mobile. */
 #manualUpdateCheck .mobile-update-label{
  filter:none!important;
+}
+
+
+/* Tema claro manual: card de atualização mobile. */
+:root[data-theme="light"] .update-overlay{
+ background:rgba(28,43,59,.32)!important;
+ -webkit-backdrop-filter:blur(12px)!important;
+ backdrop-filter:blur(12px)!important;
+}
+:root[data-theme="light"] .update-card{
+ background:linear-gradient(155deg,#fff 0%,#f7faff 100%)!important;
+ border-color:#dce6f0!important;
+ box-shadow:0 24px 70px rgba(31,55,82,.2),inset 0 1px #fff!important;
+ color:#1d2b3a!important;
+}
+:root[data-theme="light"] .update-card-top{border-bottom-color:#dfe7ef!important}
+:root[data-theme="light"] .update-card-copy h2{color:#1d2b3a!important}
+:root[data-theme="light"] .update-card-copy p{color:#68798b!important}
+:root[data-theme="light"] .update-version-comparison{
+ background:#f1f5f9!important;border-color:#dfe7ef!important
+}
+:root[data-theme="light"] .update-version-comparison small{color:#748397!important}
+:root[data-theme="light"] .update-version-comparison strong{color:#26384b!important}
+:root[data-theme="light"] .update-version-comparison>span{color:#8292a4!important}
+:root[data-theme="light"] .update-release-notes{color:#536579!important}
+:root[data-theme="light"] .update-release-list li::marker{color:#2478bd!important}
+:root[data-theme="light"] .update-later-button{color:#64758a!important}
+:root[data-theme="light"] .update-data-note{color:#7d8b9b!important}
+:root[data-theme="light"] .update-installing-overlay{
+ background:rgba(28,43,59,.38)!important;
+ -webkit-backdrop-filter:blur(12px)!important;
+ backdrop-filter:blur(12px)!important
+}
+:root[data-theme="light"] .update-installing-card{
+ background:linear-gradient(155deg,#fff,#f5f8fc)!important;
+ border-color:#dce6f0!important;
+ box-shadow:0 22px 60px rgba(31,55,82,.2)!important;
+ color:#1d2b3a!important
+}
+:root[data-theme="light"] .update-installing-card p,
+:root[data-theme="light"] .update-progress-meta{color:#718196!important}
+:root[data-theme="light"] .update-progress{
+ background:#e8eef5!important;border-color:#dce5ef!important
 }
