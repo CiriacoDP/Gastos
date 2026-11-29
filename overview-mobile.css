@@ -1,4 +1,4 @@
-/* overview-version: 2.17.16 */
+/* overview-version: 2.17.17 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -4288,8 +4288,6 @@ header .brand .status>.status-pill i
 {font-size:11px}
 @media(max-width:979px){body.settings-detail-open
 {padding-bottom:12px!important}
-body.settings-detail-open main.shell
-{margin-top:12px!important}
 .settings-connection-screen .settings-detail-header h2
 {font-size:21px!important}
 .settings-connection-screen .settings-card
