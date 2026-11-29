@@ -1,10 +1,11 @@
 {
   "version": "2.16.23",
   "desktop": "2.15.6",
-  "mobile": "2.17.22",
+  "mobile": "2.17.23",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Adiciona efeitos visuais próprios aos estados Atualizado, Não atualizado, Iniciar download, Baixando atualização e Instalar agora no botão mobile.",
     "Exibe a versão instalada diretamente no card de atualização mobile.",
     "Individualiza as regras visuais das sete frases do botão de atualização mobile, preservando as transições de 450ms.",
     "Reduz para 2 segundos a verificação automática de atualizações no desktop para facilitar testes; mantém o intervalo mobile em 20 segundos.",
@@ -105,6 +106,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Adiciona efeitos visuais próprios aos estados Atualizado, Não atualizado, Iniciar download, Baixando atualização e Instalar agora no botão mobile.",
       "Exibe a versão mobile instalada abaixo do título do card de atualização.",
       "Individualiza a visibilidade, posição, nitidez e transição de cada frase do botão de atualização mobile.",
       "Consolida os estilos do botão de atualização mobile, remove regras obsoletas e corrige o desfoque dos estados de download.",
