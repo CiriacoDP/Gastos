@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '2.16.17';
+const APP_VERSION = '2.16.18';
 const CACHE_PREFIX = 'meu-dinheiro-pwa-';
 const CACHE_NAME = CACHE_PREFIX + APP_VERSION;
 const UPDATE_STAGE_CACHE = 'meu-dinheiro-update-stage-v1';
