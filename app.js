@@ -940,8 +940,10 @@ function setDisplayedVersionRows(){
 function initAppUpdateChecker(){
  appUpdateDismissedVersion='';
  setDisplayedVersionRows();
- $('headerAppVersion').textContent='v'+APP_PROFILE_VERSION;
- if($('sidebarAppVersion'))$('sidebarAppVersion').textContent='Versão '+APP_VERSION;
+ const updatedAt=document.querySelector('[data-header-profile]')?.dataset.appUpdatedAt;
+ const updatedTime=updatedAt?new Date(updatedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+ $('headerAppVersion').textContent=updatedTime?'Atualizado às '+updatedTime:'';
+ if($('sidebarAppVersion'))$('sidebarAppVersion').textContent=updatedTime?'Atualizado às '+updatedTime:'';
  const flowTestButton=document.getElementById('mobileUpdateFlowTest');
  if(flowTestButton)flowTestButton.addEventListener('click',runMobileUpdateFlowTest);
  $('manualUpdateCheck').addEventListener('click',()=>{
