@@ -408,6 +408,7 @@ async function showBackgroundUpdateNotification(release){
 }
 
 let mobileUpdateSpinAnimation=null;
+let mobileUpdateFlowTestRunning=false;
 function startMobileUpdateSpin(){
  if(APP_PROFILE!=='mobile')return;
  const icon=document.getElementById('manualUpdateSyncIcon');
@@ -616,7 +617,88 @@ function showMobileInlineUpdate(release){
  panel.hidden=false;
  setMobileUpdateButtonState('found');
 }
+
+function waitMobileUpdateTest(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+async function runMobileUpdateFlowTest(){
+ if(APP_PROFILE!=='mobile'||!isMobileUpdatesViewActive()||mobileUpdateFlowTestRunning)return;
+ const button=$('manualUpdateCheck'),panel=$('mobileUpdateInline'),progress=$('mobileUpdateInlineProgress');
+ const overlay=document.getElementById('mobileUpdateInstallOverlay');
+ const track=overlay?.querySelector('.mobile-update-install-track');
+ const fill=track?.querySelector('span');
+ if(!button||!panel||!progress||!overlay||!track||!fill){toast('Não foi possível iniciar o teste: estrutura incompleta.',true);return;}
+ mobileUpdateFlowTestRunning=true;
+ const originalPending=appUpdatePending,originalStage=mobileUpdateStageReady;
+ const originalPanelHidden=panel.hidden,originalPanelHtml=panel.innerHTML;
+ const originalButtonClass=button.className,originalButtonDisabled=button.disabled,originalButtonLabel=button.getAttribute('aria-label');
+ const originalOverlayHidden=overlay.hidden,originalOverlayVisible=overlay.classList.contains('is-visible');
+ const originalFillWidth=fill.style.width,originalTrackHidden=track.hidden,originalTrackComplete=track.classList.contains('is-complete');
+ const checks=[];
+ const mark=(name,ok)=>checks.push((ok?'✓ ':'✕ ')+name);
+ const showStep=async(name,description,delay=1100)=>{
+  $('mobileUpdateInlineStatus').textContent=name;
+  $('mobileUpdateInlineDescription').textContent=description;
+  await waitMobileUpdateTest(delay);
+  mark(name,!!panel&&!panel.hidden);
+ };
+ try{
+  panel.hidden=false;
+  $('mobileUpdateInlineActions').hidden=true;
+  progress.hidden=true;
+  setMobileUpdateButtonState('loading');
+  await showStep('Verificando atualizações','Simulação de consulta. Nenhuma versão foi consultada ou instalada.');
+  $('mobileUpdateInlineStatus').textContent='Atualização encontrada · TESTE';
+  $('mobileUpdateInlineDescription').textContent='Etapa simulada: atualização fictícia detectada.';
+  setMobileUpdateButtonState('found');
+  await waitMobileUpdateTest(1100);mark('Atualização encontrada',button.classList.contains('is-update-found'));
+  progress.hidden=false;
+  $('mobileUpdateInlineProgress').querySelector('.mobile-update-inline-progress-title').textContent='Baixando atualização · TESTE';
+  setMobileUpdateButtonState('downloading');
+  for(let step=1;step<=6;step++){
+   paintMobileUpdateProgress(step/6*100,0,0);
+   $('mobileUpdateInlineDownloaded').textContent='Simulação de download · etapa '+step+' de 6';
+   await waitMobileUpdateTest(450);
+  }
+  mark('Baixando atualização',button.classList.contains('is-update-downloading'));
+  setMobileUpdateButtonState('ready');
+  $('mobileUpdateInlineStatus').textContent='Pronto para instalar · TESTE';
+  $('mobileUpdateInlineDescription').textContent='A etapa Instalar agora foi exibida, mas não será acionada.';
+  $('mobileUpdateInlineDownloaded').textContent='Download fictício concluído';
+  await waitMobileUpdateTest(1300);mark('Instalar agora',button.classList.contains('is-update-ready'));
+  setMobileUpdateButtonState('installing');
+  $('mobileUpdateInlineStatus').textContent='Instalando… · TESTE';
+  $('mobileUpdateInlineDescription').textContent='Tela de instalação em demonstração. Nenhum arquivo será baixado ou alterado.';
+  overlay.hidden=false;track.hidden=false;track.classList.remove('is-complete');fill.style.width='0%';
+  requestAnimationFrame(()=>overlay.classList.add('is-visible'));
+  await waitMobileUpdateTest(150);
+  fill.style.width='100%';
+  await waitMobileUpdateTest(2400);
+  mark('Tela de instalação',!overlay.hidden&&overlay.classList.contains('is-visible'));
+  overlay.classList.remove('is-visible');overlay.hidden=true;
+  setMobileUpdateButtonState('done');
+  $('mobileUpdateInlineStatus').textContent='Teste concluído · '+checks.filter(x=>x.startsWith('✓')).length+'/'+(checks.length+1)+' etapas aprovadas';
+  $('mobileUpdateInlineDescription').textContent=checks.join('  ·  ')+'  ·  ✓ Instalação real não executada.';
+  $('mobileUpdateInlineDownloaded').textContent='Teste visual concluído';
+  progress.hidden=true;
+  mark('Conclusão do teste',true);
+ }catch(error){
+  console.error('[App Update] Falha no teste visual:',error);
+  toast('Falha no teste visual: '+String(error?.message||error),true);
+ }finally{
+  overlay.classList.remove('is-visible');overlay.hidden=originalOverlayHidden;
+  if(originalOverlayVisible)overlay.classList.add('is-visible');
+  track.hidden=originalTrackHidden;track.classList.toggle('is-complete',originalTrackComplete);fill.style.width=originalFillWidth;
+  appUpdatePending=originalPending;mobileUpdateStageReady=originalStage;
+  mobileUpdateFlowTestRunning=false;
+  if(checks.length===0){
+   panel.innerHTML=originalPanelHtml;panel.hidden=originalPanelHidden;
+   button.className=originalButtonClass;button.disabled=originalButtonDisabled;
+   if(originalButtonLabel===null)button.removeAttribute('aria-label');else button.setAttribute('aria-label',originalButtonLabel);
+  }
+ }
+}
+
 async function runMobileUpdatesAutoCheck(){
+ if(mobileUpdateFlowTestRunning)return;
  if(APP_PROFILE!=='mobile'||!isMobileUpdatesViewActive()||document.hidden||mobileAutoInstallRunning||appUpdateCheckRunning||!$('overlay').hidden)return;
  mobileAutoInstallRunning=true;
  try{
@@ -850,6 +932,8 @@ function initAppUpdateChecker(){
  setDisplayedVersionRows();
  $('headerAppVersion').textContent='v'+APP_PROFILE_VERSION;
  if($('sidebarAppVersion'))$('sidebarAppVersion').textContent='Versão '+APP_VERSION;
+ const flowTestButton=document.getElementById('mobileUpdateFlowTest');
+ if(flowTestButton)flowTestButton.addEventListener('click',runMobileUpdateFlowTest);
  $('manualUpdateCheck').addEventListener('click',()=>{
   appUpdateDismissedVersion='';
   if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()){
