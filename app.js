@@ -914,7 +914,9 @@ function initAppUpdateChecker(){
     $('updateLaterBtn').disabled=false;
     $('updateNowBtn').textContent='Atualizar agora';
     setMobileUpdateButtonState('ready');
-    toast('Não foi possível preparar a instalação. Tente novamente.',true);
+    console.error('[App Update] Falha ao preparar instalação:',error);
+    const detail=String(error?.message||error||'Erro desconhecido').slice(0,220);
+    toast('Falha na instalação: '+detail,true);
     return;
    }
   }
