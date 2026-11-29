@@ -942,6 +942,9 @@ function initAppUpdateChecker(){
  setDisplayedVersionRows();
  const updatedAt=document.querySelector('[data-header-profile]')?.dataset.appUpdatedAt;
  const updatedTime=updatedAt?new Date(updatedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+ const updateDate=updatedAt?new Date(updatedAt):null;
+ const updateDateLabel=updateDate&&!Number.isNaN(updateDate.getTime())?updateDate.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Não disponível';
+ if($('settingsAppUpdatedAt'))$('settingsAppUpdatedAt').textContent=updateDateLabel;
  $('headerAppVersion').textContent=updatedTime?'Atualizado às '+updatedTime:'';
  if($('sidebarAppVersion'))$('sidebarAppVersion').textContent=updatedTime?'Atualizado às '+updatedTime:'';
  const flowTestButton=document.getElementById('mobileUpdateFlowTest');
