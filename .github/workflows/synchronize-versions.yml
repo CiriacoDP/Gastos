@@ -12,6 +12,7 @@ on:
       - 'overview-desktop.html'
       - 'overview-mobile.css'
       - 'overview-desktop.css'
+      - '.github/workflows/synchronize-versions.yml'
   workflow_dispatch:
 
 permissions:
