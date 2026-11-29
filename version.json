@@ -1,10 +1,11 @@
 {
-  "version": "2.16.12",
+  "version": "2.16.13",
   "desktop": "2.15.1",
-  "mobile": "2.17.11",
+  "mobile": "2.17.12",
   "ready": true,
   "releasedAt": "2026-11-28",
   "notes": [
+    "Consolida o espaço superior mobile, fixa o cabeçalho abaixo da área segura e padroniza a barra de status preta no iOS.",
     "Consolida os estilos do card de atualizações mobile, remove sobreposições e corrige a adaptação aos temas claro, escuro e automático.",
     "Remove 10 regras CSS obsoletas da antiga tela de atualização em Conexão.",
     "Remove regras CSS obsoletas e não utilizadas da tela de Atualizações mobile, preservando os estilos ativos.",
@@ -58,6 +59,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Atualiza a cor da barra de status do iOS para preto.",
       "Controla a visibilidade do cabeçalho global conforme a tela ativa de Configurações.",
       "Restaura a posição vertical somente após a conclusão e a limpeza da transição lateral das telas de Configurações.",
       "Remove o bloqueio de inicialização causado por divergências temporárias entre os arquivos de versão.",
@@ -84,6 +86,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Remove o alinhamento duplicado do cabeçalho, reserva a área segura uma única vez e mantém a exceção de espaçamento nas Configurações.",
       "Consolida o CSS do card de Atualizações, remove regras conflitantes e mantém visíveis status e descrição durante o processo.",
       "Remove regras antigas da tela de atualização que não correspondem mais ao HTML atual.",
       "Enxuga estilos antigos e de demonstração não utilizados na tela de Atualizações, mantendo os estados e interações atuais.",
