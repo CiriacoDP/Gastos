@@ -5152,11 +5152,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
   background:#000!important;
   color:#fff!important;
  }
- body::before{
-  content:"";position:fixed;inset:0 0 auto;
-  height:env(safe-area-inset-top,0px);
-  background:#000;z-index:10;pointer-events:none;
- }
 }
 
 
