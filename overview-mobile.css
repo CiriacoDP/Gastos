@@ -1,4 +1,4 @@
-/* overview-version: 2.17.12 */
+/* overview-version: 2.17.13 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -1814,58 +1814,6 @@ header .brand>div:last-child
 .update-card-copy h2
 {font-size:21px}
 }
-.update-installing-overlay
-{
- position:fixed;inset:0;z-index:320;
- display:flex;align-items:center;justify-content:center;padding:22px;
- background:rgba(3,8,14,.88);
- -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-}
-.update-installing-overlay[hidden]
-{display:none!important}
-.update-installing-card
-{
- width:min(100%,350px);padding:28px 24px;text-align:center;
- border:1px solid rgba(147,184,222,.2);border-radius:22px;
- background:linear-gradient(155deg,#172638,#101a27);
- box-shadow:0 24px 70px rgba(0,0,0,.42);color:#f1f6fc;
-}
-.update-wallet-animation
-{display:block;width:112px;height:76px;margin:0 auto 16px;overflow:visible}
-.update-wallet-animation svg
-{display:block;width:100%;height:100%;overflow:visible}
-.wallet-shadow
-{fill:rgba(0,0,0,.22);transform:translateY(3px)}
-.wallet-body
-{fill:url(#walletBlue);stroke:#8dc8ff;stroke-width:1.5}
-.wallet-flap
-{fill:none;stroke:#a8d8ff;stroke-width:4;stroke-linecap:round}
-.wallet-pocket
-{fill:#183b5d;stroke:#8dc8ff;stroke-width:1.5}
-.wallet-button
-{fill:#b9e0ff}
-.wallet-bill
-{fill:#74d6ad;stroke:#b0f1d5;stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:wallet-bill-move 1.35s ease-in-out infinite}
-.wallet-bill path
-{fill:none;stroke:#167a5c;stroke-width:1.5;stroke-linecap:round}
-.wallet-coin
-{fill:#ffd36e;stroke:#fff0b9;stroke-width:1.4;transform-box:fill-box;transform-origin:center;animation:wallet-coin-bounce 1.35s ease-in-out infinite}
-.wallet-coin path
-{fill:none;stroke:#98631a;stroke-width:1.3;stroke-linecap:round}
-@media(prefers-reduced-motion:reduce){.wallet-bill,.wallet-coin
-{animation:none!important}
-}
-.update-installing-card strong
-{display:block;font-size:16px;font-weight:800}
-.update-installing-card p
-{margin:8px 0 0;color:#9fb2c7;font-size:12px;line-height:1.5}
-.update-progress
-{height:8px;margin:22px 0 10px;overflow:hidden;border-radius:99px;background:rgba(132,185,240,.14);border:1px solid rgba(132,185,240,.12)}
-.update-progress-fill
-{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#438fe8,#75c2ff);box-shadow:0 0 14px rgba(92,169,255,.35);transition:width .22s ease}
-.update-progress-meta
-{display:flex;justify-content:space-between;gap:10px;color:#8fa8c2;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
-
 .app-update-check-button
 {
  display:flex!important;align-items:center;justify-content:center;gap:9px;
@@ -3353,14 +3301,6 @@ main.shell
 {color:#64758a!important}
 :root[data-theme="system"] .update-data-note
 {color:#7d8b9b!important}
-:root[data-theme="system"] .update-installing-overlay
-{background:rgba(28,43,59,.38)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}
-:root[data-theme="system"] .update-installing-card
-{background:linear-gradient(155deg,#fff,#f5f8fc)!important;border-color:#dce6f0!important;box-shadow:0 22px 60px rgba(31,55,82,.2)!important;color:#1d2b3a!important}
-:root[data-theme="system"] .update-installing-card p,:root[data-theme="system"] .update-progress-meta
-{color:#718196!important}
-:root[data-theme="system"] .update-progress
-{background:#e8eef5!important;border-color:#dce5ef!important}
 }
 @media(prefers-color-scheme:light) and (max-width:979px){:root[data-theme="system"] #transactions .list .row
 {
@@ -5417,23 +5357,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 :root[data-theme="light"] .update-release-list li::marker{color:#2478bd!important}
 :root[data-theme="light"] .update-later-button{color:#64758a!important}
 :root[data-theme="light"] .update-data-note{color:#7d8b9b!important}
-:root[data-theme="light"] .update-installing-overlay{
- background:rgba(28,43,59,.38)!important;
- -webkit-backdrop-filter:blur(12px)!important;
- backdrop-filter:blur(12px)!important
-}
-:root[data-theme="light"] .update-installing-card{
- background:linear-gradient(155deg,#fff,#f5f8fc)!important;
- border-color:#dce6f0!important;
- box-shadow:0 22px 60px rgba(31,55,82,.2)!important;
- color:#1d2b3a!important
-}
-:root[data-theme="light"] .update-installing-card p,
-:root[data-theme="light"] .update-progress-meta{color:#718196!important}
-:root[data-theme="light"] .update-progress{
- background:#e8eef5!important;border-color:#dce5ef!important
-}
-
 /* Oculta o cabeçalho global somente durante a navegação em Configurações. */
 body.settings-section-open #appHeader{display:none!important}
 
