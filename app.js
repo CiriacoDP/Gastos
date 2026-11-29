@@ -529,7 +529,7 @@ async function downloadMobileUpdate(){
  const progress=$('mobileUpdateInlineProgress');
  progress.hidden=false;
  $('mobileUpdateInlineActions').hidden=true;
- $('mobileUpdateInlineStatus').textContent='Preparando atualização · v'+release.version;
+ $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Preparando núcleo compartilhado':'Preparando perfil mobile')+' · v'+release.version;
  $('mobileUpdateInlineDescription').textContent='Preparando a etapa de instalação. O download real acontecerá junto com a instalação.';
  $('mobileUpdateInlineDownloaded').textContent='Aguardando instalação';
  paintMobileUpdateProgress(0,0,0);
@@ -544,7 +544,7 @@ async function downloadMobileUpdate(){
    $('mobileUpdateInlineDownloaded').textContent='Download real após tocar em Instalar agora';
   }
   mobileUpdateStageReady=true;
-  $('mobileUpdateInlineStatus').textContent='Pronto para instalar · v'+release.version;
+  $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Núcleo compartilhado':'Perfil mobile')+' · pronto para instalar · v'+release.version;
   $('mobileUpdateInlineDescription').textContent='Toque em Instalar agora. O aplicativo baixará e instalará todos os arquivos durante a próxima tela.';
   $('mobileUpdateInlineActions').hidden=false;
   setMobileUpdateButtonState('ready');
@@ -603,7 +603,7 @@ function showMobileInlineUpdate(release){
  const notes=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\r?\n|;/)).map(item=>String(item).trim()).filter(Boolean);
  const description=notes.length?notes.join(' · '):'Uma nova versão está disponível.';
  $('mobileUpdateInlineDescription').textContent=description+' Toque em Iniciar download para baixar os arquivos.';
- $('mobileUpdateInlineStatus').textContent='Atualização encontrada · v'+release.version;
+ $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Núcleo compartilhado':'Perfil mobile')+' · atualização encontrada · v'+release.version;
  $('mobileUpdateInlineProgress').hidden=true;
  $('mobileUpdateInlineActions').hidden=true;
  $('mobileUpdateInlineFill').style.width='0%';
