@@ -545,6 +545,7 @@ function validateStagedMobileUpdate(release,texts){
 async function downloadMobileUpdate(){
  if(APP_PROFILE!=='mobile'||!appUpdatePending||!isMobileUpdatesViewActive())return;
  const release=appUpdatePending;
+ const downloadStartedAt=Date.now();
  const progress=$('mobileUpdateInlineProgress');
  const files=release.type==='profile'
   ?['overview-'+APP_PROFILE+'.html','overview-'+APP_PROFILE+'.css']
@@ -604,7 +605,7 @@ async function downloadMobileUpdate(){
      fileBytes+=part.value.byteLength;
      downloadedBytes+=part.value.byteLength;
      const ratio=expectedKnown&&expectedTotal>0?downloadedBytes/expectedTotal:(index+Math.min(.95,fileBytes/(fileBytes+32768)))/files.length;
-     paintMobileUpdateProgress(ratio*100,downloadedBytes,expectedKnown?expectedTotal:0);
+     paintMobileUpdateProgress(Math.min(99,ratio*100),downloadedBytes,expectedKnown?expectedTotal:0);
     }
    }else{
     const buffer=await response.arrayBuffer();
@@ -612,7 +613,7 @@ async function downloadMobileUpdate(){
     fileBytes=buffer.byteLength;
     downloadedBytes+=fileBytes;
     const ratio=expectedKnown&&expectedTotal>0?downloadedBytes/expectedTotal:(index+1)/files.length;
-    paintMobileUpdateProgress(ratio*100,downloadedBytes,expectedKnown?expectedTotal:0);
+    paintMobileUpdateProgress(Math.min(99,ratio*100),downloadedBytes,expectedKnown?expectedTotal:0);
    }
    const blob=new Blob(chunks);
    const headers=new Headers(response.headers);
@@ -621,10 +622,19 @@ async function downloadMobileUpdate(){
    await cache.put(canonicalUrl,stagedResponse);
    totalBytes+=fileBytes;
    if(/\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await blob.text());
-   paintMobileUpdateProgress(expectedKnown&&expectedTotal>0?downloadedBytes/expectedTotal*100:(index+1)/files.length*100,downloadedBytes,expectedKnown?expectedTotal:0);
+   paintMobileUpdateProgress(Math.min(99,expectedKnown&&expectedTotal>0?downloadedBytes/expectedTotal*100:(index+1)/files.length*100),downloadedBytes,expectedKnown?expectedTotal:0);
   }
   validateStagedMobileUpdate(release,texts);
   await cache.put(updateStageMetaUrl(),new Response(JSON.stringify({key:release.key,type:release.type,version:release.version,totalBytes,files}),{headers:{'Content-Type':'application/json'}}));
+  const remainingDelay=Math.max(0,6000-(Date.now()-downloadStartedAt));
+  if(remainingDelay>0){
+   const currentProgress=Number($('mobileUpdateInlinePercent').textContent.replace('%',''))||0;
+   const steps=Math.ceil(remainingDelay/200);
+   for(let step=1;step<=steps;step++){
+    await new Promise(resolve=>setTimeout(resolve,remainingDelay/steps));
+    paintMobileUpdateProgress(currentProgress+(99-currentProgress)*step/steps,totalBytes,totalBytes);
+   }
+  }
   mobileUpdateStageReady=true;
   paintMobileUpdateProgress(100,totalBytes,totalBytes);
   $('mobileUpdateInlineStatus').textContent='Download concluído · v'+release.version;
