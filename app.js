@@ -313,7 +313,20 @@ function initAppServiceWorker(){
   try{
    const appRoot=new URL('./',document.baseURI);
    const workerUrl=new URL('sw.js',appRoot);
-   const registration=await navigator.serviceWorker.register(workerUrl.href,{
+   let registration;
+   if(APP_PROFILE==='mobile'){
+    registration=await navigator.serviceWorker.getRegistration(appRoot.pathname);
+    if(!registration){
+     registration=await navigator.serviceWorker.register(workerUrl.href,{
+      scope:appRoot.pathname,
+      updateViaCache:'none'
+     });
+    }
+    appServiceWorkerRegistration=registration;
+    return registration;
+   }
+
+   registration=await navigator.serviceWorker.register(workerUrl.href,{
     scope:appRoot.pathname,
     updateViaCache:'none'
    });
@@ -335,7 +348,6 @@ function initAppServiceWorker(){
    }
    return registration;
   }catch(error){
-   // O app continua utilizável mesmo se o navegador bloquear Service Workers.
    appServiceWorkerPromise=null;
    return null;
   }
@@ -962,6 +974,8 @@ function initAppUpdateChecker(){
   ).then(async ready=>{
    if(ready){
     if(APP_PROFILE==='mobile'&&window.__appInitialLoadReady)await window.__appInitialLoadReady;
+    const activeWorker=registration?.active||navigator.serviceWorker?.controller;
+    activeWorker?.postMessage('CLEAN_OLD_CACHES');
     window.dispatchEvent(new Event('app-update-installed'));
     clearAppUpdateHandoff();
     toast('Atualização instalada e pronta.');
