@@ -4706,3 +4706,5 @@ body.settings-section-open #appHeader{display:none!important}
 .google-account-signin{min-height:44px}
 .google-account-signin[hidden],.google-account-signout[hidden]{display:none}
 .google-account-signout{align-self:flex-start}
+
+#settingsDeveloper{height:800px}
