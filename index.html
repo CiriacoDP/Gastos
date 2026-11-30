@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 
-<meta name="app-version" content="2.18.6">
+<meta name="app-version" content="2.18.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -19,9 +19,30 @@
 <link rel="stylesheet" href="./manual-light-theme.css?v=2.9.27" id="manualLightTheme" disabled>
 <link rel="stylesheet" href="./navigation.css?v=2.9.29">
 <link rel="stylesheet" href="./mobile-navigation.css?v=2.16.6">
+<style>
+#mobileUpdateInstallOverlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(5,10,18,.72);-webkit-backdrop-filter:blur(19px) saturate(.72);backdrop-filter:blur(19px) saturate(.72);opacity:0;transition:opacity 1.25s cubic-bezier(.22,1,.36,1)}
+#mobileUpdateInstallOverlay[hidden]{display:none}
+#mobileUpdateInstallOverlay .mobile-update-install-track{width:min(58vw,220px);height:6px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.24)}
+#mobileUpdateInstallOverlay .mobile-update-install-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3998f5,#9bd4ff)}
+#mobileUpdateInstallOverlay.is-visible{opacity:1}
+html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!important;opacity:1!important}
+@media(prefers-reduced-motion:reduce){#mobileUpdateInstallOverlay{transition:none}}
+</style>
 
 </head>
 <body>
+<div class="mobile-update-install-overlay" id="mobileUpdateInstallOverlay" hidden aria-hidden="true"><div class="mobile-update-install-track"><span></span></div></div>
+<script>
+(function(){
+ const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
+ const handoff=new URLSearchParams(location.search).has('_app_update');
+ if(mobile&&handoff){
+  document.documentElement.dataset.appUpdateHandoff='true';
+  const overlay=document.getElementById('mobileUpdateInstallOverlay');
+  if(overlay){overlay.hidden=false;overlay.classList.add('is-visible');const fill=overlay.querySelector('.mobile-update-install-track span');if(fill)fill.style.width='100%';}
+ }
+})();
+</script>
 
 <header class="shell" id="appHeader"></header>
 
@@ -124,7 +145,7 @@
   settingsTarget.replaceWith(...settingsFragment.childNodes);
   document.body.insertAdjacentHTML('beforeend',entryFragment.innerHTML);
   if(paymentScannerFragment)document.body.insertAdjacentHTML('beforeend',paymentScannerFragment.innerHTML);
-  if(mobileUpdateInstallFragment)document.body.appendChild(mobileUpdateInstallFragment.cloneNode(true));
+  if(mobileUpdateInstallFragment&&!document.getElementById('mobileUpdateInstallOverlay'))document.body.appendChild(mobileUpdateInstallFragment.cloneNode(true));
   const stylesheet=document.createElement('link');
   stylesheet.rel='stylesheet';
   stylesheet.href='./overview-'+profile+'.css?v='+encodeURIComponent(profileVersion);
