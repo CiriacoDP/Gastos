@@ -1,10 +1,11 @@
 {
-  "version": "2.18.2",
+  "version": "2.18.3",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Remove a verificação periódica automática de atualizações no mobile; a busca passa a ocorrer somente por ação do usuário.",
     "Corrige a inclusão da tela de instalação no DOM mobile e exige confirmação explícita antes do download real e da instalação.",
     "Aprimora o ícone da opção Conta Google, alinhando sua apresentação visual aos demais itens de Configurações.",
     "Adiciona tela de Conta Google com login independente por instalação, sem acesso ao Drive nesta etapa.",
@@ -12,7 +13,6 @@
     "Adiciona configuração local do relatório semanal por e-mail e metadados de última atualização.",
     "Remove as restrições de verificação de atualização ao iniciar, retornar à aba e recuperar o foco, inclusive dentro de Configurações.",
     "Adiciona teste visual do fluxo do botão Atualizar no mobile, incluindo a tela de instalação sem executar instalação real.",
-    "Na aba Atualizações mobile, verifica novas versões a cada 2 segundos e inicia a instalação automaticamente.",
     "Diferencia visualmente a versão do perfil instalado da versão do núcleo compartilhado no card de atualização mobile.",
     "Identifica explicitamente se a atualização disponível é do núcleo compartilhado ou do perfil mobile.",
     "Exibe e registra no console a causa original quando a preparação da instalação mobile falha.",
@@ -92,6 +92,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Desativa a busca automática recorrente de atualizações no mobile, preservando a verificação manual e a confirmação explícita para instalar.",
       "Corrige a tela de instalação mobile e restaura a confirmação explícita antes do download e da instalação.",
       "Aplica fundo azul ao ícone da Conta Google para manter consistência visual com os demais atalhos.",
       "Adiciona identificação de conta Google isolada por dispositivo, sem solicitar permissões do Drive.",
