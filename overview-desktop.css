@@ -4708,3 +4708,7 @@ body.settings-section-open #appHeader{display:none!important}
 .google-account-signout{align-self:flex-start}
 
 #settingsDeveloper{height:800px;width:401px}
+
+/* Ajustes visuais da tela Sobre */
+.settings-detail-header.settings-detail-screen-header{translate:-1px 3px}
+#settingsAbout{height:700px}
