@@ -4740,3 +4740,12 @@ body.settings-section-open #appHeader{display:none!important}
  .settings-detail-screen>.settings-detail-header,
  .settings-detail-screen>.settings-detail-intro{min-height:60px}
 }
+
+
+/* Ajustes exportados pelo inspetor: Modo desenvolvedor (somente desktop). */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ #settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>h1{translate:29px -1px}
+ #settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>p{translate:-226px 52.4844px}
+ #settingsDeveloper>section.card.settings-card.preferences-card.developer-settings-card:nth-of-type(2){translate:-1.42188px 30px}
+ #settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>div.settings-detail-icon{max-width:42.5px;width:70px}
+}
