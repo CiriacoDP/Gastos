@@ -1,10 +1,11 @@
 {
-  "version": "2.18.13",
+  "version": "2.18.14",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Transforma o modo de inspeção em edição por toque: permite arrastar elementos, mantém apenas sete propriedades escolhidas e protege os controles de saída.",
     "Remove o salvamento persistente das modificações visuais do modo de inspeção; as alterações ficam apenas durante a sessão atual.",
     "Torna o aplicativo exclusivamente online e remove cópias locais dos lançamentos e o cache offline.",
     "Corrige erro de sintaxe no JavaScript compartilhado que impedia os toques e cliques no aplicativo.",
@@ -15,6 +16,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Transforma o modo de inspeção em edição por toque: permite arrastar elementos, mantém apenas sete propriedades escolhidas e protege os controles de saída.",
       "Remove o salvamento persistente das modificações visuais do modo de inspeção; as alterações ficam apenas durante a sessão atual.",
       "Torna o aplicativo exclusivamente online e remove cópias locais dos lançamentos e o cache offline.",
       "Corrige erro de sintaxe no JavaScript compartilhado que impedia os toques e cliques no aplicativo.",
@@ -24,6 +26,7 @@
       "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
     ],
     "desktop": [
+      "Transforma o modo de inspeção em edição por toque: permite arrastar elementos, mantém apenas sete propriedades escolhidas e protege os controles de saída.",
       "Remove o salvamento persistente das modificações visuais do modo de inspeção; as alterações ficam apenas durante a sessão atual.",
       "Aprimora a apresentação visual do atalho Conta Google.",
       "Adiciona a tela Conta Google nas Configurações.",
@@ -36,6 +39,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Transforma o modo de inspeção em edição por toque: permite arrastar elementos, mantém apenas sete propriedades escolhidas e protege os controles de saída.",
       "Remove o salvamento persistente das modificações visuais do modo de inspeção; as alterações ficam apenas durante a sessão atual.",
       "Aprimora a apresentação visual do atalho Conta Google.",
       "Adiciona a tela Conta Google nas Configurações.",
