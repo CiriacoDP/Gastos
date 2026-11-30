@@ -1,11 +1,11 @@
 {
-  "version": "2.18.26",
+  "version": "2.18.27",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
-    "Limita largura e largura máxima dos elementos inspecionados no mobile à largura útil da tela e restringe o arraste para manter o elemento acessível.",
+    "Corrige o limite do arraste no inspetor mobile para manter o elemento dentro da área visível da tela.",
     "Define largura de 401px para a tela Modo desenvolvedor.",
     "Aumenta para 6 segundos o tempo mínimo do botão mobile no estado Verificando atualizações.",
     "Exibe no card de atualização as versões Shared e Mobile, sem mostrar a versão Desktop.",
@@ -28,6 +28,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Corrige o limite do arraste no inspetor mobile para manter o elemento dentro da área visível da tela.",
       "Limita largura e largura máxima dos elementos inspecionados no mobile à largura útil da tela e restringe o arraste para manter o elemento acessível.",
       "Define largura de 401px para a tela Modo desenvolvedor.",
       "Exibe no card de atualização as versões Shared e Mobile, sem mostrar a versão Desktop.",
