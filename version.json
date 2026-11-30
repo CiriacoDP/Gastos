@@ -1,10 +1,11 @@
 {
-  "version": "2.19.9",
-  "desktop": "2.16.3",
-  "mobile": "2.19.6",
+  "version": "2.19.10",
+  "desktop": "2.16.4",
+  "mobile": "2.19.5",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Reorganiza o inspetor visual no desktop em abas de Hierarquia, Layout, Container, Texto e Aparência, com navegação estrutural; mantém a interface de inspeção mobile inalterada.",
     "Exibe somente a novidade correspondente à versão anunciada, sem repetir o histórico de alterações.",
     "Corrige a ocultação indevida do cabeçalho global nas telas de Configurações no mobile.",
     "Unifica o cabeçalho mobile, integrando o título e as ações específicas da tela ao cabeçalho superior.",
