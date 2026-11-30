@@ -5523,7 +5523,7 @@ body.settings-section-open #appHeader{display:none!important}
 .google-account-signin[hidden],.google-account-signout[hidden]{display:none}
 .google-account-signout{align-self:flex-start}
 
-#settingsDeveloper{height:800px}
+#settingsDeveloper{height:800px;width:401px}
 
 /* Ajustes do inspetor visual: Visão geral mobile */
 #appHeader>.bar{translate:-2.5px 11.5px;height:60px}
