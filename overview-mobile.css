@@ -1,4 +1,4 @@
-/* overview-version: 2.19.5 */
+/* overview-version: 2.19.6 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -5355,13 +5355,7 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 :root[data-theme="light"] .update-data-note{color:#7d8b9b!important}
 
 
-/* Respeita a área segura superior ao abrir Configurações no iPhone. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
- /* Compensa o recuo da área segura do html para manter 36px totais nas Configurações. */
- body.settings-section-open{
-  padding-top:max(0px,calc(36px - env(safe-area-inset-top,0px)))!important;
- }
-}
+
 
 /* Versão instalada no card de atualização. */
 .model-update-card .uh small{color:var(--mut);font-size:12px;line-height:1.4}
