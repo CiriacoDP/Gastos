@@ -4710,3 +4710,33 @@ body.settings-section-open #appHeader{display:none!important}
 
 /* Ajustes visuais da tela Sobre */
 .settings-detail-header.settings-detail-screen-header{translate:-1px 3px}
+
+
+/* Cabeçalho unificado: mesma faixa estrutural em todas as telas. */
+#appHeader>.bar,
+.view>.view-heading,
+.settings-detail-screen>.settings-detail-header,
+.settings-detail-screen>.settings-detail-intro{
+ box-sizing:border-box;
+ min-height:60px;
+ display:flex;
+ align-items:center;
+}
+.view>.view-heading,
+.settings-detail-screen>.settings-detail-header{
+ width:100%;
+}
+.settings-detail-screen>.settings-detail-header{
+ margin:0;
+ padding-top:0;
+ padding-bottom:0;
+}
+.settings-detail-screen>.settings-detail-intro{
+ min-height:60px;
+}
+@media(max-width:979px),(hover:none) and (pointer:coarse){
+ #appHeader>.bar{min-height:60px}
+ .view>.view-heading,
+ .settings-detail-screen>.settings-detail-header,
+ .settings-detail-screen>.settings-detail-intro{min-height:60px}
+}
