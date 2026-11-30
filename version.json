@@ -1,10 +1,11 @@
 {
-  "version": "2.17.13",
-  "desktop": "2.15.7",
-  "mobile": "2.18.4",
+  "version": "2.18.0",
+  "desktop": "2.16.0",
+  "mobile": "2.19.0",
   "ready": true,
-  "releasedAt": "2026-11-29",
+  "releasedAt": "2026-11-30",
   "notes": [
+    "Adiciona tela de Conta Google com login independente por instalação, sem acesso ao Drive nesta etapa.",
     "Corrige o fluxo mobile para apenas detectar atualizações automaticamente; o download só começa após tocar em Iniciar download.",
     "Adiciona configuração local do relatório semanal por e-mail e metadados de última atualização.",
     "Remove as restrições de verificação de atualização ao iniciar, retornar à aba e recuperar o foco, inclusive dentro de Configurações.",
@@ -89,6 +90,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Adiciona identificação de conta Google isolada por dispositivo, sem solicitar permissões do Drive.",
       "Mantém a detecção automática de atualizações mobile sem iniciar o download até a ação explícita do usuário.",
       "Adiciona configuração local do relatório semanal por e-mail, com destinatário, agenda, período, identificador e histórico.",
       "Exibe data e hora da última publicação no card de atualização.",
@@ -125,6 +127,7 @@
       "Atualiza a versão compartilhada para aplicar a curva ease-in-out na transição das telas de Configurações."
     ],
     "desktop": [
+      "Adiciona a tela Conta Google nas Configurações.",
       "Exibe a data e hora da última publicação no card de atualização.",
       "Atualização fictícia para testar a notificação e o fluxo de instalação no desktop; sem alterações funcionais.",
       "Remove a tela intermediária de instalação sem alterar o fluxo de atualização.",
@@ -132,6 +135,7 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner."
     ],
     "mobile": [
+      "Adiciona a tela Conta Google nas Configurações.",
       "Corrige a organização das informações e o espaço inferior na tela do relatório semanal.",
       "Exibe a data e hora da última publicação no card de atualização.",
       "Remove a animação de entrada das telas mobile, sem alterar a transição lateral das Configurações.",
