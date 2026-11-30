@@ -46,7 +46,7 @@ function moveDesktopPill(index, instant) {
   desktopPill.innerHTML = renderIcon(TABS[index].key);
   const target = prismTabs[index].getBoundingClientRect().top - sidebar.getBoundingClientRect().top + prismTabs[index].offsetHeight / 2;
   cancelAnimationFrame(desktopFrame);
-  const from = desktopY, start = performance.now(), duration = instant ? 0 : 420;
+  const from = desktopY, start = performance.now(), duration = (instant || window.__overviewProfile === 'desktop') ? 0 : 420;
   if (!duration) { desktopY = target; drawDesktopNav(desktopY); return; }
   const step = now => {
     const progress = Math.min(1, (now - start) / duration), eased = 1 - Math.pow(1 - progress, 3);
