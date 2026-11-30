@@ -531,9 +531,11 @@ async function downloadMobileUpdate(){
  const progress=$('mobileUpdateInlineProgress');
  progress.hidden=false;
  $('mobileUpdateInlineActions').hidden=true;
+ const progressTitle=document.querySelector('#mobileUpdateInlineProgress .mobile-update-inline-progress-title');
+ if(progressTitle)progressTitle.textContent='Preparando instalação';
  $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Preparando núcleo compartilhado':'Preparando perfil mobile')+' · v'+release.version;
- $('mobileUpdateInlineDescription').textContent='Preparando a etapa de instalação. O download real acontecerá junto com a instalação.';
- $('mobileUpdateInlineDownloaded').textContent='Aguardando instalação';
+ $('mobileUpdateInlineDescription').textContent='Esta etapa é apenas visual. Nenhum arquivo será baixado até você tocar em Instalar agora.';
+ $('mobileUpdateInlineDownloaded').textContent='Aguardando confirmação para baixar';
  paintMobileUpdateProgress(0,0,0);
  setMobileUpdateButtonState('downloading');
  mobileUpdateStageReady=false;
@@ -543,16 +545,13 @@ async function downloadMobileUpdate(){
    await new Promise(resolve=>setTimeout(resolve,duration/steps));
    if(!appUpdatePending||appUpdatePending.key!==release.key)return;
    paintMobileUpdateProgress(step/steps*100,0,0);
-   $('mobileUpdateInlineDownloaded').textContent='Download real após tocar em Instalar agora';
+   $('mobileUpdateInlineDownloaded').textContent='Preparação visual · nenhum arquivo baixado';
   }
   mobileUpdateStageReady=true;
   $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Núcleo compartilhado':'Perfil mobile')+' · pronto para instalar · v'+release.version;
-  $('mobileUpdateInlineDescription').textContent='Toque em Instalar agora. O aplicativo baixará e instalará todos os arquivos durante a próxima tela.';
+  $('mobileUpdateInlineDescription').textContent='Preparação concluída. Toque em Instalar agora para iniciar o download real e a instalação.';
   $('mobileUpdateInlineActions').hidden=true;
-  setMobileUpdateButtonState('installing');
-  $('mobileUpdateInlineStatus').textContent='Instalando automaticamente · '+(release.type==='shared'?'núcleo compartilhado':'perfil mobile')+' · v'+release.version;
-  $('mobileUpdateInlineDescription').textContent='A atualização foi encontrada e será instalada automaticamente.';
-  $('updateNowBtn').click();
+  setMobileUpdateButtonState('ready');
  }catch(error){
   mobileUpdateStageReady=false;
   $('mobileUpdateInlineStatus').textContent='Não foi possível preparar a atualização';
@@ -607,7 +606,7 @@ function showMobileInlineUpdate(release){
  const rawNotes=Array.isArray(release.notes)?release.notes:String(release.notes||'Melhorias e ajustes no aplicativo.');
  const notes=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\r?\n|;/)).map(item=>String(item).trim()).filter(Boolean);
  const description=notes.length?notes.join(' · '):'Uma nova versão está disponível.';
- $('mobileUpdateInlineDescription').textContent=description+' A instalação será iniciada automaticamente quando a verificação confirmar os arquivos.';
+ $('mobileUpdateInlineDescription').textContent=description+' O download só começa após tocar em Iniciar download; a instalação depende de uma confirmação em Instalar agora.';
  $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Núcleo compartilhado':'Perfil mobile')+' · atualização encontrada · v'+release.version;
  $('mobileUpdateInlineProgress').hidden=true;
  $('mobileUpdateInlineActions').hidden=true;
