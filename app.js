@@ -2314,7 +2314,7 @@ function switchView(name){
   if(!name.startsWith('settings'))window.scrollTo({top:0,behavior:'smooth'});
  };
  const current=document.querySelector('.view.active')?.id;
- if(current===name)return;
+ if(current===name){syncMobileHeaderHeading();return;}
  const isSettingsView=id=>id==='connection'||id.startsWith('settings');
  const useMobileSlide=window.__overviewProfile==='mobile'&&current&&!document.documentElement.classList.contains('screen-reduce-motion');
  if(useMobileSlide){
