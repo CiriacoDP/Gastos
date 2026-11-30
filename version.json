@@ -1,10 +1,11 @@
 {
-  "version": "2.19.17",
-  "desktop": "2.16.10",
+  "version": "2.19.18",
+  "desktop": "2.16.11",
   "mobile": "2.19.6",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Adiciona alças de redimensionamento ao painel do inspetor no desktop, preservando o tamanho ao trocar o elemento e mantendo o painel mobile inalterado.",
     "Define a largura do painel do inspetor visual em 25% da janela no desktop, preservando a largura mobile.",
     "Aplica os ajustes visuais exportados pelo inspetor à tela Modo desenvolvedor do desktop, preservando o perfil mobile.",
     "Remove a animação deslizante do indicador de navegação no desktop e amplia o espaço do inspetor visual desktop, preservando o perfil mobile.",
@@ -68,6 +69,7 @@
       "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
     ],
     "desktop": [
+      "Permite redimensionar o painel do inspetor pelas laterais, pela borda inferior e pelo canto, mantendo as dimensões durante a inspeção.",
       "Ajusta o painel do inspetor visual para ocupar 25% da largura da janela no desktop.",
       "Aplica os deslocamentos do título, da descrição e do cartão, além da largura do ícone, na tela Modo desenvolvedor.",
       "Torna instantânea a mudança do indicador da barra lateral e amplia o painel do inspetor para melhorar a visualização da hierarquia e das propriedades.",
