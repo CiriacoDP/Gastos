@@ -1,10 +1,11 @@
 {
-  "version": "2.19.8",
+  "version": "2.19.9",
   "desktop": "2.16.3",
   "mobile": "2.19.5",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Exibe somente a novidade correspondente à versão anunciada, sem repetir o histórico de alterações.",
     "Corrige a ocultação indevida do cabeçalho global nas telas de Configurações no mobile.",
     "Unifica o cabeçalho mobile, integrando o título e as ações específicas da tela ao cabeçalho superior.",
     "Padroniza a faixa dimensional dos cabeçalhos das telas no mobile e desktop, preservando conteúdos específicos.",
@@ -35,6 +36,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Exibe somente a novidade correspondente à versão anunciada, sem repetir o histórico de alterações.",
       "Atualiza a navegação para integrar o cabeçalho da tela ativa ao cabeçalho superior no mobile.",
       "Remove as dimensões fixas de largura e altura das telas Modo desenvolvedor e Sobre; ambas passam a dimensionar-se conforme o espaço disponível no dispositivo.",
       "Corrige o botão Mostrar alterações do inspetor para restaurar o painel sem trocar o elemento que está sendo editado.",
