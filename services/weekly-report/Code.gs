@@ -74,6 +74,10 @@ function register_(data) {
   try {
     const sheet = databaseSheet_();
     const row = findInstallation_(sheet, data.installationId);
+    const cache = CacheService.getScriptCache();
+    const rateKey = 'wr-register-' + digest_(email).slice(0,32);
+    if (cache.get(rateKey)) throw new Error('Já enviamos uma confirmação recentemente para este endereço. Aguarde 15 minutos.');
+    if (MailApp.getRemainingDailyQuota() < 1) throw new Error('A cota diária de e-mails foi atingida. Tente novamente amanhã.');
     const token = randomToken_();
     const expires = Date.now() + 24 * 60 * 60 * 1000;
     const secretHash = digest_(String(data.secret));
@@ -86,6 +90,7 @@ function register_(data) {
       body: 'Para confirmar o recebimento dos relatórios semanais, abra este link: ' + confirmationUrl_(token) + '\n\nO link expira em 24 horas. Se você não solicitou, ignore esta mensagem.',
       htmlBody: '<p>Você solicitou receber o relatório semanal do Meu Dinheiro.</p><p><a href="' + confirmationUrl_(token) + '">Confirmar meu e-mail</a></p><p>O link expira em 24 horas. Se não solicitou, ignore esta mensagem.</p>'
     });
+    cache.put(rateKey, '1', 900);
     return { ok:true, status:'confirmation_sent' };
   } finally {
     lock.releaseLock();
