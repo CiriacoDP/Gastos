@@ -485,7 +485,6 @@ const MOBILE_UPDATE_SHARED_FILES=[
 let mobileInlineProgressTimer=null;
 let mobileUpdatesManualFlow=false;
 let mobileUpdateStageReady=false;
-let mobileAutoInstallRunning=false;
 function formatMobileUpdateBytes(bytes){
  if(bytes<1024)return Math.round(bytes)+' B';
  if(bytes<1048576)return (bytes/1024).toLocaleString('pt-BR',{maximumFractionDigits:1})+' KB';
@@ -706,23 +705,6 @@ async function runMobileUpdateFlowTest(){
  }
 }
 
-async function runMobileUpdatesAutoCheck(){
- if(mobileUpdateFlowTestRunning)return;
- if(APP_PROFILE!=='mobile'||!isMobileUpdatesViewActive()||document.hidden||mobileAutoInstallRunning||appUpdateCheckRunning||!$('overlay').hidden)return;
- mobileAutoInstallRunning=true;
- try{
-  if(!appUpdatePending||$('mobileUpdateInline').hidden){
-   mobileUpdatesManualFlow=true;
-   await checkForAppUpdate(false,true);
-   mobileUpdatesManualFlow=false;
-  }
- }catch(error){
-  console.error('[App Update] Verificação automática:',error);
- }finally{
-  mobileUpdatesManualFlow=false;
-  mobileAutoInstallRunning=false;
- }
-}
 function clearMobileInlineUpdate(){
  if(mobileInlineProgressTimer){clearInterval(mobileInlineProgressTimer);mobileInlineProgressTimer=null;}
  $('mobileUpdateInline').hidden=true;
@@ -1055,15 +1037,17 @@ function initAppUpdateChecker(){
   if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;
   closeAppUpdate();
  });
- setTimeout(()=>checkForAppUpdate(),1200);
- setInterval(()=>{if(document.hidden)return;if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()){runMobileUpdatesAutoCheck();return;}checkForAppUpdate();},APP_PROFILE==='mobile'?2000:APP_UPDATE_INTERVAL);
- document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden){appUpdateDismissedVersion='';checkForAppUpdate();}
- });
- window.addEventListener('focus',()=>{
-  appUpdateDismissedVersion='';
-  checkForAppUpdate();
- });
+ if(APP_PROFILE!=='mobile'){
+  setTimeout(()=>checkForAppUpdate(),1200);
+  setInterval(()=>{if(!document.hidden)checkForAppUpdate();},APP_UPDATE_INTERVAL);
+  document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden){appUpdateDismissedVersion='';checkForAppUpdate();}
+  });
+  window.addEventListener('focus',()=>{
+   appUpdateDismissedVersion='';
+   checkForAppUpdate();
+  });
+ }
 }
 
 function syncPrivacyHistoryTitles(){
