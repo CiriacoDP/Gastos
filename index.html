@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 
-<meta name="app-version" content="2.18.12">
+<meta name="app-version" content="2.18.13">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -17,7 +17,7 @@ window.__onlineOnlyReady=(async()=>{
   const regs='serviceWorker' in navigator?await navigator.serviceWorker.getRegistrations():[];
   await Promise.all(regs.map(reg=>reg.unregister()));
   if('caches' in window){const keys=await caches.keys();await Promise.all(keys.map(key=>caches.delete(key)));}
-  if(controlled){const guard='gastos_online_only_reload_2_18_12';if(!sessionStorage.getItem(guard)){sessionStorage.setItem(guard,'1');location.reload();return false;}sessionStorage.removeItem(guard);}
+  if(controlled){const guard='gastos_online_only_reload_2_18_13';if(!sessionStorage.getItem(guard)){sessionStorage.setItem(guard,'1');location.reload();return false;}sessionStorage.removeItem(guard);}
   return true;
  }catch(error){return false;}
 })();
