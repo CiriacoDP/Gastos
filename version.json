@@ -1,15 +1,15 @@
 {
-  "version": "2.18.5",
+  "version": "2.18.6",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
-    "Restringe avisos e notificações de atualização ao desktop; no mobile, a verificação permanece pelo botão."
+    "Abre o PWA pela cópia em cache e deixa a atualização do mobile depender da ação do usuário."
   ],
   "profileNotes": {
     "shared": [
-      "Restringe avisos e notificações de atualização ao desktop; no mobile, a verificação permanece pelo botão."
+      "Abre o PWA pela cópia em cache e deixa a atualização do mobile depender da ação do usuário."
     ],
     "desktop": [
       "Aprimora a apresentação visual do atalho Conta Google.",
