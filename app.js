@@ -967,6 +967,16 @@ function initAppUpdateChecker(){
  const updateHandoff=updateUrl.searchParams.has('_app_update');
  const updateType=updateUrl.searchParams.get('updateType')==='profile'?'profile':'shared';
  const serviceWorkerReady=initAppServiceWorker();
+ const finishMobileUpdateOverlay=()=>{
+  if(APP_PROFILE!=='mobile')return;
+  const overlay=document.getElementById('mobileUpdateInstallOverlay');
+  if(overlay){
+   overlay.classList.remove('is-visible');
+   setTimeout(()=>{overlay.hidden=true;overlay.querySelector('.mobile-update-install-track')?.classList.remove('is-complete');},1250);
+  }
+  delete document.documentElement.dataset.appUpdateHandoff;
+ };
+ window.addEventListener('app-update-installed',finishMobileUpdateOverlay);
 
  if(updateHandoff){
   Promise.resolve(serviceWorkerReady).then(registration=>
@@ -980,10 +990,12 @@ function initAppUpdateChecker(){
     clearAppUpdateHandoff();
     toast('Atualização instalada e pronta.');
    }else{
+    finishMobileUpdateOverlay();
     clearAppUpdateHandoff();
     toast('A versão nova abriu. A instalação do cache será tentada novamente quando a conexão estiver estável.',true);
    }
   }).catch(()=>{
+   finishMobileUpdateOverlay();
    clearAppUpdateHandoff();
    toast('A versão nova abriu, mas não foi possível confirmar o cache local.',true);
   });
@@ -1013,16 +1025,11 @@ function initAppUpdateChecker(){
     requestAnimationFrame(()=>installOverlay.classList.add('is-visible'));
     await new Promise(resolve=>requestAnimationFrame(resolve));
     installFill.style.width='40%';
-    const installTask=installMobileUpdateNow(appUpdatePending);
-    await new Promise(resolve=>setTimeout(resolve,3000));
-    installOverlay.classList.remove('is-visible');
-    installOverlay.hidden=true;
-    await installTask;
+    await installMobileUpdateNow(appUpdatePending);
     installFill.style.width='100%';
     installTrack.classList.add('is-complete');
     installTrack.hidden=true;
-    installOverlay.classList.remove('is-visible');
-    installOverlay.hidden=true;
+    // Mantém a camada visível durante o recarregamento e a confirmação da nova versão.
    }catch(error){
     if(installOverlay){
      installOverlay.classList.remove('is-visible');
