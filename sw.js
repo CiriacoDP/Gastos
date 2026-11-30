@@ -63,11 +63,13 @@ async function installCurrentShell() {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     try {
-      await installCurrentShell();
+      const existing = await caches.keys();
+      const hasPreviousAppCache = existing.some(key => key.startsWith(CACHE_PREFIX));
+      // Só prepara arquivos automaticamente na primeira instalação.
+      // Nas atualizações, preserva o cache atual até a instalação manual.
+      if (!hasPreviousAppCache) await installCurrentShell();
       await self.skipWaiting();
     } catch (error) {
-      // Se o Pages ainda estiver publicando, a instalação falha com segurança.
-      // O registro tentará novamente quando o app voltar a ficar ativo.
       const existing = await caches.keys();
       if (!existing.includes(CACHE_NAME)) await caches.delete(CACHE_NAME);
       throw error;
@@ -80,15 +82,24 @@ self.addEventListener('message', event => {
     event.ports[0].postMessage({ version: APP_VERSION });
     return;
   }
-
+  if (event.data === 'CLEAN_OLD_CACHES') {
+    event.waitUntil(cleanupOldAppCaches());
+  }
 });
+
+async function cleanupOldAppCaches() {
+  const cache = await caches.open(CACHE_NAME);
+  const shellReady = await cache.match(ROOT_KEY) || await cache.match(INDEX_URL);
+  if (!shellReady) return;
+  const keys = await caches.keys();
+  await Promise.all(keys
+    .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+    .map(key => caches.delete(key)));
+}
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys
-      .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-      .map(key => caches.delete(key)));
+    await cleanupOldAppCaches();
     await self.clients.claim();
   })());
 });
@@ -109,31 +120,54 @@ function compareVersions(a, b) {
   return 0;
 }
 
+async function findCachedAppResource(cacheKey) {
+  const current = await caches.open(CACHE_NAME);
+  const currentMatch = await current.match(cacheKey);
+  if (currentMatch) return currentMatch;
+  const keys = (await caches.keys()).filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).reverse();
+  for (const key of keys) {
+    const cache = await caches.open(key);
+    const match = await cache.match(cacheKey);
+    if (match) return match;
+  }
+  return null;
+}
+
+function isExplicitUpdateRequest(request) {
+  const url = new URL(request.url);
+  if (url.searchParams.has('_update_install') || url.searchParams.has('_app_update') || url.searchParams.has('check')) return true;
+  return Boolean(request.referrer && new URL(request.referrer).searchParams.has('_app_update'));
+}
+
 async function networkFirstDocument(request) {
   const cache = await caches.open(CACHE_NAME);
-  if (new URL(request.url).searchParams.has('_update_install')) {
-    return fetch(request, { cache: 'no-store' });
+  if (isExplicitUpdateRequest(request)) {
+    const response = await fetch(request, { cache: 'no-store' });
+    if (response && response.ok && !new URL(request.url).searchParams.has('check')) {
+      const html = await response.clone().text();
+      const deployedVersion = extractVersionFromHtml(html);
+      if (deployedVersion && compareVersions(deployedVersion, APP_VERSION) >= 0) {
+        await cache.put(ROOT_KEY, response.clone());
+        await cache.put(INDEX_URL, response.clone());
+      }
+    }
+    return response;
   }
+
+  const cached = await findCachedAppResource(ROOT_KEY) || await findCachedAppResource(INDEX_URL);
+  if (cached) return cached;
   try {
     const response = await fetch(request, { cache: 'no-store' });
     if (response && response.ok) {
       const html = await response.clone().text();
       const deployedVersion = extractVersionFromHtml(html);
-
-      // Nunca substitui uma cópia mais nova por HTML antigo servido temporariamente pela CDN.
       if (deployedVersion && compareVersions(deployedVersion, APP_VERSION) >= 0) {
         await cache.put(ROOT_KEY, response.clone());
         await cache.put(INDEX_URL, response.clone());
-        return response;
       }
-
-      const current = await cache.match(ROOT_KEY) || await cache.match(INDEX_URL);
-      return current || response;
     }
     return response;
   } catch (error) {
-    const cached = await cache.match(ROOT_KEY) || await cache.match(INDEX_URL);
-    if (cached) return cached;
     return new Response(
       'O aplicativo está sem conexão e ainda não há uma cópia local disponível. Conecte-se à internet e abra novamente.',
       { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
@@ -142,9 +176,16 @@ async function networkFirstDocument(request) {
 }
 
 async function networkFirstResource(request, canonicalUrl) {
-  if (new URL(request.url).searchParams.has('_update_install')) {
-    return fetch(request, { cache: 'no-store' });
+  if (isExplicitUpdateRequest(request)) {
+    const response = await fetch(request, { cache: 'no-store' });
+    if (response && response.ok && !new URL(request.url).searchParams.has('check')) {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(canonicalUrl, response.clone());
+    }
+    return response;
   }
+  const cached = await findCachedAppResource(canonicalUrl);
+  if (cached) return cached;
   try {
     const response = await fetch(request, { cache: 'no-store' });
     if (response && response.ok) {
@@ -153,9 +194,6 @@ async function networkFirstResource(request, canonicalUrl) {
     }
     return response;
   } catch (error) {
-    const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(canonicalUrl);
-    if (cached) return cached;
     return Response.error();
   }
 }
