@@ -847,7 +847,7 @@ header
 .sidebar-footer>span:last-child
 {display:none}
 @media(min-width:980px){body
-{padding-left:108px;padding-bottom:42px;transition:padding-left .22s ease}
+{padding-left:272px;padding-bottom:42px;transition:none!important}
 .sidebar-brand-copy
 {display:none!important}
 header.shell

@@ -118,8 +118,8 @@
 @media(min-width:980px) and (hover:hover) and (pointer:fine){
  .app-sidebar{
   position:fixed;z-index:120;left:16px;top:16px;bottom:0;
-  width:232px;height:auto;margin:0;padding:0;overflow:visible;
-  transition:none!important;
+  width:232px;height:auto;margin:0;padding:0;overflow:visible;transform:none!important;
+  transition:none!important;animation:none!important;
  }
  .desktop-nav-shape{position:absolute;inset:0;width:232px;height:100%;overflow:visible;filter:drop-shadow(0 8px 28px rgba(0,0,0,.28));pointer-events:none}
  .desktop-nav-shape path{fill:var(--card)}
