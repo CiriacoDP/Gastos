@@ -1,4 +1,4 @@
-/* overview-version: 2.16.1 */
+/* overview-version: 2.16.2 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -4707,8 +4707,6 @@ body.settings-section-open #appHeader{display:none!important}
 .google-account-signin[hidden],.google-account-signout[hidden]{display:none}
 .google-account-signout{align-self:flex-start}
 
-#settingsDeveloper{height:800px;width:401px}
 
 /* Ajustes visuais da tela Sobre */
 .settings-detail-header.settings-detail-screen-header{translate:-1px 3px}
-#settingsAbout{height:700px}
