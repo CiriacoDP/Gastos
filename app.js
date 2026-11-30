@@ -591,7 +591,7 @@ async function checkMobileUpdatesTab(){
  mobileUpdatesManualFlow=true;
  setMobileUpdateFeedback(false);
  setMobileUpdateButtonState('loading');
- const started=Date.now(),deadline=started+2200;
+ const started=Date.now(),deadline=started+6000;
  let found=false;
  while(Date.now()<deadline){
   try{
@@ -616,7 +616,7 @@ async function checkMobileUpdatesTab(){
    if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.min(350,remaining)));
   }
  }
- const remaining=Math.max(0,2200-(Date.now()-started));
+ const remaining=Math.max(0,6000-(Date.now()-started));
  if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
  mobileUpdatesManualFlow=false;
  setMobileUpdateButtonState('done');
@@ -733,8 +733,8 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
    if(fromUpdatesTab){
     if(!updateAvailable)setMobileUpdateButtonState('idle');
    }else{
-    // Mantém o estado de carregamento por pelo menos 2,2 s, como no botão de referência.
-    const loadingRemaining=Math.max(0,2200-(Date.now()-manualStartedAt));
+    // Mantém o estado de carregamento por pelo menos 6 segundos.
+    const loadingRemaining=Math.max(0,6000-(Date.now()-manualStartedAt));
     if(loadingRemaining)await new Promise(resolve=>setTimeout(resolve,loadingRemaining));
     if(alreadyLatest){
      setMobileUpdateButtonState('done');
