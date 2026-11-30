@@ -1,10 +1,11 @@
 {
-  "version": "2.18.29",
+  "version": "2.19.5",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Corrige o botão Mostrar alterações do inspetor para restaurar o painel sem trocar o elemento que está sendo editado.",
     "Ajusta o cabeçalho das telas secundárias de Configurações em -1px na horizontal e 3px na vertical; define altura de 700px para a tela Sobre.",
     "Adiciona guias inteligentes e encaixe de alinhamento ao arraste no inspetor visual mobile e desktop.",
     "Corrige o limite do arraste no inspetor mobile para manter o elemento dentro da área visível da tela.",
@@ -30,6 +31,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Corrige o botão Mostrar alterações do inspetor para restaurar o painel sem trocar o elemento que está sendo editado.",
       "Ajusta o cabeçalho das telas secundárias de Configurações em -1px na horizontal e 3px na vertical; define altura de 700px para a tela Sobre.",
       "Adiciona guias inteligentes e encaixe de alinhamento ao arraste no inspetor visual mobile e desktop.",
       "Corrige o limite do arraste no inspetor mobile para manter o elemento dentro da área visível da tela.",
