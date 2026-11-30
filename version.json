@@ -1,17 +1,19 @@
 {
-  "version": "2.18.7",
+  "version": "2.18.8",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
     "Abre o PWA pela cópia em cache e deixa a atualização do mobile depender da ação do usuário.",
-    "Mantém a tela de instalação mobile sobre o aplicativo até a nova versão estar confirmada."
+    "Mantém a tela de instalação mobile sobre o aplicativo até a nova versão estar confirmada.",
+    "Adiciona modo de inspeção visual com edição e salvamento local de estilos."
   ],
   "profileNotes": {
     "shared": [
       "Abre o PWA pela cópia em cache e deixa a atualização do mobile depender da ação do usuário.",
-      "Mantém a tela de instalação mobile sobre o aplicativo até a nova versão estar confirmada."
+      "Mantém a tela de instalação mobile sobre o aplicativo até a nova versão estar confirmada.",
+      "Adiciona modo de inspeção visual com edição e salvamento local de estilos."
     ],
     "desktop": [
       "Aprimora a apresentação visual do atalho Conta Google.",
