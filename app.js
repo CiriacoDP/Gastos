@@ -997,11 +997,12 @@ function initAppUpdateChecker(){
     installOverlay.hidden=false;
     requestAnimationFrame(()=>installOverlay.classList.add('is-visible'));
     await new Promise(resolve=>requestAnimationFrame(resolve));
-    const installScreenStartedAt=Date.now();
     installFill.style.width='40%';
-    await installMobileUpdateNow(appUpdatePending);
-    const installScreenRemaining=Math.max(0,3000-(Date.now()-installScreenStartedAt));
-    if(installScreenRemaining)await new Promise(resolve=>setTimeout(resolve,installScreenRemaining));
+    const installTask=installMobileUpdateNow(appUpdatePending);
+    await new Promise(resolve=>setTimeout(resolve,3000));
+    installOverlay.classList.remove('is-visible');
+    installOverlay.hidden=true;
+    await installTask;
     installFill.style.width='100%';
     installTrack.classList.add('is-complete');
     installTrack.hidden=true;
