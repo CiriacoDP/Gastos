@@ -19,7 +19,7 @@ window.__onlineOnlyReady=(async()=>{
   if('caches' in window){const keys=await caches.keys();await Promise.all(keys.map(key=>caches.delete(key)));}
   if(controlled){const guard='gastos_online_only_reload_2_18_12';if(!sessionStorage.getItem(guard)){sessionStorage.setItem(guard,'1');location.reload();return false;}sessionStorage.removeItem(guard);}
   return true;
- }catch(error){return true;}
+ }catch(error){return false;}
 })();
 </script>
 
@@ -113,7 +113,8 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script>
 (async function loadOverviewProfile(){
- await window.__onlineOnlyReady;
+ const onlineReady=await window.__onlineOnlyReady;
+ if(!onlineReady){const message='Não foi possível limpar os dados offline antigos. Feche e abra o aplicativo novamente com conexão à internet.';document.getElementById('overview').textContent=message;document.getElementById('income').textContent=message;document.getElementById('transactions').textContent=message;return;}
  const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
  const profile=mobile?'mobile':'desktop';
  const overview=document.getElementById('overview');
