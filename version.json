@@ -1,10 +1,11 @@
 {
-  "version": "2.18.1",
+  "version": "2.18.2",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Corrige a inclusão da tela de instalação no DOM mobile e exige confirmação explícita antes do download real e da instalação.",
     "Aprimora o ícone da opção Conta Google, alinhando sua apresentação visual aos demais itens de Configurações.",
     "Adiciona tela de Conta Google com login independente por instalação, sem acesso ao Drive nesta etapa.",
     "Corrige o fluxo mobile para apenas detectar atualizações automaticamente; o download só começa após tocar em Iniciar download.",
@@ -91,6 +92,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Corrige a tela de instalação mobile e restaura a confirmação explícita antes do download e da instalação.",
       "Aplica fundo azul ao ícone da Conta Google para manter consistência visual com os demais atalhos.",
       "Adiciona identificação de conta Google isolada por dispositivo, sem solicitar permissões do Drive.",
       "Mantém a detecção automática de atualizações mobile sem iniciar o download até a ação explícita do usuário.",
