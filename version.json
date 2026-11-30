@@ -1,12 +1,12 @@
 {
-  "version": "2.18.11",
+  "version": "2.18.12",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Torna o aplicativo exclusivamente online e remove cópias locais dos lançamentos e o cache offline.",
     "Corrige erro de sintaxe no JavaScript compartilhado que impedia os toques e cliques no aplicativo.",
-    "Abre o PWA pela cópia em cache e deixa a atualização do mobile depender da ação do usuário.",
     "Mantém a tela de instalação mobile sobre o aplicativo até a nova versão estar confirmada.",
     "Adiciona modo de inspeção visual com edição e salvamento local de estilos.",
     "Adiciona botão flutuante para ativar e desativar a inspeção e controle para ocultá-lo ou reexibi-lo.",
@@ -14,8 +14,8 @@
   ],
   "profileNotes": {
     "shared": [
+      "Torna o aplicativo exclusivamente online e remove cópias locais dos lançamentos e o cache offline.",
       "Corrige erro de sintaxe no JavaScript compartilhado que impedia os toques e cliques no aplicativo.",
-      "Abre o PWA pela cópia em cache e deixa a atualização do mobile depender da ação do usuário.",
       "Mantém a tela de instalação mobile sobre o aplicativo até a nova versão estar confirmada.",
       "Adiciona modo de inspeção visual com edição e salvamento local de estilos.",
       "Adiciona botão flutuante para ativar e desativar a inspeção e controle para ocultá-lo ou reexibi-lo.",
