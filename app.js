@@ -758,7 +758,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
 }
 function setDisplayedVersionRows(){
  const updateVersion=$('manualUpdateCurrentVersion');
- if(updateVersion)updateVersion.textContent='Perfil instalado ('+(APP_PROFILE==='mobile'?'Mobile':'Desktop')+') · v'+APP_PROFILE_VERSION;
+ if(updateVersion)updateVersion.textContent='Versões instaladas · Shared v'+APP_VERSION+' · Mobile v'+(APP_PROFILE==='mobile'?APP_PROFILE_VERSION:(version.mobile||'—'));
  const profileLabel=APP_PROFILE==='mobile'?'Mobile':'Desktop';
  const rows=[
   {appId:'settingsAppVersion',serviceId:'settingsServiceVersion',appLabel:'Versão do app ('+profileLabel+')'},
