@@ -1,10 +1,11 @@
 {
   "version": "2.19.8",
   "desktop": "2.16.3",
-  "mobile": "2.19.4",
+  "mobile": "2.19.5",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Corrige a ocultação indevida do cabeçalho global nas telas de Configurações no mobile.",
     "Unifica o cabeçalho mobile, integrando o título e as ações específicas da tela ao cabeçalho superior.",
     "Padroniza a faixa dimensional dos cabeçalhos das telas no mobile e desktop, preservando conteúdos específicos.",
     "Remove as dimensões fixas de largura e altura das telas Modo desenvolvedor e Sobre; ambas passam a dimensionar-se conforme o espaço disponível no dispositivo.",
@@ -72,6 +73,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Mantém o cabeçalho global visível ao navegar pelas telas de Configurações.",
       "Unifica o cabeçalho mobile, mantendo os controles globais e o conteúdo específico de cada tela.",
       "Remove as dimensões fixas de largura e altura das telas Modo desenvolvedor e Sobre; ambas passam a dimensionar-se conforme o espaço disponível no dispositivo.",
       "Aumenta para 6 segundos o tempo mínimo do botão mobile no estado Verificando atualizações.",
