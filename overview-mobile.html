@@ -74,6 +74,10 @@
     <button class="settings-nav-row" type="button" data-settings-open="weeklyReport"><span class="settings-nav-icon update-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6M7 3v4m10-4v4"/></svg></span><span class="settings-nav-copy"><strong>Relatório semanal por e-mail</strong><small>Destinatário, agenda e automação</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
    </section>
    <section class="settings-group">
+    <h3>Conta</h3>
+    <button class="settings-nav-row" type="button" data-settings-open="googleAccount"><span class="settings-nav-icon google-account-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="M16 16a5 5 0 1 0-8 0m4-5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg></span><span class="settings-nav-copy"><strong>Conta Google</strong><small>Entrar ou sair desta instalação</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+   </section>
+   <section class="settings-group">
     <h3>Dados e segurança</h3>
     <button class="settings-nav-row" type="button" data-settings-open="data"><span class="settings-nav-icon data-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m-4-4 4 4 4-4"/><path d="M4 17v3h16v-3"/></svg></span><span class="settings-nav-copy"><strong>Exportação e cópias</strong><small>CSV, backup e relatório PDF</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
    </section>
@@ -186,6 +190,18 @@
    <div class="app-update-current-line"><span>Último relatório enviado</span><strong id="weeklyReportLastSent">Ainda não enviado</strong></div>
    <h3 class="weekly-report-history-title">Histórico de configuração</h3>
    <div class="weekly-report-history" id="weeklyReportHistory"><p class="weekly-report-note">Nenhuma atividade registrada.</p></div>
+  </section>
+ </section>
+
+<section class="view settings-detail-screen" id="settingsGoogleAccount">
+  <div class="settings-detail-header settings-detail-screen-header"><button type="button" class="settings-back-button" data-settings-back><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6-6-6"/></svg> Configurações</button></div>
+  <section class="settings-detail-intro"><div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="M16 16a5 5 0 1 0-8 0m4-5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg></div><h1>Conta Google</h1><p>Entre com uma conta Google neste aparelho. A sessão é independente das outras instalações do Gastos.</p></section>
+  <section class="card settings-card google-account-card">
+   <div class="google-account-current" id="googleAccountCurrent" hidden><div class="google-account-avatar" id="googleAccountAvatar" aria-hidden="true"></div><div class="google-account-identity"><strong id="googleAccountName">Conta conectada</strong><span id="googleAccountEmail"></span></div></div>
+   <p class="google-account-status" id="googleAccountStatus" role="status" aria-live="polite">Nenhuma conta Google conectada neste aparelho.</p>
+   <div class="google-account-signin" id="googleSignInButton"></div>
+   <button class="secondary google-account-signout" id="googleAccountSignOut" type="button" hidden>Sair desta instalação</button>
+   <p class="weekly-report-note">Esta etapa testa somente a identificação da conta. Ainda não concede acesso ao Google Drive ou às planilhas.</p>
   </section>
  </section>
 
