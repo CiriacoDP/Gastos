@@ -1,5 +1,5 @@
 {
-  "version": "2.18.9",
+  "version": "2.18.10",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
@@ -8,14 +8,16 @@
     "Abre o PWA pela cópia em cache e deixa a atualização do mobile depender da ação do usuário.",
     "Mantém a tela de instalação mobile sobre o aplicativo até a nova versão estar confirmada.",
     "Adiciona modo de inspeção visual com edição e salvamento local de estilos.",
-    "Adiciona botão flutuante para ativar e desativar a inspeção e controle para ocultá-lo ou reexibi-lo."
+    "Adiciona botão flutuante para ativar e desativar a inspeção e controle para ocultá-lo ou reexibi-lo.",
+    "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
   ],
   "profileNotes": {
     "shared": [
       "Abre o PWA pela cópia em cache e deixa a atualização do mobile depender da ação do usuário.",
       "Mantém a tela de instalação mobile sobre o aplicativo até a nova versão estar confirmada.",
       "Adiciona modo de inspeção visual com edição e salvamento local de estilos.",
-      "Adiciona botão flutuante para ativar e desativar a inspeção e controle para ocultá-lo ou reexibi-lo."
+      "Adiciona botão flutuante para ativar e desativar a inspeção e controle para ocultá-lo ou reexibi-lo.",
+      "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
     ],
     "desktop": [
       "Aprimora a apresentação visual do atalho Conta Google.",
@@ -25,7 +27,8 @@
       "Remove a tela intermediária de instalação sem alterar o fluxo de atualização.",
       "Oculta o cabeçalho global na tela principal e nas páginas secundárias de Configurações.",
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner.",
-      "Adiciona controle flutuante do modo de inspeção e opção para ocultá-lo."
+      "Adiciona controle flutuante do modo de inspeção e opção para ocultá-lo.",
+      "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
       "Aprimora a apresentação visual do atalho Conta Google.",
@@ -37,7 +40,8 @@
       "Executa a instalação durante o preenchimento da barra e faz a tela desfocada desaparecer lentamente ao final.",
       "Adiciona a fase Instalando… e uma tela com desfoque e barra de progresso antes da instalação real.",
       "Organiza o botão de atualização mobile, remove regras redundantes e mantém os efeitos e a instalação.",
-      "Adiciona controle flutuante do modo de inspeção e opção para ocultá-lo."
+      "Adiciona controle flutuante do modo de inspeção e opção para ocultá-lo.",
+      "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ]
   }
 }
