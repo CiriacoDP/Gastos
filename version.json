@@ -1,10 +1,11 @@
 {
-  "version": "2.18.22",
+  "version": "2.18.23",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Exibe no card de atualização as versões Shared e Mobile, sem mostrar a versão Desktop.",
     "Ajusta a posição e a altura do cabeçalho e do título da Visão geral no mobile.",
     "Define altura de 800px para a tela Modo desenvolvedor.",
     "Adiciona isolamento do elemento selecionado no inspetor, com destaque visual, bloqueio de interações externas e trava de rolagem; o controle permite sair do isolamento sem encerrar a inspeção.",
@@ -24,6 +25,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Exibe no card de atualização as versões Shared e Mobile, sem mostrar a versão Desktop.",
       "Define altura de 800px para a tela Modo desenvolvedor.",
       "Corrige o arraste no modo de inspeção para que o clique gerado ao soltar o dedo não descarte a seleção nem apague a alteração.",
       "O botão flutuante do modo de inspeção inicia oculto e só pode ser ativado em Configurações > Depuração; a escolha vale apenas para a sessão atual.",
