@@ -4693,6 +4693,9 @@ body.settings-section-open #appHeader{display:none!important}
 @media(max-width:979px){.weekly-report-card{padding:18px!important}.weekly-report-actions button{flex-basis:100%}.weekly-report-history-item{flex-direction:column;gap:3px}.weekly-report-id{max-width:58%}}
 
 /* Conta Google */
+.google-account-icon
+{background:#4285f4}
+
 .google-account-card{display:flex;flex-direction:column;gap:16px}
 .google-account-current{display:flex;align-items:center;gap:14px;min-width:0}
 .google-account-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--accent,#4285f4);color:#fff;font-weight:700}
