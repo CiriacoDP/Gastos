@@ -1,15 +1,15 @@
 {
-  "version": "2.18.4",
+  "version": "2.18.5",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
-    "Mantém a tela de instalação mobile visível por pelo menos 3 segundos, independentemente da velocidade da atualização."
+    "Restringe avisos e notificações de atualização ao desktop; no mobile, a verificação permanece pelo botão."
   ],
   "profileNotes": {
     "shared": [
-      "Mantém a tela de instalação mobile visível por pelo menos 3 segundos, independentemente da velocidade da atualização."
+      "Restringe avisos e notificações de atualização ao desktop; no mobile, a verificação permanece pelo botão."
     ],
     "desktop": [
       "Aprimora a apresentação visual do atalho Conta Google.",
