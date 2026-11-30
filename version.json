@@ -1,10 +1,11 @@
 {
-  "version": "2.18.16",
+  "version": "2.18.17",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "O botão flutuante de inspeção pode ser reposicionado por arraste quando a inspeção está desligada; durante a inspeção permanece fixo para permitir sair do modo.",
     "Corrige o arraste no modo de inspeção para que o clique gerado ao soltar o dedo não descarte a seleção nem apague a alteração.",
     "O botão flutuante do modo de inspeção inicia oculto e só pode ser ativado em Configurações > Depuração; a escolha vale apenas para a sessão atual.",
     "Transforma o modo de inspeção em edição por toque: permite arrastar elementos, mantém apenas sete propriedades escolhidas e protege os controles de saída.",
