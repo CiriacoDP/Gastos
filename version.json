@@ -1,15 +1,15 @@
 {
-  "version": "2.18.3",
+  "version": "2.18.4",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
-    "Remove a verificação automática de atualizações no mobile. Agora, a busca é feita somente quando o usuário solicita; o download e a instalação continuam dependendo de confirmação."
+    "Mantém a tela de instalação mobile visível por pelo menos 3 segundos, independentemente da velocidade da atualização."
   ],
   "profileNotes": {
     "shared": [
-      "Remove a verificação automática de atualizações no mobile. Agora, a busca é feita somente quando o usuário solicita; o download e a instalação continuam dependendo de confirmação."
+      "Mantém a tela de instalação mobile visível por pelo menos 3 segundos, independentemente da velocidade da atualização."
     ],
     "desktop": [
       "Aprimora a apresentação visual do atalho Conta Google.",
