@@ -2371,7 +2371,7 @@ function showSettingsHome(){
  syncQuickAdd();
 }
 function openSettingsPage(name){
- const screens={connection:'settingsConnection',updates:'settingsUpdates',personalization:'settingsPersonalization',weeklyReport:'settingsWeeklyReport',data:'settingsData',about:'settingsAbout'};
+ const screens={connection:'settingsConnection',updates:'settingsUpdates',personalization:'settingsPersonalization',weeklyReport:'settingsWeeklyReport',googleAccount:'settingsGoogleAccount',data:'settingsData',about:'settingsAbout'};
  if(screens[name])switchView(screens[name]);
 }
 document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsOpen)));
@@ -3729,8 +3729,62 @@ setInterval(async()=>{
  else if(media.addListener)media.addListener(update);
 })();
 
+
+/* Login Google: identifica a conta nesta instalação, sem solicitar acesso ao Drive. */
+const GOOGLE_OAUTH_CLIENT_ID='485834779228-hefgbjrm9ep37of97831c914rrdujj9d.apps.googleusercontent.com';
+const GOOGLE_ACCOUNT_STORAGE_KEY='gastos_google_account_v1';
+let googleIdentityScriptPromise=null;
+function loadGoogleIdentityServices(){
+ if(window.google?.accounts?.id)return Promise.resolve();
+ if(googleIdentityScriptPromise)return googleIdentityScriptPromise;
+ googleIdentityScriptPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
+  script.onload=()=>window.google?.accounts?.id?resolve():reject(new Error('O serviço de login Google não ficou disponível.'));
+  script.onerror=()=>reject(new Error('Não foi possível carregar o login Google.'));
+  document.head.appendChild(script);
+ });
+ return googleIdentityScriptPromise;
+}
+function readGoogleAccount(){
+ try{return JSON.parse(localStorage.getItem(GOOGLE_ACCOUNT_STORAGE_KEY)||'null')}catch(error){return null}
+}
+function renderGoogleAccount(account){
+ const current=$('googleAccountCurrent'),status=$('googleAccountStatus'),signout=$('googleAccountSignOut'),signIn=$('googleSignInButton');
+ if(!current||!status||!signout||!signIn)return;
+ if(account?.email){
+  current.hidden=false;$('googleAccountName').textContent=account.name||'Conta Google';$('googleAccountEmail').textContent=account.email;
+  const avatar=$('googleAccountAvatar');avatar.textContent=account.picture?'':'G';
+  if(account.picture){avatar.innerHTML='';const img=document.createElement('img');img.src=account.picture;img.alt='';avatar.appendChild(img)}
+  status.textContent='Conta identificada neste aparelho.';signout.hidden=false;signIn.hidden=true;
+ }else{
+  current.hidden=true;status.textContent='Nenhuma conta Google conectada neste aparelho.';signout.hidden=true;signIn.hidden=false;
+ }
+}
+async function initGoogleAccount(){
+ const signIn=$('googleSignInButton');if(!signIn)return;
+ renderGoogleAccount(readGoogleAccount());
+ try{
+  await loadGoogleIdentityServices();
+  window.google.accounts.id.initialize({client_id:GOOGLE_OAUTH_CLIENT_ID,auto_select:false,callback:(response)=>{
+   try{
+    const encoded=response.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    const payload=JSON.parse(decodeURIComponent(escape(atob(encoded))));
+    const account={name:payload.name||'',email:payload.email||'',picture:payload.picture||''};
+    if(!account.email)throw new Error('O Google não retornou o e-mail da conta.');
+    localStorage.setItem(GOOGLE_ACCOUNT_STORAGE_KEY,JSON.stringify(account));renderGoogleAccount(account);
+   }catch(error){$('googleAccountStatus').textContent='Não foi possível ler os dados retornados pelo Google.';console.error('Falha ao processar o retorno do login Google:',error)}
+  }});
+  window.google.accounts.id.renderButton(signIn,{type:'standard',theme:'outline',size:'large',text:'signin_with',shape:'rectangular',logo_alignment:'left',width:280});
+ }catch(error){$('googleAccountStatus').textContent='Não foi possível carregar o login Google. Verifique sua conexão e tente novamente.';console.error(error)}
+ $('googleAccountSignOut')?.addEventListener('click',()=>{
+  try{localStorage.removeItem(GOOGLE_ACCOUNT_STORAGE_KEY)}catch(error){}
+  window.google?.accounts?.id?.disableAutoSelect();renderGoogleAccount(null);
+ });
+}
 initAppSettings();
 initWeeklyReportSettings();
+initGoogleAccount();
 initPrivacyMode();
 initAppUpdateChecker();
 if(!loadCachedMonth(month))render();
