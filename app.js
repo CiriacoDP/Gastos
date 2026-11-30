@@ -2263,6 +2263,28 @@ document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEven
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
 document.getElementById('settingsConnectionBack').addEventListener('click',()=>switchView('connection'));
 
+let mountedMobileHeaderHeading=null;
+let mobileHeaderHeadingPlaceholder=null;
+function syncMobileHeaderHeading(){
+ if(window.__overviewProfile!=='mobile')return;
+ const header=document.getElementById('appHeader');
+ if(!header)return;
+ if(mountedMobileHeaderHeading&&mobileHeaderHeadingPlaceholder?.parentNode){
+  mobileHeaderHeadingPlaceholder.parentNode.insertBefore(mountedMobileHeaderHeading,mobileHeaderHeadingPlaceholder);
+  mobileHeaderHeadingPlaceholder.remove();
+  mountedMobileHeaderHeading.classList.remove('app-header-view-heading');
+ }
+ mountedMobileHeaderHeading=null;
+ mobileHeaderHeadingPlaceholder=null;
+ const activeView=document.querySelector('.view.active');
+ const heading=activeView?.querySelector('.view-heading');
+ if(!heading)return;
+ mobileHeaderHeadingPlaceholder=document.createComment('mobile-header-heading-position');
+ heading.parentNode.insertBefore(mobileHeaderHeadingPlaceholder,heading);
+ heading.classList.add('app-header-view-heading');
+ header.appendChild(heading);
+ mountedMobileHeaderHeading=heading;
+}
 let mobileViewTransitionBusy=false;
 function switchView(name){
  if(mobileViewTransitionBusy)return;
@@ -2284,6 +2306,7 @@ function switchView(name){
   document.querySelectorAll('.view').forEach(v=>{
    v.classList.toggle('active',v.id===name);
   });
+  syncMobileHeaderHeading();
   const selected=name.startsWith('settings')?'connection':name;
   const selectedIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===selected);
   if(!mobileNavigationPreselected&&selectedIndex>=0)window.selectMobileNav(selectedIndex,false);
