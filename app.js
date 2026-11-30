@@ -247,6 +247,7 @@ function validAppVersion(value){
 
 function showAppUpdate(release){
  if(!release||!$('overlay').hidden)return;
+ if(APP_PROFILE==='mobile'&&!isMobileUpdatesViewActive())return;
  if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()&&!mobileUpdatesManualFlow)return;
  if(appUpdatePending&&appUpdatePending.key===release.key)return;
  appUpdatePending=release;
@@ -388,7 +389,7 @@ function clearAppUpdateHandoff(){
 }
 
 async function showBackgroundUpdateNotification(release){
- if(!appSettings.updateNotifications||!document.hidden||!('Notification' in window)||Notification.permission!=='granted')return false;
+ if(APP_PROFILE!=='desktop'||!appSettings.updateNotifications||!document.hidden||!('Notification' in window)||Notification.permission!=='granted')return false;
  const storageKey='gastos_update_notification_'+release.key;
  try{if(localStorage.getItem(storageKey)===release.version)return false}catch(error){}
  try{
