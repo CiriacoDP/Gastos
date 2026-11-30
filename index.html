@@ -111,8 +111,9 @@
   const transactionsFragment=profileTemplate.content.querySelector('[data-transactions-profile]');
   const entryFragment=profileTemplate.content.querySelector('[data-entry-profile]');
   const paymentScannerFragment=profileTemplate.content.querySelector('[data-payment-scanner-profile]');
+  const mobileUpdateInstallFragment=profileTemplate.content.querySelector('#mobileUpdateInstallOverlay');
   const settingsTarget=document.getElementById('settingsProfile');
-  if(!navigationFragment||!headerFragment||!headerTarget||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&!paymentScannerFragment)||(profile==='desktop'&&paymentScannerFragment)||!settingsTarget||!transactions)throw new Error('A estrutura das telas do perfil está incompleta.');
+  if(!navigationFragment||!headerFragment||!headerTarget||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&(!paymentScannerFragment||!mobileUpdateInstallFragment))||(profile==='desktop'&&(paymentScannerFragment||mobileUpdateInstallFragment))||!settingsTarget||!transactions)throw new Error('A estrutura das telas do perfil está incompleta.');
   document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
   headerTarget.innerHTML=headerFragment.innerHTML;
   overview.innerHTML=overviewFragment.outerHTML;
@@ -123,6 +124,7 @@
   settingsTarget.replaceWith(...settingsFragment.childNodes);
   document.body.insertAdjacentHTML('beforeend',entryFragment.innerHTML);
   if(paymentScannerFragment)document.body.insertAdjacentHTML('beforeend',paymentScannerFragment.innerHTML);
+  if(mobileUpdateInstallFragment)document.body.appendChild(mobileUpdateInstallFragment.cloneNode(true));
   const stylesheet=document.createElement('link');
   stylesheet.rel='stylesheet';
   stylesheet.href='./overview-'+profile+'.css?v='+encodeURIComponent(profileVersion);
