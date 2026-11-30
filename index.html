@@ -6,7 +6,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 
-<meta name="app-version" content="2.18.11">
+<meta name="app-version" content="2.18.12">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+window.__onlineOnlyReady=(async()=>{
+ try{
+  const controlled=!!navigator.serviceWorker?.controller;
+  const regs='serviceWorker' in navigator?await navigator.serviceWorker.getRegistrations():[];
+  await Promise.all(regs.map(reg=>reg.unregister()));
+  if('caches' in window){const keys=await caches.keys();await Promise.all(keys.map(key=>caches.delete(key)));}
+  if(controlled){const guard='gastos_online_only_reload_2_18_12';if(!sessionStorage.getItem(guard)){sessionStorage.setItem(guard,'1');location.reload();return false;}sessionStorage.removeItem(guard);}
+  return true;
+ }catch(error){return true;}
+})();
+</script>
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -97,6 +113,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script>
 (async function loadOverviewProfile(){
+ await window.__onlineOnlyReady;
  const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
  const profile=mobile?'mobile':'desktop';
  const overview=document.getElementById('overview');
@@ -148,14 +165,14 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   if(mobileUpdateInstallFragment&&!document.getElementById('mobileUpdateInstallOverlay'))document.body.appendChild(mobileUpdateInstallFragment.cloneNode(true));
   const stylesheet=document.createElement('link');
   stylesheet.rel='stylesheet';
-  stylesheet.href='./overview-'+profile+'.css?v='+encodeURIComponent(profileVersion);
+  stylesheet.href='./overview-'+profile+'.css?v='+encodeURIComponent(profileVersion)+'-'+Date.now();
   await new Promise((resolve,reject)=>{
    stylesheet.onload=resolve;
    stylesheet.onerror=()=>reject(new Error('Não foi possível carregar o estilo do perfil.'));
    document.head.appendChild(stylesheet);
   });
   const navigationScript=document.createElement('script');
-  navigationScript.src=profile==='mobile'?'./mobile-navigation.js?v='+encodeURIComponent(sharedVersion):'./navigation.js?v='+encodeURIComponent(sharedVersion);
+  navigationScript.src=profile==='mobile'?'./mobile-navigation.js?v='+encodeURIComponent(sharedVersion)+'-'+Date.now():'./navigation.js?v='+encodeURIComponent(sharedVersion)+'-'+Date.now();
   await new Promise((resolve,reject)=>{
    navigationScript.onload=resolve;
    navigationScript.onerror=()=>reject(new Error('Não foi possível iniciar a navegação do perfil.'));
@@ -166,7 +183,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   if(profileQuery.addEventListener)profileQuery.addEventListener('change',reloadOnProfileChange);
   else if(profileQuery.addListener)profileQuery.addListener(reloadOnProfileChange);
   const app=document.createElement('script');
-  app.src='./app.js?v='+encodeURIComponent(sharedVersion);
+  app.src='./app.js?v='+encodeURIComponent(sharedVersion)+'-'+Date.now();
   app.onerror=()=>{
    overview.textContent='Não foi possível iniciar o aplicativo. Atualize a página.';
    income.textContent='Não foi possível iniciar o aplicativo. Atualize a página.';
