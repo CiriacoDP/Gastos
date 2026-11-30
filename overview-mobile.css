@@ -5528,3 +5528,7 @@ body.settings-section-open #appHeader{display:none!important}
 /* Ajustes do inspetor visual: Visão geral mobile */
 #appHeader>.bar{translate:-2.5px 11.5px;height:60px}
 #overview>.overview-layout.overview-mobile>.view-heading:nth-of-type(1){translate:-5px 9.5px;height:60px}
+
+/* Ajustes visuais da tela Sobre */
+.settings-detail-header.settings-detail-screen-header{translate:-1px 3px}
+#settingsAbout{height:700px}
