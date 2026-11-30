@@ -11,72 +11,7 @@ let analyticsHistoryFetchedAt=0;
 let analyticsHistoryLoading=false;
 let monthlyBudgets=Object.create(null);
 
-const MONTH_CACHE_PREFIX='gastos2026_month_snapshot_v1_';
-function cacheAccountKey(){
- const source=api();
- let hash=2166136261;
- for(let i=0;i<source.length;i++){
-  hash^=source.charCodeAt(i);
-  hash=Math.imul(hash,16777619);
- }
- return (hash>>>0).toString(36);
-}
-function monthCacheKey(monthKey){
- return MONTH_CACHE_PREFIX+cacheAccountKey()+'_'+monthKey;
-}
-function readMonthCache(monthKey){
- try{
-  const raw=localStorage.getItem(monthCacheKey(monthKey));
-  if(!raw)return null;
-  const data=JSON.parse(raw);
-  if(data?.version!==1||data.month!==monthKey||!Array.isArray(data.entries)||!Number.isFinite(Number(data.savedAt)))return null;
-  return {month:monthKey,savedAt:Number(data.savedAt),exists:data.exists!==false,entries:data.entries.map(normalizeEntry)};
- }catch(error){return null;}
-}
-function saveMonthCache(monthKey,rows,exists=true){
- try{
-  const key=monthCacheKey(monthKey);
-  const data={version:1,month:monthKey,savedAt:Date.now(),exists:exists!==false,entries:rows.map(normalizeEntry)};
-  localStorage.setItem(key,JSON.stringify(data));
-  const prefix=MONTH_CACHE_PREFIX+cacheAccountKey()+'_';
-  const saved=[];
-  for(let i=0;i<localStorage.length;i++){
-   const storageKey=localStorage.key(i);
-   if(!storageKey||!storageKey.startsWith(prefix))continue;
-   try{
-    const value=JSON.parse(localStorage.getItem(storageKey)||'null');
-    saved.push({key:storageKey,savedAt:Number(value?.savedAt)||0});
-   }catch(error){saved.push({key:storageKey,savedAt:0});}
-  }
-  saved.sort((a,b)=>b.savedAt-a.savedAt);
-  saved.slice(24).forEach(item=>localStorage.removeItem(item.key));
-  return true;
- }catch(error){return false;}
-}
-function formatCacheDate(timestamp){
- const date=new Date(timestamp);
- return date.toLocaleDateString('pt-BR')+' às '+date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-}
-function hydrateAnalyticsCache(baseMonth){
- const isDesktop=window.matchMedia('(min-width: 980px)').matches;
- const keys=isDesktop?Array.from({length:5},(_,i)=>monthOffset(baseMonth,i-5)):[monthOffset(baseMonth,-1)];
- keys.forEach(key=>{
-  const cached=readMonthCache(key);
-  if(cached)analyticsHistory.set(key,cached.entries);
- });
-}
-function loadCachedMonth(monthKey){
- const cached=readMonthCache(monthKey);
- if(!cached)return false;
- entries=cached.entries;
- monthExists=cached.exists;
- hydrateAnalyticsCache(monthKey);
- $('lastSyncText').textContent='Cópia local de '+formatCacheDate(cached.savedAt);
- $('headerLastSyncText').textContent='Atualizado às '+new Date(cached.savedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
- setStatus('Dados salvos · atualizando',false);
- render();
- return true;
-}
+(function clearLegacyFinancialSnapshots(){try{const keys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith('gastos2026_month_snapshot_v1_'))keys.push(key);}keys.forEach(key=>localStorage.removeItem(key));}catch(error){}})();
 
 const isMobileOverview=()=>window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
 const $=id=>{
@@ -125,11 +60,9 @@ function shiftMonth(d){
  month=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}`;
  pendingDeferredCheckMonth=month;
  saveCurrentMonth();
- if(!loadCachedMonth(month)){
-  entries=[];
+ entries=[];
   render();
- }
- load();
+  load();
 }
 
 function setStatus(t,ok){
@@ -304,56 +237,7 @@ let appServiceWorkerRegistration=null;
 let appServiceWorkerLastCheck=0;
 let appServiceWorkerRefreshTimer=null;
 
-function initAppServiceWorker(){
- if(!('serviceWorker' in navigator))return Promise.resolve(null);
- if(location.protocol!=='https:'&&location.hostname!=='localhost')return Promise.resolve(null);
- if(appServiceWorkerPromise)return appServiceWorkerPromise;
-
- appServiceWorkerPromise=(async()=>{
-  try{
-   const appRoot=new URL('./',document.baseURI);
-   const workerUrl=new URL('sw.js',appRoot);
-   let registration;
-   if(APP_PROFILE==='mobile'){
-    registration=await navigator.serviceWorker.getRegistration(appRoot.pathname);
-    if(!registration){
-     registration=await navigator.serviceWorker.register(workerUrl.href,{
-      scope:appRoot.pathname,
-      updateViaCache:'none'
-     });
-    }
-    appServiceWorkerRegistration=registration;
-    return registration;
-   }
-
-   registration=await navigator.serviceWorker.register(workerUrl.href,{
-    scope:appRoot.pathname,
-    updateViaCache:'none'
-   });
-   appServiceWorkerRegistration=registration;
-
-   const requestWorkerUpdate=()=>{
-    if(document.hidden||!appServiceWorkerRegistration)return;
-    const now=Date.now();
-    if(now-appServiceWorkerLastCheck<60000)return;
-    appServiceWorkerLastCheck=now;
-    appServiceWorkerRegistration.update().catch(()=>{});
-   };
-
-   requestWorkerUpdate();
-   if(!appServiceWorkerRefreshTimer){
-    appServiceWorkerRefreshTimer=setInterval(requestWorkerUpdate,2*60*1000);
-    document.addEventListener('visibilitychange',requestWorkerUpdate);
-    window.addEventListener('focus',requestWorkerUpdate);
-   }
-   return registration;
-  }catch(error){
-   appServiceWorkerPromise=null;
-   return null;
-  }
- })();
- return appServiceWorkerPromise;
-}
+function initAppServiceWorker(){appServiceWorkerPromise=Promise.resolve(null);return appServiceWorkerPromise;}
 
 
 function askServiceWorkerVersion(worker){
@@ -572,42 +456,17 @@ async function downloadMobileUpdate(){
  }
 }
 async function installMobileUpdateNow(release){
- const files=release.type==='profile'
-  ?['overview-'+APP_PROFILE+'.html','overview-'+APP_PROFILE+'.css']
-  :MOBILE_UPDATE_SHARED_FILES.slice();
- if(!('caches' in window))throw new Error('O armazenamento do aplicativo não está disponível.');
- const registration=appServiceWorkerRegistration||await initAppServiceWorker();
- if(!registration)throw new Error('Service Worker indisponível.');
- if(release.type==='shared'){
-  await registration.update();
-  const deadline=Date.now()+15000;
-  let activeVersion='';
-  while(Date.now()<deadline){
-   const active=registration.active||navigator.serviceWorker?.controller;
-   activeVersion=await askServiceWorkerVersion(active);
-   if(activeVersion===release.version)break;
-   await new Promise(resolve=>setTimeout(resolve,180));
-  }
-  if(activeVersion!==release.version)throw new Error('A nova versão do Service Worker não foi ativada.');
- }
- const cacheVersion=release.type==='shared'?release.version:APP_VERSION;
- const cache=await caches.open('meu-dinheiro-pwa-'+cacheVersion);
- const base=new URL('./',document.baseURI);
- const texts=new Map();
- const downloaded=await Promise.all(files.map(async path=>{
-  const url=new URL(path,base);
-  url.searchParams.set('_update_install',release.version);
+ const files=release.type==='profile'?['overview-'+APP_PROFILE+'.html','overview-'+APP_PROFILE+'.css']:MOBILE_UPDATE_SHARED_FILES.slice();
+ const base=new URL('./',document.baseURI),texts=new Map();
+ await Promise.all(files.map(async path=>{
+  const url=new URL(path,base);url.searchParams.set('_update_install',release.version);
   const response=await fetch(url.href,{cache:'no-store'});
-  if(!response.ok)throw new Error('Não foi possível baixar '+path+'.');
-  const blob=await response.blob();
-  const headers=new Headers(response.headers);
-  ['content-length','content-encoding','transfer-encoding','content-range'].forEach(name=>headers.delete(name));
-  if(/\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await blob.text());
-  return {url:new URL(path,base).href,response:new Response(blob,{status:response.status,statusText:response.statusText,headers})};
+  if(!response.ok)throw new Error('Não foi possível consultar '+path+' no servidor.');
+  if(/\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await response.text());
  }));
  validateMobileUpdateFiles(release,texts);
- await Promise.all(downloaded.map(file=>cache.put(file.url,file.response)));
 }
+
 function showMobileInlineUpdate(release){
  const panel=$('mobileUpdateInline');
  if(!panel)return;
@@ -964,46 +823,19 @@ function initAppUpdateChecker(){
   });
  }
  const updateUrl=new URL(window.location.href);
- const updateHandoff=updateUrl.searchParams.has('_app_update');
- const updateType=updateUrl.searchParams.get('updateType')==='profile'?'profile':'shared';
- const serviceWorkerReady=initAppServiceWorker();
- const finishMobileUpdateOverlay=()=>{
-  if(APP_PROFILE!=='mobile')return;
-  const overlay=document.getElementById('mobileUpdateInstallOverlay');
-  if(overlay){
-   overlay.classList.remove('is-visible');
-   setTimeout(()=>{overlay.hidden=true;overlay.querySelector('.mobile-update-install-track')?.classList.remove('is-complete');},1250);
-  }
-  delete document.documentElement.dataset.appUpdateHandoff;
- };
- window.addEventListener('app-update-installed',finishMobileUpdateOverlay);
+  const updateHandoff=updateUrl.searchParams.has('_app_update');
+  const finishMobileUpdateOverlay=()=>{
+   if(APP_PROFILE!=='mobile')return;
+   const overlay=document.getElementById('mobileUpdateInstallOverlay');
+   if(overlay){overlay.classList.remove('is-visible');setTimeout(()=>{overlay.hidden=true;overlay.querySelector('.mobile-update-install-track')?.classList.remove('is-complete');},1250);}
+   delete document.documentElement.dataset.appUpdateHandoff;
+  };
+  window.addEventListener('app-update-installed',finishMobileUpdateOverlay);
+  if(updateHandoff){
+   Promise.resolve(window.__appInitialLoadReady).then(()=>{window.dispatchEvent(new Event('app-update-installed'));clearAppUpdateHandoff();toast('Atualização instalada e pronta.');}).catch(()=>{finishMobileUpdateOverlay();clearAppUpdateHandoff();toast('A versão abriu, mas não foi possível concluir o carregamento online.',true);});
+  }else clearAppUpdateHandoff();
 
- if(updateHandoff){
-  Promise.resolve(serviceWorkerReady).then(registration=>
-   updateType==='profile'?true:waitForAppServiceWorker(registration,15000)
-  ).then(async ready=>{
-   if(ready){
-    if(APP_PROFILE==='mobile'&&window.__appInitialLoadReady)await window.__appInitialLoadReady;
-    const activeWorker=appServiceWorkerRegistration?.active||navigator.serviceWorker?.controller;
-    activeWorker?.postMessage('CLEAN_OLD_CACHES');
-    window.dispatchEvent(new Event('app-update-installed'));
-    clearAppUpdateHandoff();
-    toast('Atualização instalada e pronta.');
-   }else{
-    finishMobileUpdateOverlay();
-    clearAppUpdateHandoff();
-    toast('A versão nova abriu. A instalação do cache será tentada novamente quando a conexão estiver estável.',true);
-   }
-  }).catch(()=>{
-   finishMobileUpdateOverlay();
-   clearAppUpdateHandoff();
-   toast('A versão nova abriu, mas não foi possível confirmar o cache local.',true);
-  });
- }else{
-  clearAppUpdateHandoff();
- }
-
- $('updateNowBtn').addEventListener('click',async()=>{
+  $('updateNowBtn').addEventListener('click',async()=>{
   if(!appUpdatePending)return;
   if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()&&!mobileUpdateStageReady)return;
   const mobileInstall=APP_PROFILE==='mobile'&&isMobileUpdatesViewActive();
@@ -1578,7 +1410,6 @@ async function load(){
    const freshRows=rows.map(normalizeEntry);
   applyPendingPaymentChanges(freshRows);
   clearLocallySavedEntries(requestedMonth);
-  saveMonthCache(requestedMonth,freshRows,d.exists!==false);
   // Uma resposta atrasada nunca deve substituir a tela de outro mês.
   if(month!==requestedMonth)return true;
   monthExists=d.exists!==false;
@@ -1600,23 +1431,15 @@ async function load(){
 
  }catch(e){
   if(month!==requestedMonth)return false;
-  const cached=readMonthCache(requestedMonth);
-  if(cached){
-   entries=mergeLocallySavedEntries(cached.entries,requestedMonth);
-   monthExists=cached.exists;
-   applyPendingPaymentChanges(entries);
-   $('lastSyncText').textContent='Cópia local de '+formatCacheDate(cached.savedAt);
-   $('headerLastSyncText').textContent='Atualizado às '+new Date(cached.savedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-   setStatus('Sem conexão · dados locais',false);
-   message('connectionMessage','Sem conexão com a planilha. Exibindo a última cópia salva neste aparelho.',true);
-   showBanner('Sem conexão com a planilha. Os dados exibidos são a última cópia salva neste aparelho, de '+formatCacheDate(cached.savedAt)+'.');
-   render();
-  }else{
-   setStatus('Falha na conexão',false);
-   message('connectionMessage',e.message,true);
-   showBanner('Não consegui ler a planilha: '+e.message);
-   toast(e.message,true);
-  }
+  entries=[];
+  monthExists=false;
+  setStatus('Sem conexão',false);
+  $('lastSyncText').textContent='Aguardando conexão';
+  $('headerLastSyncText').textContent='Sem conexão';
+  message('connectionMessage','Conecte-se à internet para consultar seus lançamentos. Nenhum dado financeiro offline é exibido.',true);
+  showBanner('O aplicativo precisa de conexão com a internet para carregar os dados. Verifique sua conexão e tente novamente.');
+  render();
+  toast('Sem conexão com a internet.',true);
   return false;
  }
 }
@@ -2110,10 +1933,6 @@ async function loadAnalyticsHistory(force=false){
  const historyMonths=isDesktop
   ?Array.from({length:5},(_,i)=>monthOffset(requestedBase,i-5))
   :[monthOffset(requestedBase,-1)];
- historyMonths.forEach(key=>{
-  const cached=readMonthCache(key);
-  if(cached)analyticsHistory.set(key,cached.entries);
- });
  renderAnalytics(entries.filter(x=>x.mes===month));
  try{
   const results=await Promise.all(historyMonths.map(async monthKey=>{
@@ -2126,7 +1945,6 @@ async function loadAnalyticsHistory(force=false){
     const rows=extractEntries(data);
     if(!rows)throw new Error('Resposta sem lançamentos');
     const normalized=rows.map(normalizeEntry);
-    saveMonthCache(monthKey,normalized,data.exists!==false);
     return [monthKey,normalized];
    }catch(error){return [monthKey,null];}
   }));
@@ -3831,7 +3649,7 @@ initWeeklyReportSettings();
 initGoogleAccount();
 initPrivacyMode();
 initAppUpdateChecker();
-if(!loadCachedMonth(month))render();
+render();
 switchView('overview');
 window.__appInitialLoadReady=load().then(showPendingReminder);
 
