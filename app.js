@@ -193,7 +193,7 @@ function showAppUpdate(release){
  const notes=$('updateReleaseNotes');
  notes.replaceChildren();
  const rawNotes=Array.isArray(release.notes)?release.notes:String(release.notes||'Melhorias e ajustes no aplicativo.');
- const noteItems=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\r?\n|;/)).map(item=>String(item).trim()).filter(Boolean);
+ const noteItems=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\r?\n|;/)).map(item=>String(item).trim()).filter(Boolean).slice(0,1);
  if(noteItems.length>1){
   const list=document.createElement('ul');
   list.className='update-release-list';
@@ -475,7 +475,7 @@ function showMobileInlineUpdate(release){
  $('updateCurrentVersion').textContent='v'+(release.type==='profile'?APP_PROFILE_VERSION:APP_VERSION);
  $('updateNewVersion').textContent='v'+release.version;
  const rawNotes=Array.isArray(release.notes)?release.notes:String(release.notes||'Melhorias e ajustes no aplicativo.');
- const notes=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\r?\n|;/)).map(item=>String(item).trim()).filter(Boolean);
+ const notes=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\r?\n|;/)).map(item=>String(item).trim()).filter(Boolean).slice(0,1);
  const description=notes.length?notes.join(' · '):'Uma nova versão está disponível.';
  $('mobileUpdateInlineDescription').textContent=description+' O download só começa após tocar em Iniciar download; a instalação depende de uma confirmação em Instalar agora.';
  $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Núcleo compartilhado':'Perfil mobile')+' · atualização encontrada · v'+release.version;
