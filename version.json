@@ -1,10 +1,11 @@
 {
-  "version": "2.19.16",
-  "desktop": "2.16.9",
+  "version": "2.19.17",
+  "desktop": "2.16.10",
   "mobile": "2.19.6",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Define a largura do painel do inspetor visual em 25% da janela no desktop, preservando a largura mobile.",
     "Aplica os ajustes visuais exportados pelo inspetor à tela Modo desenvolvedor do desktop, preservando o perfil mobile.",
     "Remove a animação deslizante do indicador de navegação no desktop e amplia o espaço do inspetor visual desktop, preservando o perfil mobile.",
     "Elimina a transição residual do recuo do conteúdo desktop e força a barra lateral a permanecer fixa, sem deslocamento ou animação.",
@@ -67,6 +68,7 @@
       "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
     ],
     "desktop": [
+      "Ajusta o painel do inspetor visual para ocupar 25% da largura da janela no desktop.",
       "Aplica os deslocamentos do título, da descrição e do cartão, além da largura do ícone, na tela Modo desenvolvedor.",
       "Torna instantânea a mudança do indicador da barra lateral e amplia o painel do inspetor para melhorar a visualização da hierarquia e das propriedades.",
       "Remove a transição do recuo do conteúdo e desativa qualquer transformação/animação da barra lateral.",
