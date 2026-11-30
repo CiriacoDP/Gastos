@@ -1,10 +1,11 @@
 {
-  "version": "2.18.18",
+  "version": "2.18.19",
   "desktop": "2.16.1",
   "mobile": "2.19.1",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Corrige a exportação do inspetor: Copiar alterações inclui também as edições ainda não salvas do elemento selecionado.",
     "Adiciona minimizar e restaurar o painel de alterações do inspetor sem encerrar a inspeção; o botão Inspecionar continua dedicado a encerrar o modo.",
     "O botão flutuante de inspeção pode ser reposicionado por arraste quando a inspeção está desligada; durante a inspeção permanece fixo para permitir sair do modo.",
     "Corrige o arraste no modo de inspeção para que o clique gerado ao soltar o dedo não descarte a seleção nem apague a alteração.",
