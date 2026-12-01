@@ -1637,30 +1637,6 @@ document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEven
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
 document.getElementById('settingsConnectionBack').addEventListener('click',()=>switchView('connection'));
 
-let mountedMobileHeaderHeading=null;
-let mobileHeaderHeadingPlaceholder=null;
-
-function restoreMobileHeaderHeading(header){
- if(mountedMobileHeaderHeading){
-  if(mobileHeaderHeadingPlaceholder?.parentNode){
-   mobileHeaderHeadingPlaceholder.parentNode.insertBefore(mountedMobileHeaderHeading,mobileHeaderHeadingPlaceholder);
-  }else if(mountedMobileHeaderHeading.parentNode===header){
-   mountedMobileHeaderHeading.remove();
-  }
-  mountedMobileHeaderHeading.classList.remove('app-header-view-heading');
- }
- mobileHeaderHeadingPlaceholder?.remove();
- mountedMobileHeaderHeading=null;
- mobileHeaderHeadingPlaceholder=null;
- if(header){
-  Array.from(header.children).forEach(child=>{
-   if(child.classList.contains('app-header-view-heading')){
-    child.remove();
-   }
-  });
- }
-}
-
 function syncMobileHeaderHeading(){
  if(window.__overviewProfile!=='mobile')return;
  const header=document.getElementById('appHeader');
