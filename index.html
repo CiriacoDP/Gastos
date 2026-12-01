@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 
-<meta name="app-version" content="2.23.2">
+<meta name="app-version" content="2.23.3">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -115,11 +115,13 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
 (async function loadOverviewProfile(){
  const onlineReady=await window.__onlineOnlyReady;
  if(!onlineReady){const message='Não foi possível limpar os dados offline antigos. Feche e abra o aplicativo novamente com conexão à internet.';document.getElementById('overview').textContent=message;document.getElementById('income').textContent=message;document.getElementById('transactions').textContent=message;return;}
+ const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
  const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
  const profile=mobile?'mobile':'desktop';
+ const styleVersion=encodeURIComponent(indexVersion);
  const profileStyles=profile==='mobile'
-  ? ['./appearance-mobile.css?v=2.23.0','./mobile-navigation.css?v=2.23.0']
-  : ['./appearance-desktop.css?v=2.23.0','./navigation.css?v=2.23.0'];
+  ? ['./appearance-mobile.css?v='+styleVersion,'./mobile-navigation.css?v='+styleVersion]
+  : ['./appearance-desktop.css?v='+styleVersion,'./navigation.css?v='+styleVersion];
  for(const href of profileStyles){
   const link=document.createElement('link');
   link.rel='stylesheet';link.href=href;
@@ -130,7 +132,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
  const income=document.getElementById('income');
  const transactions=document.getElementById('transactions');
  try{
-  const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
   let release={};
   try{
    const versionResponse=await fetch('./version.json?profile='+Date.now(),{cache:'no-store'});
