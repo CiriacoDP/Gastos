@@ -1,10 +1,11 @@
 {
-  "version": "2.23.25",
+  "version": "2.24.0",
   "desktop": "2.16.17",
-  "mobile": "2.19.28",
+  "mobile": "2.19.29",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Separa Relatório semanal por e-mail das Configurações mobile em HTML e CSS próprios; configuração, histórico e persistência continuam no controlador compartilhado.",
     "Separa Personalização das Configurações mobile em HTML e CSS próprios; controles e persistência continuam no controlador compartilhado.",
     "Isola a tela Teste mobile em HTML, CSS e JS próprios, sem iframe, mantendo o desktop intacto.",
     "Separa Atualizações mobile em HTML, CSS e JS próprios, mantendo serviços de atualização compartilhados e desktop intacto.",
@@ -147,6 +148,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Extrai a tela Relatório semanal por e-mail para módulo HTML e CSS próprio; preserva os controles e a persistência existentes.",
       "Refina o gatilho da transição Large Title: título compacto permanece oculto no topo e surge apenas após a rolagem.",
       "Reestrutura a tela Atualizações em viewport independente mobile; oculta cabeçalho global duplicado e aplica Large Title com transição para título compacto e rolagem interna.",
       "Aplica à tela Atualizações mobile o comportamento Large Title da tela Teste, com cabeçalho translúcido, transição dos títulos e área de rolagem independente.",
