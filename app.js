@@ -376,7 +376,7 @@ function isMobileUpdatesViewActive(){
 const MOBILE_UPDATE_SHARED_FILES=[
  'index.html','app.js','sw.js','version.json','manifest.webmanifest',
  'appearance.css','manual-light-theme.css','navigation.css','mobile-navigation.css',
- 'mobile-navigation.js','navigation.js','overview-mobile.html','overview-mobile.css','mobile/screens/updates/index.html','mobile/screens/updates/styles.css','mobile/screens/updates/screen.js',
+ 'mobile-navigation.js','navigation.js','overview-mobile.html','overview-mobile.css','mobile/screens/updates/index.html','mobile/screens/updates/styles.css','mobile/screens/updates/screen.js','mobile/screens/test/index.html','mobile/screens/test/styles.css','mobile/screens/test/screen.js',
  'overview-desktop.html','overview-desktop.css','assets/app-icon.png'
 ];
 let mobileInlineProgressTimer=null;
@@ -2279,22 +2279,6 @@ document.getElementById('settingsConnectionBack').addEventListener('click',()=>s
 
 let mountedMobileHeaderHeading=null;
 let mobileHeaderHeadingPlaceholder=null;
-function initSettingsTestFrame(){
- const frame=document.getElementById('settingsTestFrame');
- if(!frame||frame.dataset.appBridgeReady==='true')return;
- frame.dataset.appBridgeReady='true';
- const bindBackButton=()=>{
-  try{
-   const backButton=frame.contentDocument.getElementById('backBtn');
-   if(backButton&&!backButton.dataset.appBackBound){
-    backButton.dataset.appBackBound='true';
-    backButton.addEventListener('click',()=>switchView('connection'));
-   }
-  }catch(error){console.error('Não foi possível conectar o retorno da tela Teste:',error)}
- };
- frame.addEventListener('load',bindBackButton);
- if(frame.contentDocument && frame.contentDocument.readyState==='complete')bindBackButton();
-}
 
 function syncMobileHeaderHeading(){
  if(window.__overviewProfile!=='mobile')return;
@@ -2306,7 +2290,6 @@ function syncMobileHeaderHeading(){
    mountedMobileHeaderHeading=null;
    mobileHeaderHeadingPlaceholder=null;
   }
-  initSettingsTestFrame();
   return;
  }
  const header=document.getElementById('appHeader');
