@@ -138,7 +138,7 @@ function initAppUpdateChecker() {
         requestAnimationFrame(() => installOverlay.classList.add('is-visible'));
         await new Promise((resolve) => requestAnimationFrame(resolve));
         installFill.style.width = '40%';
-        await installMobileUpdateNow(appUpdatePending);
+        if (mobileUpdateValidatedKey !== appUpdatePending.key) await installMobileUpdateNow(appUpdatePending);
         installFill.style.width = '100%';
         installTrack.classList.add('is-complete');
         installTrack.hidden = true;
@@ -307,10 +307,10 @@ function renderWeeklyReportSettings() {
   if ($('weeklyReportPeriod')) $('weeklyReportPeriod').value = weeklyReportSettings.period || 'previous_week';
   if ($('weeklyReportEnabled')) $('weeklyReportEnabled').checked = weeklyReportSettings.enabled === true;
   if ($('weeklyReportStatus')) {
-    $('weeklyReportStatus').textContent = weeklyReportSettings.enabled ? 'Ativação solicitada' : 'Desativada neste aparelho';
+    $('weeklyReportStatus').textContent = weeklyReportSettings.enabled ? 'Preferência local salva' : 'Desativada neste aparelho';
   }
   if ($('weeklyReportConnection')) {
-    $('weeklyReportConnection').textContent = api() ? 'Planilha configurada' : 'URL não configurada';
+    $('weeklyReportConnection').textContent = 'Serviço de e-mail não conectado';
   }
   if ($('weeklyReportService')) $('weeklyReportService').textContent = 'Aguardando integração';
   if ($('weeklyReportInstallId')) {
@@ -386,7 +386,7 @@ function persistWeeklyReportSettings(eventLabel) {
   }
 
   renderWeeklyReportSettings();
-  toast('Configuração do relatório salva neste aparelho.');
+  toast('Preferência salva neste aparelho. O envio remoto ainda não está conectado.', !enabled);
   return true;
 }
 
@@ -506,10 +506,10 @@ function initAppSettings() {
         toast(permission === 'denied' ? 'Permissão bloqueada. Autorize as notificações nos ajustes do aparelho.' : 'Permissão de notificações não concedida.', true);
         return;
       }
-      appSettings.updateNotifications = true;
+      $('updateNotificationsSetting').checked = false;
+      appSettings.updateNotifications = false;
       saveAppSettings();
-      if (typeof initAppServiceWorker === 'function') await initAppServiceWorker();
-      toast('Notificações de atualização ativadas.');
+      throw new Error('Notificações em segundo plano não estão disponíveis: o aplicativo opera sem Service Worker persistente.');
     } catch (_) {
       $('updateNotificationsSetting').checked = false;
       appSettings.updateNotifications = false;
