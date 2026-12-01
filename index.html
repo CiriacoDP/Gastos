@@ -124,6 +124,8 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
  const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
  const mobileQuery=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)');
  const profile=mobileQuery.matches?'mobile':'desktop';
+ window.__appProfile=profile;
+ window.__overviewProfile=profile;
  const styleVersion=encodeURIComponent(indexVersion);
 
  const loadStyle=(href,errorMsg)=>new Promise((resolve,reject)=>{
@@ -170,8 +172,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   }catch(_){}
 
   const declaredProfileVersion=release[profile]||'';
-  window.__overviewProfile=profile;
-
   const profileHtml=await fetchText(
    './overview-'+profile+'.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),
    'Não foi possível carregar as telas do perfil.'
@@ -283,6 +283,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    : './updates-desktop.js?v='+styleVersion;
   await loadScript(profileUpdateScript,'Não foi possível carregar as atualizações do perfil.');
   await loadScript('./data-service.js?v='+styleVersion,'Não foi possível carregar o serviço de dados.');
+  await loadScript('./ui-bridge.js?v='+styleVersion,'Não foi possível carregar a ponte de interface.');
 
   const navScriptSrc=profile==='mobile'?'./mobile-navigation.js?v='+styleVersion:'./navigation.js?v='+styleVersion;
   await loadScript(navScriptSrc,'Não foi possível iniciar a navegação do perfil.');
