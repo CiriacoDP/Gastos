@@ -2279,6 +2279,19 @@ document.getElementById('settingsConnectionBack').addEventListener('click',()=>s
 
 let mountedMobileHeaderHeading=null;
 let mobileHeaderHeadingPlaceholder=null;
+function initSettingsTestDemo(){
+ const root=document.getElementById('settingsTest');if(!root||root.dataset.demoReady==='true')return;root.dataset.demoReady='true';
+ const q=id=>root.querySelector('#'+id),scroller=q('testScrollContainer'),nav=q('testIosNavBar'),large=q('testLargeTitle'),compact=q('testCompactTitle'),toggle=q('testToggleScrollBtn'),modal=q('testCodeModal'),viewer=q('testCodeViewer'),feedback=q('testCopyFeedback');
+ const snippets={html:root.querySelector('.test-demo-root').innerHTML,css:'.ios-nav-bar{position:sticky;top:0;height:90px;padding-top:46px}.ios-nav-bar.is-scrolled{background:rgba(18,20,24,.78);backdrop-filter:blur(20px) saturate(180%)}',js:'function syncScrollState(){const scrolled=scroller.scrollTop>14;nav.classList.toggle("is-scrolled",scrolled);}'};
+ let active='html';const tabs=[...root.querySelectorAll('[data-test-tab]')];
+ const render=()=>{viewer.textContent=snippets[active]||'';tabs.forEach(b=>b.classList.toggle('is-selected',b.dataset.testTab===active));};
+ const sync=()=>{const top=scroller.scrollTop,scrolled=top>14;nav.classList.toggle('is-scrolled',scrolled);const distance=nav.getBoundingClientRect().bottom-large.getBoundingClientRect().top,progress=scrolled?Math.max(0,Math.min(1,distance/34)):0;compact.style.visibility=progress>.02?'visible':'hidden';compact.style.opacity=String(progress);compact.style.transform=`translateY(${((1-progress)*6).toFixed(2)}px)`;large.style.opacity=String(Math.max(0,1-progress*1.15));large.style.transform=`translateY(${(progress*-4).toFixed(2)}px)`;toggle.textContent=top>80?'Voltar ao Topo':'Alternar Rolagem';};
+ scroller.addEventListener('scroll',sync,{passive:true});window.addEventListener('resize',sync);toggle.addEventListener('click',()=>scroller.scrollTo({top:scroller.scrollTop>80?0:150,behavior:'smooth'}));q('testBackBtn').addEventListener('click',()=>scroller.scrollTo({top:0,behavior:'smooth'}));
+ q('testOpenCodeBtn').addEventListener('click',()=>{render();feedback.textContent='';modal.classList.add('open');});q('testCloseCodeBtn').addEventListener('click',()=>modal.classList.remove('open'));modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open');});
+ tabs.forEach(b=>b.addEventListener('click',()=>{active=b.dataset.testTab;render();feedback.textContent='';}));
+ q('testCopyCodeBtn').addEventListener('click',()=>{const area=document.createElement('textarea');area.value=snippets[active]||'';area.setAttribute('readonly','');area.style.position='absolute';area.style.left='-9999px';root.appendChild(area);area.select();try{document.execCommand('copy');feedback.textContent=`Trecho ${active.toUpperCase()} copiado.`;}catch(e){feedback.textContent='Não foi possível copiar automaticamente.';}area.remove();});sync();
+}
+
 function updateSettingsTestHeader() {
   if (window.__overviewProfile !== 'mobile') return;
 
@@ -2308,6 +2321,7 @@ window.addEventListener('scroll',updateSettingsTestHeader,{passive:true});
 window.addEventListener('resize',updateSettingsTestHeader);
 function syncMobileHeaderHeading(){
  if(window.__overviewProfile!=='mobile')return;
+ if(document.getElementById('settingsTest')?.classList.contains('active')){if(mountedMobileHeaderHeading&&mobileHeaderHeadingPlaceholder?.parentNode){mobileHeaderHeadingPlaceholder.parentNode.insertBefore(mountedMobileHeaderHeading,mobileHeaderHeadingPlaceholder);mobileHeaderHeadingPlaceholder.remove();mountedMobileHeaderHeading.classList.remove('app-header-view-heading');mountedMobileHeaderHeading=null;mobileHeaderHeadingPlaceholder=null;}initSettingsTestDemo();return;}
  const header=document.getElementById('appHeader');
  if(!header)return;
  if(mountedMobileHeaderHeading&&mobileHeaderHeadingPlaceholder?.parentNode){
@@ -3733,6 +3747,7 @@ async function initGoogleAccount(){
   window.google?.accounts?.id?.disableAutoSelect();renderGoogleAccount(null);
  });
 }
+initSettingsTestDemo();
 initAppSettings();
 initWeeklyReportSettings();
 initGoogleAccount();
