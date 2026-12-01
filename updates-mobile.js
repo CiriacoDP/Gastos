@@ -159,12 +159,22 @@ async function downloadMobileUpdate(){
 async function installMobileUpdateNow(release){
  const files=release.type==='profile'?['overview-'+APP_PROFILE+'.html','overview-'+APP_PROFILE+'.css']:MOBILE_UPDATE_SHARED_FILES.slice();
  const base=new URL('./',document.baseURI),texts=new Map();
- await Promise.all(files.map(async path=>{
-  const url=new URL(path,base);url.searchParams.set('_update_install',release.version);
-  const response=await fetch(url.href,{cache:'no-store'});
-  if(!response.ok)throw new Error('Não foi possível consultar '+path+' no servidor.');
-  if(/\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await response.text());
- }));
+ let completed=0;
+ for(let index=0;index<files.length;index+=4){
+  const batch=files.slice(index,index+4);
+  await Promise.all(batch.map(async path=>{
+   const url=new URL(path,base);url.searchParams.set('_update_install',release.version);
+   const response=await fetch(url.href,{cache:'no-store'});
+   if(!response.ok)throw new Error('Não foi possível consultar '+path+' no servidor.');
+   if(/\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await response.text());
+   completed++;
+  }));
+  if(typeof paintMobileUpdateProgress==='function'&&document.getElementById('mobileUpdateInlineProgress')){
+   paintMobileUpdateProgress(completed/files.length*100,0,0);
+   const label=document.getElementById('mobileUpdateInlineDownloaded');
+   if(label)label.textContent=completed+' de '+files.length+' arquivos verificados';
+  }
+ }
  validateMobileUpdateFiles(release,texts);
 }
 
