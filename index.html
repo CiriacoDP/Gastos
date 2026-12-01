@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 
-<meta name="app-version" content="2.23.25">
+<meta name="app-version" content="2.24.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -149,7 +149,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   const overviewVersion=profileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
   const profileVersion=overviewVersion||declaredProfileVersion||sharedVersion;
   window.__overviewVersion=profileVersion;
-  let updatesScreenHtml='',testScreenHtml='',personalizationScreenHtml='';
+  let updatesScreenHtml='',testScreenHtml='',personalizationScreenHtml='',weeklyReportScreenHtml='';
   if(profile==='mobile'){
    const updatesResponse=await fetch('./mobile/screens/updates/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
    if(!updatesResponse.ok)throw new Error('Não foi possível carregar a tela Atualizações mobile.');
@@ -160,6 +160,9 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    const personalizationResponse=await fetch('./mobile/screens/settings/personalization/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
    if(!personalizationResponse.ok)throw new Error('Não foi possível carregar Personalização mobile.');
    personalizationScreenHtml=await personalizationResponse.text();
+   const weeklyReportResponse=await fetch('./mobile/screens/settings/weekly-report/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
+   if(!weeklyReportResponse.ok)throw new Error('Não foi possível carregar Relatório semanal mobile.');
+   weeklyReportScreenHtml=await weeklyReportResponse.text();
   }
   const profileTemplate=document.createElement('template');
   profileTemplate.innerHTML=profileHtml;
@@ -187,6 +190,10 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    const personalizationScreen=personalizationTemplate.content.querySelector('#settingsPersonalization');
    if(!personalizationScreen)throw new Error('O módulo Personalização mobile está incompleto.');
    settingsFragment.appendChild(personalizationScreen);
+   const weeklyReportTemplate=document.createElement('template');weeklyReportTemplate.innerHTML=weeklyReportScreenHtml;
+   const weeklyReportScreen=weeklyReportTemplate.content.querySelector('#settingsWeeklyReport');
+   if(!weeklyReportScreen)throw new Error('O módulo Relatório semanal mobile está incompleto.');
+   settingsFragment.appendChild(weeklyReportScreen);
   }
   if(!navigationFragment||!headerFragment||!headerTarget||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&(!paymentScannerFragment||!mobileUpdateInstallFragment))||(profile==='desktop'&&(paymentScannerFragment||mobileUpdateInstallFragment))||!settingsTarget||!transactions)throw new Error('A estrutura das telas do perfil está incompleta.');
   document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
@@ -217,6 +224,8 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   if(profile==='mobile'){
    const personalizationStyles=document.createElement('link');personalizationStyles.rel='stylesheet';personalizationStyles.href='./mobile/screens/settings/personalization/styles.css?v='+encodeURIComponent(profileVersion);
    await new Promise((resolve,reject)=>{personalizationStyles.onload=resolve;personalizationStyles.onerror=()=>reject(new Error('Não foi possível carregar os estilos de Personalização.'));document.head.appendChild(personalizationStyles);});
+   const weeklyReportStyles=document.createElement('link');weeklyReportStyles.rel='stylesheet';weeklyReportStyles.href='./mobile/screens/settings/weekly-report/styles.css?v='+encodeURIComponent(profileVersion);
+   await new Promise((resolve,reject)=>{weeklyReportStyles.onload=resolve;weeklyReportStyles.onerror=()=>reject(new Error('Não foi possível carregar os estilos do Relatório semanal.'));document.head.appendChild(weeklyReportStyles);});
    const testStyles=document.createElement('link');testStyles.rel='stylesheet';testStyles.href='./mobile/screens/test/styles.css?v='+encodeURIComponent(profileVersion);
    await new Promise((resolve,reject)=>{testStyles.onload=resolve;testStyles.onerror=()=>reject(new Error('Não foi possível carregar o estilo da tela Teste.'));document.head.appendChild(testStyles);});
    const tailwindConfig=document.createElement('script');tailwindConfig.textContent='tailwind.config={corePlugins:{preflight:false}}';document.head.appendChild(tailwindConfig);
