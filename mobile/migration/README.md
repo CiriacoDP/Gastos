@@ -48,3 +48,5 @@ A implementação atual ainda é carregada como um conjunto: `overview-mobile.ht
 - [x] Extrair Visão geral, Entradas, Despesas e Configurações para `mobile/screens/<tela>/index.html`; o carregador mobile agora busca cada módulo separadamente e `overview-mobile.html` deixou de conter esses quatro blocos. Desktop preservado. Validação visual e extração dos estilos/lógica específicos ainda pendentes.
 
 - [x] Iniciar a separação do CSS da Visão geral: mover os ajustes finais específicos da tela para `mobile/screens/overview/styles.css` e carregar o arquivo somente no perfil mobile. As regras-base e os estilos compartilhados continuam em `overview-mobile.css`; a migração visual completa será feita por blocos, após validação.
+
+- [x] Extrair o bloco de composição do resumo mensal de Despesas para `mobile/screens/expenses/styles.css`, carregado somente no perfil mobile. Os demais estilos-base e regras de listas/filtros ainda permanecem compartilhados.
