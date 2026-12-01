@@ -2207,9 +2207,12 @@ function openSettingsPage(name){
  let saved={
   '#settingsDeveloper>section.settings-detail-intro:nth-of-type(1)':{translate:'27px 3.27084px'},
   '#settingsDeveloper>section.card.settings-card.preferences-card.developer-settings-card:nth-of-type(2)':{translate:'27.9948px 32.7031px'},
-  '#settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>div.settings-detail-icon':{width:'69px',maxWidth:'59.5px'},
+  '#settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>div.settings-detail-icon':{width:'69px','max-width':'59.5px'},
   '#connection':{translate:'1px 16.9688px'},
-  '#settingsConnection':{translate:'186px 12.5078px'}
+  '#settingsConnection':{translate:'186px 12.5078px'},
+  '#appSidebar>div.sidebar-footer:nth-of-type(2)>div.status-pill.status-sync-pill:nth-of-type(2)':{height:'9.5px',gap:'3.5px',translate:'-29.3047px -20.0672px'},
+  '#overview>div.overview-layout.overview-desktop':{translate:'26px 3.70833px'},
+  '#overview>div.overview-layout.overview-desktop>section.overview-analytics:nth-of-type(1)>div.analytics-heading:nth-of-type(1)':{translate:'0.203125px -237.172px','max-width':'588.5px',width:'592px'}
  };
  const savedStyle=document.createElement('style');savedStyle.id=styleId;document.head.appendChild(savedStyle);
  function renderSaved(){savedStyle.textContent=Object.entries(saved).map(([sel,styles])=>sel+'{'+Object.entries(styles).map(([k,v])=>k+':'+v+'!important').join(';')+'}').join('\n');}
