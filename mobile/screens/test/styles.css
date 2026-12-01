@@ -286,3 +286,120 @@
 
 #settingsTest.active{position:relative!important;width:100%!important;height:100dvh!important;min-height:100dvh!important;padding:0!important;margin:0!important;overflow:hidden!important;background:#07090d!important}
 body.settings-test-open #appHeader{display:none!important}
+
+/* Controles e modal da tela Teste: estilos locais, sem dependência do Tailwind CDN. */
+#settingsTest .settings-test-tools {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 50;
+  display: none;
+  flex-direction: column;
+  gap: .5rem;
+}
+#settingsTest .settings-test-tool-button,
+#settingsTest .code-modal-close,
+#settingsTest .code-modal-copy,
+#settingsTest .code-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: .75rem;
+  padding: .5rem .875rem;
+  color: #e2e8f0;
+  background: rgba(255,255,255,.10);
+  font: 500 12px/1.4 Inter,-apple-system,BlinkMacSystemFont,sans-serif;
+  cursor: pointer;
+  transition: background-color .18s ease,border-color .18s ease,color .18s ease;
+}
+#settingsTest .settings-test-tool-button:hover,
+#settingsTest .code-modal-close:hover,
+#settingsTest .code-tab-btn:hover {
+  background: rgba(255,255,255,.15);
+}
+#settingsTest .settings-test-tool-button--primary {
+  color: #59a9ff;
+  font-weight: 600;
+  border-color: rgba(10,132,255,.4);
+  background: rgba(10,132,255,.2);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+#settingsTest .settings-test-tool-button--primary:hover {
+  background: rgba(10,132,255,.3);
+}
+#settingsTest .code-modal-panel {
+  width: 100%;
+  max-width: 42rem;
+  padding: 1.25rem;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 1rem;
+  background: #11151c;
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,.55);
+}
+#settingsTest .code-modal-header,
+#settingsTest .code-modal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#settingsTest .code-modal-header {
+  gap: .75rem;
+  padding-bottom: .75rem;
+  border-bottom: 1px solid rgba(255,255,255,.10);
+}
+#settingsTest .code-modal-title {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 600;
+}
+#settingsTest .code-modal-description {
+  margin: 0;
+  color: #94a3b8;
+  font-size: .75rem;
+  line-height: 1rem;
+}
+#settingsTest .code-modal-toolbar {
+  gap: .5rem;
+  margin: .75rem 0;
+}
+#settingsTest .code-modal-tabs {
+  display: flex;
+  gap: .375rem;
+}
+#settingsTest .code-tab-btn {
+  border-color: transparent;
+  border-radius: .5rem;
+  padding: .375rem .75rem;
+}
+#settingsTest .code-tab-btn.is-active {
+  color: #fff;
+  background: #0a84ff;
+  font-weight: 600;
+}
+#settingsTest .code-modal-copy {
+  color: #6ee7b7;
+  border-color: rgba(16,185,129,.3);
+  background: rgba(16,185,129,.15);
+}
+#settingsTest .code-modal-copy:hover {
+  background: rgba(16,185,129,.25);
+}
+#settingsTest .code-modal-feedback {
+  height: 1rem;
+  margin-top: .5rem;
+  color: #34d399;
+  font-size: .75rem;
+  line-height: 1rem;
+}
+@media (min-width: 640px) {
+  #settingsTest .settings-test-tools { display: flex; }
+}
+@media (max-width: 639px) {
+  #settingsTest .code-modal-panel { padding: 1rem; }
+  #settingsTest .code-modal-header,
+  #settingsTest .code-modal-toolbar { gap: .5rem; }
+}
