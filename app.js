@@ -1639,29 +1639,9 @@ document.getElementById('settingsConnectionBack').addEventListener('click',()=>s
 
 function syncMobileHeaderHeading(){
  if(window.__overviewProfile!=='mobile')return;
- const header=document.getElementById('appHeader');
- if(!header)return;
-
+ // Cada tela mobile mantém seu próprio cabeçalho; nenhum título é movido para outro container.
  const activeView=document.querySelector('.view.active');
- if(activeView?.id==='settingsTest'){
-  restoreMobileHeaderHeading(header);
-  return;
- }
-
  if(activeView?.id==='settingsUpdates')window.initMobileUpdatesHeader?.();
- const heading=activeView?.querySelector('.view-heading');
-
- // A mesma tela pode solicitar sincronização mais de uma vez durante a transição.
- if(heading&&heading===mountedMobileHeaderHeading&&heading.parentNode===header&&mobileHeaderHeadingPlaceholder?.parentNode===activeView)return;
-
- restoreMobileHeaderHeading(header);
- if(!heading||!heading.parentNode)return;
-
- mobileHeaderHeadingPlaceholder=document.createComment('mobile-header-heading-position');
- heading.parentNode.insertBefore(mobileHeaderHeadingPlaceholder,heading);
- mountedMobileHeaderHeading=heading;
- heading.classList.add('app-header-view-heading');
- header.appendChild(heading);
 }
 let mobileViewTransitionBusy=false;
 function switchView(name){
