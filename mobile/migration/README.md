@@ -45,3 +45,4 @@ A implementação atual ainda é carregada como um conjunto: `overview-mobile.ht
 - [x] Iniciar o inventário de dependências: o carregador em `index.html` injeta fragmentos por `data-*`; `mobile-navigation.js` controla a navegação; `app.js` contém inicialização e lógica que referencia IDs de telas; o CSS mobile ainda contém regras transversais. O inventário completo por tela continua em andamento.
 - [x] Extrair e integrar Atualizações em HTML, CSS e JS próprios; serviços de atualização seguem compartilhados.
 - [x] Validar estrutura e referências do módulo Atualizações no GitHub; teste visual em dispositivo ainda pendente.
+- [x] Extrair Visão geral, Entradas, Despesas e Configurações para `mobile/screens/<tela>/index.html`; o carregador mobile agora busca cada módulo separadamente e `overview-mobile.html` deixou de conter esses quatro blocos. Desktop preservado. Validação visual e extração dos estilos/lógica específicos ainda pendentes.
