@@ -1,10 +1,11 @@
 {
-  "version": "2.23.3",
-  "desktop": "2.16.15",
+  "version": "2.23.4",
+  "desktop": "2.16.16",
   "mobile": "2.19.8",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Corrige a grade desktop da Visão geral e move o horário de atualização para fora das pílulas do cabeçalho.",
     "Corrige o cache dos estilos por versão, garante os ícones e rótulos da navegação desktop, simplifica o status de sincronização e reorganiza a Visão geral em desktop amplo.",
     "Ajusta a navegação lateral e o cabeçalho da Visão geral no desktop, remove duplicações visuais e corrige o esticamento dos cards; mantém o mobile inalterado.",
     "Separa os ajustes do inspetor visual por perfil: alterações e JSONs do desktop não são aplicados no mobile, e vice-versa.",
@@ -96,6 +97,8 @@
       "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
     ],
     "desktop": [
+      "Cabeçalho desktop sem pílulas: texto de última atualização ao lado do botão Atualizar; nome repetido ocultado.",
+      "Saldo como primeiro bloco, categorias à direita, despesas pagas abaixo do saldo e grade de desempenho com alturas uniformes.",
       "Corrige a navegação lateral linear e o status de sincronização no cabeçalho.",
       "Reorganiza a Visão geral: categorias ao lado de dois cards, despesas pagas sob o saldo e maiores gastos em largura total; remove totais repetidos do resumo.",
       "Mantém os estilos iniciais do inspetor exclusivamente no desktop e identifica o perfil nos JSONs exportados.",
