@@ -266,14 +266,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
     loadStyle('./mobile/screens/settings/weekly-report/styles.css?v='+verParam,'Não foi possível carregar os estilos do Relatório semanal.'),
     loadStyle('./mobile/screens/test/styles.css?v='+verParam,'Não foi possível carregar o estilo da tela Teste.')
    ]);
-   const tailwindConfig=document.createElement('script');
-   tailwindConfig.textContent='window.tailwind=window.tailwind||{};window.tailwind.config={corePlugins:{preflight:false}};';
-   document.head.appendChild(tailwindConfig);
-   try{
-    await loadScript('https://cdn.tailwindcss.com','Não foi possível carregar os estilos auxiliares da tela Teste.');
-   }catch(error){
-    console.warn('Tailwind indisponível; o restante do aplicativo continuará funcionando.',error);
-   }
    const testFont=document.createElement('link');
    testFont.rel='stylesheet';
    testFont.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
