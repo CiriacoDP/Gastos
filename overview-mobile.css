@@ -5576,13 +5576,15 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 }
 
 
-/* Respiro inferior e proteção dos valores sob o botão flutuante — mobile. */
+/* Respiro inferior e reserva real de espaço para os valores próximos ao botão flutuante — mobile. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
  body{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
  #overview .quick-card #mobile-quickExpense,
  #overview .quick-card #mobile-quickDue{
-  position:relative;
-  right:64px;
-  max-width:calc(55% + 64px);
+  position:static;
+  right:auto;
+  flex:0 1 55%;
+  max-width:55%;
+  margin-right:64px;
  }
 }
