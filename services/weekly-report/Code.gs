@@ -65,7 +65,7 @@ function register_(data) {
   const email = validEmail_(data.email);
   const day = Number(data.day);
   if (!Number.isInteger(day) || day < 0 || day > 6) throw new Error('Dia inválido.');
-  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(data.time || ''))) throw new Error('Horário inválido.');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(data.time || ''))) throw new Error('Horário inválido.');
   const timezone = validTimezone_(data.timezone);
   const period = ['previous_week','last_7_days','current_week'].includes(data.period) ? data.period : 'previous_week';
   const entries = validateEntries_(data.entries);
@@ -187,20 +187,18 @@ function processWeeklyReports() {
 }
 
 function buildReport_(entries, period, timezone, now, unsubscribeToken) {
-  const end = new Date(now);
-  const start = new Date(now);
+  const localDate = Utilities.formatDate(now, timezone, 'yyyy-MM-dd');
+  const weekday = Number(Utilities.formatDate(now, timezone, 'u'));
+  let startOffset = 1 - weekday;
+  let endOffset = 0;
   if (period === 'previous_week') {
-    const weekday = Number(Utilities.formatDate(now, timezone, 'u'));
-    start.setDate(start.getDate() - weekday - 6);
-    end.setDate(end.getDate() - weekday);
+    startOffset = -weekday - 6;
+    endOffset = -weekday;
   } else if (period === 'last_7_days') {
-    start.setDate(start.getDate()-7);
-  } else {
-    const weekday = Number(Utilities.formatDate(now, timezone, 'u'));
-    start.setDate(start.getDate()-weekday+1);
+    startOffset = -6;
   }
-  const from = Utilities.formatDate(start, timezone, 'yyyy-MM-dd');
-  const to = Utilities.formatDate(end, timezone, 'yyyy-MM-dd');
+  const from = shiftReportDate_(localDate, startOffset);
+  const to = shiftReportDate_(localDate, endOffset);
   const selected = entries.filter(x => x.date >= from && x.date <= to);
   const income = selected.filter(x => x.type === 'Entrada').reduce((s,x)=>s+x.value,0);
   const expense = selected.filter(x => x.type !== 'Entrada').reduce((s,x)=>s+x.value,0);
@@ -216,6 +214,12 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken) {
   return {subject:'Seu relatório semanal — Meu Dinheiro',html:html,text:text};
 }
 
+function shiftReportDate_(dateText, offset) {
+  const parts = String(dateText).split('-').map(Number);
+  const shifted = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + offset));
+  return Utilities.formatDate(shifted, 'UTC', 'yyyy-MM-dd');
+}
+
 function validateIdentity_(data) {
   if (!data.installationId || !/^inst-[a-zA-Z0-9-]{12,100}$/.test(String(data.installationId))) throw new Error('Identificador inválido.');
   if (!data.secret || String(data.secret).length < 32) throw new Error('Chave da instalação inválida.');
@@ -224,13 +228,13 @@ function validateEntries_(entries) {
   if (!Array.isArray(entries) || entries.length > 5000) throw new Error('Lista de lançamentos inválida ou muito grande.');
   return entries.map(x => {
     const date = String(x.date || '');
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new Error('Data de lançamento inválida.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Data de lançamento inválida.');
     return {date:date,type:String(x.type || 'Gasto').slice(0,30),description:String(x.description || '').slice(0,180),value:Math.max(0,Number(x.value)||0)};
   });
 }
 function validEmail_(email) {
   const value = String(email || '').trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)) throw new Error('E-mail inválido.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error('E-mail inválido.');
   return value;
 }
 function validTimezone_(timezone) {
