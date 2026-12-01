@@ -30,7 +30,7 @@ function setupWeeklyReportService() {
     sheet.setFrozenRows(1);
   }
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === WR.triggerHandler).forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger(WR.triggerHandler).timeBased().everyMinutes(15).create();
+  ScriptApp.newTrigger(WR.triggerHandler).timeBased().everyMinutes(5).create();
   props.setProperty('WR_OWNER_EMAIL', owner);
   return { owner: owner, database: ss.getUrl(), message: 'Banco criado e verificação automática configurada.' };
 }
