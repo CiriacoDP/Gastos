@@ -42,6 +42,6 @@ A implementação atual ainda é carregada como um conjunto: `overview-mobile.ht
 
 ## Registro de progresso
 - [x] Criar estrutura de pastas e documentar os limites da migração.
-- [ ] Mapear dependências reais e contratos de inicialização.
+- [x] Iniciar o inventário de dependências: o carregador em `index.html` injeta fragmentos por `data-*`; `mobile-navigation.js` controla a navegação; `app.js` contém inicialização e lógica que referencia IDs de telas; o CSS mobile ainda contém regras transversais. O inventário completo por tela continua em andamento.
 - [ ] Extrair e integrar a primeira tela (Atualizações).
 - [ ] Validar primeira tela antes de avançar.
