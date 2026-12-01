@@ -1,10 +1,11 @@
 {
-  "version": "2.23.1",
-  "desktop": "2.16.13",
+  "version": "2.23.2",
+  "desktop": "2.16.14",
   "mobile": "2.19.8",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Ajusta a navegação lateral e o cabeçalho da Visão geral no desktop, remove duplicações visuais e corrige o esticamento dos cards; mantém o mobile inalterado.",
     "Separa os ajustes do inspetor visual por perfil: alterações e JSONs do desktop não são aplicados no mobile, e vice-versa.",
     "Isola as camadas visuais e a navegação entre desktop e mobile; cada dispositivo carrega somente seus próprios estilos.",
     "Reestrutura a Visão geral com grid prioritário de 12 colunas, largura máxima de 1280px e adaptação em coluna única no mobile; remove regras conflitantes e deslocamentos que impediam o alinhamento.",
