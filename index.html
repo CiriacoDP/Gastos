@@ -149,7 +149,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   const overviewVersion=profileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
   const profileVersion=overviewVersion||declaredProfileVersion||sharedVersion;
   window.__overviewVersion=profileVersion;
-  let updatesScreenHtml='',testScreenHtml='';
+  let updatesScreenHtml='',testScreenHtml='',personalizationScreenHtml='';
   if(profile==='mobile'){
    const updatesResponse=await fetch('./mobile/screens/updates/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
    if(!updatesResponse.ok)throw new Error('Não foi possível carregar a tela Atualizações mobile.');
@@ -157,6 +157,9 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    const testResponse=await fetch('./mobile/screens/test/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
    if(!testResponse.ok)throw new Error('Não foi possível carregar a tela Teste mobile.');
    testScreenHtml=await testResponse.text();
+   const personalizationResponse=await fetch('./mobile/screens/settings/personalization/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
+   if(!personalizationResponse.ok)throw new Error('Não foi possível carregar Personalização mobile.');
+   personalizationScreenHtml=await personalizationResponse.text();
   }
   const profileTemplate=document.createElement('template');
   profileTemplate.innerHTML=profileHtml;
@@ -180,6 +183,10 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    const testScreen=testTemplate.content.querySelector('#settingsTest');
    if(!testScreen)throw new Error('O módulo Teste mobile está incompleto.');
    settingsFragment.appendChild(testScreen);
+   const personalizationTemplate=document.createElement('template');personalizationTemplate.innerHTML=personalizationScreenHtml;
+   const personalizationScreen=personalizationTemplate.content.querySelector('#settingsPersonalization');
+   if(!personalizationScreen)throw new Error('O módulo Personalização mobile está incompleto.');
+   settingsFragment.appendChild(personalizationScreen);
   }
   if(!navigationFragment||!headerFragment||!headerTarget||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&(!paymentScannerFragment||!mobileUpdateInstallFragment))||(profile==='desktop'&&(paymentScannerFragment||mobileUpdateInstallFragment))||!settingsTarget||!transactions)throw new Error('A estrutura das telas do perfil está incompleta.');
   document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
@@ -208,6 +215,8 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    await new Promise((resolve,reject)=>{updatesStyles.onload=resolve;updatesStyles.onerror=()=>reject(new Error('Não foi possível carregar o estilo de Atualizações.'));document.head.appendChild(updatesStyles);});
   }
   if(profile==='mobile'){
+   const personalizationStyles=document.createElement('link');personalizationStyles.rel='stylesheet';personalizationStyles.href='./mobile/screens/settings/personalization/styles.css?v='+encodeURIComponent(profileVersion);
+   await new Promise((resolve,reject)=>{personalizationStyles.onload=resolve;personalizationStyles.onerror=()=>reject(new Error('Não foi possível carregar os estilos de Personalização.'));document.head.appendChild(personalizationStyles);});
    const testStyles=document.createElement('link');testStyles.rel='stylesheet';testStyles.href='./mobile/screens/test/styles.css?v='+encodeURIComponent(profileVersion);
    await new Promise((resolve,reject)=>{testStyles.onload=resolve;testStyles.onerror=()=>reject(new Error('Não foi possível carregar o estilo da tela Teste.'));document.head.appendChild(testStyles);});
    const tailwindConfig=document.createElement('script');tailwindConfig.textContent='tailwind.config={corePlugins:{preflight:false}}';document.head.appendChild(tailwindConfig);
