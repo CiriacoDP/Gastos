@@ -1,10 +1,11 @@
 {
-  "version": "2.23.11",
+  "version": "2.23.12",
   "desktop": "2.16.17",
-  "mobile": "2.19.14",
+  "mobile": "2.19.15",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Integra o título Teste e o retorno para Configurações ao cabeçalho global no mobile, aproveitando a faixa que já exibe logo, conexão e atualização; elimina o cabeçalho secundário duplicado.",
     "Atualiza a apresentação da tela Teste mobile com título amplo e botão de retorno em material translúcido inspirado no iOS 26; desktop permanece inalterado.",
     "Adiciona a opção Teste abaixo de Atualizações nas Configurações mobile, com uma tela vazia e retorno para Configurações; mantém o desktop inalterado.",
     "Corrige o alinhamento dos valores de despesas e pendências no Resumo do mês mobile, reservando espaço real no flex e removendo o deslocamento relativo de 64px; mantém a apuração do brilho da navegação separada.",
@@ -133,6 +134,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Integra o título e a ação de retorno da tela Teste ao cabeçalho global do iPhone.",
       "Aplica à tela Teste uma navegação translúcida e título amplo inspirados no iOS 26.",
       "Adiciona a opção Teste abaixo de Atualizações e cria sua tela vazia nas Configurações mobile.",
       "Aumenta a área de rolagem inferior, afasta valores do botão + e prende o realce visual à aba ativa.",
