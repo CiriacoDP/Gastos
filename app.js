@@ -2279,22 +2279,30 @@ document.getElementById('settingsConnectionBack').addEventListener('click',()=>s
 
 let mountedMobileHeaderHeading=null;
 let mobileHeaderHeadingPlaceholder=null;
-function updateSettingsTestHeader(){
- if(window.__overviewProfile!=='mobile')return;
- const header=document.getElementById('appHeader');
- const screen=document.getElementById('settingsTest');
- if(!header||!screen||!screen.classList.contains('active'))return;
- const largeTitle=screen.querySelector('.settings-test-large-title');
- const compactTitle=header.querySelector('.settings-test-heading h2');
- if(!largeTitle||!compactTitle)return;
- const scrolled=window.scrollY>24;
- header.classList.toggle('settings-test-scrolled',scrolled);
- const titleTop=largeTitle.getBoundingClientRect().top;
- const headerBottom=header.getBoundingClientRect().bottom;
- const progress=Math.max(0,Math.min(1,(headerBottom+12-titleTop)/64));
- compactTitle.style.opacity=String(progress);
- compactTitle.style.filter='blur('+((1-progress)*7)+'px)';
- compactTitle.style.transform='translateY('+((1-progress)*7)+'px)';
+function updateSettingsTestHeader() {
+  if (window.__overviewProfile !== 'mobile') return;
+
+  const header = document.getElementById('appHeader');
+  const screen = document.getElementById('settingsTest');
+  if (!header || !screen || !screen.classList.contains('active')) return;
+
+  const largeTitle = screen.querySelector('.settings-test-large-title');
+  const compactTitle = header.querySelector('.settings-test-heading h2');
+  if (!largeTitle || !compactTitle) return;
+
+  const scrolled = window.scrollY > 16;
+  header.classList.toggle('settings-test-scrolled', scrolled);
+
+  const titleRect = largeTitle.getBoundingClientRect();
+  const headerBottom = header.getBoundingClientRect().bottom;
+  const distance = headerBottom - titleRect.top;
+  const progress = Math.max(0, Math.min(1, distance / 34));
+
+  compactTitle.style.opacity = String(progress);
+  compactTitle.style.transform = `translateY(${((1 - progress) * 6).toFixed(2)}px)`;
+
+  largeTitle.style.opacity = String(Math.max(0, 1 - progress * 1.15));
+  largeTitle.style.transform = `translateY(${(progress * -4).toFixed(2)}px)`;
 }
 window.addEventListener('scroll',updateSettingsTestHeader,{passive:true});
 window.addEventListener('resize',updateSettingsTestHeader);
