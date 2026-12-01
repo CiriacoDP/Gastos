@@ -1,5 +1,3 @@
-function api(){return ($('apiUrl').value||stored||'').trim()}
-
 
 let appServiceWorkerPromise=null;
 let appServiceWorkerRegistration=null;
@@ -895,163 +893,76 @@ function normalizeEntry(x){
  };
 }
 
-async function load(){
- const requestedMonth=month;
- const url=api();
+async function load() {
+ const requestedMonth = month;
+ const url = api();
 
- if(!url){
-  setStatus('Configure a conexão',false);
-  showBanner('O app ainda não está ligado à planilha. Configure a conexão para carregar seus lançamentos.',true);
+ if (!url) {
+  setStatus('Configure a conexão', false);
+  showBanner('O app ainda não está ligado à planilha. Configure a conexão para carregar seus lançamentos.', true);
   render();
   return false;
  }
 
- try{
-  setStatus('Atualizando…',true);
-  const r=await fetch(url+(url.includes('?')?'&':'?')+'action=state&month='+encodeURIComponent(requestedMonth)+'&_='+Date.now(),{cache:'no-store'});
-  if(!r.ok)throw Error('A planilha respondeu com erro HTTP '+r.status);
+ setStatus('Atualizando…', true);
+ const res = await dataServiceLoad(requestedMonth);
 
-  const d=await r.json();
-  if(d?.ok===false||d?.success===false)throw Error(d.error||d.message||'Não foi possível carregar os lançamentos');
-
-  const rows=extractEntries(d);
-  if(!rows)throw Error('A resposta do Apps Script não trouxe a lista de lançamentos.');
-
-  if(Object.prototype.hasOwnProperty.call(d,'budget'))monthlyBudgets[requestedMonth]=Math.max(0,Number(d.budget)||0);
-   const freshRows=rows.map(normalizeEntry);
-  applyPendingPaymentChanges(freshRows);
-  clearLocallySavedEntries(requestedMonth);
-  // Uma resposta atrasada nunca deve substituir a tela de outro mês.
-  if(month!==requestedMonth)return true;
-  monthExists=d.exists!==false;
-  entries=freshRows;
-  const syncedAt=new Date();
-  const syncLabel=syncedAt.toLocaleDateString('pt-BR')+' às '+syncedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  $('lastSyncText').textContent=syncLabel;
-  $('headerLastSyncText').textContent='Atualizado às '+syncedAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  const shortMonth=monthShort(month);
-  setStatus('Conectada · '+entries.length+' · '+shortMonth.charAt(0).toUpperCase()+shortMonth.slice(1)+'/'+month.slice(0,4),true);
-  showBanner('');
-  render();
-  loadAnalyticsHistory();
-  if(pendingDeferredCheckMonth===requestedMonth){
-   pendingDeferredCheckMonth='';
-   void checkDeferredInstallments(requestedMonth,freshRows);
-  }
-  return true;
-
- }catch(e){
-  if(month!==requestedMonth)return false;
-  entries=[];
-  monthExists=false;
-  setStatus('Sem conexão',false);
-  $('lastSyncText').textContent='Aguardando conexão';
-  $('headerLastSyncText').textContent='Sem conexão';
-  message('connectionMessage','Conecte-se à internet para consultar seus lançamentos. Nenhum dado financeiro offline é exibido.',true);
+ if (!res.ok) {
+  if (month !== requestedMonth) return false;
+  entries = [];
+  monthExists = false;
+  setStatus('Sem conexão', false);
+  $('lastSyncText').textContent = 'Aguardando conexão';
+  $('headerLastSyncText').textContent = 'Sem conexão';
+  message('connectionMessage', 'Conecte-se à internet para consultar seus lançamentos. Nenhum dado financeiro offline é exibido.', true);
   showBanner('O aplicativo precisa de conexão com a internet para carregar os dados. Verifique sua conexão e tente novamente.');
   render();
-  toast('Sem conexão com a internet.',true);
-  return false;
- }
-}
-
-let writeInFlight=false;
-const PAYMENT_SYNC_DELAY=3000;
-let pendingPaymentChanges=new Map();
-let paymentSyncTimer=null;
-let paymentSyncInFlight=false;
-
-function schedulePaymentSync(){
- if(paymentSyncTimer)clearTimeout(paymentSyncTimer);
- paymentSyncTimer=setTimeout(()=>{
-  paymentSyncTimer=null;
-  flushPaymentChanges();
- },PAYMENT_SYNC_DELAY);
-}
-
-async function flushPaymentChanges(){
- if(paymentSyncTimer){clearTimeout(paymentSyncTimer);paymentSyncTimer=null;}
- // Aguarda qualquer outra gravação terminar antes de enviar os pagamentos.
- while(paymentSyncInFlight||writeInFlight){
-  await new Promise(resolve=>setTimeout(resolve,50));
- }
- if(!pendingPaymentChanges.size)return true;
- if(!api()){
-  toast('Pagamentos alterados aguardando conexão com a planilha.',true);
+  toast('Sem conexão com a internet.', true);
   return false;
  }
 
- const batch=[...pendingPaymentChanges.entries()];
- batch.forEach(([id])=>pendingPaymentChanges.delete(id));
- paymentSyncInFlight=true;
- writeInFlight=true;
- let sent=0;
- let failure=null;
- try{
-  setStatus('Salvando pagamentos…',true);
-  const url=api();
-  for(let i=0;i<batch.length;i++){
-   const [id,pago]=batch[i];
-   try{
-    const response=await fetch(url,{
-     method:'POST',
-     headers:{'Content-Type':'text/plain;charset=utf-8'},
-     body:JSON.stringify({action:'togglePaid',id,pago})
-    });
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    const data=await response.json();
-    if(data?.ok===false||data?.success===false)throw new Error(data.error||data.message||'Falha ao salvar');
-    sent++;
-   }catch(error){
-    failure=error;
-    // Preserve any newer value queued while this batch was being sent.
-    for(let j=i;j<batch.length;j++){
-     const [pendingId,pendingValue]=batch[j];
-     if(!pendingPaymentChanges.has(pendingId))pendingPaymentChanges.set(pendingId,pendingValue);
-    }
-    break;
-   }
-  }
-
-  const refreshed=await load();
-  if(failure){
-   toast('Não consegui salvar todos os pagamentos ('+sent+' de '+batch.length+'). Vou tentar novamente.',true);
-  }else if(refreshed){
-   toast(batch.length===1?'Pagamento atualizado':batch.length+' pagamentos atualizados');
-  }
-  return !failure&&refreshed;
- }finally{
-  paymentSyncInFlight=false;
-  writeInFlight=false;
-  // Mudanças novas feitas enquanto o lote era enviado recebem sua própria espera.
-  if(pendingPaymentChanges.size&&!failure)schedulePaymentSync();
+ if (res.hasBudget) {
+  monthlyBudgets[requestedMonth] = res.budget;
  }
+
+ if (month !== requestedMonth) return true;
+ monthExists = res.exists;
+ entries = res.rows;
+ const syncedAt = res.syncedAt || new Date();
+ $('lastSyncText').textContent = syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+ $('headerLastSyncText').textContent = 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+ const shortMonth = monthShort(month);
+ setStatus('Conectada · ' + entries.length + ' · ' + shortMonth.charAt(0).toUpperCase() + shortMonth.slice(1) + '/' + month.slice(0, 4), true);
+ showBanner('');
+ render();
+ void loadAnalyticsHistory();
+ if (pendingDeferredCheckMonth === requestedMonth) {
+  pendingDeferredCheckMonth = '';
+  void checkDeferredInstallments(requestedMonth, res.rows);
+ }
+ return true;
 }
 
-function applyPendingPaymentChanges(rows){
- pendingPaymentChanges.forEach((pago,id)=>{
-  const item=rows.find(x=>String(x.id)===String(id));
-  if(item)item.pago=pago;
- });
-}
-
-const locallySavedEntries=new Map();
-
-function mergeLocallySavedEntries(rows,targetMonth){
- const merged=rows.slice();
- locallySavedEntries.forEach((item,key)=>{
-  if(item.mes!==targetMonth)return;
-  const index=merged.findIndex(row=>String(row.id)===String(item.id));
-  if(index>=0)merged[index]=item;
-  else merged.push(item);
- });
- return merged;
-}
-
-function clearLocallySavedEntries(targetMonth){
- locallySavedEntries.forEach((item,key)=>{
-  if(item.mes===targetMonth)locallySavedEntries.delete(key);
- });
+async function flushPaymentChanges() {
+ if (paymentSyncTimer) {
+  clearTimeout(paymentSyncTimer);
+  paymentSyncTimer = null;
+ }
+ if (!pendingPaymentChanges.size) return true;
+ if (!api()) {
+  toast('Pagamentos alterados aguardando conexão com a planilha.', true);
+  return false;
+ }
+ setStatus('Salvando pagamentos…', true);
+ const res = await runFlushPaymentChanges();
+ if (res.reason === 'empty') return true;
+ const refreshed = res.needsReload ? await load() : true;
+ if (!res.ok) {
+  toast('Não consegui salvar todos os pagamentos (' + res.sent + ' de ' + res.total + '). Vou tentar novamente.', true);
+ } else if (refreshed && res.total > 0) {
+  toast(res.total === 1 ? 'Pagamento atualizado' : res.total + ' pagamentos atualizados');
+ }
+ return !!res.ok && refreshed;
 }
 
 function applySavedEntriesLocally(items){
@@ -1083,44 +994,39 @@ function removeLocalSeriesEntries(seriesId,afterMonth){
  });
 }
 
-async function post(payload,refreshAfterSave=true){
- const url=api();
- if(!url){
-  toast('Configure a conexão com a planilha primeiro.',true);
-  showBanner('O app ainda não está ligado à planilha. Configure a conexão.',true);
+async function post(payload, refreshAfterSave = true) {
+ const url = api();
+ if (!url) {
+  toast('Configure a conexão com a planilha primeiro.', true);
+  showBanner('O app ainda não está ligado à planilha. Configure a conexão.', true);
   return null;
  }
-
- try{
-  writeInFlight=true;
-  setStatus('Salvando…',true);
-  const body=payload.item?{...payload,...payload.item}:payload;
-  const r=await fetch(url,{
-   method:'POST',
-   headers:{'Content-Type':'text/plain;charset=utf-8'},
-   body:JSON.stringify(body)
-  });
-
-  if(!r.ok)throw Error('A planilha respondeu com erro HTTP '+r.status);
-  const d=await r.json();
-  if(d?.ok===false||d?.success===false)throw Error(d.error||d.message||'Falha ao salvar');
-
-  if(refreshAfterSave){
-   const refreshed=await load();
-   if(!refreshed)throw Error('Salvou, mas não consegui atualizar a lista. Toque em atualizar para tentar de novo.');
+ setStatus('Salvando…', true);
+ writeInFlight = true;
+ try {
+  const res = await dataServicePost(payload);
+  writeInFlight = true;
+  if (!res.ok) {
+   setStatus('Erro ao sincronizar', false);
+   showBanner('Não consegui salvar: ' + res.error);
+   toast(res.error, true);
+   return null;
   }
-  return d;
-
- }catch(e){
-  setStatus('Erro ao sincronizar',false);
-  showBanner('Não consegui salvar: '+e.message);
-  toast(e.message,true);
-  return null;
- }finally{
-  writeInFlight=false;
+  if (refreshAfterSave) {
+   const refreshed = await load();
+   if (!refreshed) {
+    const errMsg = 'Salvou, mas não consegui atualizar a lista. Toque em atualizar para tentar de novo.';
+    setStatus('Erro ao sincronizar', false);
+    showBanner('Não consegui salvar: ' + errMsg);
+    toast(errMsg, true);
+    return null;
+   }
+  }
+  return res.data;
+ } finally {
+  writeInFlight = false;
  }
 }
-
 
 function monthKeysBetween(start,end,maxMonths=60){
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(start)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(end))throw new Error('Informe os meses inicial e final.');
@@ -1134,62 +1040,6 @@ function monthKeysBetween(start,end,maxMonths=60){
  }
  return keys;
 }
-async function sendRawSave(item){
- const url=api();
- const payload={action:'save',item};
- const body={...payload,...item};
- const response=await fetch(url,{
-  method:'POST',
-  headers:{'Content-Type':'text/plain;charset=utf-8'},
-  body:JSON.stringify(body)
- });
- if(!response.ok)throw new Error('Erro HTTP '+response.status+' ao salvar '+monthLabel(item.mes)+'.');
- const data=await response.json();
- if(data?.ok===false||data?.success===false)throw new Error(data.error||data.message||'A planilha recusou um lançamento de '+monthLabel(item.mes)+'.');
- return data;
-}
-
-async function sendRawDelete(id){
- const url=api();
- const response=await fetch(url,{
-  method:'POST',
-  headers:{'Content-Type':'text/plain;charset=utf-8'},
-  body:JSON.stringify({action:'delete',id})
- });
- if(!response.ok)throw new Error('Erro HTTP '+response.status+' ao excluir uma ocorrência mensal.');
- const data=await response.json();
- if(data?.ok===false||data?.success===false)throw new Error(data.error||data.message||'A planilha recusou a exclusão.');
- return data;
-}
-
-async function fetchMonthRange(startMonth,endMonth){
- if(startMonth>endMonth)return [];
- const keys=monthKeysBetween(startMonth,endMonth,36);
- const all=[];
- for(let offset=0;offset<keys.length;offset+=6){
-  const batch=keys.slice(offset,offset+6);
-  const groups=await Promise.all(batch.map(async monthKey=>{
-   const url=api();
-   const endpoint=url+(url.includes('?')?'&':'?')+'action=state&month='+encodeURIComponent(monthKey)+'&_='+Date.now();
-   const response=await fetch(endpoint,{cache:'no-store'});
-   if(!response.ok)throw new Error('Não consegui consultar '+monthLabel(monthKey)+'.');
-   const data=await response.json();
-   if(data?.ok===false||data?.success===false)throw new Error(data.error||'Falha ao consultar '+monthLabel(monthKey)+'.');
-   const rows=extractEntries(data);
-   if(!rows)throw new Error('A resposta de '+monthLabel(monthKey)+' não contém lançamentos.');
-   return rows.map(normalizeEntry);
-  }));
-  all.push(...groups.flat());
- }
- return all;
-}
-
-async function fetchSeriesRange(startMonth,endMonth,seriesId){
- if(!seriesId)return [];
- return (await fetchMonthRange(startMonth,endMonth))
-  .filter(row=>decodeCategory(row.categoria).seriesId===seriesId);
-}
-
 async function checkDeferredInstallments(targetMonth,currentRows){
  try{
   if(!api())return;
@@ -1431,41 +1281,34 @@ function monthShort(value){
  const [y,m]=value.split('-').map(Number);
  return new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'short'}).replace('.','');
 }
-async function loadAnalyticsHistory(force=false){
- const isDesktop=window.matchMedia('(min-width: 980px)').matches;
- const requestedBase=month;
- if(analyticsHistoryLoading)return;
- if(!force&&analyticsHistoryBase===requestedBase&&Date.now()-analyticsHistoryFetchedAt<90000)return;
- analyticsHistoryLoading=true;
- analyticsHistoryBase=requestedBase;
- analyticsHistoryFetchedAt=Date.now();
- const url=api();
- if(!url){analyticsHistoryLoading=false;return;}
- const historyMonths=isDesktop
-  ?Array.from({length:5},(_,i)=>monthOffset(requestedBase,i-5))
-  :[monthOffset(requestedBase,-1)];
- renderAnalytics(entries.filter(x=>x.mes===month));
- try{
-  const results=await Promise.all(historyMonths.map(async monthKey=>{
-   try{
-    const endpoint=url+(url.includes('?')?'&':'?')+'action=state&month='+encodeURIComponent(monthKey)+'&_='+Date.now();
-    const response=await fetch(endpoint,{cache:'no-store'});
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    const data=await response.json();
-    if(data?.ok===false||data?.success===false)throw new Error(data.error||'Falha na leitura');
-    const rows=extractEntries(data);
-    if(!rows)throw new Error('Resposta sem lançamentos');
-    const normalized=rows.map(normalizeEntry);
-    return [monthKey,normalized];
-   }catch(error){return [monthKey,null];}
-  }));
-  results.forEach(([key,rows])=>{if(rows)analyticsHistory.set(key,rows);});
- }finally{
-  analyticsHistoryLoading=false;
-  renderAnalytics(entries.filter(x=>x.mes===month));
-  if(month!==requestedBase)loadAnalyticsHistory(true);
+async function loadAnalyticsHistory(force = false) {
+ const isDesktop = window.matchMedia('(min-width: 980px)').matches;
+ const requestedBase = month;
+ if (analyticsHistoryLoading) return;
+ if (!force && analyticsHistoryBase === requestedBase && Date.now() - analyticsHistoryFetchedAt < 90000) return;
+ analyticsHistoryLoading = true;
+ analyticsHistoryBase = requestedBase;
+ analyticsHistoryFetchedAt = Date.now();
+ if (!api()) {
+  analyticsHistoryLoading = false;
+  return;
+ }
+ const historyMonths = isDesktop
+  ? Array.from({ length: 5 }, (_, i) => monthOffset(requestedBase, i - 5))
+  : [monthOffset(requestedBase, -1)];
+ renderAnalytics(entries.filter(x => x.mes === month));
+ try {
+  const loaded = await fetchMonthsMap(historyMonths);
+  loaded.forEach((rows, key) => {
+   analyticsHistory.set(key, rows);
+  });
+ } finally {
+  analyticsHistoryLoading = false;
+  renderAnalytics(entries.filter(x => x.mes === month));
+  if (month !== requestedBase) loadAnalyticsHistory(true);
  }
 }
+
 function getMonthlyBudget(monthKey){
  return Number(monthlyBudgets[monthKey]||0)||0;
 }
@@ -2636,34 +2479,27 @@ document.addEventListener('keydown',e=>{
 function entryFingerprint(item){
  return JSON.stringify([String(item.id),item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago]);
 }
-async function validateEditingSnapshot(){
- if(!editingId||!editingSnapshot)return true;
- const url=api();
- if(!url)return false;
- try{
-  const endpoint=url+(url.includes('?')?'&':'?')+'action=state&month='+encodeURIComponent(editingSnapshot.mes)+'&_='+Date.now();
-  const response=await fetch(endpoint,{cache:'no-store'});
-  if(!response.ok)throw new Error('Não foi possível conferir a versão atual.');
-  const data=await response.json();
-  const rows=extractEntries(data);
-  if(!rows)throw new Error('Não foi possível conferir o lançamento.');
-  const latest=rows.map(normalizeEntry).find(x=>String(x.id)===String(editingId));
-  if(!latest){
-   await appAlert('Este lançamento não está mais na planilha. Vou atualizar a lista; suas alterações não foram gravadas.');
-   if(editingSnapshot.mes===month)await load();
-   return false;
-  }
-  if(entryFingerprint(latest)!==entryFingerprint(editingSnapshot)){
-   await appAlert('Outra pessoa alterou este lançamento enquanto você o editava. Suas alterações não foram gravadas para evitar sobrescrever os dados. A lista será atualizada.');
-   if(editingSnapshot.mes===month)await load();
-   return false;
-  }
-  return true;
- }catch(error){
+async function validateEditingSnapshot() {
+ if (!editingId || !editingSnapshot) return true;
+ if (!api()) return false;
+ const snap = await fetchEntrySnapshot(editingSnapshot.mes, editingId);
+ if (!snap.ok) {
   await appAlert('Não consegui verificar se este lançamento foi alterado por outra pessoa. Por segurança, nada foi gravado. Tente novamente.');
   return false;
  }
+ if (snap.reason === 'not_found') {
+  await appAlert('Este lançamento não está mais na planilha. Vou atualizar a lista; suas alterações não foram gravadas.');
+  if (editingSnapshot.mes === month) await load();
+  return false;
+ }
+ if (entryFingerprint(snap.entry) !== entryFingerprint(editingSnapshot)) {
+  await appAlert('Outra pessoa alterou este lançamento enquanto você o editava. Suas alterações não foram gravadas para evitar sobrescrever os dados. A lista será atualizada.');
+  if (editingSnapshot.mes === month) await load();
+  return false;
+ }
+ return true;
 }
+
 
 $('entryForm').addEventListener('submit',async e=>{
  e.preventDefault();
