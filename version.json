@@ -1,10 +1,11 @@
 {
-  "version": "2.23.10",
+  "version": "2.23.11",
   "desktop": "2.16.17",
-  "mobile": "2.19.13",
+  "mobile": "2.19.14",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Atualiza a apresentação da tela Teste mobile com título amplo e botão de retorno em material translúcido inspirado no iOS 26; desktop permanece inalterado.",
     "Adiciona a opção Teste abaixo de Atualizações nas Configurações mobile, com uma tela vazia e retorno para Configurações; mantém o desktop inalterado.",
     "Corrige o alinhamento dos valores de despesas e pendências no Resumo do mês mobile, reservando espaço real no flex e removendo o deslocamento relativo de 64px; mantém a apuração do brilho da navegação separada.",
     "Ajusta o respiro inferior mobile, protege valores sob o botão flutuante e vincula o brilho da navegação à aba ativa.",
@@ -132,6 +133,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Aplica à tela Teste uma navegação translúcida e título amplo inspirados no iOS 26.",
       "Adiciona a opção Teste abaixo de Atualizações e cria sua tela vazia nas Configurações mobile.",
       "Aumenta a área de rolagem inferior, afasta valores do botão + e prende o realce visual à aba ativa.",
       "Restaura os estilos das ações rápidas no mobile, preservando a abertura, animação e ações existentes.",
