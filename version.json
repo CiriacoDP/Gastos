@@ -1,10 +1,11 @@
 {
-  "version": "2.23.15",
+  "version": "2.23.16",
   "desktop": "2.16.17",
-  "mobile": "2.19.18",
+  "mobile": "2.19.19",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Ajusta a área de conteúdo da tela Teste mobile para altura de 100 px e deslocamento -2 px, -22,484375 px.",
     "Ajusta o cabeçalho inicial da aba Teste para usar a área segura superior dinâmica do iPhone e uma faixa de conteúdo de 60 px, removendo a altura fixa de 150 px.",
     "Ajusta a tela Teste mobile com cabeçalho superior de 150 px no estado inicial e deslocamento vertical de -22,5625 px no título grande; preserva o recolhimento durante a rolagem.",
     "Implementa na tela Teste mobile o recolhimento do cabeçalho: botão Voltar permanece, a barra superior compacta ao rolar e o título grande transita com desfoque progressivo para o título central do cabeçalho.",
@@ -137,6 +138,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Define a área de conteúdo da tela Teste com 100 px de altura e translate de -2 px -22,484375 px.",
       "Ajusta a aba Teste para respeitar safe-area-inset-top do iPhone, mantendo a faixa do aplicativo em 60 px.",
       "Define altura de 150 px para a faixa superior do cabeçalho na tela Teste e desloca o título grande 22,5625 px para cima.",
       "Adiciona cabeçalho recolhível estilo iOS à tela Teste, com título grande que aparece progressivamente no topo conforme a rolagem.",
