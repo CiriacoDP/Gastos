@@ -1,10 +1,11 @@
 {
-  "version": "2.19.20",
+  "version": "2.19.21",
   "desktop": "2.16.11",
   "mobile": "2.19.6",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Adiciona exclusão das alterações do elemento e permite movê-lo entre containers por arraste, preservando sua posição visual; mantém o encaixe inteligente.",
     "Adiciona redimensionamento independente pela borda superior e corrige o acesso às alças laterais do painel do inspetor no desktop.",
     "Adiciona redimensionamento visual dos elementos selecionados no inspetor desktop e copia automaticamente o JSON ao salvar; mantém o mobile inalterado.",
     "Adiciona alças de redimensionamento ao painel do inspetor no desktop, preservando o tamanho ao trocar o elemento e mantendo o painel mobile inalterado.",
@@ -47,6 +48,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Adiciona exclusão das alterações do elemento e permite movê-lo entre containers por arraste, preservando sua posição visual; mantém o encaixe inteligente.",
       "Estabiliza a altura mínima do cabeçalho mobile para evitar que ele encolha ao trocar de tela.",
       "Exibe somente a novidade correspondente à versão anunciada, sem repetir o histórico de alterações.",
       "Atualiza a navegação para integrar o cabeçalho da tela ativa ao cabeçalho superior no mobile.",
