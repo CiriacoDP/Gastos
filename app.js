@@ -376,7 +376,7 @@ function isMobileUpdatesViewActive(){
 const MOBILE_UPDATE_SHARED_FILES=[
  'index.html','app.js','sw.js','version.json','manifest.webmanifest',
  'appearance.css','manual-light-theme.css','navigation.css','mobile-navigation.css',
- 'mobile-navigation.js','navigation.js','overview-mobile.html','overview-mobile.css',
+ 'mobile-navigation.js','navigation.js','overview-mobile.html','overview-mobile.css','mobile/screens/updates/index.html','mobile/screens/updates/styles.css','mobile/screens/updates/screen.js',
  'overview-desktop.html','overview-desktop.css','assets/app-icon.png'
 ];
 let mobileInlineProgressTimer=null;
@@ -2295,29 +2295,7 @@ function initSettingsTestFrame(){
  frame.addEventListener('load',bindBackButton);
  if(frame.contentDocument && frame.contentDocument.readyState==='complete')bindBackButton();
 }
-function initMobileUpdatesHeader(){
- if(APP_PROFILE!=='mobile')return;
- const screen=document.getElementById('settingsUpdates');
- const scrollArea=document.getElementById('settingsUpdatesScroll');
- const header=screen?.querySelector('.update-ios-header');
- const largeTitle=document.getElementById('settingsUpdatesLargeTitle');
- const compactTitle=document.getElementById('settingsUpdatesCompactTitle');
- if(!screen||!scrollArea||!header||!largeTitle||!compactTitle||scrollArea.dataset.headerSyncReady==='true')return;
- const sync=()=>{
-  const scrollTop=scrollArea.scrollTop;
-  const progress=Math.max(0,Math.min(1,(scrollTop-72)/28));
-  header.classList.toggle('is-scrolled',scrollTop>8);
-  compactTitle.classList.toggle('is-visible',progress>0.01);
-  compactTitle.style.opacity=String(progress);
-  compactTitle.style.transform='translate(-50%,'+((1-progress)*6)+'px)';
-  largeTitle.style.opacity=String(1-progress);
-  largeTitle.style.transform='translateY('+(-5*progress)+'px)';
- };
- scrollArea.dataset.headerSyncReady='true';
- scrollArea.addEventListener('scroll',sync,{passive:true});
- window.addEventListener('resize',sync);
- sync();
-}
+
 function syncMobileHeaderHeading(){
  if(window.__overviewProfile!=='mobile')return;
  if(document.getElementById('settingsTest')?.classList.contains('active')){
@@ -2341,7 +2319,7 @@ function syncMobileHeaderHeading(){
  mountedMobileHeaderHeading=null;
  mobileHeaderHeadingPlaceholder=null;
  const activeView=document.querySelector('.view.active');
- if(activeView?.id==='settingsUpdates')initMobileUpdatesHeader();
+ if(activeView?.id==='settingsUpdates')window.initMobileUpdatesHeader?.();
  const heading=activeView?.querySelector('.view-heading');
  if(!heading)return;
  mobileHeaderHeadingPlaceholder=document.createComment('mobile-header-heading-position');

@@ -1,10 +1,11 @@
 {
-  "version": "2.23.22",
+  "version": "2.23.23",
   "desktop": "2.16.17",
-  "mobile": "2.19.25",
+  "mobile": "2.19.26",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Separa Atualizações mobile em HTML, CSS e JS próprios, mantendo serviços de atualização compartilhados e desktop intacto.",
     "Ajusta o ponto de transição do título compacto na tela Atualizações mobile para evitar título duplicado antes da rolagem.",
     "Corrige a tela Atualizações mobile: remove cabeçalhos globais duplicados, elimina espaçamentos indevidos e aplica tela independente com Large Title e cabeçalho translúcido no padrão iOS.",
     "Reproduz na tela Atualizações mobile o cabeçalho translúcido, a transição entre título grande e compacto e a rolagem independente; desktop e funções de atualização preservados.",
