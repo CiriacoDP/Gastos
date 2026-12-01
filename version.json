@@ -1,10 +1,11 @@
 {
-  "version": "2.23.8",
+  "version": "2.23.9",
   "desktop": "2.16.17",
-  "mobile": "2.19.11",
+  "mobile": "2.19.12",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Corrige o alinhamento dos valores de despesas e pendências no Resumo do mês mobile, reservando espaço real no flex e removendo o deslocamento relativo de 64px; mantém a apuração do brilho da navegação separada.",
     "Ajusta o respiro inferior mobile, protege valores sob o botão flutuante e vincula o brilho da navegação à aba ativa.",
     "Corrige a grade superior da Visão geral desktop: preserva as áreas nomeadas dos cards e remove declarações auto que anulavam seu posicionamento.",
     "Restaura no perfil mobile os estilos originais das ações rápidas, com itens ocultos até abrir o menu.",
