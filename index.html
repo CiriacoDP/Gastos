@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 
-<meta name="app-version" content="2.23.23">
+<meta name="app-version" content="2.23.24">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -149,11 +149,14 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   const overviewVersion=profileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
   const profileVersion=overviewVersion||declaredProfileVersion||sharedVersion;
   window.__overviewVersion=profileVersion;
-  let updatesScreenHtml='';
+  let updatesScreenHtml='',testScreenHtml='';
   if(profile==='mobile'){
    const updatesResponse=await fetch('./mobile/screens/updates/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
    if(!updatesResponse.ok)throw new Error('Não foi possível carregar a tela Atualizações mobile.');
    updatesScreenHtml=await updatesResponse.text();
+   const testResponse=await fetch('./mobile/screens/test/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
+   if(!testResponse.ok)throw new Error('Não foi possível carregar a tela Teste mobile.');
+   testScreenHtml=await testResponse.text();
   }
   const profileTemplate=document.createElement('template');
   profileTemplate.innerHTML=profileHtml;
@@ -173,6 +176,10 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    const updatesScreen=updatesTemplate.content.querySelector('#settingsUpdates');
    if(!updatesScreen)throw new Error('O módulo Atualizações mobile está incompleto.');
    settingsFragment.appendChild(updatesScreen);
+   const testTemplate=document.createElement('template');testTemplate.innerHTML=testScreenHtml;
+   const testScreen=testTemplate.content.querySelector('#settingsTest');
+   if(!testScreen)throw new Error('O módulo Teste mobile está incompleto.');
+   settingsFragment.appendChild(testScreen);
   }
   if(!navigationFragment||!headerFragment||!headerTarget||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&(!paymentScannerFragment||!mobileUpdateInstallFragment))||(profile==='desktop'&&(paymentScannerFragment||mobileUpdateInstallFragment))||!settingsTarget||!transactions)throw new Error('A estrutura das telas do perfil está incompleta.');
   document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
@@ -200,6 +207,13 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    updatesStyles.href='./mobile/screens/updates/styles.css?v='+encodeURIComponent(profileVersion);
    await new Promise((resolve,reject)=>{updatesStyles.onload=resolve;updatesStyles.onerror=()=>reject(new Error('Não foi possível carregar o estilo de Atualizações.'));document.head.appendChild(updatesStyles);});
   }
+  if(profile==='mobile'){
+   const testStyles=document.createElement('link');testStyles.rel='stylesheet';testStyles.href='./mobile/screens/test/styles.css?v='+encodeURIComponent(profileVersion);
+   await new Promise((resolve,reject)=>{testStyles.onload=resolve;testStyles.onerror=()=>reject(new Error('Não foi possível carregar o estilo da tela Teste.'));document.head.appendChild(testStyles);});
+   const tailwind=document.createElement('script');tailwind.src='https://cdn.tailwindcss.com';
+   await new Promise((resolve,reject)=>{tailwind.onload=resolve;tailwind.onerror=()=>reject(new Error('Não foi possível carregar os estilos auxiliares da tela Teste.'));document.head.appendChild(tailwind);});
+   const testFont=document.createElement('link');testFont.rel='stylesheet';testFont.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';document.head.appendChild(testFont);
+  }
   const navigationScript=document.createElement('script');
   navigationScript.src=profile==='mobile'?'./mobile-navigation.js?v='+encodeURIComponent(sharedVersion)+'-'+Date.now():'./navigation.js?v='+encodeURIComponent(sharedVersion)+'-'+Date.now();
   await new Promise((resolve,reject)=>{
@@ -215,6 +229,10 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    const updatesScript=document.createElement('script');
    updatesScript.src='./mobile/screens/updates/screen.js?v='+encodeURIComponent(profileVersion);
    await new Promise((resolve,reject)=>{updatesScript.onload=resolve;updatesScript.onerror=()=>reject(new Error('Não foi possível iniciar a tela Atualizações.'));document.body.appendChild(updatesScript);});
+  }
+  if(profile==='mobile'){
+   const testScript=document.createElement('script');testScript.src='./mobile/screens/test/screen.js?v='+encodeURIComponent(profileVersion);
+   await new Promise((resolve,reject)=>{testScript.onload=resolve;testScript.onerror=()=>reject(new Error('Não foi possível iniciar a tela Teste.'));document.body.appendChild(testScript);});
   }
   const app=document.createElement('script');
   app.src='./app.js?v='+encodeURIComponent(sharedVersion)+'-'+Date.now();
