@@ -4721,3 +4721,41 @@ body.settings-section-open #appHeader{display:none!important}
 }
 
 }
+
+
+/* Correções pontuais da Visão geral — somente desktop. */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ /* O cabeçalho usa exatamente a largura útil do conteúdo e o mesmo limite do overview-layout. */
+ header.shell#appHeader{
+  box-sizing:border-box!important;
+  width:min(100%,1280px)!important;
+  max-width:1280px!important;
+  margin-left:auto!important;margin-right:auto!important;
+  padding-left:0!important;padding-right:0!important;
+ }
+ /* Mantém o nome no cabeçalho, mas evita repetir a marca já presente na sidebar. */
+ #appHeader .desktop-header-brand .brand-mark{display:none!important}
+ /* Status simples, posicionado ao lado das ações; o texto de sincronização continua dinâmico. */
+ #appHeader .desktop-header-content{position:relative!important}
+ #appHeader .desktop-header-status{
+  position:absolute!important;right:104px!important;top:50%!important;
+  transform:translateY(-50%)!important;
+  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
+  width:auto!important;margin:0!important;padding:0!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;
+  color:var(--mut)!important;font-size:12px!important;white-space:nowrap!important;
+ }
+ #appHeader .desktop-header-status .status-pill:first-child{display:none!important}
+ #appHeader .desktop-header-status .status-sync-pill{
+  display:inline-flex!important;align-items:center!important;gap:0!important;
+  min-height:0!important;padding:0!important;border:0!important;
+  border-radius:0!important;background:transparent!important;white-space:nowrap!important;
+ }
+ #appHeader .desktop-header-status .status-sync-pill svg{display:none!important}
+ /* Remove a repetição do mês no card sem remover o elemento usado pelo JavaScript. */
+ #overview .balance-period{display:none!important}
+ /* Etapa 1: impede que o grid estique artificialmente os dois cards. */
+ #overview .overview-grid{align-items:start!important}
+ #overview .overview-grid>.summary,
+ #overview .overview-grid>.quick-card{height:auto!important;min-height:0!important}
+}
