@@ -1,0 +1,66 @@
+const STORAGE_KEY='gastos2026_appweb_url_v1';
+const MONTH_STORAGE_KEY='gastos2026_appweb_last_month_v1';
+let entries=[],editingId=null,editingSnapshot=null,pendingDelete=false,filter='all',detailFilter='all',type='Gasto',nature='Fixa',monthExists=true;
+let importantFilter=false;
+const selectedCategoryFilters=new Set();
+let privacyMode=false;
+const PRIVACY_STORAGE_KEY='gastos2026_privacy_mode_v1';
+let analyticsHistory=new Map();
+let analyticsHistoryBase='';
+let analyticsHistoryFetchedAt=0;
+let analyticsHistoryLoading=false;
+let monthlyBudgets=Object.create(null);
+
+(function clearLegacyFinancialSnapshots(){try{const keys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith('gastos2026_month_snapshot_v1_'))keys.push(key);}keys.forEach(key=>localStorage.removeItem(key));}catch(error){}})();
+
+const isMobileOverview=()=>window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
+const $=id=>{
+ const mobile=isMobileOverview()?document.getElementById('mobile-'+id):null;
+ return mobile||document.getElementById(id);
+};
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date();
+const monthNow=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+
+function getSavedMonth(){
+ try{
+  const saved=localStorage.getItem(MONTH_STORAGE_KEY)||'';
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(saved)?saved:monthNow;
+ }catch(e){
+  return monthNow;
+ }
+}
+
+function saveCurrentMonth(){
+ try{
+  localStorage.setItem(MONTH_STORAGE_KEY,month);
+ }catch(e){}
+}
+
+let month=getSavedMonth();
+let stored='';
+
+try{stored=localStorage.getItem(STORAGE_KEY)||''}catch(e){}
+$('apiUrl').value=stored;
+
+const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=a=>a.reduce((s,x)=>s+Number(x.valor||0),0);
+
+function monthLabel(m){
+ const [y,mo]=m.split('-').map(Number);
+ const s=new Date(y,mo-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+ return s.charAt(0).toUpperCase()+s.slice(1);
+}
+
+let pendingDeferredCheckMonth='';
+function shiftMonth(d){
+ const [y,mo]=month.split('-').map(Number);
+ const dt=new Date(y,mo-1+d,1);
+ month=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}`;
+ pendingDeferredCheckMonth=month;
+ saveCurrentMonth();
+ entries=[];
+  render();
+  load();
+}
