@@ -1,0 +1,325 @@
+<section class="view settings-detail-screen" id="settingsTest" aria-label="Tela Teste">
+ <div class="settings-test-module">
+<!-- Controles discretos fora do frame no desktop para testar a rolagem ou abrir o código -->
+  <div class="fixed top-4 right-4 z-50 hidden sm:flex flex-col gap-2">
+    <button
+      id="settingsTestOpenCodeBtn"
+      type="button"
+      class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0a84ff]/20 hover:bg-[#0a84ff]/30 text-[#59a9ff] border border-[#0a84ff]/40 backdrop-blur-md transition cursor-pointer"
+    >
+      Ver Código (HTML / CSS / JS)
+    </button>
+    <button
+      id="settingsTestToggleScrollBtn"
+      type="button"
+      class="px-3.5 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/15 text-slate-200 border border-white/15 backdrop-blur-md transition cursor-pointer"
+    >
+      Alternar Rolagem
+    </button>
+  </div>
+
+  <!-- Aparelho iPhone -->
+  <div class="iphone-bezel" role="region" aria-label="Prévia iPhone Dark Mode">
+    <div class="iphone-screen">
+      <!-- Cabeçalho superior cobrindo até o topo absoluto da tela -->
+      <header id="settingsTestTopHeader" class="ios-top-header" aria-label="Cabeçalho superior da tela Teste">
+        <div id="settingsTestNavBar" class="ios-nav-bar">
+          <button
+            id="settingsTestBackBtn"
+            type="button"
+            class="settings-back-button"
+            data-settings-back
+            aria-label="Voltar para Configurações"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6"></path>
+            </svg>
+          </button>
+          <h2 id="settingsTestCompactTitle" class="ios-compact-title" aria-hidden="true">Teste</h2>
+        </div>
+      </header>
+
+      <!-- Área rolável da tela #settingsTest -->
+      <div id="settingsTestScrollContainer" class="settings-test-scroll-area">
+        <!-- Conteúdo principal de #settingsTest -->
+        <main id="settingsTestContent" class="settings-test-content">
+          <h1 id="settingsTestLargeTitle" class="settings-test-large-title">Teste</h1>
+        </main>
+      </div>
+
+      <!-- Barra inferior mobile estilo iOS com "Ajustes" ativo -->
+      <nav class="ios-tab-bar" aria-label="Navegação principal">
+        <button type="button" class="ios-tab-item" aria-label="Início">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20h14V9.5"></path>
+          </svg>
+          <span>Início</span>
+        </button>
+
+        <button type="button" class="ios-tab-item" aria-label="Entradas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 8v8"></path>
+            <path d="M8.5 12.5L12 16l3.5-3.5"></path>
+          </svg>
+          <span>Entradas</span>
+        </button>
+
+        <button type="button" class="ios-tab-item" aria-label="Saídas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 16V8"></path>
+            <path d="M8.5 11.5L12 8l3.5 3.5"></path>
+          </svg>
+          <span>Saídas</span>
+        </button>
+
+        <button type="button" class="ios-tab-item is-active" aria-current="page" aria-label="Ajustes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <circle cx="9" cy="7" r="2.2"></circle>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+            <circle cx="15" cy="17" r="2.2"></circle>
+          </svg>
+          <span>Ajustes</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Modal / Painel de Código HTML, CSS e JS -->
+  <div id="settingsTestCodeModal" class="code-drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="codeModalTitle">
+    <div class="w-full max-w-2xl rounded-2xl bg-[#11151c] border border-white/15 p-5 shadow-2xl">
+      <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+        <div>
+          <h3 id="codeModalTitle" class="text-base font-semibold text-white">Código da Tela Teste (#settingsTest)</h3>
+          <p class="text-xs text-slate-400">Estrutura HTML, estilos CSS iOS e transição de cabeçalho em JS</p>
+        </div>
+        <button
+          id="settingsTestCloseCodeBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 text-slate-200 cursor-pointer"
+        >
+          Fechar
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 my-3">
+        <div class="flex gap-1.5">
+          <button data-tab="html" type="button" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0a84ff] text-white cursor-pointer">HTML</button>
+          <button data-tab="css" type="button" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 text-slate-300 hover:bg-white/15 cursor-pointer">CSS</button>
+          <button data-tab="js" type="button" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 text-slate-300 hover:bg-white/15 cursor-pointer">JS</button>
+        </div>
+        <button
+          id="settingsTestCopyCodeBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 cursor-pointer"
+        >
+          Copiar trecho
+        </button>
+      </div>
+
+      <pre id="settingsTestCodeViewer" class="code-block"></pre>
+      <div id="settingsTestCopyFeedback" class="mt-2 text-xs text-emerald-400 h-4"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const scrollContainer = document.getElementById('scrollContainer');
+      const topHeader = document.getElementById('iosTopHeader');
+      const navBar = document.getElementById('iosNavBar');
+      const largeTitle = document.getElementById('largeTitle');
+      const compactTitle = document.getElementById('compactTitle');
+      const toggleScrollBtn = document.getElementById('toggleScrollBtn');
+      const backBtn = document.getElementById('backBtn');
+
+      const openCodeBtn = document.getElementById('openCodeBtn');
+      const closeCodeBtn = document.getElementById('closeCodeBtn');
+      const codeModal = document.getElementById('codeModal');
+      const codeViewer = document.getElementById('codeViewer');
+      const copyCodeBtn = document.getElementById('copyCodeBtn');
+      const copyFeedback = document.getElementById('copyFeedback');
+      const tabButtons = document.querySelectorAll('.code-tab-btn');
+
+      // Trechos de código para visualização e cópia
+      const snippets = {
+        html: `<section class="view settings-detail-screen" id="settingsTest">
+  <div class="view-heading settings-test-heading">
+    <button type="button" class="settings-back-button" data-settings-back aria-label="Voltar para Configurações">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </button>
+    <h2 aria-hidden="true">Teste</h2>
+  </div>
+  <div class="settings-test-content">
+    <h1 class="settings-test-large-title">Teste</h1>
+  </div>
+</section>`,
+
+        css: `.ios-nav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  transition: background-color 0.22s ease, backdrop-filter 0.22s ease;
+}
+
+.ios-nav-bar.is-scrolled {
+  background: rgba(18, 20, 24, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.14);
+}
+
+.settings-back-button {
+  position: absolute;
+  left: 6px;
+  color: #0a84ff;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.settings-test-large-title {
+  font-size: 34px;
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}`,
+
+        js: `function updateSettingsTestHeader(container, navBar, largeTitle, compactTitle) {
+  if (!container || !navBar || !largeTitle || !compactTitle) return;
+
+  const scrollTop = container.scrollTop;
+  const scrolled = scrollTop > 14;
+  navBar.classList.toggle('is-scrolled', scrolled);
+
+  const navRect = navBar.getBoundingClientRect();
+  const titleRect = largeTitle.getBoundingClientRect();
+  const distance = navRect.bottom - titleRect.top;
+  const progress = Math.max(0, Math.min(1, distance / 34));
+
+  compactTitle.style.opacity = String(progress);
+  compactTitle.style.transform = \`translateY(\${((1 - progress) * 6).toFixed(2)}px)\`;
+
+  largeTitle.style.opacity = String(Math.max(0, 1 - progress * 1.15));
+  largeTitle.style.transform = \`translateY(\${(progress * -4).toFixed(2)}px)\`;
+}`
+      };
+
+      let activeTab = 'html';
+
+      function renderSnippet() {
+        codeViewer.textContent = snippets[activeTab] || '';
+        tabButtons.forEach((btn) => {
+          const isSelected = btn.dataset.tab === activeTab;
+          btn.className = isSelected
+            ? 'code-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0a84ff] text-white cursor-pointer'
+            : 'code-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 text-slate-300 hover:bg-white/15 cursor-pointer';
+        });
+      }
+
+      // Atualiza o estado de rolagem e transição dos títulos dentro do container
+      function syncScrollState() {
+        try {
+          const scrollTop = scrollContainer.scrollTop;
+          const scrolled = scrollTop > 14;
+          if (topHeader) {
+            topHeader.classList.toggle('is-scrolled', scrolled);
+          }
+          navBar.classList.toggle('is-scrolled', scrolled);
+
+          const navRect = navBar.getBoundingClientRect();
+          const titleRect = largeTitle.getBoundingClientRect();
+          const distance = navRect.bottom - titleRect.top;
+          const progress = scrolled ? Math.max(0, Math.min(1, distance / 34)) : 0;
+
+          compactTitle.style.visibility = progress > 0.02 ? 'visible' : 'hidden';
+          compactTitle.style.opacity = String(progress);
+          compactTitle.style.transform = `translateY(${((1 - progress) * 6).toFixed(2)}px)`;
+
+          largeTitle.style.opacity = String(Math.max(0, 1 - progress * 1.15));
+          largeTitle.style.transform = `translateY(${(progress * -4).toFixed(2)}px)`;
+
+          if (toggleScrollBtn) {
+            toggleScrollBtn.textContent = scrollTop > 80 ? 'Voltar ao Topo' : 'Alternar Rolagem';
+          }
+        } catch (err) {
+          console.error('Erro ao atualizar cabeçalho:', err);
+        }
+      }
+
+      scrollContainer.addEventListener('scroll', syncScrollState, { passive: true });
+      window.addEventListener('resize', syncScrollState);
+
+      if (toggleScrollBtn) {
+        toggleScrollBtn.addEventListener('click', () => {
+          const targetTop = scrollContainer.scrollTop > 80 ? 0 : 140;
+          scrollContainer.scrollTo({ top: targetTop, behavior: 'smooth' });
+        });
+      }
+
+      backBtn.addEventListener('click', () => {
+        scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+        backBtn.style.opacity = '0.45';
+        setTimeout(() => {
+          backBtn.style.opacity = '';
+        }, 180);
+      });
+
+      if (openCodeBtn) {
+        openCodeBtn.addEventListener('click', () => {
+          renderSnippet();
+          copyFeedback.textContent = '';
+          codeModal.classList.add('open');
+        });
+      }
+
+      closeCodeBtn.addEventListener('click', () => {
+        codeModal.classList.remove('open');
+      });
+
+      codeModal.addEventListener('click', (e) => {
+        if (e.target === codeModal) {
+          codeModal.classList.remove('open');
+        }
+      });
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          renderSnippet();
+          copyFeedback.textContent = '';
+        });
+      });
+
+      copyCodeBtn.addEventListener('click', () => {
+        const text = snippets[activeTab] || '';
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.setAttribute('readonly', '');
+        tempArea.style.position = 'absolute';
+        tempArea.style.left = '-9999px';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        try {
+          document.execCommand('copy');
+          copyFeedback.textContent = `Trecho ${activeTab.toUpperCase()} copiado.`;
+        } catch (err) {
+          copyFeedback.textContent = 'Não foi possível copiar automaticamente.';
+        }
+        document.body.removeChild(tempArea);
+      });
+
+      syncScrollState();
+    })();
+  </script>
+ </div>
+</section>
