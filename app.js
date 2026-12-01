@@ -3023,14 +3023,25 @@ setInterval(async()=>{
 
 // Não há sincronização automática ao trocar de aba ou voltar ao aplicativo.
 
-// Mantém a cor da interface do navegador alinhada ao tema do sistema.
+// Mantém a área segura e a barra do navegador alinhadas ao tema ativo.
 (function syncSystemThemeColor(){
- const media=window.matchMedia('(prefers-color-scheme: dark)');
+ const root=document.documentElement;
  const meta=document.querySelector('meta[name="theme-color"]');
- const update=()=>{if(meta)meta.setAttribute('content',media.matches?'#090e14':'#f3f6fa')};
+ const mobile=window.__appProfile==='mobile';
+ const media=window.matchMedia('(prefers-color-scheme: dark)');
+ const update=()=>{
+  if(!meta)return;
+  const color=mobile
+   ?getComputedStyle(root).getPropertyValue('--bg').trim()||'#f2f2f7'
+   :(media.matches?'#090e14':'#f3f6fa');
+  meta.setAttribute('content',color);
+ };
  update();
  if(media.addEventListener)media.addEventListener('change',update);
  else if(media.addListener)media.addListener(update);
+ if(mobile&&window.MutationObserver){
+  new MutationObserver(update).observe(root,{attributes:true,attributeFilter:['data-theme']});
+ }
 })();
 
 

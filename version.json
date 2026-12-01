@@ -1,10 +1,11 @@
 {
-  "version": "2.24.2",
+  "version": "2.24.3",
   "desktop": "2.16.17",
-  "mobile": "2.19.29",
+  "mobile": "2.19.30",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Alinha as áreas seguras superior e inferior do iPhone ao tema ativo do aplicativo, acompanhando também a troca automática entre claro e escuro.",
     "Corrige a acumulação de cabeçalhos no mobile, garantindo apenas um título ativo no cabeçalho global ao alternar entre telas.",
     "Restaura a lógica principal de navegação, formulários, dados e interações das telas mobile e desktop.",
     "Separa Relatório semanal por e-mail das Configurações mobile em HTML e CSS próprios; configuração, histórico e persistência continuam no controlador compartilhado.",
@@ -151,6 +152,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Aplica o fundo do tema ativo às áreas seguras do iPhone e sincroniza a cor da barra do navegador quando o tema é alterado.",
       "Garante que o cabeçalho global tenha apenas um título ativo ao alternar entre telas mobile, inclusive Configurações e Atualizações.",
       "Extrai a tela Relatório semanal por e-mail para módulo HTML e CSS próprio; preserva os controles e a persistência existentes.",
       "Refina o gatilho da transição Large Title: título compacto permanece oculto no topo e surge apenas após a rolagem.",
