@@ -1,6 +1,6 @@
 # Plano de migração do perfil mobile
 
-**Versões após a segunda etapa:** global 2.23.24; mobile 2.19.27; desktop 2.16.17.
+**Versões após a terceira etapa:** global 2.23.25; mobile 2.19.28; desktop 2.16.17.
 
 ## Estado inicial
 A implementação atual ainda é carregada como um conjunto: `overview-mobile.html` contém navegação, cabeçalho, Visão geral, Entradas, Despesas, Configurações e overlays; `overview-mobile.css` concentra os estilos mobile; `app.js` contém lógica de interface e serviços financeiros compartilhados. O carregador em `index.html` injeta os fragmentos e carrega `mobile-navigation.js`.
