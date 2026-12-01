@@ -1,0 +1,31 @@
+<section class="view settings-detail-screen" id="settingsPersonalization">
+ <div class="settings-detail-header settings-detail-screen-header"><button type="button" class="settings-back-button" data-settings-back><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6"/></svg> Configurações</button></div>
+ <section class="card settings-card preferences-card personalization-card">
+   <div class="preferences-heading">
+    <div class="preferences-heading-icon" aria-hidden="true">
+     <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42"/><circle cx="12" cy="12" r="4"/></svg>
+    </div>
+    <div><h3>Personalização</h3><p>Escolha como o Meu Dinheiro deve se comportar neste aparelho.</p></div>
+   </div>
+   <div class="preference-field"><label for="screenFontSetting">Tamanho da fonte</label><select id="screenFontSetting" class="settings-select"><option value="small">Pequeno</option><option value="normal">Padrão</option><option value="large">Grande</option><option value="xlarge">Muito grande</option></select></div>
+   <div class="preference-field"><label for="screenDensitySetting">Tamanho da interface</label><select id="screenDensitySetting" class="settings-select"><option value="compact">Compacto</option><option value="normal">Padrão</option><option value="large">Ampliado</option></select></div>
+   <div class="preferences-switches">
+    <label class="settings-switch-row" for="screenBoldSetting"><span><strong>Texto em negrito</strong><small>Destaca os textos.</small></span><input id="screenBoldSetting" type="checkbox"></label>
+    <label class="settings-switch-row" for="screenContrastSetting"><span><strong>Alto contraste</strong><small>Reforça a leitura de textos e fundos.</small></span><input id="screenContrastSetting" type="checkbox"></label>
+    <label class="settings-switch-row" for="screenMotionSetting"><span><strong>Reduzir animações</strong><small>Reduz movimentos e transições.</small></span><input id="screenMotionSetting" type="checkbox"></label>
+   </div>
+   <div class="preference-field">
+    <label for="appearanceSetting">Aparência</label>
+    <select id="appearanceSetting" class="settings-select">
+     <option value="system">Automática · seguir o aparelho</option>
+     <option value="light">Sempre clara</option>
+     <option value="dark">Sempre escura</option>
+    </select>
+   </div>
+   <div class="preferences-switches">
+    <label class="settings-switch-row" for="privacyStartupSetting"><span><strong>Ocultar valores ao abrir</strong><small>Protege seus saldos quando iniciar o aplicativo.</small></span><input id="privacyStartupSetting" type="checkbox"></label>
+    <label class="settings-switch-row" for="pendingReminderSetting"><span><strong>Resumo de pendências ao abrir</strong><small>Mostra um aviso com despesas e entradas ainda não concluídas no mês.</small></span><input id="pendingReminderSetting" type="checkbox"></label>
+    <label class="settings-switch-row" for="updateNotificationsSetting"><span><strong>Notificações de atualização</strong><small>Avisa quando uma nova versão for detectada com o aplicativo em segundo plano.</small></span><input id="updateNotificationsSetting" type="checkbox"></label>
+   </div>
+  </section>
+</section>
