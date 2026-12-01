@@ -3731,7 +3731,6 @@ async function initGoogleAccount(){
   window.google?.accounts?.id?.disableAutoSelect();renderGoogleAccount(null);
  });
 }
-initSettingsTestDemo();
 initAppSettings();
 initWeeklyReportSettings();
 initGoogleAccount();
