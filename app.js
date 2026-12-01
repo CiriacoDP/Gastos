@@ -2305,16 +2305,15 @@ function initMobileUpdatesHeader(){
  if(!screen||!scrollArea||!header||!largeTitle||!compactTitle||scrollArea.dataset.headerSyncReady==='true')return;
  const sync=()=>{
   const scrollTop=scrollArea.scrollTop;
-  const scrolled=scrollTop>14;
-  header.classList.toggle('is-scrolled',scrolled);
   const headerBottom=header.getBoundingClientRect().bottom;
   const titleTop=largeTitle.getBoundingClientRect().top;
-  const progress=scrolled?Math.max(0,Math.min(1,(headerBottom+34-titleTop)/34)):0;
+  const progress=Math.max(0,Math.min(1,(headerBottom+30-titleTop)/30));
+  header.classList.toggle('is-scrolled',scrollTop>8);
   compactTitle.classList.toggle('is-visible',progress>0.02);
   compactTitle.style.opacity=String(progress);
-  compactTitle.style.transform='translate(-50%,calc(-50% + '+((1-progress)*6).toFixed(2)+'px))';
-  largeTitle.style.opacity=String(Math.max(0,1-progress*1.15));
-  largeTitle.style.transform='translateY('+(-4*progress).toFixed(2)+'px)';
+  compactTitle.style.transform='translate(-50%,'+((1-progress)*6)+'px)';
+  largeTitle.style.opacity=String(1-progress);
+  largeTitle.style.transform='translateY('+(-5*progress)+'px)';
  };
  scrollArea.dataset.headerSyncReady='true';
  scrollArea.addEventListener('scroll',sync,{passive:true});
@@ -2359,6 +2358,7 @@ function switchView(name){
  let mobileNavigationPreselected=false;
  const applyView=()=>{
   document.body.classList.toggle('settings-detail-open',name.startsWith('settings'));
+  document.body.classList.toggle('settings-updates-open',name==='settingsUpdates');
   document.body.classList.toggle('settings-test-open',name==='settingsTest');
   document.body.classList.toggle('settings-section-open',name==='connection'||name.startsWith('settings'));
   document.body.classList.toggle('expenses-screen-open',name==='transactions');
