@@ -273,3 +273,25 @@
   box-shadow:inset 3px 0 0 var(--blue),0 0 0 2px color-mix(in srgb,var(--blue) 28%,transparent)!important;
  }
 }
+
+/* Navegação linear desktop — garante que o navegador aplique a versão atual do perfil. */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ .app-sidebar .desktop-nav-shape,
+ .app-sidebar .desktop-nav-pill{display:none!important;visibility:hidden!important}
+ .app-sidebar .app-nav button.prism-tab[data-view]{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:14px!important;text-align:left!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view] .ico{
+  display:block!important;visibility:visible!important;opacity:1!important;transform:none!important;
+ }
+ .app-sidebar .app-nav .prism-label{
+  display:block!important;max-width:none!important;opacity:1!important;
+  overflow:visible!important;transform:none!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]{
+  color:var(--ink)!important;
+  background:color-mix(in srgb,var(--blue) 12%,transparent)!important;
+  box-shadow:inset 3px 0 0 var(--blue)!important;
+ }
+}
