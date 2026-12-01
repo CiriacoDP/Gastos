@@ -2326,6 +2326,7 @@ function switchView(name){
  let mobileNavigationPreselected=false;
  const applyView=()=>{
   document.body.classList.toggle('settings-detail-open',name.startsWith('settings'));
+  document.body.classList.toggle('settings-test-open',name==='settingsTest');
   document.body.classList.toggle('settings-section-open',name==='connection'||name.startsWith('settings'));
   document.body.classList.toggle('expenses-screen-open',name==='transactions');
   if(name==='connection')showSettingsHome();
