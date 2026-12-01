@@ -1,10 +1,11 @@
 {
-  "version": "2.23.7",
+  "version": "2.23.8",
   "desktop": "2.16.17",
-  "mobile": "2.19.10",
+  "mobile": "2.19.11",
   "ready": true,
-  "releasedAt": "2026-11-30",
+  "releasedAt": "2026-12-01",
   "notes": [
+    "Ajusta o respiro inferior mobile, protege valores sob o botão flutuante e vincula o brilho da navegação à aba ativa.",
     "Corrige a grade superior da Visão geral desktop: preserva as áreas nomeadas dos cards e remove declarações auto que anulavam seu posicionamento.",
     "Restaura no perfil mobile os estilos originais das ações rápidas, com itens ocultos até abrir o menu.",
     "Corrige sobreposições no cabeçalho, seletor de mês e cards da Visão geral no mobile; mantém o desktop inalterado.",
@@ -129,6 +130,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Aumenta a área de rolagem inferior, afasta valores do botão + e prende o realce visual à aba ativa.",
       "Restaura os estilos das ações rápidas no mobile, preservando a abertura, animação e ações existentes.",
       "Corrige o cabeçalho, o seletor de mês e a distribuição dos conteúdos dos cards na Visão geral mobile.",
       "Inicia o inspetor sem herdar os estilos iniciais do desktop e rejeita JSONs identificados como desktop.",
