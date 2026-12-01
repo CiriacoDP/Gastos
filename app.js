@@ -1667,6 +1667,7 @@ function syncMobileHeaderHeading(){
  if(!heading)return;
  mobileHeaderHeadingPlaceholder=document.createComment('mobile-header-heading-position');
  heading.parentNode.insertBefore(mobileHeaderHeadingPlaceholder,heading);
+ mountedMobileHeaderHeading=heading;
  heading.classList.add('app-header-view-heading');
  header.appendChild(heading);
 }
