@@ -1,0 +1,177 @@
+/* Estilos próprios da tela Visão geral — perfil mobile. */
+@media (max-width:979px), (hover:none) and (pointer:coarse) {
+/* Visão geral mobile — cards alinhados, legíveis e consistentes. */
+@media(max-width:979px),(hover:none) and (pointer:coarse){
+ #overview .summary-topline{align-items:center;gap:10px}
+ #overview .summary #balance{
+  margin:14px 0 5px;
+  font-size:clamp(38px,10vw,48px);
+  line-height:1.08;
+  letter-spacing:-1.2px;
+  font-variant-numeric:tabular-nums;
+ }
+ #overview .balance-caption{margin:6px 0 17px;line-height:1.4}
+ #overview .trio{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  padding-top:14px;
+  border-top:1px solid var(--sep);
+ }
+ #overview .trio>div{
+  min-width:0;
+  padding:10px 8px;
+  border:1px solid var(--sep);
+  border-radius:12px;
+  background:var(--fill);
+ }
+ #overview .trio small{font-size:10px}
+ #overview .trio strong{font-size:clamp(11px,3.3vw,14px);line-height:1.3}
+ #overview .quick-card .section-title{margin:0 0 12px;font-size:16px}
+ #overview .quick-card .quick-row{
+  min-height:38px;
+  padding:8px 0;
+  border-bottom:1px solid var(--sep);
+ }
+ #overview .quick-card .quick-row+.quick-row{margin:0;padding-top:8px}
+ #overview .quick-card .quick-row span{font-size:12px}
+ #overview .quick-card .quick-row strong{font-size:13px;font-variant-numeric:tabular-nums}
+ #overview .quick-card .month-note{margin:10px 1px 0;font-size:11px}
+ #overview .quick-card .category-breakdown{margin-top:15px;padding-top:14px;border-top:1px solid var(--sep)}
+ #overview .category-breakdown-content{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px}
+ #overview .category-donut{max-width:124px}
+ #overview .quick-card #goTransactions{margin-top:14px!important;border-radius:12px}
+ #overview .overview-analytics{margin-top:22px}
+ #overview .analytics-heading{margin-bottom:13px}
+ #overview .analytics-title-row h3{color:var(--ink)}
+ #overview .analytics-title-row>span{color:var(--mut)}
+}
+
+
+/* Estrutura prioritária da Visão geral no mobile: uma coluna sem overflow. */
+#overview .overview-layout{
+ box-sizing:border-box;
+ width:100%;
+ max-width:1280px;
+ min-width:0;
+ margin-inline:auto;
+}
+#overview .overview-layout *,
+#overview .overview-layout *::before,
+#overview .overview-layout *::after{box-sizing:border-box}
+#overview .overview-grid,
+#overview .overview-analytics-grid,
+#overview .overview-essentials{
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:16px;
+ min-width:0;
+}
+#overview .overview-grid>*,
+#overview .overview-analytics-grid>*,
+#overview .overview-essentials>*{
+ grid-column:1;
+ grid-row:auto;
+ width:100%;
+ min-width:0;
+}
+#overview .overview-grid>.summary,
+#overview .overview-grid>.quick-card{
+ height:auto;
+ min-height:0;
+ padding:20px;
+ border-radius:16px;
+}
+#overview .overview-essentials{margin-top:16px}
+
+}
+/* Correção mobile 2.19.9: remove posicionamentos absolutos conflitantes da Visão geral. */
+@media (max-width:979px), (hover:none) and (pointer:coarse){
+ #overview>.view-heading,
+ #appHeader>.app-header-view-heading{
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  gap:8px 12px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:12px 0 14px!important;
+  padding:10px 0 12px!important;
+  translate:none!important;
+ }
+ #overview>.view-heading>div,
+ #appHeader>.app-header-view-heading>div{
+  flex:1 1 100%!important;
+  min-width:0!important;
+ }
+ #overview>.view-heading h2,
+ #appHeader>.app-header-view-heading h2{
+  margin:0!important;
+  font-size:clamp(22px,6vw,28px)!important;
+  line-height:1.15!important;
+ }
+ #overview>.view-heading p,
+ #appHeader>.app-header-view-heading p{
+  margin:4px 0 0!important;
+  line-height:1.35!important;
+ }
+ #overview>.months{
+  position:static!important;
+  inset:auto!important;
+  display:grid!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  margin:0 0 16px!important;
+ }
+ #overview .summary-topline{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+ }
+ #overview .summary-topline>div:first-child{flex:1 1 100%;min-width:0}
+ #overview .summary-topline .balance-period{
+  position:static!important;
+  flex:0 1 auto!important;
+  max-width:100%!important;
+  margin:0!important;
+ }
+ #overview .trio{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;
+ }
+ #overview .trio>div{min-width:0!important;overflow:hidden}
+ #overview .trio strong{
+  display:block!important;
+  min-width:0!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  font-size:clamp(10px,3.2vw,14px)!important;
+ }
+ #overview .quick-card,
+ #overview .analytics-card{min-width:0!important;overflow:hidden}
+ #overview .quick-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+ #overview .quick-row span{min-width:0;flex:1 1 auto}
+ #overview .quick-row strong{min-width:0;max-width:55%;text-align:right;overflow-wrap:anywhere}
+ #overview .category-breakdown-content{min-width:0}
+ #overview .category-breakdown-content>*{min-width:0}
+}
+
+
+/* Respiro inferior e reserva real de espaço para os valores próximos ao botão flutuante — mobile. */
+@media(max-width:979px),(hover:none) and (pointer:coarse){
+ body{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
+ #overview .quick-card #mobile-quickExpense,
+ #overview .quick-card #mobile-quickDue{
+  position:static;
+  right:auto;
+  flex:0 1 55%;
+  max-width:55%;
+  margin-right:64px;
+ }
+}
