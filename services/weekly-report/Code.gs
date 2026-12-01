@@ -132,7 +132,7 @@ function confirmSubscription_(token) {
   const record = sheet.getRange(row,1,1,WR.headers.length).getValues()[0];
   if (Number(record[14]) < Date.now()) return HtmlService.createHtmlOutput('Este link expirou. Volte ao aplicativo e salve a configuração para receber outro.');
   record[3] = true;
-  record[13] = '';
+  record[13] = randomToken_();
   record[14] = '';
   record[10] = new Date().toISOString();
   sheet.getRange(row,1,1,WR.headers.length).setValues([record]);
@@ -165,12 +165,15 @@ function processWeeklyReports() {
       const parts = local.split('|');
       const day = Number(parts[1]) % 7;
       const hourMinute = parts[2].split(':').map(Number);
-      const scheduled = day === Number(r[5]) && hourMinute[0] === Number(String(r[6]).split(':')[0]) && hourMinute[1] < 15;
+      const currentMinute = hourMinute[0] * 60 + hourMinute[1];
+      const configuredTime = String(r[6] || '20:00').split(':').map(Number);
+      const targetMinute = configuredTime[0] * 60 + configuredTime[1];
+      const scheduled = day === Number(r[5]) && currentMinute >= targetMinute && currentMinute < targetMinute + 15;
       if (!scheduled) return;
       const periodKey = Utilities.formatDate(now, String(r[7]), 'yyyy-ww');
       if (r[12] === periodKey) return;
       const entries = JSON.parse(String(r[9] || '[]'));
-      const report = buildReport_(entries, String(r[8]), String(r[7]), now);
+      const report = buildReport_(entries, String(r[8]), String(r[7]), now, String(r[13] || ''));
       if (MailApp.getRemainingDailyQuota() < 1) throw new Error('Cota diária de e-mails esgotada.');
       MailApp.sendEmail({to:String(r[2]),subject:report.subject,body:report.text,htmlBody:report.html});
       r[11] = now.toISOString();
@@ -183,7 +186,7 @@ function processWeeklyReports() {
   });
 }
 
-function buildReport_(entries, period, timezone, now) {
+function buildReport_(entries, period, timezone, now, unsubscribeToken) {
   const end = new Date(now);
   const start = new Date(now);
   if (period === 'previous_week') {
@@ -206,8 +209,10 @@ function buildReport_(entries, period, timezone, now) {
   const lines = selected.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x =>
     '<tr><td style="padding:8px;border-bottom:1px solid #e5eaf0">' + escapeHtml_(x.date.split('-').reverse().join('/')) + '</td><td style="padding:8px;border-bottom:1px solid #e5eaf0">' + escapeHtml_(x.type) + '</td><td style="padding:8px;border-bottom:1px solid #e5eaf0">' + escapeHtml_(x.description) + '</td><td style="padding:8px;border-bottom:1px solid #e5eaf0;text-align:right">' + brl(x.value) + '</td></tr>'
   ).join('');
-  const html = '<div style="font:14px Arial;color:#243447;max-width:720px;margin:auto"><h2 style="color:#176fc1">Meu Dinheiro · Relatório semanal</h2><p>Período: <b>' + from.split('-').reverse().join('/') + ' a ' + to.split('-').reverse().join('/') + '</b></p><div style="display:flex;gap:12px;flex-wrap:wrap"><p>Entradas: <b>' + brl(income) + '</b></p><p>Despesas: <b>' + brl(expense) + '</b></p><p>Saldo: <b>' + brl(balance) + '</b></p></div><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Data</th><th align="left">Tipo</th><th align="left">Descrição</th><th align="right">Valor</th></tr></thead><tbody>' + (lines || '<tr><td colspan="4">Nenhum lançamento no período.</td></tr>') + '</tbody></table><p style="color:#788696;font-size:11px">Enviado automaticamente pelo Meu Dinheiro.</p><p><a href="' + WR.appUrl + '?unsubscribe=' + encodeURIComponent('') + '">Abrir aplicativo</a></p></div>';
-  const text = 'Meu Dinheiro — Relatório semanal\nPeríodo: ' + from + ' a ' + to + '\nEntradas: ' + brl(income) + '\nDespesas: ' + brl(expense) + '\nSaldo: ' + brl(balance) + '\nLançamentos: ' + selected.length;
+  const unsubscribeUrl = unsubscribeToken ? ScriptApp.getService().getUrl() + '?action=unsubscribe&token=' + encodeURIComponent(unsubscribeToken) : '';
+  const unsubscribeLink = unsubscribeUrl ? '<p><a href="' + unsubscribeUrl + '">Cancelar recebimento dos relatórios</a></p>' : '';
+  const html = '<div style="font:14px Arial;color:#243447;max-width:720px;margin:auto"><h2 style="color:#176fc1">Meu Dinheiro · Relatório semanal</h2><p>Período: <b>' + from.split('-').reverse().join('/') + ' a ' + to.split('-').reverse().join('/') + '</b></p><div style="display:flex;gap:12px;flex-wrap:wrap"><p>Entradas: <b>' + brl(income) + '</b></p><p>Despesas: <b>' + brl(expense) + '</b></p><p>Saldo: <b>' + brl(balance) + '</b></p></div><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Data</th><th align="left">Tipo</th><th align="left">Descrição</th><th align="right">Valor</th></tr></thead><tbody>' + (lines || '<tr><td colspan="4">Nenhum lançamento no período.</td></tr>') + '</tbody></table><p style="color:#788696;font-size:11px">Enviado automaticamente pelo Meu Dinheiro.</p>' + unsubscribeLink + '</div>';
+  const text = 'Meu Dinheiro — Relatório semanal\nPeríodo: ' + from + ' a ' + to + '\nEntradas: ' + brl(income) + '\nDespesas: ' + brl(expense) + '\nSaldo: ' + brl(balance) + '\nLançamentos: ' + selected.length + (unsubscribeUrl ? '\nCancelar recebimento: ' + unsubscribeUrl : '');
   return {subject:'Seu relatório semanal — Meu Dinheiro',html:html,text:text};
 }
 
