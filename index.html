@@ -210,6 +210,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   if(profile==='mobile'){
    const testStyles=document.createElement('link');testStyles.rel='stylesheet';testStyles.href='./mobile/screens/test/styles.css?v='+encodeURIComponent(profileVersion);
    await new Promise((resolve,reject)=>{testStyles.onload=resolve;testStyles.onerror=()=>reject(new Error('Não foi possível carregar o estilo da tela Teste.'));document.head.appendChild(testStyles);});
+   const tailwindConfig=document.createElement('script');tailwindConfig.textContent='tailwind.config={corePlugins:{preflight:false}}';document.head.appendChild(tailwindConfig);
    const tailwind=document.createElement('script');tailwind.src='https://cdn.tailwindcss.com';
    await new Promise((resolve,reject)=>{tailwind.onload=resolve;tailwind.onerror=()=>reject(new Error('Não foi possível carregar os estilos auxiliares da tela Teste.'));document.head.appendChild(tailwind);});
    const testFont=document.createElement('link');testFont.rel='stylesheet';testFont.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';document.head.appendChild(testFont);
