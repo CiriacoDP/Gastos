@@ -893,31 +893,37 @@ function normalizeEntry(x){
  };
 }
 
+const coreFeedback={
+ status:(text,ok)=>window.__uiBridge.feedback('status',{text,ok}),
+ banner:(text,configure)=>window.__uiBridge.feedback('banner',{text,configure}),
+ toast:(text,error)=>window.__uiBridge.feedback('toast',{text,error})
+};
+
 async function load() {
  const requestedMonth = month;
  const url = api();
 
  if (!url) {
-  setStatus('Configure a conexão', false);
-  showBanner('O app ainda não está ligado à planilha. Configure a conexão para carregar seus lançamentos.', true);
-  render();
+  coreFeedback.status('Configure a conexão', false);
+  coreFeedback.banner('O app ainda não está ligado à planilha. Configure a conexão para carregar seus lançamentos.', true);
+  window.__uiBridge.notify('load');
   return false;
  }
 
- setStatus('Atualizando…', true);
+ coreFeedback.status('Atualizando…', true);
  const res = await dataServiceLoad(requestedMonth);
 
  if (!res.ok) {
   if (month !== requestedMonth) return false;
   entries = [];
   monthExists = false;
-  setStatus('Sem conexão', false);
+  coreFeedback.status('Sem conexão', false);
   $('lastSyncText').textContent = 'Aguardando conexão';
   $('headerLastSyncText').textContent = 'Sem conexão';
   message('connectionMessage', 'Conecte-se à internet para consultar seus lançamentos. Nenhum dado financeiro offline é exibido.', true);
-  showBanner('O aplicativo precisa de conexão com a internet para carregar os dados. Verifique sua conexão e tente novamente.');
-  render();
-  toast('Sem conexão com a internet.', true);
+  coreFeedback.banner('O aplicativo precisa de conexão com a internet para carregar os dados. Verifique sua conexão e tente novamente.');
+  window.__uiBridge.notify('load');
+  coreFeedback.toast('Sem conexão com a internet.', true);
   return false;
  }
 
@@ -932,9 +938,9 @@ async function load() {
  $('lastSyncText').textContent = syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
  $('headerLastSyncText').textContent = 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
  const shortMonth = monthShort(month);
- setStatus('Conectada · ' + entries.length + ' · ' + shortMonth.charAt(0).toUpperCase() + shortMonth.slice(1) + '/' + month.slice(0, 4), true);
- showBanner('');
- render();
+ coreFeedback.status('Conectada · ' + entries.length + ' · ' + shortMonth.charAt(0).toUpperCase() + shortMonth.slice(1) + '/' + month.slice(0, 4), true);
+ coreFeedback.banner('');
+ window.__uiBridge.notify('load');
  void loadAnalyticsHistory();
  if (pendingDeferredCheckMonth === requestedMonth) {
   pendingDeferredCheckMonth = '';
@@ -949,18 +955,18 @@ async function flushPaymentChanges() {
   paymentSyncTimer = null;
  }
  if (!pendingPaymentChanges.size && !paymentSyncInFlight && !writeInFlight) return true;
- if (pendingPaymentChanges.size) setStatus('Salvando pagamentos…', true);
+ if (pendingPaymentChanges.size) coreFeedback.status('Salvando pagamentos…', true);
  const res = await runFlushPaymentChanges();
  if (res.reason === 'empty') return true;
  if (res.reason === 'missing_url') {
-  toast('Pagamentos alterados aguardando conexão com a planilha.', true);
+  coreFeedback.toast('Pagamentos alterados aguardando conexão com a planilha.', true);
   return false;
  }
  const refreshed = res.needsReload ? await load() : true;
  if (!res.ok) {
-  toast('Não consegui salvar todos os pagamentos (' + res.sent + ' de ' + res.total + '). Vou tentar novamente.', true);
+  coreFeedback.toast('Não consegui salvar todos os pagamentos (' + res.sent + ' de ' + res.total + '). Vou tentar novamente.', true);
  } else if (refreshed && res.total > 0) {
-  toast(res.total === 1 ? 'Pagamento atualizado' : res.total + ' pagamentos atualizados');
+  coreFeedback.toast(res.total === 1 ? 'Pagamento atualizado' : res.total + ' pagamentos atualizados');
  }
  return !!res.ok && refreshed;
 }
@@ -977,7 +983,7 @@ function applySavedEntriesLocally(items){
   if(index>=0)entries[index]=saved;
   else entries.push(saved);
  });
- render();
+ window.__uiBridge.notify('entries-saved');
 }
 
 function applySavedEntryLocally(item){
@@ -997,28 +1003,28 @@ function removeLocalSeriesEntries(seriesId,afterMonth){
 async function post(payload, refreshAfterSave = true) {
  const url = api();
  if (!url) {
-  toast('Configure a conexão com a planilha primeiro.', true);
-  showBanner('O app ainda não está ligado à planilha. Configure a conexão.', true);
+  coreFeedback.toast('Configure a conexão com a planilha primeiro.', true);
+  coreFeedback.banner('O app ainda não está ligado à planilha. Configure a conexão.', true);
   return null;
  }
- setStatus('Salvando…', true);
+ coreFeedback.status('Salvando…', true);
  writeInFlight = true;
  try {
   const res = await dataServicePost(payload);
   writeInFlight = true;
   if (!res.ok) {
-   setStatus('Erro ao sincronizar', false);
-   showBanner('Não consegui salvar: ' + res.error);
-   toast(res.error, true);
+   coreFeedback.status('Erro ao sincronizar', false);
+   coreFeedback.banner('Não consegui salvar: ' + res.error);
+   coreFeedback.toast(res.error, true);
    return null;
   }
   if (refreshAfterSave) {
    const refreshed = await load();
    if (!refreshed) {
     const errMsg = 'Salvou, mas não consegui atualizar a lista. Toque em atualizar para tentar de novo.';
-    setStatus('Erro ao sincronizar', false);
-    showBanner('Não consegui salvar: ' + errMsg);
-    toast(errMsg, true);
+    coreFeedback.status('Erro ao sincronizar', false);
+    coreFeedback.banner('Não consegui salvar: ' + errMsg);
+    coreFeedback.toast(errMsg, true);
     return null;
    }
   }
@@ -1065,7 +1071,7 @@ async function checkDeferredInstallments(targetMonth,currentRows){
    const installment=monthKeysBetween(schedule.category.installmentStart,targetMonth,36).length;
    return '• '+schedule.category.description+' — parcela '+installment+'/'+schedule.category.installmentCount;
   });
-  const confirmed=await appConfirm(
+  const confirmed=await window.__uiBridge.confirm(
    'Você tem '+due.length+' parcela(s) programada(s) para '+monthLabel(targetMonth)+':\\n\\n'+
    descriptions.join('\\n')+'\\n\\nDeseja adicionar agora?'
   );
@@ -3066,10 +3072,20 @@ async function initGoogleAccount(){
 initAppSettings();
 initWeeklyReportSettings();
 initGoogleAccount();
-initPrivacyMode();
+window.__uiBridge.register(window.__appProfile,{
+ applyPrivacy:initPrivacyMode,
+ render:()=>render(),
+ switchView:(name,options)=>switchView(name,options),
+ onStateChange:()=>render(),
+ feedback:(kind,data={})=>{
+  if(kind==='status')setStatus(data.text,data.ok);
+  else if(kind==='banner')showBanner(data.text,data.configure);
+  else if(kind==='toast')toast(data.text,data.error);
+ },
+ confirm:message=>appConfirm(message)
+});
 initAppUpdateChecker();
-render();
-switchView('overview');
+window.__uiBridge.switchView('overview');
 window.__appInitialLoadReady=load().then(showPendingReminder);
 
 /* Mede a área real da janela e atualiza o perfil ao redimensionar/orientar. */
