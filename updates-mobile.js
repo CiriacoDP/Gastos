@@ -163,7 +163,7 @@ async function installMobileUpdateNow(release){
   const url=new URL(path,base);url.searchParams.set('_update_install',release.version);
   const response=await fetch(url.href,{cache:'no-store'});
   if(!response.ok)throw new Error('Não foi possível consultar '+path+' no servidor.');
-  if(/\\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await response.text());
+  if(/\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await response.text());
  }));
  validateMobileUpdateFiles(release,texts);
 }
