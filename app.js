@@ -2279,49 +2279,33 @@ document.getElementById('settingsConnectionBack').addEventListener('click',()=>s
 
 let mountedMobileHeaderHeading=null;
 let mobileHeaderHeadingPlaceholder=null;
-function initSettingsTestDemo(){
- const root=document.getElementById('settingsTest');if(!root||root.dataset.demoReady==='true')return;root.dataset.demoReady='true';
- const q=id=>root.querySelector('#'+id),scroller=q('testScrollContainer'),nav=q('testIosNavBar'),large=q('testLargeTitle'),compact=q('testCompactTitle'),toggle=q('testToggleScrollBtn'),modal=q('testCodeModal'),viewer=q('testCodeViewer'),feedback=q('testCopyFeedback');
- const snippets={html:root.querySelector('.test-demo-root').innerHTML,css:'.ios-nav-bar{position:sticky;top:0;height:90px;padding-top:46px}.ios-nav-bar.is-scrolled{background:rgba(18,20,24,.78);backdrop-filter:blur(20px) saturate(180%)}',js:'function syncScrollState(){const scrolled=scroller.scrollTop>14;nav.classList.toggle("is-scrolled",scrolled);}'};
- let active='html';const tabs=[...root.querySelectorAll('[data-test-tab]')];
- const render=()=>{viewer.textContent=snippets[active]||'';tabs.forEach(b=>b.classList.toggle('is-selected',b.dataset.testTab===active));};
- const sync=()=>{const top=scroller.scrollTop,scrolled=top>14;nav.classList.toggle('is-scrolled',scrolled);const distance=nav.getBoundingClientRect().bottom-large.getBoundingClientRect().top,progress=scrolled?Math.max(0,Math.min(1,distance/34)):0;compact.style.visibility=progress>.02?'visible':'hidden';compact.style.opacity=String(progress);compact.style.transform=`translateY(${((1-progress)*6).toFixed(2)}px)`;large.style.opacity=String(Math.max(0,1-progress*1.15));large.style.transform=`translateY(${(progress*-4).toFixed(2)}px)`;toggle.textContent=top>80?'Voltar ao Topo':'Alternar Rolagem';};
- scroller.addEventListener('scroll',sync,{passive:true});window.addEventListener('resize',sync);toggle.addEventListener('click',()=>scroller.scrollTo({top:scroller.scrollTop>80?0:150,behavior:'smooth'}));q('testBackBtn').addEventListener('click',()=>scroller.scrollTo({top:0,behavior:'smooth'}));
- q('testOpenCodeBtn').addEventListener('click',()=>{render();feedback.textContent='';modal.classList.add('open');});q('testCloseCodeBtn').addEventListener('click',()=>modal.classList.remove('open'));modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open');});
- tabs.forEach(b=>b.addEventListener('click',()=>{active=b.dataset.testTab;render();feedback.textContent='';}));
- q('testCopyCodeBtn').addEventListener('click',()=>{const area=document.createElement('textarea');area.value=snippets[active]||'';area.setAttribute('readonly','');area.style.position='absolute';area.style.left='-9999px';root.appendChild(area);area.select();try{document.execCommand('copy');feedback.textContent=`Trecho ${active.toUpperCase()} copiado.`;}catch(e){feedback.textContent='Não foi possível copiar automaticamente.';}area.remove();});sync();
+function initSettingsTestFrame(){
+ const frame=document.getElementById('settingsTestFrame');
+ if(!frame||frame.dataset.appBridgeReady==='true')return;
+ frame.dataset.appBridgeReady='true';
+ frame.addEventListener('load',()=>{
+  try{
+   const backButton=frame.contentDocument.getElementById('backBtn');
+   if(backButton&&!backButton.dataset.appBackBound){
+    backButton.dataset.appBackBound='true';
+    backButton.addEventListener('click',()=>switchView('connection'));
+   }
+  }catch(error){console.error('Não foi possível conectar o retorno da tela Teste:',error)}
+ });
 }
-
-function updateSettingsTestHeader() {
-  if (window.__overviewProfile !== 'mobile') return;
-
-  const header = document.getElementById('appHeader');
-  const screen = document.getElementById('settingsTest');
-  if (!header || !screen || !screen.classList.contains('active')) return;
-
-  const largeTitle = screen.querySelector('.settings-test-large-title');
-  const compactTitle = header.querySelector('.settings-test-heading h2');
-  if (!largeTitle || !compactTitle) return;
-
-  const scrolled = window.scrollY > 16;
-  header.classList.toggle('settings-test-scrolled', scrolled);
-
-  const titleRect = largeTitle.getBoundingClientRect();
-  const headerBottom = header.getBoundingClientRect().bottom;
-  const distance = headerBottom - titleRect.top;
-  const progress = Math.max(0, Math.min(1, distance / 34));
-
-  compactTitle.style.opacity = String(progress);
-  compactTitle.style.transform = `translateY(${((1 - progress) * 6).toFixed(2)}px)`;
-
-  largeTitle.style.opacity = String(Math.max(0, 1 - progress * 1.15));
-  largeTitle.style.transform = `translateY(${(progress * -4).toFixed(2)}px)`;
-}
-window.addEventListener('scroll',updateSettingsTestHeader,{passive:true});
-window.addEventListener('resize',updateSettingsTestHeader);
 function syncMobileHeaderHeading(){
  if(window.__overviewProfile!=='mobile')return;
- if(document.getElementById('settingsTest')?.classList.contains('active')){if(mountedMobileHeaderHeading&&mobileHeaderHeadingPlaceholder?.parentNode){mobileHeaderHeadingPlaceholder.parentNode.insertBefore(mountedMobileHeaderHeading,mobileHeaderHeadingPlaceholder);mobileHeaderHeadingPlaceholder.remove();mountedMobileHeaderHeading.classList.remove('app-header-view-heading');mountedMobileHeaderHeading=null;mobileHeaderHeadingPlaceholder=null;}initSettingsTestDemo();return;}
+ if(document.getElementById('settingsTest')?.classList.contains('active')){
+  if(mountedMobileHeaderHeading&&mobileHeaderHeadingPlaceholder?.parentNode){
+   mobileHeaderHeadingPlaceholder.parentNode.insertBefore(mountedMobileHeaderHeading,mobileHeaderHeadingPlaceholder);
+   mobileHeaderHeadingPlaceholder.remove();
+   mountedMobileHeaderHeading.classList.remove('app-header-view-heading');
+   mountedMobileHeaderHeading=null;
+   mobileHeaderHeadingPlaceholder=null;
+  }
+  initSettingsTestFrame();
+  return;
+ }
  const header=document.getElementById('appHeader');
  if(!header)return;
  if(mountedMobileHeaderHeading&&mobileHeaderHeadingPlaceholder?.parentNode){
@@ -2338,8 +2322,6 @@ function syncMobileHeaderHeading(){
  heading.parentNode.insertBefore(mobileHeaderHeadingPlaceholder,heading);
  heading.classList.add('app-header-view-heading');
  header.appendChild(heading);
- mountedMobileHeaderHeading=heading;
- updateSettingsTestHeader();
 }
 let mobileViewTransitionBusy=false;
 function switchView(name){
