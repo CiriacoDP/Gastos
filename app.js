@@ -138,7 +138,7 @@ function initAppUpdateChecker() {
         requestAnimationFrame(() => installOverlay.classList.add('is-visible'));
         await new Promise((resolve) => requestAnimationFrame(resolve));
         installFill.style.width = '40%';
-        await installMobileUpdateNow(appUpdatePending);
+        if (mobileUpdateValidatedKey !== appUpdatePending.key) await installMobileUpdateNow(appUpdatePending);
         installFill.style.width = '100%';
         installTrack.classList.add('is-complete');
         installTrack.hidden = true;
@@ -234,13 +234,13 @@ function setPrivacyMode(hidden, persist = true) {
 }
 
 const SETTINGS_STORAGE_KEY = 'gastos2026_preferences_v1';
-const DEFAULT_SETTINGS = { appearance: 'system', privacyStartup: false, pendingReminder: true, updateNotifications: false };
+const DEFAULT_SETTINGS = { appearance: 'system', privacyStartup: false, pendingReminder: true };
 let appSettings = { ...DEFAULT_SETTINGS };
 
 function readAppSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
-    appSettings = { ...DEFAULT_SETTINGS, ...saved };
+    appSettings = { ...DEFAULT_SETTINGS, ...saved, updateNotifications: false };
   } catch (_) {
     appSettings = { ...DEFAULT_SETTINGS };
   }
@@ -307,10 +307,10 @@ function renderWeeklyReportSettings() {
   if ($('weeklyReportPeriod')) $('weeklyReportPeriod').value = weeklyReportSettings.period || 'previous_week';
   if ($('weeklyReportEnabled')) $('weeklyReportEnabled').checked = weeklyReportSettings.enabled === true;
   if ($('weeklyReportStatus')) {
-    $('weeklyReportStatus').textContent = weeklyReportSettings.enabled ? 'Ativação solicitada' : 'Desativada neste aparelho';
+    $('weeklyReportStatus').textContent = weeklyReportSettings.enabled ? 'Preferência local salva' : 'Desativada neste aparelho';
   }
   if ($('weeklyReportConnection')) {
-    $('weeklyReportConnection').textContent = api() ? 'Planilha configurada' : 'URL não configurada';
+    $('weeklyReportConnection').textContent = 'Serviço de e-mail não conectado';
   }
   if ($('weeklyReportService')) $('weeklyReportService').textContent = 'Aguardando integração';
   if ($('weeklyReportInstallId')) {
@@ -386,7 +386,7 @@ function persistWeeklyReportSettings(eventLabel) {
   }
 
   renderWeeklyReportSettings();
-  toast('Configuração do relatório salva neste aparelho.');
+  toast('Preferência salva neste aparelho. O envio remoto ainda não está conectado.', !enabled);
   return true;
 }
 
@@ -466,7 +466,6 @@ function initAppSettings() {
   if ($('appearanceSetting')) $('appearanceSetting').value = appSettings.appearance;
   if ($('privacyStartupSetting')) $('privacyStartupSetting').checked = !!appSettings.privacyStartup;
   if ($('pendingReminderSetting')) $('pendingReminderSetting').checked = appSettings.pendingReminder !== false;
-  if ($('updateNotificationsSetting')) $('updateNotificationsSetting').checked = appSettings.updateNotifications === true;
   if ($('aboutAppVersion')) $('aboutAppVersion').textContent = 'v' + APP_PROFILE_VERSION;
 
   $('appearanceSetting')?.addEventListener('change', () => {
@@ -483,41 +482,6 @@ function initAppSettings() {
     appSettings.pendingReminder = $('pendingReminderSetting').checked;
     saveAppSettings();
   });
-  $('updateNotificationsSetting')?.addEventListener('change', async () => {
-    const enabled = $('updateNotificationsSetting').checked;
-    if (!enabled) {
-      appSettings.updateNotifications = false;
-      saveAppSettings();
-      return;
-    }
-    if (!('serviceWorker' in navigator) || !('Notification' in window)) {
-      $('updateNotificationsSetting').checked = false;
-      appSettings.updateNotifications = false;
-      saveAppSettings();
-      toast('Este navegador não oferece suporte a notificações.', true);
-      return;
-    }
-    try {
-      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-      if (permission !== 'granted') {
-        $('updateNotificationsSetting').checked = false;
-        appSettings.updateNotifications = false;
-        saveAppSettings();
-        toast(permission === 'denied' ? 'Permissão bloqueada. Autorize as notificações nos ajustes do aparelho.' : 'Permissão de notificações não concedida.', true);
-        return;
-      }
-      appSettings.updateNotifications = true;
-      saveAppSettings();
-      if (typeof initAppServiceWorker === 'function') await initAppServiceWorker();
-      toast('Notificações de atualização ativadas.');
-    } catch (_) {
-      $('updateNotificationsSetting').checked = false;
-      appSettings.updateNotifications = false;
-      saveAppSettings();
-      toast('Não foi possível ativar as notificações neste aparelho.', true);
-    }
-  });
-
   $('exportCsvBtn')?.addEventListener('click', exportLoadedEntriesCsv);
   $('exportMonthPdfBtn')?.addEventListener('click', exportMonthPdf);
   $('backupJsonBtn')?.addEventListener('click', exportLoadedEntriesJson);
