@@ -1,6 +1,6 @@
 /* Perfil exclusivamente mobile. Nenhuma regra deste arquivo é aplicada ao desktop. */
 @media (max-width:979px), (hover:none) and (pointer:coarse) {
-/* overview-version: 2.19.8 */
+/* overview-version: 2.19.9 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -5494,4 +5494,83 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 }
 #overview .overview-essentials{margin-top:16px}
 
+}
+
+
+/* Correção mobile 2.19.9: remove posicionamentos absolutos conflitantes da Visão geral. */
+@media (max-width:979px), (hover:none) and (pointer:coarse){
+ #overview>.view-heading,
+ #appHeader>.app-header-view-heading{
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  gap:8px 12px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:12px 0 14px!important;
+  padding:10px 0 12px!important;
+  translate:none!important;
+ }
+ #overview>.view-heading>div,
+ #appHeader>.app-header-view-heading>div{
+  flex:1 1 100%!important;
+  min-width:0!important;
+ }
+ #overview>.view-heading h2,
+ #appHeader>.app-header-view-heading h2{
+  margin:0!important;
+  font-size:clamp(22px,6vw,28px)!important;
+  line-height:1.15!important;
+ }
+ #overview>.view-heading p,
+ #appHeader>.app-header-view-heading p{
+  margin:4px 0 0!important;
+  line-height:1.35!important;
+ }
+ #overview>.months{
+  position:static!important;
+  inset:auto!important;
+  display:grid!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  margin:0 0 16px!important;
+ }
+ #overview .summary-topline{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:flex-start!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+ }
+ #overview .summary-topline>div:first-child{flex:1 1 100%;min-width:0}
+ #overview .summary-topline .balance-period{
+  position:static!important;
+  flex:0 1 auto!important;
+  max-width:100%!important;
+  margin:0!important;
+ }
+ #overview .trio{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;
+ }
+ #overview .trio>div{min-width:0!important;overflow:hidden}
+ #overview .trio strong{
+  display:block!important;
+  min-width:0!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  font-size:clamp(10px,3.2vw,14px)!important;
+ }
+ #overview .quick-card,
+ #overview .analytics-card{min-width:0!important;overflow:hidden}
+ #overview .quick-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+ #overview .quick-row span{min-width:0;flex:1 1 auto}
+ #overview .quick-row strong{min-width:0;max-width:55%;text-align:right;overflow-wrap:anywhere}
+ #overview .category-breakdown-content{min-width:0}
+ #overview .category-breakdown-content>*{min-width:0}
 }
