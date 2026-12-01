@@ -100,6 +100,11 @@
  }
  .quick-add-scrim{position:fixed;inset:0;z-index:119;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s}
  .quick-add-scrim.open{opacity:1;pointer-events:auto}
+ /* Ações rápidas: regras-base copiadas do navigation.css 2.22.0. */
+ .quick-add-option{display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:var(--ink);opacity:0;transform:translateY(18px) scale(.85);transform-origin:right bottom;transition:opacity .2s,transform .3s cubic-bezier(.3,1.5,.5,1)}
+ .quick-add-option b{font-weight:600;font-size:.875rem;background:var(--card);padding:8px 14px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+ .quick-add-option i{width:46px;height:46px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.22);font-style:normal}
+ .quick-add-option svg{width:22px;height:22px;fill:none;stroke:var(--blue);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
  #mobileNavigation .app-nav .quick-add-menu.open .quick-add-option{
   opacity:1;transform:none;transition-delay:calc(var(--i,0) * 55ms);
  }
@@ -116,5 +121,5 @@
  #mobileNavigation .app-nav button[data-view],#mobileNavigation .app-nav .nav-label,
  #mobileNavigation .app-nav button[data-view].active::before,
  #mobileNavigation .app-nav .quick-add-button,#mobileNavigation .app-nav .quick-add-button svg,
- #mobileNavigation .quick-add-scrim{transition:none!important;animation:none!important}
+ .quick-add-option,.quick-add-scrim{transition:none!important;animation:none!important}
 }
