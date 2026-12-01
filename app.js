@@ -2295,6 +2295,32 @@ function initSettingsTestFrame(){
  frame.addEventListener('load',bindBackButton);
  if(frame.contentDocument && frame.contentDocument.readyState==='complete')bindBackButton();
 }
+function initMobileUpdatesHeader(){
+ if(APP_PROFILE!=='mobile')return;
+ const screen=document.getElementById('settingsUpdates');
+ const scrollArea=document.getElementById('settingsUpdatesScroll');
+ const header=screen?.querySelector('.update-ios-header');
+ const largeTitle=document.getElementById('settingsUpdatesLargeTitle');
+ const compactTitle=document.getElementById('settingsUpdatesCompactTitle');
+ if(!screen||!scrollArea||!header||!largeTitle||!compactTitle||scrollArea.dataset.headerSyncReady==='true')return;
+ const sync=()=>{
+  const scrollTop=scrollArea.scrollTop;
+  const scrolled=scrollTop>14;
+  header.classList.toggle('is-scrolled',scrolled);
+  const headerBottom=header.getBoundingClientRect().bottom;
+  const titleTop=largeTitle.getBoundingClientRect().top;
+  const progress=scrolled?Math.max(0,Math.min(1,(headerBottom+34-titleTop)/34)):0;
+  compactTitle.classList.toggle('is-visible',progress>0.02);
+  compactTitle.style.opacity=String(progress);
+  compactTitle.style.transform='translate(-50%,calc(-50% + '+((1-progress)*6).toFixed(2)+'px))';
+  largeTitle.style.opacity=String(Math.max(0,1-progress*1.15));
+  largeTitle.style.transform='translateY('+(-4*progress).toFixed(2)+'px)';
+ };
+ scrollArea.dataset.headerSyncReady='true';
+ scrollArea.addEventListener('scroll',sync,{passive:true});
+ window.addEventListener('resize',sync);
+ sync();
+}
 function syncMobileHeaderHeading(){
  if(window.__overviewProfile!=='mobile')return;
  if(document.getElementById('settingsTest')?.classList.contains('active')){
@@ -2318,6 +2344,7 @@ function syncMobileHeaderHeading(){
  mountedMobileHeaderHeading=null;
  mobileHeaderHeadingPlaceholder=null;
  const activeView=document.querySelector('.view.active');
+ if(activeView?.id==='settingsUpdates')initMobileUpdatesHeader();
  const heading=activeView?.querySelector('.view-heading');
  if(!heading)return;
  mobileHeaderHeadingPlaceholder=document.createComment('mobile-header-heading-position');
