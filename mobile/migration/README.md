@@ -1,6 +1,6 @@
 # Plano de migração do perfil mobile
 
-**Ponto de partida verificado:** versão global 2.23.22; mobile 2.19.25; desktop 2.16.17.
+**Versões após a segunda etapa:** global 2.23.24; mobile 2.19.27; desktop 2.16.17.
 
 ## Estado inicial
 A implementação atual ainda é carregada como um conjunto: `overview-mobile.html` contém navegação, cabeçalho, Visão geral, Entradas, Despesas, Configurações e overlays; `overview-mobile.css` concentra os estilos mobile; `app.js` contém lógica de interface e serviços financeiros compartilhados. O carregador em `index.html` injeta os fragmentos e carrega `mobile-navigation.js`.
@@ -43,5 +43,5 @@ A implementação atual ainda é carregada como um conjunto: `overview-mobile.ht
 ## Registro de progresso
 - [x] Criar estrutura de pastas e documentar os limites da migração.
 - [x] Iniciar o inventário de dependências: o carregador em `index.html` injeta fragmentos por `data-*`; `mobile-navigation.js` controla a navegação; `app.js` contém inicialização e lógica que referencia IDs de telas; o CSS mobile ainda contém regras transversais. O inventário completo por tela continua em andamento.
-- [ ] Extrair e integrar a primeira tela (Atualizações).
-- [ ] Validar primeira tela antes de avançar.
+- [x] Extrair e integrar Atualizações em HTML, CSS e JS próprios; serviços de atualização seguem compartilhados.
+- [x] Validar estrutura e referências do módulo Atualizações no GitHub; teste visual em dispositivo ainda pendente.
