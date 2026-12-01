@@ -261,6 +261,8 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    await new Promise((resolve,reject)=>{testStyles.onload=resolve;testStyles.onerror=()=>reject(new Error('Não foi possível carregar o estilo da tela Teste.'));document.head.appendChild(testStyles);});
    const overviewStyles=document.createElement('link');overviewStyles.rel='stylesheet';overviewStyles.href='./mobile/screens/overview/styles.css?v='+encodeURIComponent(profileVersion);
    await new Promise((resolve,reject)=>{overviewStyles.onload=resolve;overviewStyles.onerror=()=>reject(new Error('Não foi possível carregar os estilos da tela Visão geral.'));document.head.appendChild(overviewStyles);});
+    const expensesStyles=document.createElement('link');expensesStyles.rel='stylesheet';expensesStyles.href='./mobile/screens/expenses/styles.css?v='+encodeURIComponent(profileVersion);
+    await new Promise((resolve,reject)=>{expensesStyles.onload=resolve;expensesStyles.onerror=()=>reject(new Error('Não foi possível carregar os estilos da tela Despesas.'));document.head.appendChild(expensesStyles);});
    const tailwindConfig=document.createElement('script');tailwindConfig.textContent='tailwind.config={corePlugins:{preflight:false}}';document.head.appendChild(tailwindConfig);
    const tailwind=document.createElement('script');tailwind.src='https://cdn.tailwindcss.com';
    await new Promise((resolve,reject)=>{tailwind.onload=resolve;tailwind.onerror=()=>reject(new Error('Não foi possível carregar os estilos auxiliares da tela Teste.'));document.head.appendChild(tailwind);});
