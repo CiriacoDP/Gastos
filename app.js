@@ -2283,7 +2283,7 @@ function initSettingsTestFrame(){
  const frame=document.getElementById('settingsTestFrame');
  if(!frame||frame.dataset.appBridgeReady==='true')return;
  frame.dataset.appBridgeReady='true';
- frame.addEventListener('load',()=>{
+ const bindBackButton=()=>{
   try{
    const backButton=frame.contentDocument.getElementById('backBtn');
    if(backButton&&!backButton.dataset.appBackBound){
@@ -2291,7 +2291,9 @@ function initSettingsTestFrame(){
     backButton.addEventListener('click',()=>switchView('connection'));
    }
   }catch(error){console.error('Não foi possível conectar o retorno da tela Teste:',error)}
- });
+ };
+ frame.addEventListener('load',bindBackButton);
+ if(frame.contentDocument && frame.contentDocument.readyState==='complete')bindBackButton();
 }
 function syncMobileHeaderHeading(){
  if(window.__overviewProfile!=='mobile')return;
