@@ -1,0 +1,47 @@
+# Plano de migração do perfil mobile
+
+**Ponto de partida verificado:** versão global 2.23.22; mobile 2.19.25; desktop 2.16.17.
+
+## Estado inicial
+A implementação atual ainda é carregada como um conjunto: `overview-mobile.html` contém navegação, cabeçalho, Visão geral, Entradas, Despesas, Configurações e overlays; `overview-mobile.css` concentra os estilos mobile; `app.js` contém lógica de interface e serviços financeiros compartilhados. O carregador em `index.html` injeta os fragmentos e carrega `mobile-navigation.js`.
+
+## Etapas
+1. Inventariar contratos de navegação, IDs, eventos, seletores e dependências entre telas e serviços.
+2. Extrair uma tela por vez para `screens/<tela>/index.html`, `styles.css` e `screen.js`, mantendo o carregador antigo como fallback até a validação.
+3. Criar/adaptar o registro de telas mobile para carregar módulos sem duplicar inicializações ou listeners.
+4. Mover para `shared/` somente serviços comprovadamente transversais; manter uma única fonte de dados e regras financeiras.
+5. Validar cada tela e seus fluxos antes de avançar; remover do conjunto antigo somente após equivalência comprovada.
+6. Atualizar versão mobile e global apenas quando houver alteração funcional publicada. A versão desktop não deve mudar.
+
+## Ordem de migração
+1. Atualizações (já possui estrutura visual própria e escopo mais delimitado).
+2. Teste.
+3. Configurações e sub telas.
+4. Visão geral.
+5. Entradas.
+6. Despesas e formulário de lançamento.
+7. Navegação e overlays restantes, após mapear os contratos compartilhados.
+
+## Limites obrigatórios
+- Desktop permanece intocado.
+- Preservar o recuo atual da safe area/notch na tela Atualizações.
+- Não usar iframe para isolar telas.
+- Não duplicar armazenamento, banco, sincronização ou cálculos financeiros.
+- Não fazer alterações CSS globais para compensar módulos isolados.
+- Não remover arquivos antigos até validar os novos módulos em conjunto com os serviços reais.
+
+## Validação por etapa
+- Sintaxe dos scripts e integridade do HTML.
+- IDs e seletores existentes; eventos e listeners sem duplicação.
+- Navegação entre telas e retorno ao estado anterior.
+- Fluxos de criar, editar, pagar, excluir e filtrar lançamentos quando aplicáveis.
+- Persistência, sincronização e privacidade.
+- Temas claro, escuro e automático.
+- Rolagem, cabeçalhos fixos, safe areas e navegação inferior.
+- Verificar diff para garantir que arquivos desktop não foram alterados.
+
+## Registro de progresso
+- [x] Criar estrutura de pastas e documentar os limites da migração.
+- [ ] Mapear dependências reais e contratos de inicialização.
+- [ ] Extrair e integrar a primeira tela (Atualizações).
+- [ ] Validar primeira tela antes de avançar.
