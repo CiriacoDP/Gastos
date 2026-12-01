@@ -53,7 +53,7 @@
   font:inherit;font-size:.85rem;font-weight:600;display:inline-flex;align-items:center;
   justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;
   -webkit-tap-highlight-color:transparent;
-  transition:flex-grow .56s cubic-bezier(.2,.75,.25,1),padding .56s cubic-bezier(.2,.75,.25,1),color .38s ease,transform .32s cubic-bezier(.2,.75,.25,1);
+  transition:flex-grow .56s cubic-bezier(.2,.75,.25,1),padding .56s cubic-bezier(.2,.75,.25,1),color .38s ease,transform .32s cubic-bezier(.2,.75,.25,1),box-shadow .38s ease;
  }
  #mobileNavigation .app-nav button[data-view]:active{transform:scale(.95)}
  #mobileNavigation .app-nav button[data-view] .nav-icon{
@@ -69,18 +69,13 @@
   display:block;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;
   transition:max-width .52s cubic-bezier(.2,.75,.25,1),opacity .38s ease .08s;
  }
+ /* Realce e brilho pertencem ao próprio botão ativo; largura e posição acompanham a aba selecionada. */
  #mobileNavigation .app-nav button[data-view].active{
   flex-grow:1.45;padding:0 18px;color:var(--prism-pill-ink);background:var(--prism-pill-bg);
-  box-shadow:0 8px 20px rgba(0,0,0,.42);
+  box-shadow:0 0 0 1px var(--prism-glass-border),0 0 20px 4px color-mix(in srgb,var(--prism-glow-2) 55%,transparent),0 8px 20px rgba(0,0,0,.42);
  }
- #mobileNavigation .app-nav button[data-view].active::before{
-  content:"";position:absolute;inset:-2px;z-index:-1;border-radius:inherit;
-  background:conic-gradient(from 140deg,var(--prism-glow-1),var(--prism-glow-2),var(--prism-glow-3),var(--prism-glow-4),var(--prism-glow-1));
-  filter:blur(5px);opacity:.88;animation:prismGlowIn .58s cubic-bezier(.2,.75,.25,1);
- }
- #mobileNavigation .app-nav button[data-view].active::after{
-  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--prism-pill-bg);
- }
+ #mobileNavigation .app-nav button[data-view].active::before,
+ #mobileNavigation .app-nav button[data-view].active::after{content:none!important}
  #mobileNavigation .app-nav button[data-view].active .nav-label{max-width:110px;opacity:1}
  #mobileNavigation .app-nav .quick-add-button{
   position:absolute;right:4px;top:-68px;z-index:4;display:grid;place-items:center;
