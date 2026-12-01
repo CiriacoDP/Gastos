@@ -5591,27 +5591,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 
 
 
-/* Tela Teste: documento original isolado em iframe para preservar integralmente HTML, CSS e JS fornecidos. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
- #settingsTest{
-  position:relative!important;
-  width:100%!important;
-  height:100dvh!important;
-  min-height:100dvh!important;
-  padding:0!important;
-  margin:0!important;
-  overflow:hidden!important;
-  background:#07090d!important;
- }
- #settingsTest #settingsTestFrame{
-  display:block;
-  width:100%;
-  height:100dvh;
-  min-height:100dvh;
-  border:0;
-  background:#07090d;
- }
- body.settings-test-open #appHeader{display:none!important}
-}
+
  
 
