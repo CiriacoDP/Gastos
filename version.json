@@ -1,10 +1,11 @@
 {
-  "version": "2.23.5",
+  "version": "2.23.6",
   "desktop": "2.16.16",
-  "mobile": "2.19.9",
+  "mobile": "2.19.10",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Restaura no perfil mobile os estilos originais das ações rápidas, com itens ocultos até abrir o menu.",
     "Corrige sobreposições no cabeçalho, seletor de mês e cards da Visão geral no mobile; mantém o desktop inalterado.",
     "Corrige a grade desktop da Visão geral e move o horário de atualização para fora das pílulas do cabeçalho.",
     "Corrige o cache dos estilos por versão, garante os ícones e rótulos da navegação desktop, simplifica o status de sincronização e reorganiza a Visão geral em desktop amplo.",
@@ -126,6 +127,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Restaura os estilos das ações rápidas no mobile, preservando a abertura, animação e ações existentes.",
       "Corrige o cabeçalho, o seletor de mês e a distribuição dos conteúdos dos cards na Visão geral mobile.",
       "Inicia o inspetor sem herdar os estilos iniciais do desktop e rejeita JSONs identificados como desktop.",
       "Carrega exclusivamente aparência, navegação e layout mobile.",
