@@ -1,10 +1,11 @@
 {
-  "version": "2.19.22",
+  "version": "2.19.23",
   "desktop": "2.16.11",
   "mobile": "2.19.6",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Ajusta dimensões do ícone na tela de configurações do desenvolvedor.",
     "Aplica ajustes de posicionamento na introdução e no card de configurações do desenvolvedor.",
     "Adiciona exclusão das alterações do elemento e permite movê-lo entre containers por arraste, preservando sua posição visual; mantém o encaixe inteligente.",
     "Adiciona redimensionamento independente pela borda superior e corrige o acesso às alças laterais do painel do inspetor no desktop.",
@@ -49,6 +50,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Ajusta dimensões do ícone na tela de configurações do desenvolvedor.",
       "Aplica ajustes de posicionamento na introdução e no card de configurações do desenvolvedor.",
       "Adiciona exclusão das alterações do elemento e permite movê-lo entre containers por arraste, preservando sua posição visual; mantém o encaixe inteligente.",
       "Estabiliza a altura mínima do cabeçalho mobile para evitar que ele encolha ao trocar de tela.",
