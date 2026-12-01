@@ -5260,64 +5260,39 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 .google-account-signout{align-self:flex-start}
 
 
-/* Ajustes do inspetor visual: Visão geral mobile */
-#appHeader>.bar{translate:-2.5px 11.5px;height:60px}
+/* Ajustes visuais mobile: cabeçalho local exclusivo da Visão geral. */
 #overview>.overview-layout.overview-mobile>.view-heading:nth-of-type(1){translate:-5px 9.5px;height:60px}
+#overview .overview-mobile>[data-header-profile]{
+ box-sizing:border-box;
+ margin:0 0 16px;
+ padding:0 0 14px;
+ border-bottom:1px solid var(--sep);
+}
+#overview .overview-mobile>[data-header-profile]>.bar{
+ min-height:60px;
+ height:auto;
+ translate:-2.5px 11.5px;
+}
 
 /* Ajustes visuais da tela Sobre */
 .settings-detail-header.settings-detail-screen-header{translate:-1px 3px}
 
-
-/* Cabeçalho unificado: mesma faixa estrutural em todas as telas. */
-#appHeader>.bar,
-.view>.view-heading,
-.settings-detail-screen>.settings-detail-header,
-.settings-detail-screen>.settings-detail-intro{
- box-sizing:border-box;
- min-height:60px;
- display:flex;
- align-items:center;
-}
-.view>.view-heading,
-.settings-detail-screen>.settings-detail-header{
- width:100%;
-}
-.settings-detail-screen>.settings-detail-header{
- margin:0;
- padding-top:0;
- padding-bottom:0;
-}
-.settings-detail-screen>.settings-detail-intro{
- min-height:60px;
-}
+/* Cada tela mantém seu próprio cabeçalho; o container compartilhado não participa do perfil mobile. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
- #appHeader>.bar{min-height:60px}
+ #appHeader{display:none!important;min-height:0!important;height:0!important}
  .view>.view-heading,
  .settings-detail-screen>.settings-detail-header,
- .settings-detail-screen>.settings-detail-intro{min-height:60px}
-}
-
-/* Cabeçalho mobile único: conteúdo da tela atual integrado ao cabeçalho global. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
- #appHeader>.bar{translate:none!important}
- #appHeader>.app-header-view-heading{
-  box-sizing:border-box!important;
-  width:100%!important;
-  min-height:60px!important;
-  height:auto!important;
-  margin:0!important;
-  padding:10px 0 14px!important;
-  translate:none!important;
-  border-top:1px solid var(--sep);
+ .settings-detail-screen>.settings-detail-intro{
+  box-sizing:border-box;
+  min-height:60px;
+  display:flex;
+  align-items:center;
  }
- #appHeader>.app-header-view-heading h2{font-size:22px!important;line-height:1.2}
- #appHeader>.app-header-view-heading p{margin-top:4px!important}
-}
-
-
-/* Reserva a altura do cabeçalho mesmo quando a tela ativa não possui título. */
-@media(max-width:979px){
- #appHeader{min-height:176px;box-sizing:border-box}
+ .view>.view-heading,
+ .settings-detail-screen>.settings-detail-header{width:100%}
+ .settings-detail-screen>.settings-detail-header{margin:0;padding-top:0;padding-bottom:0}
+ .settings-detail-screen>.settings-detail-intro{min-height:60px}
+ #overview .overview-mobile>[data-header-profile]>.bar{translate:none!important}
 }
 
  
