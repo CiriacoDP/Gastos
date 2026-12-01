@@ -2305,11 +2305,9 @@ function initMobileUpdatesHeader(){
  if(!screen||!scrollArea||!header||!largeTitle||!compactTitle||scrollArea.dataset.headerSyncReady==='true')return;
  const sync=()=>{
   const scrollTop=scrollArea.scrollTop;
-  const headerBottom=header.getBoundingClientRect().bottom;
-  const titleTop=largeTitle.getBoundingClientRect().top;
-  const progress=Math.max(0,Math.min(1,(headerBottom+30-titleTop)/30));
+  const progress=Math.max(0,Math.min(1,(scrollTop-72)/28));
   header.classList.toggle('is-scrolled',scrollTop>8);
-  compactTitle.classList.toggle('is-visible',progress>0.02);
+  compactTitle.classList.toggle('is-visible',progress>0.01);
   compactTitle.style.opacity=String(progress);
   compactTitle.style.transform='translate(-50%,'+((1-progress)*6)+'px)';
   largeTitle.style.opacity=String(1-progress);
