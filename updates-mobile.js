@@ -157,7 +157,11 @@ async function downloadMobileUpdate(){
 
 
 async function installMobileUpdateNow(release){
- const files=release.type==='profile'?['overview-'+APP_PROFILE+'.html','overview-'+APP_PROFILE+'.css']:MOBILE_UPDATE_SHARED_FILES.slice();
+ const files=release.type==='profile'
+  ? (APP_PROFILE==='mobile'
+    ? ['overview-mobile.html','overview-mobile.css',...MOBILE_UPDATE_SHARED_FILES.filter(path=>path.startsWith('mobile/screens/'))]
+    : ['overview-desktop.html','overview-desktop.css'])
+  : MOBILE_UPDATE_SHARED_FILES.slice();
  const base=new URL('./',document.baseURI),texts=new Map();
  let completed=0;
  for(let index=0;index<files.length;index+=4){
