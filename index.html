@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -34,20 +33,20 @@ window.__onlineOnlyReady=(async()=>{
 
 <link rel="stylesheet" href="./manual-light-theme.css?v=2.9.27" id="manualLightTheme" disabled>
 
-
 <style>
-#mobileUpdateInstallOverlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(5,10,18,.72);-webkit-backdrop-filter:blur(19px) saturate(.72);backdrop-filter:blur(19px) saturate(.72);opacity:0;transition:opacity 1.25s cubic-bezier(.22,1,.36,1)}
+#mobileUpdateInstallOverlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(5,10,18,.72);-webkit-backdrop-filter:blur(19px) saturate(.72);backdrop-filter:blur(19px) saturate(.72);opacity:0;transition:opacity .2s ease}
 #mobileUpdateInstallOverlay[hidden]{display:none}
 #mobileUpdateInstallOverlay .mobile-update-install-track{width:min(58vw,220px);height:6px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.24)}
 #mobileUpdateInstallOverlay .mobile-update-install-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3998f5,#9bd4ff)}
-#mobileUpdateInstallOverlay.is-visible{opacity:1}
+#mobileUpdateInstallOverlay.is-visible,
 html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!important;opacity:1!important}
 @media(prefers-reduced-motion:reduce){#mobileUpdateInstallOverlay{transition:none}}
 </style>
-
 </head>
 <body>
-<div class="mobile-update-install-overlay" id="mobileUpdateInstallOverlay" hidden aria-hidden="true"><div class="mobile-update-install-track"><span></span></div></div>
+<div class="mobile-update-install-overlay" id="mobileUpdateInstallOverlay" hidden aria-hidden="true">
+ <div class="mobile-update-install-track"><span></span></div>
+</div>
 <script>
 (function(){
  const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
@@ -55,7 +54,12 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
  if(mobile&&handoff){
   document.documentElement.dataset.appUpdateHandoff='true';
   const overlay=document.getElementById('mobileUpdateInstallOverlay');
-  if(overlay){overlay.hidden=false;overlay.classList.add('is-visible');const fill=overlay.querySelector('.mobile-update-install-track span');if(fill)fill.style.width='100%';}
+  if(overlay){
+   overlay.hidden=false;
+   overlay.classList.add('is-visible');
+   const fill=overlay.querySelector('.mobile-update-install-track span');
+   if(fill)fill.style.width='100%';
+  }
  }
 })();
 </script>
@@ -64,13 +68,9 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
 
 <main class="shell">
  <div class="banner" id="banner" hidden></div>
-
  <section class="view active" id="overview"></section>
-
  <section class="view" id="income"></section>
-
  <section class="view" id="transactions"></section>
-
  <div id="settingsProfile"></div>
 </main>
 
@@ -109,194 +109,194 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
  </section>
 </div>
 
-
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script>
 (async function loadOverviewProfile(){
  const onlineReady=await window.__onlineOnlyReady;
- if(!onlineReady){const message='Não foi possível limpar os dados offline antigos. Feche e abra o aplicativo novamente com conexão à internet.';document.getElementById('overview').textContent=message;document.getElementById('income').textContent=message;document.getElementById('transactions').textContent=message;return;}
- const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
- const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
- const profile=mobile?'mobile':'desktop';
- const styleVersion=encodeURIComponent(indexVersion);
- const profileStyles=profile==='mobile'
-  ? ['./appearance-mobile.css?v='+styleVersion,'./mobile-navigation.css?v='+styleVersion]
-  : ['./appearance-desktop.css?v='+styleVersion,'./navigation.css?v='+styleVersion];
- for(const href of profileStyles){
-  const link=document.createElement('link');
-  link.rel='stylesheet';link.href=href;
-  await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(new Error('Não foi possível carregar os estilos do perfil.'));document.head.appendChild(link);});
+ const targets=['overview','income','transactions'].map(id=>document.getElementById(id));
+ const setTargetsMessage=(msg)=>targets.forEach(el=>{if(el)el.textContent=msg;});
+
+ if(!onlineReady){
+  setTargetsMessage('Não foi possível limpar os dados offline antigos. Feche e abra o aplicativo novamente com conexão à internet.');
+  return;
  }
- const overview=document.getElementById('overview');
- const headerTarget=document.getElementById('appHeader');
- const income=document.getElementById('income');
- const transactions=document.getElementById('transactions');
+
+ const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
+ const mobileQuery=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)');
+ const profile=mobileQuery.matches?'mobile':'desktop';
+ const styleVersion=encodeURIComponent(indexVersion);
+
+ const loadStyle=(href,errorMsg)=>new Promise((resolve,reject)=>{
+  const link=document.createElement('link');
+  link.rel='stylesheet';
+  link.href=href;
+  link.onload=resolve;
+  link.onerror=()=>reject(new Error(errorMsg));
+  document.head.appendChild(link);
+ });
+
+ const loadScript=(src,errorMsg)=>new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=src;
+  script.onload=resolve;
+  script.onerror=()=>reject(new Error(errorMsg));
+  document.body.appendChild(script);
+ });
+
+ const fetchText=(url,errorMsg)=>fetch(url,{cache:'no-store'}).then(r=>{
+  if(!r.ok)throw new Error(errorMsg);
+  return r.text();
+ });
+
  try{
+  const profileStyles=profile==='mobile'
+   ? [
+      loadStyle('./appearance-mobile.css?v='+styleVersion,'Não foi possível carregar os estilos do perfil.'),
+      loadStyle('./mobile-navigation.css?v='+styleVersion,'Não foi possível carregar os estilos do perfil.')
+     ]
+   : [
+      loadStyle('./appearance-desktop.css?v='+styleVersion,'Não foi possível carregar os estilos do perfil.'),
+      loadStyle('./navigation.css?v='+styleVersion,'Não foi possível carregar os estilos do perfil.')
+     ];
+  await Promise.all(profileStyles);
+
   let release={};
   try{
-   const versionResponse=await fetch('./version.json?profile='+Date.now(),{cache:'no-store'});
+   const versionResponse=await fetch('./version.json?v='+styleVersion,{cache:'no-store'});
    if(versionResponse.ok){
     const publishedRelease=await versionResponse.json();
     if(publishedRelease&&typeof publishedRelease==='object')release=publishedRelease;
    }
-  }catch(error){}
-  const sharedVersion=indexVersion;
+  }catch(_){}
+
   const declaredProfileVersion=release[profile]||'';
   window.__overviewProfile=profile;
-  const response=await fetch('./overview-'+profile+'.html?v='+encodeURIComponent(declaredProfileVersion||Date.now()),{cache:'no-store'});
-  if(!response.ok)throw new Error('Não foi possível carregar as telas do perfil.');
-  const profileHtml=await response.text();
+
+  const profileHtml=await fetchText(
+   './overview-'+profile+'.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),
+   'Não foi possível carregar as telas do perfil.'
+  );
   const overviewVersion=profileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
-  const profileVersion=overviewVersion||declaredProfileVersion||sharedVersion;
+  const profileVersion=overviewVersion||declaredProfileVersion||indexVersion;
   window.__overviewVersion=profileVersion;
-  let updatesScreenHtml='',testScreenHtml='',personalizationScreenHtml='',weeklyReportScreenHtml='';
-  let overviewScreenHtml='',incomeScreenHtml='',expensesScreenHtml='',settingsScreenHtml='';
+  const verParam=encodeURIComponent(profileVersion);
+
+  let mobileScreens=null;
   if(profile==='mobile'){
-   const updatesResponse=await fetch('./mobile/screens/updates/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
-   if(!updatesResponse.ok)throw new Error('Não foi possível carregar a tela Atualizações mobile.');
-   updatesScreenHtml=await updatesResponse.text();
-   const screenModules=[
-    ['overview','overviewScreenHtml'],
-    ['income','incomeScreenHtml'],
-    ['expenses','expensesScreenHtml'],
-    ['settings','settingsScreenHtml']
-   ];
-   for(const [screen,target] of screenModules){
-    const moduleResponse=await fetch('./mobile/screens/'+screen+'/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
-    if(!moduleResponse.ok)throw new Error('Não foi possível carregar a tela mobile: '+screen+'.');
-    if(screen==='overview')overviewScreenHtml=await moduleResponse.text();
-    else if(screen==='income')incomeScreenHtml=await moduleResponse.text();
-    else if(screen==='expenses')expensesScreenHtml=await moduleResponse.text();
-    else if(screen==='settings')settingsScreenHtml=await moduleResponse.text();
-   }
-   const testResponse=await fetch('./mobile/screens/test/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
-   if(!testResponse.ok)throw new Error('Não foi possível carregar a tela Teste mobile.');
-   testScreenHtml=await testResponse.text();
-   const personalizationResponse=await fetch('./mobile/screens/settings/personalization/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
-   if(!personalizationResponse.ok)throw new Error('Não foi possível carregar Personalização mobile.');
-   personalizationScreenHtml=await personalizationResponse.text();
-   const weeklyReportResponse=await fetch('./mobile/screens/settings/weekly-report/index.html?v='+encodeURIComponent(profileVersion),{cache:'no-store'});
-   if(!weeklyReportResponse.ok)throw new Error('Não foi possível carregar Relatório semanal mobile.');
-   weeklyReportScreenHtml=await weeklyReportResponse.text();
+   const [
+    updatesHtml,overviewHtml,incomeHtml,expensesHtml,settingsHtml,
+    testHtml,personalizationHtml,weeklyReportHtml
+   ]=await Promise.all([
+    fetchText('./mobile/screens/updates/index.html?v='+verParam,'Não foi possível carregar a tela Atualizações mobile.'),
+    fetchText('./mobile/screens/overview/index.html?v='+verParam,'Não foi possível carregar a tela mobile: overview.'),
+    fetchText('./mobile/screens/income/index.html?v='+verParam,'Não foi possível carregar a tela mobile: income.'),
+    fetchText('./mobile/screens/expenses/index.html?v='+verParam,'Não foi possível carregar a tela mobile: expenses.'),
+    fetchText('./mobile/screens/settings/index.html?v='+verParam,'Não foi possível carregar a tela mobile: settings.'),
+    fetchText('./mobile/screens/test/index.html?v='+verParam,'Não foi possível carregar a tela Teste mobile.'),
+    fetchText('./mobile/screens/settings/personalization/index.html?v='+verParam,'Não foi possível carregar Personalização mobile.'),
+    fetchText('./mobile/screens/settings/weekly-report/index.html?v='+verParam,'Não foi possível carregar Relatório semanal mobile.')
+   ]);
+   mobileScreens={updatesHtml,overviewHtml,incomeHtml,expensesHtml,settingsHtml,testHtml,personalizationHtml,weeklyReportHtml};
   }
+
   const profileTemplate=document.createElement('template');
   profileTemplate.innerHTML=profileHtml;
+
   const navigationFragment=profileTemplate.content.querySelector('[data-navigation-profile]');
   const headerFragment=profileTemplate.content.querySelector('[data-header-profile]');
+  const entryFragment=profileTemplate.content.querySelector('[data-entry-profile]');
+  const paymentScannerFragment=profileTemplate.content.querySelector('[data-payment-scanner-profile]');
+  const settingsTarget=document.getElementById('settingsProfile');
+  const headerTarget=document.getElementById('appHeader');
+  const [overview,income,transactions]=targets;
+
   let overviewFragment,incomeFragment,settingsFragment,transactionsFragment;
   if(profile==='mobile'){
-   const moduleTemplates={
-    overview:overviewScreenHtml,income:incomeScreenHtml,expenses:expensesScreenHtml,settings:settingsScreenHtml
-   };
-   const moduleRoots={};
-   for(const [name,html] of Object.entries(moduleTemplates)){
-    const template=document.createElement('template');template.innerHTML=html;
-    moduleRoots[name]=template.content;
-   }
-   overviewFragment=moduleRoots.overview.querySelector('[data-overview]');
-   incomeFragment=moduleRoots.income.querySelector('[data-income-profile]');
-   transactionsFragment=moduleRoots.expenses.querySelector('[data-transactions-profile]');
-   settingsFragment=moduleRoots.settings.querySelector('[data-settings-profile]');
+   const toFrag=(html)=>{const t=document.createElement('template');t.innerHTML=html;return t.content;};
+   overviewFragment=toFrag(mobileScreens.overviewHtml).querySelector('[data-overview]');
+   incomeFragment=toFrag(mobileScreens.incomeHtml).querySelector('[data-income-profile]');
+   transactionsFragment=toFrag(mobileScreens.expensesHtml).querySelector('[data-transactions-profile]');
+   settingsFragment=toFrag(mobileScreens.settingsHtml).querySelector('[data-settings-profile]');
   }else{
    overviewFragment=profileTemplate.content.querySelector('[data-overview]');
    incomeFragment=profileTemplate.content.querySelector('[data-income-profile]');
    settingsFragment=profileTemplate.content.querySelector('[data-settings-profile]');
    transactionsFragment=profileTemplate.content.querySelector('[data-transactions-profile]');
   }
-  const entryFragment=profileTemplate.content.querySelector('[data-entry-profile]');
-  const paymentScannerFragment=profileTemplate.content.querySelector('[data-payment-scanner-profile]');
-  const mobileUpdateInstallFragment=profileTemplate.content.querySelector('#mobileUpdateInstallOverlay');
-  const settingsTarget=document.getElementById('settingsProfile');
-  if(profile==='mobile'){
-   const updatesTemplate=document.createElement('template');
-   updatesTemplate.innerHTML=updatesScreenHtml;
-   const updatesScreen=updatesTemplate.content.querySelector('#settingsUpdates');
-   if(!updatesScreen)throw new Error('O módulo Atualizações mobile está incompleto.');
-   settingsFragment.appendChild(updatesScreen);
-   const testTemplate=document.createElement('template');testTemplate.innerHTML=testScreenHtml;
-   const testScreen=testTemplate.content.querySelector('#settingsTest');
-   if(!testScreen)throw new Error('O módulo Teste mobile está incompleto.');
-   settingsFragment.appendChild(testScreen);
-   const personalizationTemplate=document.createElement('template');personalizationTemplate.innerHTML=personalizationScreenHtml;
-   const personalizationScreen=personalizationTemplate.content.querySelector('#settingsPersonalization');
-   if(!personalizationScreen)throw new Error('O módulo Personalização mobile está incompleto.');
-   settingsFragment.appendChild(personalizationScreen);
-   const weeklyReportTemplate=document.createElement('template');weeklyReportTemplate.innerHTML=weeklyReportScreenHtml;
-   const weeklyReportScreen=weeklyReportTemplate.content.querySelector('#settingsWeeklyReport');
-   if(!weeklyReportScreen)throw new Error('O módulo Relatório semanal mobile está incompleto.');
-   settingsFragment.appendChild(weeklyReportScreen);
+
+  if(profile==='mobile'&&settingsFragment){
+   const extraScreens=[
+    [mobileScreens.updatesHtml,'#settingsUpdates','O módulo Atualizações mobile está incompleto.'],
+    [mobileScreens.testHtml,'#settingsTest','O módulo Teste mobile está incompleto.'],
+    [mobileScreens.personalizationHtml,'#settingsPersonalization','O módulo Personalização mobile está incompleto.'],
+    [mobileScreens.weeklyReportHtml,'#settingsWeeklyReport','O módulo Relatório semanal mobile está incompleto.']
+   ];
+   for(const [html,selector,errMsg] of extraScreens){
+    const t=document.createElement('template');
+    t.innerHTML=html;
+    const el=t.content.querySelector(selector);
+    if(!el)throw new Error(errMsg);
+    settingsFragment.appendChild(el);
+   }
   }
-  if(!navigationFragment||!headerFragment||!headerTarget||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&(!paymentScannerFragment||!mobileUpdateInstallFragment))||(profile==='desktop'&&(paymentScannerFragment||mobileUpdateInstallFragment))||!settingsTarget||!transactions)throw new Error('A estrutura das telas do perfil está incompleta.');
+
+  if(!navigationFragment||!headerFragment||!headerTarget||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&!paymentScannerFragment)||(profile==='desktop'&&paymentScannerFragment)||!settingsTarget||!transactions){
+   throw new Error('A estrutura das telas do perfil está incompleta.');
+  }
+
   document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
   headerTarget.innerHTML=headerFragment.innerHTML;
   overview.innerHTML=overviewFragment.outerHTML;
   income.innerHTML=incomeFragment.innerHTML;
+
   const profileTransactions=transactionsFragment.querySelector('#transactions');
   if(!profileTransactions)throw new Error('A tela de Despesas do perfil está incompleta.');
   transactions.innerHTML=profileTransactions.innerHTML;
+
   settingsTarget.replaceWith(...settingsFragment.childNodes);
   document.body.insertAdjacentHTML('beforeend',entryFragment.innerHTML);
   if(paymentScannerFragment)document.body.insertAdjacentHTML('beforeend',paymentScannerFragment.innerHTML);
-  if(mobileUpdateInstallFragment&&!document.getElementById('mobileUpdateInstallOverlay'))document.body.appendChild(mobileUpdateInstallFragment.cloneNode(true));
-  const stylesheet=document.createElement('link');
-  stylesheet.rel='stylesheet';
-  stylesheet.href='./overview-'+profile+'.css?v='+encodeURIComponent(profileVersion)+'-'+Date.now();
-  await new Promise((resolve,reject)=>{
-   stylesheet.onload=resolve;
-   stylesheet.onerror=()=>reject(new Error('Não foi possível carregar o estilo do perfil.'));
-   document.head.appendChild(stylesheet);
-  });
+
+  await loadStyle('./overview-'+profile+'.css?v='+verParam,'Não foi possível carregar o estilo do perfil.');
+
   if(profile==='mobile'){
-   const updatesStyles=document.createElement('link');
-   updatesStyles.rel='stylesheet';
-   updatesStyles.href='./mobile/screens/updates/styles.css?v='+encodeURIComponent(profileVersion);
-   await new Promise((resolve,reject)=>{updatesStyles.onload=resolve;updatesStyles.onerror=()=>reject(new Error('Não foi possível carregar o estilo de Atualizações.'));document.head.appendChild(updatesStyles);});
+   await Promise.all([
+    loadStyle('./mobile/screens/updates/styles.css?v='+verParam,'Não foi possível carregar o estilo de Atualizações.'),
+    loadStyle('./mobile/screens/settings/personalization/styles.css?v='+verParam,'Não foi possível carregar os estilos de Personalização.'),
+    loadStyle('./mobile/screens/settings/weekly-report/styles.css?v='+verParam,'Não foi possível carregar os estilos do Relatório semanal.'),
+    loadStyle('./mobile/screens/test/styles.css?v='+verParam,'Não foi possível carregar o estilo da tela Teste.')
+   ]);
+   const tailwindConfig=document.createElement('script');
+   tailwindConfig.textContent='tailwind.config={corePlugins:{preflight:false}}';
+   document.head.appendChild(tailwindConfig);
+   await loadScript('https://cdn.tailwindcss.com','Não foi possível carregar os estilos auxiliares da tela Teste.');
+   const testFont=document.createElement('link');
+   testFont.rel='stylesheet';
+   testFont.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+   document.head.appendChild(testFont);
   }
+
+  const navScriptSrc=profile==='mobile'?'./mobile-navigation.js?v='+styleVersion:'./navigation.js?v='+styleVersion;
+  await loadScript(navScriptSrc,'Não foi possível iniciar a navegação do perfil.');
+
+  const reloadOnProfileChange=()=>{if(mobileQuery.matches!==(profile==='mobile'))window.location.reload();};
+  if(mobileQuery.addEventListener)mobileQuery.addEventListener('change',reloadOnProfileChange);
+  else if(mobileQuery.addListener)mobileQuery.addListener(reloadOnProfileChange);
+
   if(profile==='mobile'){
-   const personalizationStyles=document.createElement('link');personalizationStyles.rel='stylesheet';personalizationStyles.href='./mobile/screens/settings/personalization/styles.css?v='+encodeURIComponent(profileVersion);
-   await new Promise((resolve,reject)=>{personalizationStyles.onload=resolve;personalizationStyles.onerror=()=>reject(new Error('Não foi possível carregar os estilos de Personalização.'));document.head.appendChild(personalizationStyles);});
-   const weeklyReportStyles=document.createElement('link');weeklyReportStyles.rel='stylesheet';weeklyReportStyles.href='./mobile/screens/settings/weekly-report/styles.css?v='+encodeURIComponent(profileVersion);
-   await new Promise((resolve,reject)=>{weeklyReportStyles.onload=resolve;weeklyReportStyles.onerror=()=>reject(new Error('Não foi possível carregar os estilos do Relatório semanal.'));document.head.appendChild(weeklyReportStyles);});
-   const testStyles=document.createElement('link');testStyles.rel='stylesheet';testStyles.href='./mobile/screens/test/styles.css?v='+encodeURIComponent(profileVersion);
-   await new Promise((resolve,reject)=>{testStyles.onload=resolve;testStyles.onerror=()=>reject(new Error('Não foi possível carregar o estilo da tela Teste.'));document.head.appendChild(testStyles);});
-   const tailwindConfig=document.createElement('script');tailwindConfig.textContent='tailwind.config={corePlugins:{preflight:false}}';document.head.appendChild(tailwindConfig);
-   const tailwind=document.createElement('script');tailwind.src='https://cdn.tailwindcss.com';
-   await new Promise((resolve,reject)=>{tailwind.onload=resolve;tailwind.onerror=()=>reject(new Error('Não foi possível carregar os estilos auxiliares da tela Teste.'));document.head.appendChild(tailwind);});
-   const testFont=document.createElement('link');testFont.rel='stylesheet';testFont.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';document.head.appendChild(testFont);
+   await Promise.all([
+    loadScript('./mobile/screens/updates/screen.js?v='+verParam,'Não foi possível iniciar a tela Atualizações.'),
+    loadScript('./mobile/screens/test/screen.js?v='+verParam,'Não foi possível iniciar a tela Teste.')
+   ]);
   }
-  const navigationScript=document.createElement('script');
-  navigationScript.src=profile==='mobile'?'./mobile-navigation.js?v='+encodeURIComponent(sharedVersion)+'-'+Date.now():'./navigation.js?v='+encodeURIComponent(sharedVersion)+'-'+Date.now();
-  await new Promise((resolve,reject)=>{
-   navigationScript.onload=resolve;
-   navigationScript.onerror=()=>reject(new Error('Não foi possível iniciar a navegação do perfil.'));
-   document.body.appendChild(navigationScript);
-  });
-  const profileQuery=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)');
-  const reloadOnProfileChange=()=>{if(profileQuery.matches!==(profile==='mobile'))window.location.reload();};
-  if(profileQuery.addEventListener)profileQuery.addEventListener('change',reloadOnProfileChange);
-  else if(profileQuery.addListener)profileQuery.addListener(reloadOnProfileChange);
-  if(profile==='mobile'){
-   const updatesScript=document.createElement('script');
-   updatesScript.src='./mobile/screens/updates/screen.js?v='+encodeURIComponent(profileVersion);
-   await new Promise((resolve,reject)=>{updatesScript.onload=resolve;updatesScript.onerror=()=>reject(new Error('Não foi possível iniciar a tela Atualizações.'));document.body.appendChild(updatesScript);});
-  }
-  if(profile==='mobile'){
-   const testScript=document.createElement('script');testScript.src='./mobile/screens/test/screen.js?v='+encodeURIComponent(profileVersion);
-   await new Promise((resolve,reject)=>{testScript.onload=resolve;testScript.onerror=()=>reject(new Error('Não foi possível iniciar a tela Teste.'));document.body.appendChild(testScript);});
-  }
+
   const app=document.createElement('script');
-  app.src='./app.js?v='+encodeURIComponent(sharedVersion)+'-'+Date.now();
-  app.onerror=()=>{
-   overview.textContent='Não foi possível iniciar o aplicativo. Atualize a página.';
-   income.textContent='Não foi possível iniciar o aplicativo. Atualize a página.';
-   transactions.textContent='Não foi possível iniciar o aplicativo. Atualize a página.';
-  };
+  app.src='./app.js?v='+styleVersion;
+  app.onerror=()=>setTargetsMessage('Não foi possível iniciar o aplicativo. Atualize a página.');
   document.body.appendChild(app);
  }catch(error){
   console.error(error);
-  overview.textContent='Não foi possível carregar o aplicativo. Verifique sua conexão e atualize a página.';
-  income.textContent='Não foi possível carregar o aplicativo. Verifique sua conexão e atualize a página.';
-  transactions.textContent='Não foi possível carregar o aplicativo. Verifique sua conexão e atualize a página.';
+  setTargetsMessage('Não foi possível carregar o aplicativo. Verifique sua conexão e atualize a página.');
  }
 })();
 </script>
