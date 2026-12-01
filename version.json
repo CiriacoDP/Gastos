@@ -1,10 +1,11 @@
 {
-  "version": "2.24.0",
+  "version": "2.24.1",
   "desktop": "2.16.17",
   "mobile": "2.19.29",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Restaura a lógica principal de navegação, formulários, dados e interações das telas mobile e desktop.",
     "Separa Relatório semanal por e-mail das Configurações mobile em HTML e CSS próprios; configuração, histórico e persistência continuam no controlador compartilhado.",
     "Separa Personalização das Configurações mobile em HTML e CSS próprios; controles e persistência continuam no controlador compartilhado.",
     "Isola a tela Teste mobile em HTML, CSS e JS próprios, sem iframe, mantendo o desktop intacto.",
