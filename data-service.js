@@ -1,4 +1,4 @@
-const PAYMENT_SYNC_DELAY = 3000;
+const PAYMENT_SYNC_DELAY = 1000;
 let writeInFlight = false;
 let pendingPaymentChanges = new Map();
 let paymentSyncTimer = null;
