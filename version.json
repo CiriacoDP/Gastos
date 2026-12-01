@@ -1,10 +1,11 @@
 {
-  "version": "2.19.24",
+  "version": "2.19.25",
   "desktop": "2.16.11",
   "mobile": "2.19.6",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Ajusta o posicionamento da tela de configurações de conexão.",
     "Ajusta o posicionamento da tela de conexão.",
     "Ajusta dimensões do ícone na tela de configurações do desenvolvedor.",
     "Aplica ajustes de posicionamento na introdução e no card de configurações do desenvolvedor.",
@@ -51,6 +52,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Ajusta o posicionamento da tela de configurações de conexão.",
       "Ajusta o posicionamento da tela de conexão.",
       "Ajusta dimensões do ícone na tela de configurações do desenvolvedor.",
       "Aplica ajustes de posicionamento na introdução e no card de configurações do desenvolvedor.",
