@@ -168,7 +168,10 @@ function processWeeklyReports() {
       const currentMinute = hourMinute[0] * 60 + hourMinute[1];
       const configuredTime = String(r[6] || '20:00').split(':').map(Number);
       const targetMinute = configuredTime[0] * 60 + configuredTime[1];
-      const scheduled = day === Number(r[5]) && currentMinute >= targetMinute && currentMinute < targetMinute + 15;
+      const configuredDay = Number(r[5]);
+      const windowEnd = targetMinute + 15;
+      const scheduled = (day === configuredDay && currentMinute >= targetMinute && currentMinute < Math.min(windowEnd, 1440)) ||
+        (windowEnd > 1440 && day === (configuredDay + 1) % 7 && currentMinute < windowEnd - 1440);
       if (!scheduled) return;
       const periodKey = Utilities.formatDate(now, String(r[7]), 'yyyy-ww');
       if (r[12] === periodKey) return;
