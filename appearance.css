@@ -119,3 +119,139 @@ button {
   from { transform: translateY(100%); opacity: 0.82; }
   to { transform: translateY(0); opacity: 1; }
 }
+```[cite: 1]
+
+---
+
+### `appearance-mobile.css` (independente)
+
+```css
+/* Aparência base exclusiva do perfil mobile (sem dependência de appearance.css). */
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7;
+  --card: #ffffff;
+  --ink: #000000;
+  --mut: #8a8a8e;
+  --sep: #e5e5ea;
+  --fill: #e9e9ee;
+  --segon: #ffffff;
+  --blue: #007aff;
+  --green: #34c759;
+  --red: #ff3b30;
+  --gold: #a96b08;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(0, 0, 0, 0.05);
+  --mobile-nav-surface: #e9eff6;
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #000000;
+    --card: #1c1c1e;
+    --ink: #ffffff;
+    --mut: #98989f;
+    --sep: #38383a;
+    --fill: #2c2c2e;
+    --segon: #636366;
+    --blue: #0a84ff;
+    --green: #30d158;
+    --red: #ff453a;
+    --gold: #f3bd5b;
+    --shadow: none;
+    --mobile-nav-surface: #252f3d;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --card: #1c1c1e;
+  --ink: #ffffff;
+  --mut: #98989f;
+  --sep: #38383a;
+  --fill: #2c2c2e;
+  --segon: #636366;
+  --blue: #0a84ff;
+  --green: #30d158;
+  --red: #ff453a;
+  --gold: #f3bd5b;
+  --shadow: none;
+  --mobile-nav-surface: #252f3d;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--bg);
+  scroll-behavior: smooth;
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+@keyframes appear {
+  from { opacity: 0.5; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes update-card-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes wallet-bill-move {
+  0%, 100% { transform: translate(0, 0) rotate(-3deg); }
+  45% { transform: translate(9px, 8px) rotate(5deg); }
+  70% { transform: translate(3px, 3px) rotate(0); }
+}
+
+@keyframes wallet-coin-bounce {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  45% { transform: translateY(-5px) rotate(16deg); }
+  70% { transform: translateY(1px) rotate(-8deg); }
+}
+
+@keyframes status-sync-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes refresh-button-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes expensesSheetRise {
+  from { transform: translateY(100%); opacity: 0.82; }
+  to { transform: translateY(0); opacity: 1; }
+}
+```[cite: 2]
+
+---
+
+### Como o `index.html` e os demais estilos se ligam
+* O `index.html` continua carregando `appearance-mobile.css` e `mobile-navigation.css` no perfil mobile, e `navigation.css` no desktop, sem depender de um arquivo base comum[cite: 1, 2].
+* Se quiser também deixar o `appearance-desktop.css` totalmente independente caso ele exista ou venha a existir no projeto, é só aplicar o mesmo padrão nele.
