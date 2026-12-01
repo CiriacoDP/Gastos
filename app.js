@@ -948,14 +948,14 @@ async function flushPaymentChanges() {
   clearTimeout(paymentSyncTimer);
   paymentSyncTimer = null;
  }
- if (!pendingPaymentChanges.size) return true;
- if (!api()) {
+ if (!pendingPaymentChanges.size && !paymentSyncInFlight && !writeInFlight) return true;
+ if (pendingPaymentChanges.size) setStatus('Salvando pagamentos…', true);
+ const res = await runFlushPaymentChanges();
+ if (res.reason === 'empty') return true;
+ if (res.reason === 'missing_url') {
   toast('Pagamentos alterados aguardando conexão com a planilha.', true);
   return false;
  }
- setStatus('Salvando pagamentos…', true);
- const res = await runFlushPaymentChanges();
- if (res.reason === 'empty') return true;
  const refreshed = res.needsReload ? await load() : true;
  if (!res.ok) {
   toast('Não consegui salvar todos os pagamentos (' + res.sent + ' de ' + res.total + '). Vou tentar novamente.', true);
