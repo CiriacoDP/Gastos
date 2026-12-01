@@ -248,3 +248,28 @@
 
 /* Sidebar lateral exclusiva do desktop. */
 @media(max-width:979px), (hover:none) and (pointer:coarse){.app-sidebar{display:none!important}}
+
+
+/* Navegação desktop: item ativo em destaque linear, sem recorte ou círculo flutuante. */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ .app-sidebar .desktop-nav-shape,
+ .app-sidebar .desktop-nav-pill{display:none!important}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]{
+  color:var(--ink)!important;
+  background:color-mix(in srgb,var(--blue) 12%,transparent)!important;
+  box-shadow:inset 3px 0 0 var(--blue)!important;
+  padding-left:14px!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .ico{
+  opacity:1!important;transform:none!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .prism-label{
+  transform:none!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view]:focus-visible{
+  outline:2px solid var(--blue)!important;outline-offset:2px!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]:focus-visible{
+  box-shadow:inset 3px 0 0 var(--blue),0 0 0 2px color-mix(in srgb,var(--blue) 28%,transparent)!important;
+ }
+}
