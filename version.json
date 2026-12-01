@@ -1,10 +1,11 @@
 {
-  "version": "2.22.0",
-  "desktop": "2.16.11",
-  "mobile": "2.19.6",
+  "version": "2.23.0",
+  "desktop": "2.16.12",
+  "mobile": "2.19.7",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Isola as camadas visuais e a navegação entre desktop e mobile; cada dispositivo carrega somente seus próprios estilos.",
     "Reestrutura a Visão geral com grid prioritário de 12 colunas, largura máxima de 1280px e adaptação em coluna única no mobile; remove regras conflitantes e deslocamentos que impediam o alinhamento.",
     "Ajusta o posicionamento da marca do aplicativo na barra lateral.",
     "Melhora a distribuição, hierarquia visual e acabamento dos cards da tela Geral em desktop e mobile.",
@@ -56,6 +57,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Isola os estilos-base por perfil, impedindo que ajustes visuais de um dispositivo afetem o outro.",
       "Reestrutura a Visão geral com grid prioritário de 12 colunas, largura máxima de 1280px e adaptação em coluna única no mobile; remove regras conflitantes e deslocamentos que impediam o alinhamento.",
       "Ajusta o posicionamento da marca do aplicativo na barra lateral.",
       "Melhora a distribuição, hierarquia visual e acabamento dos cards da tela Geral em desktop e mobile.",
@@ -89,6 +91,7 @@
       "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
     ],
     "desktop": [
+      "Carrega exclusivamente aparência, navegação e layout desktop.",
       "Permite redimensionar o painel do inspetor pelas laterais, pela borda inferior e pelo canto, mantendo as dimensões durante a inspeção.",
       "Ajusta o painel do inspetor visual para ocupar 25% da largura da janela no desktop.",
       "Aplica os deslocamentos do título, da descrição e do cartão, além da largura do ícone, na tela Modo desenvolvedor.",
@@ -111,6 +114,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Carrega exclusivamente aparência, navegação e layout mobile.",
       "Estabiliza a altura mínima do cabeçalho mobile para evitar que ele encolha ao trocar de tela.",
       "Remove o preenchimento superior adicional de 36px das telas de Configurações.",
       "Mantém o cabeçalho global visível ao navegar pelas telas de Configurações.",
