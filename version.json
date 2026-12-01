@@ -1,10 +1,11 @@
 {
-  "version": "2.23.12",
+  "version": "2.23.13",
   "desktop": "2.16.17",
-  "mobile": "2.19.15",
+  "mobile": "2.19.16",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Implementa na tela Teste mobile o recolhimento do cabeçalho: botão Voltar permanece, a barra superior compacta ao rolar e o título grande transita com desfoque progressivo para o título central do cabeçalho.",
     "Integra o título Teste e o retorno para Configurações ao cabeçalho global no mobile, aproveitando a faixa que já exibe logo, conexão e atualização; elimina o cabeçalho secundário duplicado.",
     "Atualiza a apresentação da tela Teste mobile com título amplo e botão de retorno em material translúcido inspirado no iOS 26; desktop permanece inalterado.",
     "Adiciona a opção Teste abaixo de Atualizações nas Configurações mobile, com uma tela vazia e retorno para Configurações; mantém o desktop inalterado.",
@@ -134,6 +135,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Adiciona cabeçalho recolhível estilo iOS à tela Teste, com título grande que aparece progressivamente no topo conforme a rolagem.",
       "Integra o título e a ação de retorno da tela Teste ao cabeçalho global do iPhone.",
       "Aplica à tela Teste uma navegação translúcida e título amplo inspirados no iOS 26.",
       "Adiciona a opção Teste abaixo de Atualizações e cria sua tela vazia nas Configurações mobile.",
