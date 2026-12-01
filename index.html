@@ -290,6 +290,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    ? './updates-mobile.js?v='+styleVersion
    : './updates-desktop.js?v='+styleVersion;
   await loadScript(profileUpdateScript,'Não foi possível carregar as atualizações do perfil.');
+  await loadScript('./data-service.js?v='+styleVersion,'Não foi possível carregar o serviço de dados.');
 
   const navScriptSrc=profile==='mobile'?'./mobile-navigation.js?v='+styleVersion:'./navigation.js?v='+styleVersion;
   await loadScript(navScriptSrc,'Não foi possível iniciar a navegação do perfil.');
