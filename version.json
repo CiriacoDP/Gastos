@@ -1,10 +1,11 @@
 {
-  "version": "2.23.4",
+  "version": "2.23.5",
   "desktop": "2.16.16",
-  "mobile": "2.19.8",
+  "mobile": "2.19.9",
   "ready": true,
   "releasedAt": "2026-11-30",
   "notes": [
+    "Corrige sobreposições no cabeçalho, seletor de mês e cards da Visão geral no mobile; mantém o desktop inalterado.",
     "Corrige a grade desktop da Visão geral e move o horário de atualização para fora das pílulas do cabeçalho.",
     "Corrige o cache dos estilos por versão, garante os ícones e rótulos da navegação desktop, simplifica o status de sincronização e reorganiza a Visão geral em desktop amplo.",
     "Ajusta a navegação lateral e o cabeçalho da Visão geral no desktop, remove duplicações visuais e corrige o esticamento dos cards; mantém o mobile inalterado.",
@@ -125,6 +126,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Corrige o cabeçalho, o seletor de mês e a distribuição dos conteúdos dos cards na Visão geral mobile.",
       "Inicia o inspetor sem herdar os estilos iniciais do desktop e rejeita JSONs identificados como desktop.",
       "Carrega exclusivamente aparência, navegação e layout mobile.",
       "Estabiliza a altura mínima do cabeçalho mobile para evitar que ele encolha ao trocar de tela.",
