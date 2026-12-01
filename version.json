@@ -1,10 +1,11 @@
 {
-  "version": "2.23.23",
+  "version": "2.23.24",
   "desktop": "2.16.17",
-  "mobile": "2.19.26",
+  "mobile": "2.19.27",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Isola a tela Teste mobile em HTML, CSS e JS próprios, sem iframe, mantendo o desktop intacto.",
     "Separa Atualizações mobile em HTML, CSS e JS próprios, mantendo serviços de atualização compartilhados e desktop intacto.",
     "Ajusta o ponto de transição do título compacto na tela Atualizações mobile para evitar título duplicado antes da rolagem.",
     "Corrige a tela Atualizações mobile: remove cabeçalhos globais duplicados, elimina espaçamentos indevidos e aplica tela independente com Large Title e cabeçalho translúcido no padrão iOS.",
