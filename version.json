@@ -1,10 +1,11 @@
 {
-  "version": "2.23.20",
+  "version": "2.23.21",
   "desktop": "2.16.17",
-  "mobile": "2.19.23",
+  "mobile": "2.19.24",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Corrige a tela Atualizações mobile: remove cabeçalhos globais duplicados, elimina espaçamentos indevidos e aplica tela independente com Large Title e cabeçalho translúcido no padrão iOS.",
     "Reproduz na tela Atualizações mobile o cabeçalho translúcido, a transição entre título grande e compacto e a rolagem independente; desktop e funções de atualização preservados.",
     "Substitui integralmente a prévia anterior da tela Teste pelo documento HTML iOS fornecido, isolado para preservar seu código original; desktop permanece inalterado.",
     "Substitui a tela Teste mobile pela prévia iOS completa, com moldura, Ilha Dinâmica, cards, navegação inferior, controles de rolagem e painel de código.",
@@ -142,6 +143,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Reestrutura a tela Atualizações em viewport independente mobile; oculta cabeçalho global duplicado e aplica Large Title com transição para título compacto e rolagem interna.",
       "Aplica à tela Atualizações mobile o comportamento Large Title da tela Teste, com cabeçalho translúcido, transição dos títulos e área de rolagem independente.",
       "Substitui a prévia da tela Teste pelo documento HTML iOS fornecido, preservando integralmente seu HTML, CSS e JavaScript em contexto isolado.",
       "Reproduz a prévia iOS completa na tela Teste, mantendo o escopo restrito ao mobile.",
