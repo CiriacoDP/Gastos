@@ -1,10 +1,11 @@
 {
-  "version": "2.23.24",
+  "version": "2.23.25",
   "desktop": "2.16.17",
-  "mobile": "2.19.27",
+  "mobile": "2.19.28",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Separa Personalização das Configurações mobile em HTML e CSS próprios; controles e persistência continuam no controlador compartilhado.",
     "Isola a tela Teste mobile em HTML, CSS e JS próprios, sem iframe, mantendo o desktop intacto.",
     "Separa Atualizações mobile em HTML, CSS e JS próprios, mantendo serviços de atualização compartilhados e desktop intacto.",
     "Ajusta o ponto de transição do título compacto na tela Atualizações mobile para evitar título duplicado antes da rolagem.",
