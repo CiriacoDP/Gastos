@@ -464,6 +464,14 @@ function applyScreenSettings() {
   r.classList.toggle('screen-reduce-motion', !!appSettings.screenReduceMotion);
 }
 
+function applyAppearance() {
+  const root = document.documentElement;
+  root.dataset.theme = appSettings.appearance === 'system' ? 'system' : appSettings.appearance;
+  const manualLight = document.getElementById('manualLightTheme');
+  if (manualLight) manualLight.disabled = appSettings.appearance !== 'light';
+  root.style.colorScheme = appSettings.appearance === 'system' ? '' : appSettings.appearance;
+}
+
 function initAppSettings() {
   readAppSettings();
   applyAppearance();
