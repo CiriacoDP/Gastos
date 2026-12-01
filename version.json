@@ -1,10 +1,11 @@
 {
-  "version": "2.23.17",
+  "version": "2.23.18",
   "desktop": "2.16.17",
-  "mobile": "2.19.20",
+  "mobile": "2.19.21",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Substitui a tela Teste mobile pela prévia iOS completa, com moldura, Ilha Dinâmica, cards, navegação inferior, controles de rolagem e painel de código.",
     "Atualiza a tela Teste mobile para Large Title estilo iOS, com barra de navegação de 44px e transição suave entre os títulos.",
     "Ajusta a área de conteúdo da tela Teste mobile para altura de 100 px e deslocamento -2 px, -22,484375 px.",
     "Ajusta o cabeçalho inicial da aba Teste para usar a área segura superior dinâmica do iPhone e uma faixa de conteúdo de 60 px, removendo a altura fixa de 150 px.",
@@ -139,6 +140,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Reproduz a prévia iOS completa na tela Teste, mantendo o escopo restrito ao mobile.",
       "Atualiza a tela Teste com título grande de 34px, barra compacta de 44px e botão Configurações sem caixa; remove dimensões fixas anteriores e suaviza a transição dos títulos.",
       "Define a área de conteúdo da tela Teste com 100 px de altura e translate de -2 px -22,484375 px.",
       "Ajusta a aba Teste para respeitar safe-area-inset-top do iPhone, mantendo a faixa do aplicativo em 60 px.",
