@@ -68,7 +68,7 @@ function isMobileUpdatesViewActive(){
  return APP_PROFILE==='mobile'&&document.querySelector('.view.active')?.id==='settingsUpdates';
 }
 const MOBILE_UPDATE_SHARED_FILES=[
- 'index.html','app.js','core.js','ui.js','sw.js','updates-core.js','updates-mobile.js','version.json','manifest.webmanifest',
+ 'index.html','app.js','core.js','ui.js','ui-bridge.js','sw.js','updates-core.js','updates-mobile.js','version.json','manifest.webmanifest',
  'appearance.css','appearance-mobile.css','manual-light-theme.css','navigation.css','mobile-navigation.css',
  'mobile-navigation.js','navigation.js','overview-mobile.html','overview-mobile.css',
  'mobile/screens/overview/index.html','mobile/screens/income/index.html','mobile/screens/expenses/index.html',

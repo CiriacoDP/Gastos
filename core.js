@@ -13,9 +13,17 @@ let monthlyBudgets=Object.create(null);
 
 (function clearLegacyFinancialSnapshots(){try{const keys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith('gastos2026_month_snapshot_v1_'))keys.push(key);}keys.forEach(key=>localStorage.removeItem(key));}catch(error){}})();
 
-const isMobileOverview=()=>window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
+const APP_UI_PROFILE=(()=>{
+ const declared=window.__appProfile;
+ const profile=declared==='mobile'||declared==='desktop'
+  ?declared
+  :(window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches?'mobile':'desktop');
+ window.__appProfile=profile;
+ return profile;
+})();
+const isMobileOverview=()=>APP_UI_PROFILE==='mobile';
 const $=id=>{
- const mobile=isMobileOverview()?document.getElementById('mobile-'+id):null;
+ const mobile=APP_UI_PROFILE==='mobile'?document.getElementById('mobile-'+id):null;
  return mobile||document.getElementById(id);
 };
 const pad=n=>String(n).padStart(2,'0');
@@ -61,6 +69,5 @@ function shiftMonth(d){
  pendingDeferredCheckMonth=month;
  saveCurrentMonth();
  entries=[];
-  render();
   load();
 }
