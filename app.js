@@ -1640,31 +1640,47 @@ document.getElementById('settingsConnectionBack').addEventListener('click',()=>s
 let mountedMobileHeaderHeading=null;
 let mobileHeaderHeadingPlaceholder=null;
 
-function syncMobileHeaderHeading(){
- if(window.__overviewProfile!=='mobile')return;
- if(document.getElementById('settingsTest')?.classList.contains('active')){
-  if(mountedMobileHeaderHeading&&mobileHeaderHeadingPlaceholder?.parentNode){
+function restoreMobileHeaderHeading(header){
+ if(mountedMobileHeaderHeading){
+  if(mobileHeaderHeadingPlaceholder?.parentNode){
    mobileHeaderHeadingPlaceholder.parentNode.insertBefore(mountedMobileHeaderHeading,mobileHeaderHeadingPlaceholder);
-   mobileHeaderHeadingPlaceholder.remove();
-   mountedMobileHeaderHeading.classList.remove('app-header-view-heading');
-   mountedMobileHeaderHeading=null;
-   mobileHeaderHeadingPlaceholder=null;
+  }else if(mountedMobileHeaderHeading.parentNode===header){
+   mountedMobileHeaderHeading.remove();
   }
-  return;
- }
- const header=document.getElementById('appHeader');
- if(!header)return;
- if(mountedMobileHeaderHeading&&mobileHeaderHeadingPlaceholder?.parentNode){
-  mobileHeaderHeadingPlaceholder.parentNode.insertBefore(mountedMobileHeaderHeading,mobileHeaderHeadingPlaceholder);
-  mobileHeaderHeadingPlaceholder.remove();
   mountedMobileHeaderHeading.classList.remove('app-header-view-heading');
  }
+ mobileHeaderHeadingPlaceholder?.remove();
  mountedMobileHeaderHeading=null;
  mobileHeaderHeadingPlaceholder=null;
+ if(header){
+  Array.from(header.children).forEach(child=>{
+   if(child.classList.contains('app-header-view-heading')){
+    child.remove();
+   }
+  });
+ }
+}
+
+function syncMobileHeaderHeading(){
+ if(window.__overviewProfile!=='mobile')return;
+ const header=document.getElementById('appHeader');
+ if(!header)return;
+
  const activeView=document.querySelector('.view.active');
+ if(activeView?.id==='settingsTest'){
+  restoreMobileHeaderHeading(header);
+  return;
+ }
+
  if(activeView?.id==='settingsUpdates')window.initMobileUpdatesHeader?.();
  const heading=activeView?.querySelector('.view-heading');
- if(!heading)return;
+
+ // A mesma tela pode solicitar sincronização mais de uma vez durante a transição.
+ if(heading&&heading===mountedMobileHeaderHeading&&heading.parentNode===header&&mobileHeaderHeadingPlaceholder?.parentNode===activeView)return;
+
+ restoreMobileHeaderHeading(header);
+ if(!heading||!heading.parentNode)return;
+
  mobileHeaderHeadingPlaceholder=document.createComment('mobile-header-heading-position');
  heading.parentNode.insertBefore(mobileHeaderHeadingPlaceholder,heading);
  mountedMobileHeaderHeading=heading;
