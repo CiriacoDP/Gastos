@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 
-<meta name="app-version" content="2.22.0">
+<meta name="app-version" content="2.23.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -31,10 +31,10 @@ window.__onlineOnlyReady=(async()=>{
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon.png">
 <link rel="icon" type="image/png" sizes="180x180" href="./assets/app-icon.png">
 <title>Meu dinheiro</title>
-<link rel="stylesheet" href="./appearance.css?v=2.9.35">
+
 <link rel="stylesheet" href="./manual-light-theme.css?v=2.9.27" id="manualLightTheme" disabled>
-<link rel="stylesheet" href="./navigation.css?v=2.9.29">
-<link rel="stylesheet" href="./mobile-navigation.css?v=2.16.6">
+
+
 <style>
 #mobileUpdateInstallOverlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(5,10,18,.72);-webkit-backdrop-filter:blur(19px) saturate(.72);backdrop-filter:blur(19px) saturate(.72);opacity:0;transition:opacity 1.25s cubic-bezier(.22,1,.36,1)}
 #mobileUpdateInstallOverlay[hidden]{display:none}
@@ -117,6 +117,14 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
  if(!onlineReady){const message='Não foi possível limpar os dados offline antigos. Feche e abra o aplicativo novamente com conexão à internet.';document.getElementById('overview').textContent=message;document.getElementById('income').textContent=message;document.getElementById('transactions').textContent=message;return;}
  const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
  const profile=mobile?'mobile':'desktop';
+ const profileStyles=profile==='mobile'
+  ? ['./appearance-mobile.css?v=2.23.0','./mobile-navigation.css?v=2.23.0']
+  : ['./appearance-desktop.css?v=2.23.0','./navigation.css?v=2.23.0'];
+ for(const href of profileStyles){
+  const link=document.createElement('link');
+  link.rel='stylesheet';link.href=href;
+  await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=()=>reject(new Error('Não foi possível carregar os estilos do perfil.'));document.head.appendChild(link);});
+ }
  const overview=document.getElementById('overview');
  const headerTarget=document.getElementById('appHeader');
  const income=document.getElementById('income');
