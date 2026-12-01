@@ -1,10 +1,11 @@
 {
-  "version": "2.24.1",
+  "version": "2.24.2",
   "desktop": "2.16.17",
   "mobile": "2.19.29",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Corrige a acumulação de cabeçalhos no mobile, garantindo apenas um título ativo no cabeçalho global ao alternar entre telas.",
     "Restaura a lógica principal de navegação, formulários, dados e interações das telas mobile e desktop.",
     "Separa Relatório semanal por e-mail das Configurações mobile em HTML e CSS próprios; configuração, histórico e persistência continuam no controlador compartilhado.",
     "Separa Personalização das Configurações mobile em HTML e CSS próprios; controles e persistência continuam no controlador compartilhado.",
@@ -84,6 +85,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Corrige a limpeza do título móvel quando o marcador original é removido durante a troca de telas; impede cabeçalhos órfãos e duplicados.",
       "Atualiza o carregamento dos estilos para usar a versão publicada, evitando CSS antigo em cache.",
       "Separa os ajustes exportados/importados do inspetor visual por perfil, impedindo vazamento entre desktop e mobile.",
       "Isola os estilos-base por perfil, impedindo que ajustes visuais de um dispositivo afetem o outro.",
@@ -149,6 +151,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Garante que o cabeçalho global tenha apenas um título ativo ao alternar entre telas mobile, inclusive Configurações e Atualizações.",
       "Extrai a tela Relatório semanal por e-mail para módulo HTML e CSS próprio; preserva os controles e a persistência existentes.",
       "Refina o gatilho da transição Large Title: título compacto permanece oculto no topo e surge apenas após a rolagem.",
       "Reestrutura a tela Atualizações em viewport independente mobile; oculta cabeçalho global duplicado e aplica Large Title com transição para título compacto e rolagem interna.",
