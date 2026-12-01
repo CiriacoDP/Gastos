@@ -1,0 +1,285 @@
+
+    .settings-test-module {
+      --bg: #000000;
+      --surface: #0b0e13;
+      --card: #161b22;
+      --ink: #f5f7fa;
+      --muted: #8e97a4;
+      --sep: rgba(255, 255, 255, 0.12);
+      --accent: #0a84ff;
+      --emerald: #34d399;
+    }
+
+    .settings-test-module * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .settings-test-module {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(16, 185, 129, 0.10), transparent 40%),
+        radial-gradient(circle at 80% 90%, rgba(10, 132, 255, 0.12), transparent 45%),
+        #07090d;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+    }
+
+    /* Moldura iPhone estilo dark */
+    .iphone-bezel {
+      position: relative;
+      width: 100%;
+      max-width: 396px;
+      height: 812px;
+      max-height: 92dvh;
+      border-radius: 48px;
+      padding: 11px;
+      background: linear-gradient(145deg, #2a2f3a 0%, #11141a 45%, #1d222b 100%);
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(255, 255, 255, 0.09),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .iphone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 38px;
+      overflow: hidden;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Cabeçalho superior indo até o topo absoluto da tela */
+    .ios-top-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      padding-top: 18px;
+      min-height: 58px;
+      background: transparent;
+      border-bottom: 0.5px solid transparent;
+      transition:
+        background-color 0.22s ease,
+        backdrop-filter 0.22s ease,
+        -webkit-backdrop-filter 0.22s ease,
+        border-color 0.22s ease;
+    }
+
+    .ios-top-header.is-scrolled {
+      background: rgba(18, 20, 24, 0.78);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      border-bottom-color: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Área rolável da tela Teste (#settingsTest) */
+    .settings-test-scroll-area {
+      position: relative;
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      padding-top: 62px;
+      padding-bottom: 92px;
+      background: var(--bg);
+      scrollbar-width: none;
+    }
+
+    .settings-test-scroll-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Faixa útil de ação (40px abaixo da área superior) */
+    .ios-nav-bar {
+      position: relative;
+      height: 40px;
+      min-height: 40px;
+      padding-left: 12px;
+      padding-right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+    }
+
+    .settings-back-button {
+      position: absolute;
+      left: 6px;
+      top: 0;
+      height: 40px;
+      padding: 0 8px 0 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      color: var(--accent);
+      font-size: 17px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+      transition: opacity 0.16s ease;
+    }
+
+    .settings-back-button:active {
+      opacity: 0.4;
+    }
+
+    .settings-back-button svg {
+      width: 22px;
+      height: 22px;
+      flex: none;
+      stroke-width: 2.3;
+    }
+
+    .ios-compact-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(6px);
+      pointer-events: none;
+      user-select: none;
+      will-change: opacity, transform, visibility;
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+    }
+
+    .ios-nav-bar.is-scrolled .ios-compact-title {
+      visibility: visible;
+    }
+
+    /* Conteúdo de #settingsTest */
+    .settings-test-content {
+      padding: 4px 16px 24px;
+      min-height: 140%;
+    }
+
+    .settings-test-large-title {
+      margin: 0 0 18px;
+      font-size: 34px;
+      line-height: 1.12;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      will-change: opacity, transform;
+    }
+
+    /* Barra inferior mobile estilo iOS com "Ajustes" ativo */
+    .ios-tab-bar {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 45;
+      height: 62px;
+      padding: 6px 10px;
+      border-radius: 26px;
+      background: rgba(22, 25, 31, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(22px) saturate(180%);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ios-tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 50px;
+      border-radius: 18px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .ios-tab-item.is-active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .ios-tab-item svg {
+      width: 20px;
+      height: 20px;
+      stroke-width: 1.9;
+    }
+
+    /* Painel lateral/modal de código */
+    .code-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.7);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .code-drawer-backdrop.open {
+      display: flex;
+    }
+
+    pre.code-block {
+      margin: 0;
+      padding: 16px;
+      border-radius: 14px;
+      background: #090c10;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #d6e4f0;
+      font-size: 12px;
+      line-height: 1.55;
+      overflow: auto;
+      max-height: 56vh;
+      white-space: pre;
+    }
+
+    @media (max-width: 440px) {
+      .settings-test-module {
+        padding: 0;
+        background: var(--bg);
+      }
+      .iphone-bezel {
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+      .iphone-screen {
+        border-radius: 0;
+      }
+    }
+  
+.settings-test-module{width:100%;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 14px;box-sizing:border-box;background:radial-gradient(circle at 20% 10%,rgba(16,185,129,.10),transparent 40%),radial-gradient(circle at 80% 90%,rgba(10,132,255,.12),transparent 45%),#07090d;color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif}
+#settingsTest.active{position:relative!important;width:100%!important;height:100dvh!important;min-height:100dvh!important;padding:0!important;margin:0!important;overflow:hidden!important;background:#07090d!important}
+body.settings-test-open #appHeader{display:none!important}
+@media(max-width:440px){.settings-test-module{padding:0;background:var(--bg)}.settings-test-module .iphone-bezel{width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding:0;box-shadow:none}.settings-test-module .iphone-screen{border-radius:0}}
