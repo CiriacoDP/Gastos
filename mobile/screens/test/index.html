@@ -1,18 +1,18 @@
 <section class="view settings-detail-screen" id="settingsTest" aria-label="Tela Teste">
  <div class="settings-test-module">
 <!-- Controles discretos fora do frame no desktop para testar a rolagem ou abrir o código -->
-  <div class="fixed top-4 right-4 z-50 hidden sm:flex flex-col gap-2">
+  <div class="settings-test-tools">
     <button
       id="settingsTestOpenCodeBtn"
       type="button"
-      class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0a84ff]/20 hover:bg-[#0a84ff]/30 text-[#59a9ff] border border-[#0a84ff]/40 backdrop-blur-md transition cursor-pointer"
+      class="settings-test-tool-button settings-test-tool-button--primary"
     >
       Ver Código (HTML / CSS / JS)
     </button>
     <button
       id="settingsTestToggleScrollBtn"
       type="button"
-      class="px-3.5 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/15 text-slate-200 border border-white/15 backdrop-blur-md transition cursor-pointer"
+      class="settings-test-tool-button"
     >
       Alternar Rolagem
     </button>
@@ -90,38 +90,38 @@
 
   <!-- Modal / Painel de Código HTML, CSS e JS -->
   <div id="settingsTestCodeModal" class="code-drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="codeModalTitle">
-    <div class="w-full max-w-2xl rounded-2xl bg-[#11151c] border border-white/15 p-5 shadow-2xl">
-      <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+    <div class="code-modal-panel">
+      <div class="code-modal-header">
         <div>
-          <h3 id="codeModalTitle" class="text-base font-semibold text-white">Código da Tela Teste (#settingsTest)</h3>
-          <p class="text-xs text-slate-400">Estrutura HTML, estilos CSS iOS e transição de cabeçalho em JS</p>
+          <h3 id="codeModalTitle" class="code-modal-title">Código da Tela Teste (#settingsTest)</h3>
+          <p class="code-modal-description">Estrutura HTML, estilos CSS iOS e transição de cabeçalho em JS</p>
         </div>
         <button
           id="settingsTestCloseCodeBtn"
           type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 text-slate-200 cursor-pointer"
+          class="code-modal-close"
         >
           Fechar
         </button>
       </div>
 
-      <div class="flex items-center justify-between gap-2 my-3">
-        <div class="flex gap-1.5">
-          <button data-tab="html" type="button" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0a84ff] text-white cursor-pointer">HTML</button>
-          <button data-tab="css" type="button" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 text-slate-300 hover:bg-white/15 cursor-pointer">CSS</button>
-          <button data-tab="js" type="button" class="code-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 text-slate-300 hover:bg-white/15 cursor-pointer">JS</button>
+      <div class="code-modal-toolbar">
+        <div class="code-modal-tabs">
+          <button data-tab="html" type="button" class="code-tab-btn is-active">HTML</button>
+          <button data-tab="css" type="button" class="code-tab-btn">CSS</button>
+          <button data-tab="js" type="button" class="code-tab-btn">JS</button>
         </div>
         <button
           id="settingsTestCopyCodeBtn"
           type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 cursor-pointer"
+          class="code-modal-copy"
         >
           Copiar trecho
         </button>
       </div>
 
       <pre id="settingsTestCodeViewer" class="code-block"></pre>
-      <div id="settingsTestCopyFeedback" class="mt-2 text-xs text-emerald-400 h-4"></div>
+      <div id="settingsTestCopyFeedback" class="code-modal-feedback"></div>
     </div>
   </div>
 
@@ -221,8 +221,8 @@
         tabButtons.forEach((btn) => {
           const isSelected = btn.dataset.tab === activeTab;
           btn.className = isSelected
-            ? 'code-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0a84ff] text-white cursor-pointer'
-            : 'code-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 text-slate-300 hover:bg-white/15 cursor-pointer';
+            ? 'code-tab-btn is-active'
+            : 'code-tab-btn';
         });
       }
 

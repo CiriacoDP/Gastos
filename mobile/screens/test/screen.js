@@ -94,9 +94,7 @@
         codeViewer.textContent = snippets[activeTab] || '';
         tabButtons.forEach((btn) => {
           const isSelected = btn.dataset.tab === activeTab;
-          btn.className = isSelected
-            ? 'code-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0a84ff] text-white cursor-pointer'
-            : 'code-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 text-slate-300 hover:bg-white/15 cursor-pointer';
+          btn.classList.toggle('is-active', isSelected);
         });
       }
 
