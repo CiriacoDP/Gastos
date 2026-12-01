@@ -1,6 +1,6 @@
 /* Perfil exclusivamente mobile. Nenhuma regra deste arquivo é aplicada ao desktop. */
 @media (max-width:979px), (hover:none) and (pointer:coarse) {
-/* overview-version: 2.19.13 */
+/* overview-version: 2.19.14 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -5587,4 +5587,58 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
   max-width:55%;
   margin-right:64px;
  }
+}
+
+
+/* Tela Teste: navegação em vidro e título amplo, inspirados no iOS 26 — somente mobile. */
+@media(max-width:979px),(hover:none) and (pointer:coarse){
+ #settingsTest .settings-detail-screen-header{
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  margin:0 0 34px!important;
+ }
+ #settingsTest .settings-back-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+  min-height:44px;
+  padding:0 16px 0 12px!important;
+  border:1px solid color-mix(in srgb,var(--ink) 13%,transparent)!important;
+  border-radius:24px!important;
+  background:color-mix(in srgb,var(--card) 58%,transparent)!important;
+  color:var(--ink)!important;
+  box-shadow:0 4px 16px rgba(0,0,0,.09),inset 0 1px 0 rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(22px) saturate(1.55);
+  backdrop-filter:blur(22px) saturate(1.55);
+  font-size:15px!important;
+  font-weight:600!important;
+  letter-spacing:-.2px;
+  transition:background .18s ease,transform .18s ease;
+ }
+ #settingsTest .settings-back-button svg{
+  width:20px!important;
+  height:20px!important;
+  stroke-width:2.2!important;
+ }
+ #settingsTest .settings-back-button:active{
+  transform:scale(.97);
+  background:color-mix(in srgb,var(--card) 78%,transparent)!important;
+ }
+ #settingsTest .settings-detail-intro{
+  margin:0!important;
+  padding:0!important;
+ }
+ #settingsTest .settings-detail-intro h1{
+  margin:0!important;
+  color:var(--ink)!important;
+  font-size:clamp(34px,8.5vw,40px)!important;
+  line-height:1.08!important;
+  font-weight:780!important;
+  letter-spacing:-1.25px!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ #settingsTest .settings-back-button{transition:none!important}
 }
