@@ -1,10 +1,11 @@
 {
-  "version": "2.24.3",
+  "version": "2.24.4",
   "desktop": "2.16.17",
   "mobile": "2.19.30",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Remove o cabeçalho compartilhado do mobile; a Visão geral mantém seus controles em um cabeçalho próprio e cada tela preserva sua estrutura independente.",
     "Alinha as áreas seguras superior e inferior do iPhone ao tema ativo do aplicativo, acompanhando também a troca automática entre claro e escuro.",
     "Corrige a acumulação de cabeçalhos no mobile, garantindo apenas um título ativo no cabeçalho global ao alternar entre telas.",
     "Restaura a lógica principal de navegação, formulários, dados e interações das telas mobile e desktop.",
@@ -152,6 +153,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Elimina a movimentação de títulos para o cabeçalho compartilhado; cada tela mobile mantém seu cabeçalho local, e os controles de status/privacidade/atualização ficam restritos à Visão geral.",
       "Aplica o fundo do tema ativo às áreas seguras do iPhone e sincroniza a cor da barra do navegador quando o tema é alterado.",
       "Garante que o cabeçalho global tenha apenas um título ativo ao alternar entre telas mobile, inclusive Configurações e Atualizações.",
       "Extrai a tela Relatório semanal por e-mail para módulo HTML e CSS próprio; preserva os controles e a persistência existentes.",

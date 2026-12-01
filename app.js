@@ -1637,55 +1637,11 @@ document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEven
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
 document.getElementById('settingsConnectionBack').addEventListener('click',()=>switchView('connection'));
 
-let mountedMobileHeaderHeading=null;
-let mobileHeaderHeadingPlaceholder=null;
-
-function restoreMobileHeaderHeading(header){
- if(mountedMobileHeaderHeading){
-  if(mobileHeaderHeadingPlaceholder?.parentNode){
-   mobileHeaderHeadingPlaceholder.parentNode.insertBefore(mountedMobileHeaderHeading,mobileHeaderHeadingPlaceholder);
-  }else if(mountedMobileHeaderHeading.parentNode===header){
-   mountedMobileHeaderHeading.remove();
-  }
-  mountedMobileHeaderHeading.classList.remove('app-header-view-heading');
- }
- mobileHeaderHeadingPlaceholder?.remove();
- mountedMobileHeaderHeading=null;
- mobileHeaderHeadingPlaceholder=null;
- if(header){
-  Array.from(header.children).forEach(child=>{
-   if(child.classList.contains('app-header-view-heading')){
-    child.remove();
-   }
-  });
- }
-}
-
 function syncMobileHeaderHeading(){
  if(window.__overviewProfile!=='mobile')return;
- const header=document.getElementById('appHeader');
- if(!header)return;
-
+ // Cada tela mobile mantém seu próprio cabeçalho; nenhum título é movido para outro container.
  const activeView=document.querySelector('.view.active');
- if(activeView?.id==='settingsTest'){
-  restoreMobileHeaderHeading(header);
-  return;
- }
-
  if(activeView?.id==='settingsUpdates')window.initMobileUpdatesHeader?.();
- const heading=activeView?.querySelector('.view-heading');
-
- // A mesma tela pode solicitar sincronização mais de uma vez durante a transição.
- if(heading&&heading===mountedMobileHeaderHeading&&heading.parentNode===header&&mobileHeaderHeadingPlaceholder?.parentNode===activeView)return;
-
- restoreMobileHeaderHeading(header);
- if(!heading||!heading.parentNode)return;
-
- mobileHeaderHeadingPlaceholder=document.createComment('mobile-header-heading-position');
- heading.parentNode.insertBefore(mobileHeaderHeadingPlaceholder,heading);
- mountedMobileHeaderHeading=heading;
- heading.classList.add('app-header-view-heading');
- header.appendChild(heading);
 }
 let mobileViewTransitionBusy=false;
 function switchView(name){
