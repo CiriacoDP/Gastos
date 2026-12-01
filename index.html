@@ -151,12 +151,12 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
  try{
   const profileStyles=profile==='mobile'
    ? [
-      loadStyle('./appearance-mobile.css?v='+styleVersion,'Não foi possível carregar os estilos do perfil.'),
-      loadStyle('./mobile-navigation.css?v='+styleVersion,'Não foi possível carregar os estilos do perfil.')
+      loadStyle('./appearance-mobile.css?v='+styleVersion,'Não foi possível carregar os estilos do perfil mobile.'),
+      loadStyle('./mobile-navigation.css?v='+styleVersion,'Não foi possível carregar a navegação mobile.')
      ]
    : [
-      loadStyle('./appearance-desktop.css?v='+styleVersion,'Não foi possível carregar os estilos do perfil.'),
-      loadStyle('./navigation.css?v='+styleVersion,'Não foi possível carregar os estilos do perfil.')
+      loadStyle('./appearance.css?v='+styleVersion,'Não foi possível carregar os estilos base.'),
+      loadStyle('./navigation.css?v='+styleVersion,'Não foi possível carregar a navegação desktop.')
      ];
   await Promise.all(profileStyles);
 
@@ -276,6 +276,17 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    document.head.appendChild(testFont);
   }
 
+  for(const [src,errorMsg] of [
+   ['./core.js?v='+styleVersion,'Não foi possível carregar o núcleo do aplicativo.'],
+   ['./ui.js?v='+styleVersion,'Não foi possível carregar os componentes de interface.'],
+   ['./updates-core.js?v='+styleVersion,'Não foi possível carregar o núcleo de atualizações.']
+  ])await loadScript(src,errorMsg);
+
+  const profileUpdateScript=profile==='mobile'
+   ? './updates-mobile.js?v='+styleVersion
+   : './updates-desktop.js?v='+styleVersion;
+  await loadScript(profileUpdateScript,'Não foi possível carregar as atualizações do perfil.');
+
   const navScriptSrc=profile==='mobile'?'./mobile-navigation.js?v='+styleVersion:'./navigation.js?v='+styleVersion;
   await loadScript(navScriptSrc,'Não foi possível iniciar a navegação do perfil.');
 
@@ -289,14 +300,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
     loadScript('./mobile/screens/test/screen.js?v='+verParam,'Não foi possível iniciar a tela Teste.')
    ]);
   }
-
-  for(const [src,errorMsg] of [
-   ['./core.js?v='+styleVersion,'Não foi possível carregar o núcleo do aplicativo.'],
-   ['./ui.js?v='+styleVersion,'Não foi possível carregar os componentes de interface.'],
-   ['./updates-core.js?v='+styleVersion,'Não foi possível carregar o núcleo de atualizações.'],
-   ['./updates-mobile.js?v='+styleVersion,'Não foi possível carregar as atualizações mobile.'],
-   ['./updates-desktop.js?v='+styleVersion,'Não foi possível carregar as atualizações desktop.']
-  ])await loadScript(src,errorMsg);
 
   const app=document.createElement('script');
   app.src='./app.js?v='+styleVersion;
