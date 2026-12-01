@@ -1,4 +1,4 @@
-<!-- overview-version: 2.19.20 -->
+<!-- overview-version: 2.19.21 -->
 
 <div data-navigation-profile>
 <div id="mobileNavigation" aria-label="Navegação mobile"><nav class="app-nav" aria-label="Navegação principal">
@@ -136,21 +136,29 @@
   </section>
  </section>
 
-<section class="view settings-detail-screen" id="settingsTest">
-  <div class="view-heading settings-test-heading">
-    <button type="button" class="settings-back-button" data-settings-back aria-label="Voltar para Configurações">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M15 18l-6-6 6-6" />
-      </svg>
-      <span>Configurações</span>
-    </button>
-    <h2 aria-hidden="true">Teste</h2>
-  </div>
-
-  <div class="settings-test-content">
-    <h1 class="settings-test-large-title">Teste</h1>
-  </div>
-</section>
+<section class="view settings-detail-screen" id="settingsTest"><div class="test-demo-root">
+<div class="test-demo-controls"><button id="testToggleScrollBtn" type="button">Alternar Rolagem</button><button id="testOpenCodeBtn" type="button">Ver Código (HTML / CSS / JS)</button></div>
+<div class="iphone-frame" role="region" aria-label="Prévia interativa da tela Teste no iPhone"><div class="dynamic-island-wrap"><div class="dynamic-island"></div></div>
+<div id="testScrollContainer" class="settings-test-scroll-area"><header id="testIosNavBar" class="ios-nav-bar" aria-label="Cabeçalho da tela Teste"><button id="testBackBtn" type="button" class="settings-back-button" aria-label="Voltar para Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button><h2 id="testCompactTitle" class="ios-compact-title" aria-hidden="true">Teste</h2></header>
+<main class="settings-test-content"><h1 id="testLargeTitle" class="settings-test-large-title">Teste</h1><p class="test-demo-description">Role para baixo para testar o recolhimento do título grande, a entrada do título compacto e o efeito de vidro fosco na barra superior de 44px.</p>
+<div class="ios-group-label">Preferências da Tela</div><div class="ios-card">
+<div class="ios-row"><div><div class="test-row-title">Cabeçalho recolhível</div><div class="test-row-subtitle">Transição suave ao ultrapassar o topo</div></div><span class="test-pill test-pill-green">Ativo</span></div>
+<div class="ios-row"><div><div class="test-row-title">Vidro fosco (Backdrop Blur)</div><div class="test-row-subtitle">blur(20px) saturate(180%)</div></div><span class="test-pill test-pill-blue">iOS Style</span></div>
+<div class="ios-row"><div><div class="test-row-title">Altura da Navigation Bar</div><div class="test-row-subtitle">Sem barra superior extra acima</div></div><span class="test-row-value">44px</span></div></div>
+<div class="ios-group-label">Conteúdo para Rolagem</div><div class="ios-card">
+<div class="ios-row"><div><div class="test-row-title">Bloco 01 — Navegação</div><div class="test-row-subtitle">Retorno rápido para Configurações com chevron esquerdo</div></div><span class="test-chevron">›</span></div>
+<div class="ios-row"><div><div class="test-row-title">Bloco 02 — Tipografia</div><div class="test-row-subtitle">Large Title 34px bold + título compacto 17px semibold</div></div><span class="test-chevron">›</span></div>
+<div class="ios-row"><div><div class="test-row-title">Bloco 03 — Superfícies</div><div class="test-row-subtitle">Contraste limpo sobre fundo escuro (#000000)</div></div><span class="test-chevron">›</span></div>
+<div class="ios-row"><div><div class="test-row-title">Bloco 04 — Estado de Scroll</div><div class="test-row-subtitle">Borda inferior sutil aparece quando há rolagem</div></div><span class="test-chevron">›</span></div></div>
+<div class="ios-group-label">Mais Itens de Teste</div><div class="ios-card">
+<div class="ios-row"><span class="test-row-plain">Item de verificação A</span><span class="test-row-status">OK</span></div><div class="ios-row"><span class="test-row-plain">Item de verificação B</span><span class="test-row-status">OK</span></div><div class="ios-row"><span class="test-row-plain">Item de verificação C</span><span class="test-row-status">OK</span></div><div class="ios-row"><span class="test-row-plain">Item de verificação D</span><span class="test-row-status">OK</span></div></div></main></div>
+<nav class="ios-tab-bar" aria-label="Navegação inferior">
+<button type="button" class="ios-tab-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path></svg><span>Início</span></button>
+<button type="button" class="ios-tab-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8m-3.5-3.5 3.5 3.5 3.5-3.5"></path></svg><span>Entradas</span></button>
+<button type="button" class="ios-tab-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 16V8m-3.5 3.5L12 8l3.5 3.5"></path></svg><span>Saídas</span></button>
+<button type="button" class="ios-tab-item is-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"></path><circle cx="9" cy="6" r="2" fill="#000"></circle><circle cx="15" cy="12" r="2" fill="#000"></circle><circle cx="11" cy="18" r="2" fill="#000"></circle></svg><span>Ajustes</span></button></nav></div>
+<div id="testCodeModal" class="code-drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="testCodeModalTitle"><div class="test-code-panel"><div class="test-code-header"><div><h3 id="testCodeModalTitle">Código da Tela Teste (#settingsTest)</h3><p>Estrutura HTML, estilos CSS iOS e transição de cabeçalho em JS</p></div><button id="testCloseCodeBtn" type="button" class="test-close-code">Fechar</button></div><div class="test-code-toolbar"><div class="test-code-tabs"><button data-test-tab="html" class="is-selected" type="button">HTML</button><button data-test-tab="css" type="button">CSS</button><button data-test-tab="js" type="button">JS</button></div><button id="testCopyCodeBtn" type="button" class="test-copy-code">Copiar trecho</button></div><pre id="testCodeViewer" class="code-block"></pre><div id="testCopyFeedback" class="test-copy-feedback" aria-live="polite"></div></div></div>
+</div></section>
 
 <section class="view settings-detail-screen" id="settingsPersonalization">
  <div class="settings-detail-header settings-detail-screen-header"><button type="button" class="settings-back-button" data-settings-back><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6"/></svg> Configurações</button></div>
