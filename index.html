@@ -267,7 +267,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
     loadStyle('./mobile/screens/test/styles.css?v='+verParam,'Não foi possível carregar o estilo da tela Teste.')
    ]);
    const tailwindConfig=document.createElement('script');
-   tailwindConfig.textContent='tailwind.config={corePlugins:{preflight:false}}';
+   tailwindConfig.textContent='window.tailwind=window.tailwind||{};window.tailwind.config={corePlugins:{preflight:false}};';
    document.head.appendChild(tailwindConfig);
    try{
     await loadScript('https://cdn.tailwindcss.com','Não foi possível carregar os estilos auxiliares da tela Teste.');
