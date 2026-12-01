@@ -290,6 +290,14 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    ]);
   }
 
+  for(const [src,errorMsg] of [
+   ['./core.js?v='+styleVersion,'Não foi possível carregar o núcleo do aplicativo.'],
+   ['./ui.js?v='+styleVersion,'Não foi possível carregar os componentes de interface.'],
+   ['./updates-core.js?v='+styleVersion,'Não foi possível carregar o núcleo de atualizações.'],
+   ['./updates-mobile.js?v='+styleVersion,'Não foi possível carregar as atualizações mobile.'],
+   ['./updates-desktop.js?v='+styleVersion,'Não foi possível carregar as atualizações desktop.']
+  ])await loadScript(src,errorMsg);
+
   const app=document.createElement('script');
   app.src='./app.js?v='+styleVersion;
   app.onerror=()=>setTargetsMessage('Não foi possível iniciar o aplicativo. Atualize a página.');
