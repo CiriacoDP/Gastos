@@ -48,7 +48,7 @@ function setMobileUpdateButtonState(state){
  button.classList.toggle('is-update-ready',state==='ready');
  button.classList.toggle('is-update-installing',state==='installing');
  button.disabled=state==='loading'||state==='downloading'||state==='installing';
- const labels={loading:'Verificando atualizações',done:'Atualizado',outdated:'Não atualizado',found:'Iniciar download',downloading:'Baixando atualização',ready:'Instalar agora',installing:'Instalando…',idle:'Verificar atualizações'};
+ const labels={loading:'Verificando atualizações',done:'Atualizado',outdated:'Não atualizado',found:'Validar arquivos',downloading:'Validando arquivos',ready:'Recarregar para aplicar',installing:'Recarregando…',idle:'Verificar atualizações'};
  button.setAttribute('aria-label',labels[state]||labels.idle);
  if(labelStack){
   const ids={loading:'Loading',done:'Done',outdated:'Outdated',found:'Found',downloading:'Downloading',ready:'Ready',installing:'Installing',idle:'Idle'};
@@ -68,14 +68,20 @@ function isMobileUpdatesViewActive(){
  return APP_PROFILE==='mobile'&&document.querySelector('.view.active')?.id==='settingsUpdates';
 }
 const MOBILE_UPDATE_SHARED_FILES=[
- 'index.html','app.js','sw.js','version.json','manifest.webmanifest',
- 'appearance.css','manual-light-theme.css','navigation.css','mobile-navigation.css',
- 'mobile-navigation.js','navigation.js','overview-mobile.html','overview-mobile.css','mobile/screens/updates/index.html','mobile/screens/updates/styles.css','mobile/screens/updates/screen.js','mobile/screens/test/index.html','mobile/screens/test/styles.css','mobile/screens/test/screen.js',
+ 'index.html','app.js','core.js','ui.js','sw.js','updates-core.js','updates-mobile.js','version.json','manifest.webmanifest',
+ 'appearance.css','appearance-mobile.css','manual-light-theme.css','navigation.css','mobile-navigation.css',
+ 'mobile-navigation.js','navigation.js','overview-mobile.html','overview-mobile.css',
+ 'mobile/screens/overview/index.html','mobile/screens/income/index.html','mobile/screens/expenses/index.html',
+ 'mobile/screens/settings/index.html','mobile/screens/settings/personalization/index.html','mobile/screens/settings/personalization/styles.css',
+ 'mobile/screens/settings/weekly-report/index.html','mobile/screens/settings/weekly-report/styles.css',
+ 'mobile/screens/updates/index.html','mobile/screens/updates/styles.css','mobile/screens/updates/screen.js',
+ 'mobile/screens/test/index.html','mobile/screens/test/styles.css','mobile/screens/test/screen.js',
  'overview-desktop.html','overview-desktop.css','assets/app-icon.png'
 ];
 let mobileInlineProgressTimer=null;
 let mobileUpdatesManualFlow=false;
 let mobileUpdateStageReady=false;
+let mobileUpdateValidatedKey='';
 function formatMobileUpdateBytes(bytes){
  if(bytes<1024)return Math.round(bytes)+' B';
  if(bytes<1048576)return (bytes/1024).toLocaleString('pt-BR',{maximumFractionDigits:1})+' KB';
@@ -122,43 +128,31 @@ async function downloadMobileUpdate(){
  progress.hidden=false;
  $('mobileUpdateInlineActions').hidden=true;
  const progressTitle=document.querySelector('#mobileUpdateInlineProgress .mobile-update-inline-progress-title');
- if(progressTitle)progressTitle.textContent='Preparando instalação';
- $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Preparando núcleo compartilhado':'Preparando perfil mobile')+' · v'+release.version;
- $('mobileUpdateInlineDescription').textContent='Esta etapa é apenas visual. Nenhum arquivo será baixado até você tocar em Instalar agora.';
- $('mobileUpdateInlineDownloaded').textContent='Aguardando confirmação para baixar';
+ if(progressTitle)progressTitle.textContent='Verificando arquivos publicados';
+ $('mobileUpdateInlineStatus').textContent='Validando atualização · v'+release.version;
+ $('mobileUpdateInlineDescription').textContent='Conferindo os arquivos publicados no servidor. O aplicativo é atualizado online; nenhum pacote é instalado neste aparelho.';
+ $('mobileUpdateInlineDownloaded').textContent='Aguardando validação';
  paintMobileUpdateProgress(0,0,0);
  setMobileUpdateButtonState('downloading');
  mobileUpdateStageReady=false;
+ mobileUpdateValidatedKey='';
  try{
-  const duration=6000,steps=30;
-  for(let step=1;step<=steps;step++){
-   await new Promise(resolve=>setTimeout(resolve,duration/steps));
-   if(!appUpdatePending||appUpdatePending.key!==release.key)return;
-   paintMobileUpdateProgress(step/steps*100,0,0);
-   $('mobileUpdateInlineDownloaded').textContent='Preparação visual · nenhum arquivo baixado';
-  }
+  await installMobileUpdateNow(release);
+  if(!appUpdatePending||appUpdatePending.key!==release.key)return;
+  mobileUpdateValidatedKey=release.key;
   mobileUpdateStageReady=true;
-  $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Núcleo compartilhado':'Perfil mobile')+' · pronto para instalar · v'+release.version;
-  $('mobileUpdateInlineDescription').textContent='Preparação concluída. Toque em Instalar agora para iniciar o download real e a instalação.';
-  $('mobileUpdateInlineActions').hidden=true;
+  paintMobileUpdateProgress(100,0,0);
+  $('mobileUpdateInlineDownloaded').textContent='Arquivos publicados confirmados';
+  $('mobileUpdateInlineStatus').textContent='Atualização validada · v'+release.version;
+  $('mobileUpdateInlineDescription').textContent='Os arquivos correspondem à versão anunciada. Toque em Recarregar para aplicar a atualização online.';
   setMobileUpdateButtonState('ready');
  }catch(error){
   mobileUpdateStageReady=false;
-  $('mobileUpdateInlineStatus').textContent='Não foi possível preparar a atualização';
-  $('mobileUpdateInlineDescription').textContent='Toque em Iniciar download para tentar novamente.';
+  $('mobileUpdateInlineStatus').textContent='Não foi possível validar a atualização';
+  $('mobileUpdateInlineDescription').textContent=String(error?.message||error||'Falha ao consultar os arquivos.').slice(0,220);
+  $('mobileUpdateInlineDownloaded').textContent='Validação não concluída';
   setMobileUpdateButtonState('found');
  }
-}
-async function installMobileUpdateNow(release){
- const files=release.type==='profile'?['overview-'+APP_PROFILE+'.html','overview-'+APP_PROFILE+'.css']:MOBILE_UPDATE_SHARED_FILES.slice();
- const base=new URL('./',document.baseURI),texts=new Map();
- await Promise.all(files.map(async path=>{
-  const url=new URL(path,base);url.searchParams.set('_update_install',release.version);
-  const response=await fetch(url.href,{cache:'no-store'});
-  if(!response.ok)throw new Error('Não foi possível consultar '+path+' no servidor.');
-  if(/\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await response.text());
- }));
- validateMobileUpdateFiles(release,texts);
 }
 
 function showMobileInlineUpdate(release){
@@ -166,6 +160,7 @@ function showMobileInlineUpdate(release){
  if(!panel)return;
  appUpdatePending=release;
  mobileUpdateStageReady=false;
+ mobileUpdateValidatedKey='';
  $('updateCurrentVersion').textContent='v'+(release.type==='profile'?APP_PROFILE_VERSION:APP_VERSION);
  $('updateNewVersion').textContent='v'+release.version;
  const rawNotes=Array.isArray(release.notes)?release.notes:String(release.notes||'Melhorias e ajustes no aplicativo.');
