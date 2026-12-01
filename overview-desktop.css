@@ -4760,56 +4760,61 @@ body.settings-section-open #appHeader{display:none!important}
  #overview .overview-grid>.quick-card{height:auto!important;min-height:0!important}
 }
 
-/* Reorganização da Visão geral — desktop amplo, sem alterar o HTML ou o perfil mobile. */
+
+
+/* Grade desktop corrigida: saldo primeiro, categorias à direita e desempenho independente. */
 @media(min-width:1200px) and (hover:hover) and (pointer:fine){
- #overview .overview-layout{
-  display:grid!important;
-  grid-template-columns:repeat(12,minmax(0,1fr));
+ #overview .overview-grid{
+  display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));
   grid-template-areas:
-   "heading heading heading heading heading heading heading heading heading heading heading heading"
-   "months months months months months months months months months months months months"
    "summary summary summary summary summary summary summary summary quick quick quick quick"
-   "progress progress progress progress progress progress progress progress quick quick quick quick"
-   "analyticsHead analyticsHead analyticsHead analyticsHead analyticsHead analyticsHead analyticsHead analyticsHead analyticsHead analyticsHead analyticsHead analyticsHead"
-   "ranking ranking ranking ranking ranking ranking ranking ranking ranking ranking ranking ranking"
-   "comparison comparison comparison comparison indicators indicators indicators indicators history history history history"
-   "essentials essentials essentials essentials essentials essentials essentials essentials essentials essentials essentials essentials";
-  gap:24px;
-  align-items:start;
+   "progress progress progress progress progress progress progress progress quick quick quick quick";
+  align-items:start!important;gap:24px;
  }
- #overview .overview-grid,
- #overview .overview-analytics,
- #overview .overview-analytics-grid{display:contents!important}
- #overview .view-heading{grid-area:heading}
- #overview .months{grid-area:months}
- #overview .summary{grid-area:summary;width:100%;height:auto!important;min-height:0!important}
- #overview .quick-card{grid-area:quick;width:100%;height:100%!important;min-height:0!important;align-self:stretch}
- #overview .quick-card .quick-row,
- #overview .quick-card .month-note{display:none!important}
- #overview .quick-card .category-breakdown{
-  display:block!important;margin-top:0!important;padding-top:0!important;border-top:0!important;
- }
+ #overview .overview-grid>.summary{grid-area:summary;grid-column:auto!important;width:100%;height:auto!important;min-height:0!important}
+ #overview .overview-grid>.quick-card{grid-area:quick;grid-column:auto!important;grid-row:auto!important;width:100%;height:100%!important;min-height:0!important;align-self:stretch!important}
+ #overview .overview-grid>.progress-card{grid-area:progress;grid-column:auto!important;grid-row:auto!important;width:100%;height:auto!important;min-height:0!important;align-self:start!important}
+ #overview .quick-card .quick-row,#overview .quick-card .month-note{display:none!important}
+ #overview .quick-card .category-breakdown{display:block!important;margin-top:0!important;padding-top:0!important;border-top:0!important}
  #overview .quick-card #goTransactions{margin-top:auto!important}
- #overview .progress-card{grid-area:progress;width:100%;height:auto!important;min-height:0!important}
- #overview .analytics-heading{grid-area:analyticsHead;margin:0}
- #overview .ranking-card{grid-area:ranking;width:100%;height:auto!important;min-height:0!important}
- #overview .comparison-card{grid-area:comparison}
- #overview .indicators-card{grid-area:indicators}
- #overview .history-card{grid-area:history}
- #overview .overview-essentials{grid-area:essentials;width:100%;margin-top:0!important}
+ #overview .overview-analytics-grid{
+  display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));
+  align-items:stretch!important;gap:24px;
+ }
+ #overview .overview-analytics-grid>.ranking-card{grid-column:1/-1!important;grid-row:auto!important;align-self:stretch!important;width:100%;}
+ #overview .overview-analytics-grid>.comparison-card,
+ #overview .overview-analytics-grid>.indicators-card,
+ #overview .overview-analytics-grid>.history-card{grid-column:span 4!important;grid-row:auto!important;align-self:stretch!important;height:100%;}
+}
+@media(min-width:980px) and (max-width:1199px) and (hover:hover) and (pointer:fine){
+ #overview .overview-grid{
+  display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));
+  grid-template-areas:
+   "summary summary summary summary summary summary summary quick quick quick quick quick"
+   "progress progress progress progress progress progress progress quick quick quick quick quick";
+  align-items:start!important;gap:18px;
+ }
+ #overview .overview-grid>.summary{grid-area:summary;grid-column:auto!important;width:100%;height:auto!important;min-height:0!important}
+ #overview .overview-grid>.quick-card{grid-area:quick;grid-column:auto!important;grid-row:auto!important;width:100%;height:100%!important;min-height:0!important;align-self:stretch!important}
+ #overview .overview-grid>.progress-card{grid-area:progress;grid-column:auto!important;grid-row:auto!important;width:100%;height:auto!important;min-height:0!important}
+ #overview .quick-card .quick-row,#overview .quick-card .month-note{display:none!important}
+ #overview .quick-card .category-breakdown{display:block!important;margin-top:0!important;padding-top:0!important;border-top:0!important}
+ #overview .overview-analytics-grid{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));align-items:stretch!important;gap:18px}
+ #overview .overview-analytics-grid>.ranking-card{grid-column:1/-1!important;grid-row:auto!important}
+ #overview .overview-analytics-grid>.comparison-card,#overview .overview-analytics-grid>.indicators-card,#overview .overview-analytics-grid>.history-card{grid-column:span 4!important;grid-row:auto!important}
 }
 
-/* Status de sincronização sem pílula, corte ou reticências no cabeçalho desktop. */
+/* Cabeçalho desktop: somente o horário simples ao lado do botão Atualizar. */
 @media(min-width:980px) and (hover:hover) and (pointer:fine){
- #appHeader .desktop-header-status{
-  width:max-content!important;max-width:none!important;overflow:visible!important;
- }
- #appHeader .desktop-header-status .status-sync-pill{
-  display:inline-flex!important;flex:0 0 auto!important;width:max-content!important;
-  max-width:none!important;overflow:visible!important;text-overflow:clip!important;
- }
- #appHeader .desktop-header-status .status-sync-pill span{
-  display:inline-block!important;width:auto!important;max-width:none!important;
-  overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;
+ #appHeader .desktop-header-brand{display:none!important}
+ #appHeader .desktop-header-status{display:none!important}
+ #appHeader .desktop-header-content{display:flex!important;align-items:center!important;justify-content:flex-end!important}
+ #appHeader .desktop-header-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;margin-left:auto!important}
+ #appHeader .desktop-header-last-sync{
+  display:inline-block!important;position:static!important;flex:0 0 auto!important;
+  width:auto!important;max-width:none!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  color:var(--mut)!important;font-size:12px!important;line-height:1.4!important;
+  white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
  }
 }
