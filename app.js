@@ -234,13 +234,13 @@ function setPrivacyMode(hidden, persist = true) {
 }
 
 const SETTINGS_STORAGE_KEY = 'gastos2026_preferences_v1';
-const DEFAULT_SETTINGS = { appearance: 'system', privacyStartup: false, pendingReminder: true, updateNotifications: false };
+const DEFAULT_SETTINGS = { appearance: 'system', privacyStartup: false, pendingReminder: true };
 let appSettings = { ...DEFAULT_SETTINGS };
 
 function readAppSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
-    appSettings = { ...DEFAULT_SETTINGS, ...saved };
+    appSettings = { ...DEFAULT_SETTINGS, ...saved, updateNotifications: false };
   } catch (_) {
     appSettings = { ...DEFAULT_SETTINGS };
   }
@@ -466,7 +466,6 @@ function initAppSettings() {
   if ($('appearanceSetting')) $('appearanceSetting').value = appSettings.appearance;
   if ($('privacyStartupSetting')) $('privacyStartupSetting').checked = !!appSettings.privacyStartup;
   if ($('pendingReminderSetting')) $('pendingReminderSetting').checked = appSettings.pendingReminder !== false;
-  if ($('updateNotificationsSetting')) $('updateNotificationsSetting').checked = appSettings.updateNotifications === true;
   if ($('aboutAppVersion')) $('aboutAppVersion').textContent = 'v' + APP_PROFILE_VERSION;
 
   $('appearanceSetting')?.addEventListener('change', () => {
@@ -483,41 +482,6 @@ function initAppSettings() {
     appSettings.pendingReminder = $('pendingReminderSetting').checked;
     saveAppSettings();
   });
-  $('updateNotificationsSetting')?.addEventListener('change', async () => {
-    const enabled = $('updateNotificationsSetting').checked;
-    if (!enabled) {
-      appSettings.updateNotifications = false;
-      saveAppSettings();
-      return;
-    }
-    if (!('serviceWorker' in navigator) || !('Notification' in window)) {
-      $('updateNotificationsSetting').checked = false;
-      appSettings.updateNotifications = false;
-      saveAppSettings();
-      toast('Este navegador não oferece suporte a notificações.', true);
-      return;
-    }
-    try {
-      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-      if (permission !== 'granted') {
-        $('updateNotificationsSetting').checked = false;
-        appSettings.updateNotifications = false;
-        saveAppSettings();
-        toast(permission === 'denied' ? 'Permissão bloqueada. Autorize as notificações nos ajustes do aparelho.' : 'Permissão de notificações não concedida.', true);
-        return;
-      }
-      $('updateNotificationsSetting').checked = false;
-      appSettings.updateNotifications = false;
-      saveAppSettings();
-      throw new Error('Notificações em segundo plano não estão disponíveis: o aplicativo opera sem Service Worker persistente.');
-    } catch (_) {
-      $('updateNotificationsSetting').checked = false;
-      appSettings.updateNotifications = false;
-      saveAppSettings();
-      toast('Não foi possível ativar as notificações neste aparelho.', true);
-    }
-  });
-
   $('exportCsvBtn')?.addEventListener('click', exportLoadedEntriesCsv);
   $('exportMonthPdfBtn')?.addEventListener('click', exportMonthPdf);
   $('backupJsonBtn')?.addEventListener('click', exportLoadedEntriesJson);
