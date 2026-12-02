@@ -1,10 +1,11 @@
 {
-  "version": "2.24.22",
-  "desktop": "2.16.33",
+  "version": "2.24.23",
+  "desktop": "2.16.34",
   "mobile": "2.19.45",
   "ready": true,
   "releasedAt": "2026-12-02",
   "notes": [
+    "Padroniza o layout das oito subpáginas de Configurações no Desktop, com cabeçalhos, cards, linhas de informação e botões; preserva o perfil mobile.",
     "Substitui o cabeçalho desktop pelo HTML fornecido, preserva seu visual Tailwind e conecta mês, lançamentos, privacidade e atualização às funções existentes.",
     "Desmembra o menu lateral enviado em HTML, CSS e JavaScript próprios; conecta as quatro opções às telas e sincroniza o estado ativo.",
     "Extrai o menu lateral desktop para módulo próprio (HTML, CSS e JavaScript), mantendo os vínculos com as telas e o estado ativo.",
@@ -162,6 +163,7 @@
       "Atualiza a versão compartilhada para carregar os módulos desktop de cabeçalho e Início."
     ],
     "desktop": [
+      "Padroniza o container, os cabeçalhos, os cards, as linhas de informação e os botões das oito subpáginas de Configurações Desktop, com estilos isolados por tela.",
       "Corrige a montagem do shell de Configurações: preserva no documento a biblioteca SVG e o template de cabeçalho usados pelos nove módulos.",
       "Desmembra Configurações desktop em nove telas HTML independentes; o index carrega cada módulo separadamente e mantém ícones, navegação e controladores existentes.",
       "Integra o cabeçalho fornecido ao perfil desktop com Tailwind e ícones; conecta os controles às funções existentes sem alterar o mobile.",
