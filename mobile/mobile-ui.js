@@ -2021,56 +2021,16 @@ function exportLoadedEntriesJson() {
 
 
 /* Estado de filtros e meta do painel, associados à interface. */
-let amountFilter = 0;
-
-function visible(list){
- const rawQuery=($('listSearch')?.value||'').trim();
- const query=searchText(rawQuery);
- return list.filter(x=>{
-  if(filter==='pending'&&x.pago)return false;
-  if(filter==='paid'&&!x.pago)return false;
-  if(filter==='income'&&x.tipo!=='Entrada')return false;
-
-  const category=decodeCategory(x.categoria);
-  if(detailFilter==='fixed'&&(x.tipo==='Entrada'||category.nature!=='Fixa'))return false;
-  if(detailFilter==='variable'&&(x.tipo==='Entrada'||category.nature!=='Variável'))return false;
-  if(importantFilter&&!category.important)return false;
-  if(amountFilter>0&&Number(x.valor)>amountFilter)return false;
-  if(selectedCategoryFilters.size){
-   const effectiveCategory=category.category||inferExpenseCategory(category.description)||'Sem categoria';
-   if(!selectedCategoryFilters.has(effectiveCategory))return false;
-  }
-
-  if(query){
-   const state=x.pago?'pago paga quitado quitada recebido recebida':'pendente em aberto nao pago nao paga';
-   const typeText=x.tipo==='Entrada'?'entrada receita renda':(category.nature==='Fixa'?'despesa fixa gasto fixo':category.nature==='Variável'?'despesa variavel gasto variavel':'despesa gasto');
-   const amountText=money(x.valor);
-   const text=[category.description,x.pessoa,x.tipo,category.nature,typeText,state,amountText].map(searchText).join(' ');
-   const digitsQuery=query.replace(/\D/g,'');
-   const digitsText=text.replace(/\\D/g,'')+' '+String(Number(x.valor)||0).replace(/\\D/g,'');
-   if(!text.includes(query)&&!(digitsQuery.length>0&&digitsText.includes(digitsQuery)))return false;
-  }
-  return true;
+let amountFilter = 0;function visible(list){
+ return filterEntriesByCriteria(list,{
+  query:$('listSearch')?.value||'',filter,detailFilter,importantFilter,amountFilter,
+  selectedCategoryFilters,decodeCategory,inferExpenseCategory,money,searchText
  });
 }
 
-let incomeFilter='all';
-
-function visibleIncome(list){
- const query=searchText($('incomeSearch')?.value||'');
- return list.filter(x=>{
-  if(x.tipo!=='Entrada')return false;
-  if(incomeFilter==='pending'&&x.pago)return false;
-  if(incomeFilter==='received'&&!x.pago)return false;
-  if(query){
-   const category=decodeCategory(x.categoria);
-   const state=x.pago?'recebida recebidas recebido recebidos pago paga':'a receber pendente pendentes em aberto';
-   const searchable=[category.description,x.pessoa,'entrada receita renda',state,money(x.valor)].map(searchText).join(' ');
-   const digitsQuery=query.replace(/\\D/g,'');
-   const digitsText=searchable.replace(/\\D/g,'');
-   if(!searchable.includes(query)&&!(digitsQuery&&digitsText.includes(digitsQuery)))return false;
-  }
-  return true;
+let incomeFilter='all';function visibleIncome(list){
+ return filterIncomeEntriesByCriteria(list,{
+  query:$('incomeSearch')?.value||'',filter:incomeFilter,decodeCategory,money,searchText
  });
 }
 
