@@ -1,5 +1,3 @@
 # Configurações
 
-Agrupa a tela inicial de Configurações e suas sub telas. O inventário deverá identificar cada sub tela e seus fluxos antes de separá-las.
-
-Arquivos previstos por tela: `index.html`, `styles.css`, `screen.js`.
+A estrutura HTML da tela principal fica em `index.html`; sub telas específicas ficam em suas próprias pastas. A lógica de preferências, navegação, persistência e operações continua no controlador compartilhado em `app.js` e nos serviços correspondentes. Não criar arquivos JS/CSS vazios nem duplicar controladores nesta pasta.
