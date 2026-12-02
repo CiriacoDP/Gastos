@@ -37,6 +37,7 @@ Estas funções são utilitários de aplicação, não componentes visuais nem r
 | `saveAppSettings` | Persistir preferências locais |
 | `readGoogleAccount` | Ler a conta vinculada nesta instalação |
 | `readWeeklyReportSettings` | Ler e normalizar as preferências do relatório semanal |
+| `loadGoogleIdentityServices` | Carregar uma única vez o SDK de identidade Google |
 
 ### 3. Comportamento de interface — manter separado por perfil
 
@@ -89,7 +90,7 @@ Estas 44 funções manipulam DOM, formulários, eventos, navegação, feedback, 
 
 ### 4. Responsabilidades mistas — separar em etapas próprias
 
-Estas 11 funções misturam interface com regras, integração externa ou processamento de dados. As quatro funções de leitura/gravação de preferências foram extraídas para `app.js`. Não devem ser movidas integralmente para o núcleo: primeiro será necessário separar a parte independente de UI e manter um adaptador em cada perfil.
+Estas 10 funções misturam interface com regras, integração externa ou processamento de dados. As quatro funções de leitura/gravação de preferências e o carregador do SDK Google foram extraídos para `app.js`. Não devem ser movidas integralmente para o núcleo: primeiro será necessário separar a parte independente de UI e manter um adaptador em cada perfil.
 
 | Função | Parte a centralizar | Parte que permanece no perfil |
 |---|---|---|
@@ -100,7 +101,6 @@ Estas 11 funções misturam interface com regras, integração externa ou proces
 | `fillEntryFromSpeech` | interpretação do texto e extração dos campos | preenchimento e estado do formulário |
 | `initAppUpdateChecker` | política de consulta e estado do verificador | eventos e apresentação por perfil |
 | `initGoogleAccount` | fluxo de autenticação e estado da conta | botões, mensagens e renderização |
-| `loadGoogleIdentityServices` | carregamento do SDK externo | estado visual de carregamento e erro |
 | `persistWeeklyReportSettings` | validação e persistência das preferências | leitura dos campos e feedback |
 | `saveOverviewBudget` | validação financeira e comando de gravação | leitura do formulário e mensagens |
 | `validateEditingSnapshot` | verificação de integridade do lançamento | confirmação e alertas da interface |
@@ -113,6 +113,7 @@ Estas 11 funções misturam interface com regras, integração externa ou proces
 3. Removidas as implementações duplicadas correspondentes dos controladores desktop e mobile.
 4. Mantidos os nomes globais das funções, evitando alterar os pontos de chamada existentes.
 5. Centralizada em `app.js` a leitura/gravação de preferências locais e conta vinculada.
+6. Centralizado em `app.js` o carregamento do SDK de identidade Google.
 5. Preservada a separação dos controladores e a estrutura independente das telas.
 
 ## Validação realizada
@@ -121,7 +122,15 @@ Estas 11 funções misturam interface com regras, integração externa ou proces
 - Testes rápidos dos utilitários extraídos: interpretação de `1.234,56`, formatação de `1234.5`, fingerprint de lançamento, consolidação mensal com entradas/despesas pagas e pendentes, filtros de despesas/entradas e comparação/validação de versão.
 - As funções financeiras e os filtros extraídos aparecem uma única vez em `core.js`; os controladores mantêm apenas adaptadores de leitura dos controles.
 - As cinco funções utilitárias extraídas aparecem uma única vez em `app.js` e não permanecem nos controladores.
-- Os controladores passaram de 67 para **59 nomes duplicados**.
+- Os controladores passaram de 67 para **54 nomes duplicados**.
+
+## Estado atualizado da auditoria
+
+- 6 funções de domínio/filtragem centralizadas em `core.js`.
+- 10 utilitários e serviços compartilhados centralizados em `app.js`.
+- 44 funções de interface permanecem isoladas nos controladores.
+- 10 funções mistas continuam pendentes de decomposição.
+- Permanecem 54 nomes duplicados nos controladores; parte deles são adaptadores visuais intencionais e não devem ser removidos apenas para reduzir a contagem.
 
 ## Pendências antes de concluir a fase
 
