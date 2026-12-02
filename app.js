@@ -917,13 +917,14 @@ async function load() {
   if (month !== requestedMonth) return false;
   entries = [];
   monthExists = false;
-  coreFeedback.status('Sem conexão', false);
-  $('lastSyncText').textContent = 'Aguardando conexão';
-  $('headerLastSyncText').textContent = 'Sem conexão';
-  message('connectionMessage', 'Conecte-se à internet para consultar seus lançamentos. Nenhum dado financeiro offline é exibido.', true);
-  coreFeedback.banner('O aplicativo precisa de conexão com a internet para carregar os dados. Verifique sua conexão e tente novamente.');
+  const connectionError = res.error || 'A planilha não respondeu corretamente.';
+  coreFeedback.status('Falha na conexão', false);
+  $('lastSyncText').textContent = 'Falha ao sincronizar';
+  if ($('headerLastSyncText')) $('headerLastSyncText').textContent = 'Falha na conexão';
+  message('connectionMessage', 'Não foi possível conectar à planilha: ' + connectionError, true);
+  coreFeedback.banner('Falha ao consultar a planilha. Abra Configurações > Conexão e confira a URL e a implantação do Apps Script.', true);
   window.__uiBridge.notify('load');
-  coreFeedback.toast('Sem conexão com a internet.', true);
+  coreFeedback.toast('Falha ao conectar à planilha.', true);
   return false;
  }
 
@@ -3267,19 +3268,23 @@ async function saveOverviewBudget(){
 document.querySelectorAll('#saveBudget, #mobile-saveBudget').forEach(button=>button.addEventListener('click',saveOverviewBudget));
 
 
-$('connectBtn').addEventListener('click',()=>{
+$('connectBtn').addEventListener('click',async()=>{
  const url=$('apiUrl').value.trim();
 
  if(!url){
   message('connectionMessage','Cole a URL do Web App.',true);
   return;
  }
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec(?:[?#].*)?$/i.test(url)){
+  message('connectionMessage','A URL não parece ser um endereço válido do Google Apps Script publicado como Web App (/exec).',true);
+  return;
+ }
 
  stored=url;
  try{localStorage.setItem(STORAGE_KEY,url)}catch(e){}
-
- message('connectionMessage','Conexão salva neste navegador.');
- load();
+ message('connectionMessage','URL salva. Testando a conexão com a planilha…');
+ const connected=await load();
+ if(connected)message('connectionMessage','Conexão confirmada. Planilha sincronizada neste navegador.');
  });
 
 // Atualização de conferência em segundo plano. Navegação e toques não disparam leitura.
