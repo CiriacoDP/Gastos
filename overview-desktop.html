@@ -237,7 +237,45 @@
   </div>
  </header>
 
- <div class="dashboard-primary-grid">
+ <section class="rc" id="resultado" aria-label="Resultado do mês">
+  <div class="rc-grid">
+
+    <div class="rc-zona rc-resumo">
+      <h2 class="rc-h">Saldo previsto</h2>
+      <p class="rc-valor" data-rc="saldo"></p>
+      <p class="rc-frase"><span class="rc-dot" aria-hidden="true"></span><span data-rc="frase"></span></p>
+      <dl class="rc-list">
+        <div class="rc-row rc-row--in"><dt>Entradas</dt><dd data-rc="entradas"></dd><dd class="rc-pct" data-rc="entradasPct"></dd></div>
+        <div class="rc-row"><dt>Despesas</dt><dd data-rc="despesas"></dd><dd class="rc-pct" data-rc="despesasPct"></dd></div>
+        <div class="rc-row rc-row--sub"><dt>Pagas</dt><dd data-rc="pago"></dd><dd class="rc-pct" data-rc="pagoPct"></dd></div>
+        <div class="rc-row rc-row--sub"><dt>A pagar</dt><dd data-rc="aPagar"></dd><dd class="rc-pct" data-rc="aPagarPct"></dd></div>
+      </dl>
+    </div>
+
+    <div class="rc-zona">
+      <div class="rc-cab">
+        <h3 class="rc-h">Acumulado no mês</h3>
+        <span class="rc-leg"><i class="rc-sw rc-sw--in"></i>Entradas</span>
+        <span class="rc-leg"><i class="rc-sw rc-sw--out"></i>Despesas</span>
+      </div>
+      <div class="rc-grafico" data-rc="grafico" tabindex="0">
+        <div class="rc-dica" data-rc="dica" hidden></div>
+      </div>
+    </div>
+
+    <div class="rc-zona">
+      <div class="rc-cab">
+        <h3 class="rc-h">Próximos vencimentos</h3>
+        <span class="rc-sub" data-rc="vencQtd"></span>
+      </div>
+      <ul class="rc-venc-lista" data-rc="venc"></ul>
+    </div>
+
+  </div>
+</section>
+
+ <div class="dashboard-legacy-layout" aria-hidden="true">
+<div class="dashboard-primary-grid">
   <section class="dashboard-result card summary">
    <div class="dashboard-result-orbit" aria-hidden="true"></div>
    <div class="dashboard-result-top">
@@ -291,8 +329,10 @@
   <div class="dashboard-budget-row"><label for="budgetInput">Limite de gastos</label><div class="budget-input-row"><span>R$</span><input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Defina sua meta"><button id="saveBudget" type="button">Salvar meta</button></div></div>
   <div class="budget-progress-track"><span id="budgetProgress"></span></div><p class="budget-feedback" id="budgetFeedback">Defina uma meta para acompanhar seus gastos.</p>
  </section>
+ </div>
 
  <div class="dashboard-compatibility" hidden aria-hidden="true">
+  <span id="categoryDonutTotal"></span><div id="categoryDonut"></div><div id="categoryLegend"></div><span id="categoryBreakdownCount"></span><div id="monthlyHistory"></div><span id="paidPercent"></span><span id="paidProgress"></span><span id="paidAmount"></span><span id="pendingAmount"></span><input id="budgetInput"><span id="budgetProgress"></span><span id="budgetFeedback"></span><button id="saveBudget" type="button"></button>
   <span id="quickIncome"></span><span id="quickExpense"></span><span id="quickDue"></span>
   <span id="analyticsMonthLabel"></span><span id="forecastAvailable"></span><span id="forecastPending"></span><span id="forecastFinal"></span>
   <span id="previousMonthName"></span><span id="currentMonthExpense"></span><span id="previousMonthExpense"></span><span id="expenseChange"></span><span id="expenseChangeLabel"></span><span id="previousMonthNote"></span>
