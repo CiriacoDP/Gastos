@@ -12,6 +12,7 @@
 .menu-sidebar-brand{
   display:flex;align-items:center;gap:14px;
   min-height:88px;padding:20px 20px 18px;
+  translate:19.3802px 32.5885px;
 }
 .menu-brand-mark{
   display:flex;align-items:center;justify-content:center;flex:0 0 44px;
@@ -68,7 +69,7 @@
   padding:16px 20px 18px;border-top:1px solid rgba(30,41,59,.78);
   color:#94a3b8;font-size:12px;
 }
-.menu-sidebar-connection{display:flex;align-items:center;gap:10px;min-width:0}
+.menu-sidebar-connection{display:flex;align-items:center;gap:3.5px;min-width:0;height:9.5px;translate:-29.3047px -20.0672px}
 .menu-sidebar-connection #sidebarStatusText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menu-sidebar-connection .sidebar-status-dot{
   display:block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;
