@@ -232,10 +232,7 @@ window.__onlineOnlyReady=(async()=>{
    ['./updates-core.js?v='+styleVersion,'Não foi possível carregar o núcleo de atualizações.']
   ])await loadScript(src,errorMsg);
 
-  const profileUpdateScript=profile==='mobile'
-   ? './updates-mobile.js?v='+styleVersion
    : './updates-desktop.js?v='+styleVersion;
-  await loadScript(profileUpdateScript,'Não foi possível carregar as atualizações do perfil.');
   await loadScript('./data-service.js?v='+styleVersion,'Não foi possível carregar o serviço de dados.');
 
 
