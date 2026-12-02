@@ -2313,16 +2313,16 @@ function isMobileUpdatesViewActive(){
  return APP_PROFILE==='mobile'&&document.querySelector('.view.active')?.id==='settingsUpdates';
 }
 const MOBILE_UPDATE_SHARED_FILES=[
- 'index.html','app.js','core.js','sw.js','version.json','manifest.webmanifest',
- 'appearance.css','appearance-mobile.css','desktop/manual-light-theme.css','mobile/manual-light-theme.css','navigation.css','mobile-navigation.css',
- 'overview-mobile.html','overview-mobile.css',
- 'desktop/desktop-ui.js','mobile/mobile-ui.js','mobile/payment-scanner.js',
+ 'index.html','app.js','core.js','sw.js','version.json','manifest.webmanifest','assets/app-icon.png'
+];
+const MOBILE_UPDATE_PROFILE_FILES=[
+ 'appearance-mobile.css','mobile-navigation.css','mobile/manual-light-theme.css',
+ 'overview-mobile.html','overview-mobile.css','mobile/mobile-ui.js','mobile/payment-scanner.js',
  'mobile/screens/overview/index.html','mobile/screens/income/index.html','mobile/screens/expenses/index.html',
  'mobile/screens/settings/index.html','mobile/screens/settings/personalization/index.html','mobile/screens/settings/personalization/styles.css',
  'mobile/screens/settings/weekly-report/index.html','mobile/screens/settings/weekly-report/styles.css',
  'mobile/screens/updates/index.html','mobile/screens/updates/styles.css','mobile/screens/updates/screen.js',
- 'mobile/screens/test/index.html','mobile/screens/test/styles.css','mobile/screens/test/screen.js',
- 'overview-desktop.html','overview-desktop.css','assets/app-icon.png'
+ 'mobile/screens/test/index.html','mobile/screens/test/styles.css','mobile/screens/test/screen.js'
 ];
 let mobileInlineProgressTimer=null;
 let mobileUpdatesManualFlow=false;
@@ -2359,13 +2359,11 @@ function validateMobileUpdateFiles(release,texts){
  const workerVersion=worker.match(/const APP_VERSION\s*=\s*["']([^"']+)["']/)?.[1]||'';
  const releaseData=JSON.parse(versionText);
  if(indexVersion!==release.version||workerVersion!==release.version||releaseData.version!==release.version||releaseData.ready!==true)throw new Error('Os arquivos compartilhados não correspondem à versão anunciada.');
- for(const profile of ['mobile','desktop']){
-  const html=texts.get('overview-'+profile+'.html')||'';
-  const css=texts.get('overview-'+profile+'.css')||'';
-  const htmlVersion=html.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
-  const cssVersion=css.match(/\/\*\s*overview-version:\s*([0-9.]+)\s*\*\//i)?.[1]||'';
-  if(releaseData[profile]&&(htmlVersion!==releaseData[profile]||cssVersion!==releaseData[profile]))throw new Error('Os arquivos do perfil '+profile+' não correspondem à versão anunciada.');
- }
+ const mobileHtml=texts.get('overview-mobile.html')||'';
+ const mobileCss=texts.get('overview-mobile.css')||'';
+ const mobileHtmlVersion=mobileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
+ const mobileCssVersion=mobileCss.match(/\/\*\s*overview-version:\s*([0-9.]+)\s*\*\//i)?.[1]||'';
+ if(releaseData.mobile&&(mobileHtmlVersion!==releaseData.mobile||mobileCssVersion!==releaseData.mobile))throw new Error('Os arquivos do perfil mobile não correspondem à versão anunciada.');
 }
 async function downloadMobileUpdate(){
  if(APP_PROFILE!=='mobile'||!appUpdatePending||!isMobileUpdatesViewActive())return;
@@ -2407,7 +2405,7 @@ async function installMobileUpdateNow(release){
   ? (APP_PROFILE==='mobile'
     ? ['overview-mobile.html','overview-mobile.css','appearance-mobile.css','mobile-navigation.css','mobile/manual-light-theme.css','mobile/mobile-ui.js','mobile/payment-scanner.js',...MOBILE_UPDATE_SHARED_FILES.filter(path=>path.startsWith('mobile/screens/'))]
     : ['overview-desktop.html','overview-desktop.css','appearance.css','navigation.css','desktop/manual-light-theme.css','geral-desktop.html','geral-desktop.css','desktop/desktop-ui.js'])
-  : MOBILE_UPDATE_SHARED_FILES.slice();
+  : [...MOBILE_UPDATE_SHARED_FILES,...MOBILE_UPDATE_PROFILE_FILES];
  const base=new URL('./',document.baseURI),texts=new Map();
  let completed=0;
  for(let index=0;index<files.length;index+=4){
