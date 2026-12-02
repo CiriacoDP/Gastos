@@ -277,6 +277,27 @@ window.__onlineOnlyReady=(async()=>{
   transactions.innerHTML=profileTransactions.innerHTML;
 
   settingsTarget.replaceWith(...settingsFragment.childNodes);
+  if(profile==='desktop'){
+   const detailHeaderTemplate=document.getElementById('tpl-detail-header');
+   if(detailHeaderTemplate){
+    document.querySelectorAll('[data-tpl-header]').forEach(slot=>{
+     slot.appendChild(detailHeaderTemplate.content.cloneNode(true));
+    });
+   }
+   document.querySelectorAll('[data-app-version]').forEach(el=>{el.textContent='v2.9.31';});
+   const devGroup=document.getElementById('devGroup');
+   const revealDeveloper=()=>{if(devGroup)devGroup.hidden=false;};
+   if(new URLSearchParams(location.search).get('dev')==='1')revealDeveloper();
+   let versionClicks=0,versionClickTimer=null;
+   document.querySelectorAll('[data-app-version]').forEach(el=>{
+    el.addEventListener('click',()=>{
+     versionClicks++;
+     clearTimeout(versionClickTimer);
+     versionClickTimer=setTimeout(()=>{versionClicks=0;},800);
+     if(versionClicks>=7){revealDeveloper();versionClicks=0;}
+    });
+   });
+  }
   document.body.insertAdjacentHTML('beforeend',entryFragment.innerHTML);
   if(paymentScannerFragment)document.body.insertAdjacentHTML('beforeend',paymentScannerFragment.innerHTML);
 
