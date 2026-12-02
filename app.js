@@ -1162,7 +1162,7 @@ $('copyPaymentBtn').addEventListener('click',async()=>{
 });
 $('clearPaymentBtn').addEventListener('click',()=>{$('paymentCodeInput').value='';$('paymentCodeKind').textContent='';$('paymentCodeStatus').textContent='Código removido. Salve a conta para confirmar.';});
 $('paymentCodeInput').addEventListener('input',()=>{$('paymentCodeStatus').textContent=$('paymentCodeInput').value.trim()?'Código alterado. Salve a conta para guardar.':'Nenhum código salvo nesta conta.';});
-document.addEventListener('keydown',event=>{const scanner=$('paymentScanner');if(event.key==='Escape'&&scanner&&!scanner.hidden)closePaymentScanner();});
+
 
 function parseAmountField(value){
  const raw=String(value??'').trim().replace(/\s/g,'');
