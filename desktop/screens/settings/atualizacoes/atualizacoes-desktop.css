@@ -1,0 +1,80 @@
+/* Estilos exclusivos de settingsUpdates — Desktop */
+@media (min-width:980px) and (hover:hover) and (pointer:fine) {
+  #settingsUpdates.settings-detail-screen {
+    box-sizing:border-box;
+    width:100%;
+    max-width:1200px;
+    min-width:0;
+    margin:0 auto;
+    padding:24px 32px;
+  }
+  #settingsUpdates .settings-detail-intro {
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:flex-start;
+    gap:12px;
+    width:100%;
+    min-height:0;
+    margin:0 0 28px;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  #settingsUpdates .settings-detail-icon {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:56px;
+    height:56px;
+    flex:0 0 56px;
+    margin:0 0 8px;
+    border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);
+    border-radius:14px;
+    background:color-mix(in srgb,var(--blue) 12%,transparent);
+    color:var(--blue);
+  }
+  #settingsUpdates .settings-detail-icon svg {width:28px;height:28px}
+  #settingsUpdates .settings-detail-intro h1 {
+    margin:0;
+    color:var(--ink);
+    font-size:24px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    line-height:1.25;
+  }
+  #settingsUpdates .settings-detail-intro p {
+    max-width:650px;
+    margin:0;
+    color:var(--mut);
+    font-size:14px;
+    line-height:1.6;
+  }
+  #settingsUpdates .settings-card {
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    margin:0 0 24px;
+    padding:32px;
+    border:1px solid var(--sep);
+    border-radius:16px;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--card) 92%,#111926),var(--card));
+    box-shadow:var(--shadow);
+  }
+}
+
+
+@media (min-width:980px) and (hover:hover) and (pointer:fine) {
+ #settingsUpdates .app-update-settings-heading{display:flex;align-items:flex-start;gap:16px;margin-bottom:28px}
+ #settingsUpdates .app-update-settings-heading h3{margin:0 0 6px;color:var(--ink);font-size:16px;font-weight:700}
+ #settingsUpdates .app-update-settings-heading p{margin:0;color:var(--mut);font-size:13px}
+ #settingsUpdates .app-update-current-line{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--sep);color:var(--ink);font-size:14px}
+ #settingsUpdates .app-update-current-line:last-of-type{border-bottom:0}
+ #settingsUpdates .app-update-current-line strong{padding:4px 10px;border-radius:6px;background:var(--fill);color:var(--ink);font-weight:600}
+ #settingsUpdates .app-update-check-button{display:inline-flex;align-items:center;gap:8px;margin-top:24px;padding:12px 20px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-size:14px;font-weight:650;cursor:pointer}
+ #settingsUpdates .app-update-check-button:hover{filter:brightness(1.08)}
+ #settingsUpdates .app-update-check-button svg{width:18px;height:18px}
+ #settingsUpdates .app-update-check-message{margin-top:16px;color:var(--mut);font-size:13px}
+}

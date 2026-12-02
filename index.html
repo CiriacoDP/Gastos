@@ -234,14 +234,14 @@ window.__onlineOnlyReady=(async()=>{
 
    const desktopSettingsScreens=[
     ['./desktop/screens/settings/inicio-configuracoes-desktop.html','settingsHome'],
-    ['./desktop/screens/settings/atualizacoes-desktop.html','settingsUpdates'],
-    ['./desktop/screens/settings/personalizacao-desktop.html','settingsPersonalization'],
-    ['./desktop/screens/settings/relatorio-semanal-desktop.html','settingsWeeklyReport'],
-    ['./desktop/screens/settings/conta-google-desktop.html','settingsGoogleAccount'],
-    ['./desktop/screens/settings/dados-seguranca-desktop.html','settingsData'],
-    ['./desktop/screens/settings/sobre-desktop.html','settingsAbout'],
-    ['./desktop/screens/settings/modo-desenvolvedor-desktop.html','settingsDeveloper'],
-    ['./desktop/screens/settings/conexao-planilha-desktop.html','settingsConnection']
+    ['./desktop/screens/settings/atualizacoes/atualizacoes-desktop.html','settingsUpdates'],
+    ['./desktop/screens/settings/personalizacao/personalizacao-desktop.html','settingsPersonalization'],
+    ['./desktop/screens/settings/relatorio-semanal/relatorio-semanal-desktop.html','settingsWeeklyReport'],
+    ['./desktop/screens/settings/conta-google/conta-google-desktop.html','settingsGoogleAccount'],
+    ['./desktop/screens/settings/dados-seguranca/dados-seguranca-desktop.html','settingsData'],
+    ['./desktop/screens/settings/sobre/sobre-desktop.html','settingsAbout'],
+    ['./desktop/screens/settings/modo-desenvolvedor/modo-desenvolvedor-desktop.html','settingsDeveloper'],
+    ['./desktop/screens/settings/conexao-planilha/conexao-planilha-desktop.html','settingsConnection']
    ];
    const desktopSettingsScreenHtmls=await Promise.all(desktopSettingsScreens.map(([path])=>
     fetchText(path+'?v='+verParam,'Não foi possível carregar uma tela das Configurações desktop.')
@@ -325,7 +325,11 @@ window.__onlineOnlyReady=(async()=>{
   if(profile==='desktop'){
    await Promise.all([
     loadStyle('./desktop/header/cabecalho-desktop.css?v='+verParam,'Não foi possível carregar os estilos do cabeçalho desktop.'),
-    loadStyle('./desktop/screens/overview/inicio-desktop.css?v='+verParam,'Não foi possível carregar os estilos da tela Início desktop.')
+    loadStyle('./desktop/screens/overview/inicio-desktop.css?v='+verParam,'Não foi possível carregar os estilos da tela Início desktop.'),
+    ...[
+     'atualizacoes','conexao-planilha','personalizacao','relatorio-semanal',
+     'conta-google','dados-seguranca','sobre','modo-desenvolvedor'
+    ].map(screen=>loadStyle('./desktop/screens/settings/'+screen+'/'+screen+'-desktop.css?v='+verParam,'Não foi possível carregar os estilos de Configurações: '+screen+'.'))
    ]);
   }
   if(profile==='mobile'){
