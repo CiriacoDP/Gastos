@@ -288,6 +288,12 @@ window.__onlineOnlyReady=(async()=>{
   transactions.innerHTML=profileTransactions.innerHTML;
 
   settingsTarget.replaceWith(...settingsFragment.childNodes);
+  console.info('[Diagnóstico Configurações] Montagem concluída', {
+   profile,
+   settingsConnection: !!document.getElementById('settingsConnection'),
+   settingsViews: document.querySelectorAll('main.shell > .view[id^="settings"]').length,
+   settingsConnectionParent: document.getElementById('settingsConnection')?.parentElement?.tagName || null
+  });
   if(profile==='desktop'){
    const detailHeaderTemplate=document.getElementById('tpl-detail-header');
    if(detailHeaderTemplate){
