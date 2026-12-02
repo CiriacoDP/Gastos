@@ -247,10 +247,10 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
   overview.innerHTML=overviewFragment.outerHTML;
   if(profile==='desktop')geralTarget.innerHTML=geralHtml;
-  const localHeader=document.createElement('div');
-  localHeader.innerHTML=headerFragment.innerHTML;
-  const headerContent=localHeader.firstElementChild;
-  if(headerContent)overview.firstElementChild.prepend(headerContent);
+  // Preserva o wrapper [data-header-profile] e seus metadados ao inserir o cabeçalho local.
+  // O wrapper é consultado pelo verificador de atualizações e não pode ser descartado.
+  const localHeader=headerFragment.cloneNode(true);
+  overview.firstElementChild.prepend(localHeader);
   income.innerHTML=incomeFragment.innerHTML;
 
   const profileTransactions=transactionsFragment.querySelector('#transactions');
