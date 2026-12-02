@@ -1,10 +1,11 @@
 {
-  "version": "2.24.9",
+  "version": "2.24.10",
   "desktop": "2.16.21",
   "mobile": "2.19.31",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "A conexão com a planilha agora é testada ao salvar; erros HTTP, de resposta ou rede são apresentados em vez de uma mensagem genérica.",
     "Remove a estrutura global de cabeçalho; no desktop, o cabeçalho passa a pertencer à tela Geral. O cabeçalho próprio do mobile permanece preservado.",
     "Adiciona a aba Geral no desktop com resumo financeiro, execução de pagamentos, pendências, categorias e lançamentos reais; perfil mobile preservado.",
     "Restaura a composição original da Visão geral desktop em três zonas, com resumo financeiro, gráfico acumulado diário e próximos vencimentos; mantém o mobile inalterado.",
@@ -93,6 +94,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Ao salvar a URL da planilha, executa teste real de leitura e informa o erro retornado pelo Apps Script; valida o formato do endereço /exec.",
       "Remove o container global appHeader e mantém o cabeçalho dentro da tela Geral no desktop; o cabeçalho local do mobile permanece inalterado.",
       "Implementa a lógica de filtragem por valor máximo e a indicação do filtro ativo.",
       "Corrige a limpeza do título móvel quando o marcador original é removido durante a troca de telas; impede cabeçalhos órfãos e duplicados.",
