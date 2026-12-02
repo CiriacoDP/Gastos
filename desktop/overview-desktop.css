@@ -4617,4 +4617,11 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
  #overview .analytics-title-row>span{color:var(--mut)}
 }
 
-
+/* DEBUG TEMPORÁRIO — remover após identificar o bloqueio de visibilidade das telas Desktop. */
+.view.active {
+ display:block!important;
+ visibility:visible!important;
+ opacity:1!important;
+ position:relative!important;
+ z-index:10!important;
+}
