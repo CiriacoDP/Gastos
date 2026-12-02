@@ -179,7 +179,7 @@ window.__onlineOnlyReady=(async()=>{
   }else{
    headerFragment=profileTemplate.content.querySelector('[data-header-profile]');
   }
-  const entryFragment=profileTemplate.content.querySelector('[data-entry-profile]');
+  let entryFragment=profileTemplate.content.querySelector('[data-entry-profile]');
   const paymentScannerFragment=profileTemplate.content.querySelector('[data-payment-scanner-profile]');
   const settingsTarget=document.getElementById('settingsProfile');
   const [overview,income,transactions]=targets;
