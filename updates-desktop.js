@@ -32,3 +32,13 @@ function showDesktopUpdateNotice(){
  notice.querySelector('.desktop-update-install').disabled=false;
  notice.hidden=false;
 }
+
+
+window.initDesktopAppUpdateBindings=function(){
+ setTimeout(()=>checkForAppUpdate(),1200);
+ setInterval(()=>{if(!document.hidden)checkForAppUpdate();},APP_UPDATE_INTERVAL);
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){appUpdateDismissedVersion='';checkForAppUpdate();}
+ });
+ window.addEventListener('focus',()=>{appUpdateDismissedVersion='';checkForAppUpdate();});
+};
