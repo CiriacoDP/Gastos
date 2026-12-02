@@ -602,6 +602,8 @@ function renderGoogleAccount(account){
 
 /* Navegação compartilhada e apresentação do formulário. */
 function switchView(name){
+ // A aba Ajustes usa "connection" como chave de navegação, mas a tela inicial real é settingsHome.
+ if(name==='connection')name='settingsHome';
  if(window.isMobileViewTransitionBusy?.())return;
  const previousScrollY=window.scrollY;
  let mobileNavigationPreselected=false;
@@ -611,7 +613,7 @@ function switchView(name){
   document.body.classList.toggle('settings-test-open',name==='settingsTest');
   document.body.classList.toggle('settings-section-open',name==='connection'||name.startsWith('settings'));
   document.body.classList.toggle('expenses-screen-open',name==='transactions');
-  if(name==='connection')showSettingsHome();
+  if(name==='settingsHome')showSettingsHome();
   if(name!=='transactions'){
    const search=$('listSearch');
    if(search){search.value='';$('clearSearch').hidden=true;if(!$('transactionSearch').classList.contains('search-collapsed'))setTransactionSearchOpen(false);}
