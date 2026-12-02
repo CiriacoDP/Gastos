@@ -255,6 +255,8 @@ function initAppUpdateChecker() {
   }
 }
 
+let privacyMode=false;
+
 function syncPrivacyHistoryTitles() {
   document.querySelectorAll('#monthlyHistory .history-month, #mobile-monthlyHistory .history-month').forEach((el) => {
     if (privacyMode) {
@@ -3373,6 +3375,7 @@ async function initGoogleAccount(){
  });
 }
 initAppSettings();
+initPrivacyMode();
 initWeeklyReportSettings();
 initGoogleAccount();
 window.__uiBridge.register(window.__appProfile,{
