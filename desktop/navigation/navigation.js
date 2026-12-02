@@ -40,7 +40,7 @@
     highlight.style.boxShadow = theme.shadow;
     slidingBar.style.background = theme.bar;
     slidingBar.style.boxShadow = theme.glow;
-    highlight.style.setProperty('--menu-active-color', theme.icon);
+    button.style.setProperty('--menu-active-color', theme.icon);
 
     buttons.forEach(item => {
       const selected = item === button;
