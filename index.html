@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 
-<meta name="app-version" content="2.24.20">
+<meta name="app-version" content="2.24.21">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -120,6 +120,15 @@ window.__onlineOnlyReady=(async()=>{
       loadStyle('./desktop/navigation/navegacao-desktop.css?v='+profileAssetVersion,'Não foi possível carregar a navegação desktop.')
      ];
   await Promise.all(profileStyles);
+  if(profile==='desktop'){
+   const font=document.createElement('link');
+   font.rel='stylesheet';
+   font.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+   document.head.appendChild(font);
+   await loadScript('https://unpkg.com/lucide@latest','Não foi possível carregar os ícones do cabeçalho desktop.');
+   await loadScript('https://cdn.tailwindcss.com','Não foi possível carregar o Tailwind do cabeçalho desktop.');
+   await loadScript('./desktop/header/tailwind.config.js?v='+profileAssetVersion,'Não foi possível carregar a configuração visual do cabeçalho.');
+  }
   let profileHtml='';
   let desktopHeaderHtml='',desktopOverviewHtml='';
   let desktopSettingsHtml='',desktopIncomeHtml='',desktopExpensesHtml='',desktopEntryHtml='';
