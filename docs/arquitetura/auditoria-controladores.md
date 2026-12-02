@@ -33,6 +33,10 @@ Estas funções são utilitários de aplicação, não componentes visuais nem r
 | `createWeeklyReportInstallationId` | Criar identificador da instalação |
 | `formatWeeklyReportDate` | Formatar datas do relatório |
 | `weeklyReportDefaults` | Definir valores padrão do relatório semanal |
+| `readAppSettings` | Ler e normalizar preferências locais |
+| `saveAppSettings` | Persistir preferências locais |
+| `readGoogleAccount` | Ler a conta vinculada nesta instalação |
+| `readWeeklyReportSettings` | Ler e normalizar as preferências do relatório semanal |
 
 ### 3. Comportamento de interface — manter separado por perfil
 
@@ -85,7 +89,7 @@ Estas 44 funções manipulam DOM, formulários, eventos, navegação, feedback, 
 
 ### 4. Responsabilidades mistas — separar em etapas próprias
 
-Estas 15 funções misturam interface com regras, persistência, integração externa ou processamento de dados. Não devem ser movidas integralmente para o núcleo: primeiro será necessário separar a parte independente de UI e manter um adaptador em cada perfil.
+Estas 11 funções misturam interface com regras, integração externa ou processamento de dados. As quatro funções de leitura/gravação de preferências foram extraídas para `app.js`. Não devem ser movidas integralmente para o núcleo: primeiro será necessário separar a parte independente de UI e manter um adaptador em cada perfil.
 
 | Função | Parte a centralizar | Parte que permanece no perfil |
 |---|---|---|
@@ -98,10 +102,6 @@ Estas 15 funções misturam interface com regras, persistência, integração ex
 | `initGoogleAccount` | fluxo de autenticação e estado da conta | botões, mensagens e renderização |
 | `loadGoogleIdentityServices` | carregamento do SDK externo | estado visual de carregamento e erro |
 | `persistWeeklyReportSettings` | validação e persistência das preferências | leitura dos campos e feedback |
-| `readAppSettings` | leitura e normalização das preferências | aplicação das preferências na interface |
-| `readGoogleAccount` | leitura e validação dos dados persistidos da conta | exibição dos dados |
-| `readWeeklyReportSettings` | leitura e normalização da configuração | atualização dos controles |
-| `saveAppSettings` | persistência das preferências | feedback visual |
 | `saveOverviewBudget` | validação financeira e comando de gravação | leitura do formulário e mensagens |
 | `validateEditingSnapshot` | verificação de integridade do lançamento | confirmação e alertas da interface |
 
@@ -112,6 +112,7 @@ Estas 15 funções misturam interface com regras, persistência, integração ex
 2. Extraídas para `app.js` as cinco funções utilitárias da seção 2.
 3. Removidas as implementações duplicadas correspondentes dos controladores desktop e mobile.
 4. Mantidos os nomes globais das funções, evitando alterar os pontos de chamada existentes.
+5. Centralizada em `app.js` a leitura/gravação de preferências locais e conta vinculada.
 5. Preservada a separação dos controladores e a estrutura independente das telas.
 
 ## Validação realizada
