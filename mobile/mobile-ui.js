@@ -2765,24 +2765,6 @@ let appUpdateCheckRunning=false;
 let appUpdateDismissedVersion='';
 let appUpdatePending=null;
 
-function compareAppVersions(a,b){
- const left=String(a||'').split('.').map(x=>Number.parseInt(x,10));
- const right=String(b||'').split('.').map(x=>Number.parseInt(x,10));
- if(left.length!==3||right.length!==3||[...left,...right].some(x=>!Number.isInteger(x)||x<0))return 0;
- for(let i=0;i<3;i++){
-  if(left[i]>right[i])return 1;
-  if(left[i]<right[i])return -1;
- }
- return 0;
-}
-
-function validAppVersion(value){
- const parts=String(value||'').split('.');
- return parts.length===3&&parts.every(part=>
-  part.length>0&&[...part].every(character=>character>='0'&&character<='9')
- );
-}
-
 function showAppUpdate(release){
  if(!release||!$('overlay').hidden)return;
  if(APP_PROFILE==='mobile'&&!isMobileUpdatesViewActive())return;
