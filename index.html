@@ -64,8 +64,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
 })();
 </script>
 
-<header class="shell" id="appHeader"></header>
-
 <main class="shell">
  <div class="banner" id="banner" hidden></div>
  <section class="view active" id="overview"></section>
@@ -209,7 +207,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   const entryFragment=profileTemplate.content.querySelector('[data-entry-profile]');
   const paymentScannerFragment=profileTemplate.content.querySelector('[data-payment-scanner-profile]');
   const settingsTarget=document.getElementById('settingsProfile');
-  const headerTarget=document.getElementById('appHeader');
   const [overview,income,transactions]=targets;
   const geralTarget=document.getElementById('geral');
 
@@ -243,22 +240,17 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    }
   }
 
-  if(!navigationFragment||!headerFragment||!headerTarget||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='desktop'&&(!geralTarget||!geralHtml))||(profile==='mobile'&&!paymentScannerFragment)||(profile==='desktop'&&paymentScannerFragment)||!settingsTarget||!transactions){
+  if(!navigationFragment||!headerFragment||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='desktop'&&(!geralTarget||!geralHtml))||(profile==='mobile'&&!paymentScannerFragment)||(profile==='desktop'&&paymentScannerFragment)||!settingsTarget||!transactions){
    throw new Error('A estrutura das telas do perfil está incompleta.');
   }
 
   document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
   overview.innerHTML=overviewFragment.outerHTML;
   if(profile==='desktop')geralTarget.innerHTML=geralHtml;
-  if(profile==='mobile'){
-   const localHeader=document.createElement('div');
-   localHeader.innerHTML=headerFragment.innerHTML;
-   const headerContent=localHeader.firstElementChild;
-   if(headerContent)overview.firstElementChild.prepend(headerContent);
-   headerTarget.replaceChildren();
-  }else{
-   headerTarget.innerHTML=headerFragment.innerHTML;
-  }
+  const localHeader=document.createElement('div');
+  localHeader.innerHTML=headerFragment.innerHTML;
+  const headerContent=localHeader.firstElementChild;
+  if(headerContent)overview.firstElementChild.prepend(headerContent);
   income.innerHTML=incomeFragment.innerHTML;
 
   const profileTransactions=transactionsFragment.querySelector('#transactions');
