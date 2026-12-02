@@ -1,10 +1,11 @@
 {
-  "version": "2.24.15",
-  "desktop": "2.16.22",
-  "mobile": "2.19.35",
+  "version": "2.24.16",
+  "desktop": "2.16.23",
+  "mobile": "2.19.36",
   "ready": true,
   "releasedAt": "2026-12-02",
   "notes": [
+    "Atualização de teste: incremento de +1 nas versões Shared, Desktop e Mobile.",
     "Incrementa em um nível as versões Shared, Desktop e Mobile para sinalizar uma nova atualização.",
     "Remove declaração duplicada de privacyMode que causava SyntaxError e interrompia a execução do aplicativo.",
     "Corrige o controle de privacidade: inicializa o estado antes do primeiro toque e restaura a preferência salva no aparelho.",
