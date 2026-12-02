@@ -1,0 +1,86 @@
+/* header-version: 2.16.27 */
+/* Cabeçalho exclusivo do perfil desktop. */
+@media (min-width:980px) and (hover:hover) and (pointer:fine){
+ [data-header-profile]{
+  display:block;width:min(calc(100% - 48px),1160px);margin:0 auto;
+  padding:22px 0 18px;border-bottom:1px solid var(--sep);
+ }
+ [data-header-profile] .desktop-header-content{
+  display:flex;align-items:center;justify-content:space-between;gap:28px;min-height:64px;
+ }
+ [data-header-profile] .desktop-header-brand{
+  display:flex;align-items:center;gap:14px;min-width:0;
+ }
+ [data-header-profile] .desktop-header-brand .brand-mark{
+  width:48px;height:48px;flex:0 0 48px;overflow:hidden;border-radius:14px;
+  background:transparent;
+ }
+ [data-header-profile] .desktop-header-brand .brand-mark img{display:block;width:100%;height:100%;object-fit:cover}
+ [data-header-profile] .desktop-header-copy{display:flex;flex-direction:column;gap:7px;min-width:0}
+ [data-header-profile] .desktop-header-brand .brand-name{
+  display:flex;align-items:center;gap:9px;font-size:20px;font-weight:750;letter-spacing:-.45px;
+ }
+ [data-header-profile] .desktop-header-brand .mobile-app-version{
+  display:inline-flex;margin:0;padding:3px 7px;border:1px solid var(--sep);
+  border-radius:6px;background:var(--fill);color:var(--mut);font-size:10px;font-weight:650;
+ }
+ [data-header-profile] .desktop-header-status{
+  display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px;
+  width:auto;margin:0;padding:0;border:0;background:transparent;box-shadow:none;
+  color:var(--mut);font-size:11px;
+ }
+ [data-header-profile] .desktop-header-status .status-pill{
+  display:inline-flex;align-items:center;gap:7px;min-height:25px;padding:4px 10px;
+  border:1px solid var(--sep);border-radius:8px;background:var(--fill);white-space:nowrap;
+ }
+ [data-header-profile] .desktop-header-status .status-pill i{
+  width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--green);
+ }
+ [data-header-profile] .desktop-header-status.off .status-pill:first-child i{background:var(--red)}
+ [data-header-profile] .desktop-header-status .status-sync-pill svg{
+  display:block;width:13px;height:13px;flex:0 0 13px;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+ }
+ [data-header-profile] .desktop-header-actions{
+  position:static;display:flex;align-items:center;gap:10px;flex:0 0 auto;margin:0;
+ }
+ [data-header-profile] .desktop-header-actions .icon{
+  display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;
+  border:1px solid var(--sep);border-radius:12px;background:var(--card);
+  color:var(--blue);box-shadow:var(--shadow);font-size:20px;
+ }
+ [data-header-profile] .desktop-header-actions .privacy-toggle svg{width:19px;height:19px}
+}
+
+/* Oculta o cabeçalho global somente durante a navegação em Configurações. */
+body.settings-section-open [data-header-profile]{display:none!important}
+
+
+
+ /* O cabeçalho usa exatamente a largura útil do conteúdo e o mesmo limite do overview-layout. */
+ [data-header-profile]{
+  box-sizing:border-box!important;
+  width:min(100%,1280px)!important;
+  max-width:1280px!important;
+  margin-left:auto!important;margin-right:auto!important;
+  padding-left:0!important;padding-right:0!important;
+ }
+ /* Mantém o nome no cabeçalho, mas evita repetir a marca já presente na sidebar. */
+ [data-header-profile] .desktop-header-brand .brand-mark{display:none!important}
+ /* Status simples, posicionado ao lado das ações; o texto de sincronização continua dinâmico. */
+ [data-header-profile] .desktop-header-content{position:relative!important}
+ [data-header-profile] .desktop-header-status{
+  position:absolute!important;right:104px!important;top:50%!important;
+  transform:translateY(-50%)!important;
+  display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
+  width:auto!important;margin:0!important;padding:0!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;
+  color:var(--mut)!important;font-size:12px!important;white-space:nowrap!important;
+ }
+ [data-header-profile] .desktop-header-status .status-pill:first-child{display:none!important}
+ [data-header-profile] .desktop-header-status .status-sync-pill{
+  display:inline-flex!important;align-items:center!important;gap:0!important;
+  min-height:0!important;padding:0!important;border:0!important;
+  border-radius:0!important;background:transparent!important;white-space:nowrap!important;
+ }
+ [data-header-profile] .desktop-header-status .status-sync-pill svg{display:none!important}
