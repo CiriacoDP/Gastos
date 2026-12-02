@@ -220,6 +220,28 @@ window.__onlineOnlyReady=(async()=>{
    const entryTemplate=document.createElement('template');
    entryTemplate.innerHTML=desktopEntryHtml;
    entryFragment=entryTemplate.content.querySelector('[data-entry-profile]');
+
+   const desktopSettingsScreens=[
+    ['./desktop/screens/settings/inicio-configuracoes-desktop.html','settingsHome'],
+    ['./desktop/screens/settings/atualizacoes-desktop.html','settingsUpdates'],
+    ['./desktop/screens/settings/personalizacao-desktop.html','settingsPersonalization'],
+    ['./desktop/screens/settings/relatorio-semanal-desktop.html','settingsWeeklyReport'],
+    ['./desktop/screens/settings/conta-google-desktop.html','settingsGoogleAccount'],
+    ['./desktop/screens/settings/dados-seguranca-desktop.html','settingsData'],
+    ['./desktop/screens/settings/sobre-desktop.html','settingsAbout'],
+    ['./desktop/screens/settings/modo-desenvolvedor-desktop.html','settingsDeveloper'],
+    ['./desktop/screens/settings/conexao-planilha-desktop.html','settingsConnection']
+   ];
+   const desktopSettingsHtml=await Promise.all(desktopSettingsScreens.map(([path])=>
+    fetchText(path+'?v='+verParam,'Não foi possível carregar uma tela das Configurações desktop.')
+   ));
+   desktopSettingsHtml.forEach((html,index)=>{
+    const screenTemplate=document.createElement('template');
+    screenTemplate.innerHTML=html;
+    const screen=screenTemplate.content.querySelector('#'+desktopSettingsScreens[index][1]);
+    if(!screen)throw new Error('Módulo de Configurações inválido: '+desktopSettingsScreens[index][1]);
+    settingsFragment.appendChild(screen);
+   });
   }
 
   if(profile==='mobile'&&settingsFragment){
