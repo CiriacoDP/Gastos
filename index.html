@@ -117,7 +117,7 @@ window.__onlineOnlyReady=(async()=>{
      ]
    : [
       loadStyle('./desktop/appearance-desktop.css?v='+profileAssetVersion,'Não foi possível carregar os estilos desktop.'),
-      loadStyle('./desktop/navigation/navigation.css?v='+profileAssetVersion,'Não foi possível carregar a navegação desktop.')
+      loadStyle('./desktop/navigation/navegacao-desktop.css?v='+profileAssetVersion,'Não foi possível carregar a navegação desktop.')
      ];
   await Promise.all(profileStyles);
   const profileHtml=await fetchText(
@@ -127,12 +127,12 @@ window.__onlineOnlyReady=(async()=>{
   let desktopHeaderHtml='',desktopOverviewHtml='';
   if(profile==='desktop'){
    [desktopHeaderHtml,desktopOverviewHtml]=await Promise.all([
-    fetchText('./desktop/header/index.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o cabeçalho desktop.'),
-    fetchText('./desktop/screens/overview/index.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar a tela Início desktop.')
+    fetchText('./desktop/header/cabecalho-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o cabeçalho desktop.'),
+    fetchText('./desktop/screens/overview/inicio-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar a tela Início desktop.')
    ]);
   }
   const navigationHtml=profile==='desktop'
-   ? await fetchText('./desktop/navigation/index.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o menu lateral desktop.')
+   ? await fetchText('./desktop/navigation/navegacao-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o menu lateral desktop.')
    : '';
   const overviewVersion=profileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
   const profileVersion=declaredProfileVersion||overviewVersion||indexVersion;
@@ -145,14 +145,14 @@ window.__onlineOnlyReady=(async()=>{
     updatesHtml,overviewHtml,incomeHtml,expensesHtml,settingsHtml,
     testHtml,personalizationHtml,weeklyReportHtml
    ]=await Promise.all([
-    fetchText('./mobile/screens/updates/index.html?v='+verParam,'Não foi possível carregar a tela Atualizações mobile.'),
-    fetchText('./mobile/screens/overview/index.html?v='+verParam,'Não foi possível carregar a tela mobile: overview.'),
-    fetchText('./mobile/screens/income/index.html?v='+verParam,'Não foi possível carregar a tela mobile: income.'),
-    fetchText('./mobile/screens/expenses/index.html?v='+verParam,'Não foi possível carregar a tela mobile: expenses.'),
-    fetchText('./mobile/screens/settings/index.html?v='+verParam,'Não foi possível carregar a tela mobile: settings.'),
-    fetchText('./mobile/screens/test/index.html?v='+verParam,'Não foi possível carregar a tela Teste mobile.'),
-    fetchText('./mobile/screens/settings/personalization/index.html?v='+verParam,'Não foi possível carregar Personalização mobile.'),
-    fetchText('./mobile/screens/settings/weekly-report/index.html?v='+verParam,'Não foi possível carregar Relatório semanal mobile.')
+    fetchText('./mobile/screens/updates/atualizacoes-mobile.html?v='+verParam,'Não foi possível carregar a tela Atualizações mobile.'),
+    fetchText('./mobile/screens/overview/inicio-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: overview.'),
+    fetchText('./mobile/screens/income/entradas-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: income.'),
+    fetchText('./mobile/screens/expenses/despesas-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: expenses.'),
+    fetchText('./mobile/screens/settings/configuracoes-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: settings.'),
+    fetchText('./mobile/screens/test/teste-mobile.html?v='+verParam,'Não foi possível carregar a tela Teste mobile.'),
+    fetchText('./mobile/screens/settings/personalizacao-mobile.html?v='+verParam,'Não foi possível carregar Personalização mobile.'),
+    fetchText('./mobile/screens/settings/relatorio-semanal-mobile.html?v='+verParam,'Não foi possível carregar Relatório semanal mobile.')
    ]);
    mobileScreens={updatesHtml,overviewHtml,incomeHtml,expensesHtml,settingsHtml,testHtml,personalizationHtml,weeklyReportHtml};
   }
@@ -234,24 +234,24 @@ window.__onlineOnlyReady=(async()=>{
   await loadStyle((profile==='desktop'?'./desktop/overview-desktop.css':'./mobile/overview-mobile.css')+'?v='+verParam,'Não foi possível carregar o estilo do perfil.');
   if(profile==='desktop'){
    await Promise.all([
-    loadStyle('./desktop/header/styles.css?v='+verParam,'Não foi possível carregar os estilos do cabeçalho desktop.'),
-    loadStyle('./desktop/screens/overview/styles.css?v='+verParam,'Não foi possível carregar os estilos da tela Início desktop.')
+    loadStyle('./desktop/header/cabecalho-desktop.css?v='+verParam,'Não foi possível carregar os estilos do cabeçalho desktop.'),
+    loadStyle('./desktop/screens/overview/inicio-desktop.css?v='+verParam,'Não foi possível carregar os estilos da tela Início desktop.')
    ]);
   }
   if(profile==='mobile'){
    await Promise.all([
-    loadStyle('./mobile/screens/overview/styles.css?v='+verParam,'Não foi possível carregar os estilos da Visão geral mobile.'),
-    loadStyle('./mobile/screens/expenses/styles.css?v='+verParam,'Não foi possível carregar os estilos de Despesas mobile.'),
-    loadStyle('./mobile/screens/income/styles.css?v='+verParam,'Não foi possível carregar os estilos de Entradas mobile.')
+    loadStyle('./mobile/screens/overview/inicio-mobile.css?v='+verParam,'Não foi possível carregar os estilos da Visão geral mobile.'),
+    loadStyle('./mobile/screens/expenses/despesas-mobile.css?v='+verParam,'Não foi possível carregar os estilos de Despesas mobile.'),
+    loadStyle('./mobile/screens/income/entradas-mobile.css?v='+verParam,'Não foi possível carregar os estilos de Entradas mobile.')
    ]);
   }
 
   if(profile==='mobile'){
    await Promise.all([
-    loadStyle('./mobile/screens/updates/styles.css?v='+verParam,'Não foi possível carregar o estilo de Atualizações.'),
-    loadStyle('./mobile/screens/settings/personalization/styles.css?v='+verParam,'Não foi possível carregar os estilos de Personalização.'),
-    loadStyle('./mobile/screens/settings/weekly-report/styles.css?v='+verParam,'Não foi possível carregar os estilos do Relatório semanal.'),
-    loadStyle('./mobile/screens/test/styles.css?v='+verParam,'Não foi possível carregar o estilo da tela Teste.')
+    loadStyle('./mobile/screens/updates/atualizacoes-mobile.css?v='+verParam,'Não foi possível carregar o estilo de Atualizações.'),
+    loadStyle('./mobile/screens/settings/personalizacao-mobile.css?v='+verParam,'Não foi possível carregar os estilos de Personalização.'),
+    loadStyle('./mobile/screens/settings/relatorio-semanal-mobile.css?v='+verParam,'Não foi possível carregar os estilos do Relatório semanal.'),
+    loadStyle('./mobile/screens/test/teste-mobile.css?v='+verParam,'Não foi possível carregar o estilo da tela Teste.')
    ]);
    const testFont=document.createElement('link');
    testFont.rel='stylesheet';
@@ -272,15 +272,15 @@ window.__onlineOnlyReady=(async()=>{
 
   if(profile==='mobile'){
    await Promise.all([
-    loadScript('./mobile/screens/updates/screen.js?v='+verParam,'Não foi possível iniciar a tela Atualizações.'),
-    loadScript('./mobile/screens/test/screen.js?v='+verParam,'Não foi possível iniciar a tela Teste.')
+    loadScript('./mobile/screens/updates/atualizacoes-mobile.js?v='+verParam,'Não foi possível iniciar a tela Atualizações.'),
+    loadScript('./mobile/screens/test/teste-mobile.js?v='+verParam,'Não foi possível iniciar a tela Teste.')
    ]);
   }
 
   const profileUiScript=profile==='mobile'?'./mobile/mobile-ui.js?v='+profileAssetVersion:'./desktop/desktop-ui.js?v='+profileAssetVersion;
   await loadScript(profileUiScript,'Não foi possível carregar a interface específica do perfil.');
-  if(profile==='desktop')await loadScript('./desktop/screens/overview/screen.js?v='+profileAssetVersion,'Não foi possível iniciar os componentes da tela Início desktop.');
-  if(profile==='desktop')await loadScript('./desktop/navigation/navigation.js?v='+profileAssetVersion,'Não foi possível iniciar o menu lateral desktop.');
+  if(profile==='desktop')await loadScript('./desktop/screens/overview/inicio-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar os componentes da tela Início desktop.');
+  if(profile==='desktop')await loadScript('./desktop/navigation/navegacao-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o menu lateral desktop.');
   if(profile==='mobile')await loadScript('./mobile/payment-scanner.js?v='+profileAssetVersion,'Não foi possível carregar o scanner de pagamentos mobile.');
 
   const app=document.createElement('script');

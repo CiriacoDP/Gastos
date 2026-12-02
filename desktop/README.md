@@ -9,4 +9,4 @@ Esta pasta é exclusiva para arquivos usados somente pelo perfil desktop.
 - Ao migrar um arquivo exclusivo, atualizar de forma coordenada todos os caminhos, verificações de versão, cache/service worker e automações que o referenciam.
 - Preservar o comportamento e a estrutura do mobile durante mudanças desktop.
 
-O perfil desktop mantém HTML, CSS e JavaScript exclusivos nesta pasta. O `index.html` é o ponto de entrada e carrega os recursos desktop pelos caminhos `./desktop/`. O CORE e os serviços compartilhados permanecem fora desta pasta.
+O perfil desktop mantém HTML, CSS e JavaScript exclusivos nesta pasta. O `cabecalho-desktop.html`, `navegacao-desktop.html` e `inicio-desktop.html` identificam os módulos HTML por função. O `index.html` principal é o ponto de entrada e carrega os recursos desktop pelos caminhos `./desktop/`. O CORE e os serviços compartilhados permanecem fora desta pasta.
