@@ -19,3 +19,17 @@ O perfil desktop mantém HTML, CSS e JavaScript exclusivos nesta pasta. O `cabec
 - `forms/`: formulário de lançamento.
 
 O `index.html` carrega cada módulo HTML desktop separadamente. O CSS global desktop permanece em `overview-desktop.css` enquanto os estilos compartilhados entre as telas não forem extraídos com segurança.
+
+### Configurações desktop — telas independentes
+- `screens/settings/configuracoes-desktop.html`: biblioteca de ícones e estrutura-base da área de Configurações.
+- `screens/settings/inicio-configuracoes-desktop.html`: página inicial de Configurações.
+- `screens/settings/conexao-planilha-desktop.html`: conexão com a planilha Google.
+- `screens/settings/atualizacoes-desktop.html`: atualizações.
+- `screens/settings/personalizacao-desktop.html`: personalização e aparência.
+- `screens/settings/relatorio-semanal-desktop.html`: relatório semanal.
+- `screens/settings/conta-google-desktop.html`: conta Google.
+- `screens/settings/dados-seguranca-desktop.html`: exportação e cópias.
+- `screens/settings/sobre-desktop.html`: informações do aplicativo.
+- `screens/settings/modo-desenvolvedor-desktop.html`: inspeção visual.
+
+O carregador monta cada página pelo seu identificador original. A navegação e os controladores continuam no JavaScript desktop existente; os serviços e cálculos compartilhados não foram duplicados.
