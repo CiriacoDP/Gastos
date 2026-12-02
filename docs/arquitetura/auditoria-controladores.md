@@ -18,6 +18,9 @@ Estas funções não dependem do DOM nem de elementos visuais e agora têm uma �
 | `formatAmountField` | Normalizar a apresentação de valores monetários |
 | `entryFingerprint` | Gerar identidade estável dos dados de um lançamento |
 | `calculateMonthlyTotals` | Consolidar entradas, despesas, valores pagos, pendentes, saldo e disponibilidade do mês |
+| `filterEntriesByCriteria` | Aplicar critérios financeiros e de busca aos lançamentos |
+| `filterIncomeEntriesByCriteria` | Aplicar critérios de situação e busca às entradas |
+| `calculateMonthlyTotals` | Consolidar entradas, despesas, valores pagos, pendentes, saldo e disponibilidade do mês |
 
 ### 2. Serviço compartilhado da aplicação — extraído
 
@@ -33,7 +36,7 @@ Estas funções são utilitários de aplicação, não componentes visuais nem r
 
 ### 3. Comportamento de interface — manter separado por perfil
 
-Estas 42 funções manipulam DOM, formulários, eventos, navegação, feedback, apresentação ou elementos específicos das telas. Permanecem nos respectivos controladores para que a interface mobile não passe a depender da estrutura desktop, nem o contrário.
+Estas 44 funções manipulam DOM, formulários, eventos, navegação, feedback, apresentação ou elementos específicos das telas. Os adaptadores `visible` e `visibleIncome` continuam nos perfis, mas agora delegam os predicados de filtragem ao núcleo. Permanecem nos respectivos controladores para que a interface mobile não passe a depender da estrutura desktop, nem o contrário.
 
 - `appAlert`
 - `appConfirm`
@@ -77,10 +80,12 @@ Estas 42 funções manipulam DOM, formulários, eventos, navegação, feedback, 
 - `syncPrivacyHistoryTitles`
 - `toast`
 - `updateAdvancedFilterUI`
+- `visible`
+- `visibleIncome`
 
 ### 4. Responsabilidades mistas — separar em etapas próprias
 
-Estas 17 funções misturam interface com regras, persistência, integração externa ou processamento de dados. Não devem ser movidas integralmente para o núcleo: primeiro será necessário separar a parte independente de UI e manter um adaptador em cada perfil.
+Estas 15 funções misturam interface com regras, persistência, integração externa ou processamento de dados. Não devem ser movidas integralmente para o núcleo: primeiro será necessário separar a parte independente de UI e manter um adaptador em cada perfil.
 
 | Função | Parte a centralizar | Parte que permanece no perfil |
 |---|---|---|
@@ -99,12 +104,11 @@ Estas 17 funções misturam interface com regras, persistência, integração ex
 | `saveAppSettings` | persistência das preferências | feedback visual |
 | `saveOverviewBudget` | validação financeira e comando de gravação | leitura do formulário e mensagens |
 | `validateEditingSnapshot` | verificação de integridade do lançamento | confirmação e alertas da interface |
-| `visible` | predicados de filtro dos lançamentos | leitura dos controles e filtros ativos |
-| `visibleIncome` | predicados de filtro das entradas | leitura dos controles e filtros ativos |
+
 
 ## Alterações já realizadas nesta branch
 
-1. Extraídas para `core.js` as funções financeiras puras da seção 1, incluindo a consolidação mensal usada pelo renderizador e pelo lembrete financeiro.
+1. Extraídas para `core.js` as funções financeiras puras e os predicados de filtragem da seção 1, incluindo a consolidação mensal usada pelo renderizador e pelo lembrete financeiro.
 2. Extraídas para `app.js` as cinco funções utilitárias da seção 2.
 3. Removidas as implementações duplicadas correspondentes dos controladores desktop e mobile.
 4. Mantidos os nomes globais das funções, evitando alterar os pontos de chamada existentes.
@@ -113,8 +117,8 @@ Estas 17 funções misturam interface com regras, persistência, integração ex
 ## Validação realizada
 
 - Sintaxe JavaScript verificada em `core.js`, `app.js`, `desktop/desktop-ui.js` e `mobile/mobile-ui.js`.
-- Testes rápidos dos utilitários extraídos: interpretação de `1.234,56`, formatação de `1234.5`, fingerprint de lançamento, consolidação mensal com entradas/despesas pagas e pendentes e comparação/validação de versão.
-- As funções financeiras extraídas aparecem uma única vez em `core.js`; os controladores consomem a consolidação mensal compartilhada.
+- Testes rápidos dos utilitários extraídos: interpretação de `1.234,56`, formatação de `1234.5`, fingerprint de lançamento, consolidação mensal com entradas/despesas pagas e pendentes, filtros de despesas/entradas e comparação/validação de versão.
+- As funções financeiras e os filtros extraídos aparecem uma única vez em `core.js`; os controladores mantêm apenas adaptadores de leitura dos controles.
 - As cinco funções utilitárias extraídas aparecem uma única vez em `app.js` e não permanecem nos controladores.
 - Os controladores passaram de 67 para **59 nomes duplicados**.
 
