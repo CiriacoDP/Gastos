@@ -1,6 +1,6 @@
 /* Perfil exclusivamente desktop. Nenhuma regra deste arquivo é aplicada ao mobile. */
 @media (min-width:980px) and (hover:hover) and (pointer:fine) {
-/* overview-version: 2.16.28 */
+/* overview-version: 2.16.29 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -4541,8 +4541,9 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 @media(min-width:980px) and (hover:hover) and (pointer:fine){
  #settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>h1{translate:29px -1px}
  #settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>p{translate:-226px 52.4844px}
- #settingsDeveloper>section.card.settings-card.preferences-card.developer-settings-card:nth-of-type(2){translate:-1.42188px 30px}
- #settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>div.settings-detail-icon{max-width:42.5px;width:70px}
+ #settingsDeveloper>section.settings-detail-intro:nth-of-type(1){translate:27px 3.27084px}
+  #settingsDeveloper>section.card.settings-card.preferences-card.developer-settings-card:nth-of-type(2){translate:27.9948px 32.7031px}
+ #settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>div.settings-detail-icon{width:69px;max-width:59.5px}
 }
 
  
@@ -4552,6 +4553,8 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
   display:flex;
   flex-direction:column;
   justify-content:flex-start;
+  #connection{translate:1px 16.9688px}
+  #settingsConnection{translate:186px 12.5078px}
  }
  #overview .summary-topline{align-items:center;gap:16px}
  #overview .summary #balance{
