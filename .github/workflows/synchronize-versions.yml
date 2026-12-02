@@ -9,7 +9,7 @@ on:
       - 'index.html'
       - 'sw.js'
       - 'mobile/overview-mobile.html'
-      - 'desktop/overview-desktop.html'
+      - 'desktop/screens/settings/configuracoes-desktop.html'
       - 'mobile/overview-mobile.css'
       - 'desktop/overview-desktop.css'
       - '.github/workflows/synchronize-versions.yml'
@@ -44,7 +44,7 @@ jobs:
             ['index.html', /(<meta\s+name="app-version"\s+content=")[^"]+(")/, versions.shared],
             ['sw.js', /(const APP_VERSION\s*=\s*')[^']+(';)/, versions.shared],
             ['mobile/overview-mobile.html', /(<!--\s*overview-version:\s*)[0-9.]+(\s*-->)/, versions.mobile],
-            ['desktop/overview-desktop.html', /(<!--\s*overview-version:\s*)[0-9.]+(\s*-->)/, versions.desktop],
+            ['desktop/screens/settings/configuracoes-desktop.html', /(<!--\s*overview-version:\s*)[0-9.]+(\s*-->)/, versions.desktop],
             ['mobile/overview-mobile.css', /(\/\*\s*overview-version:\s*)[0-9.]+(\s*\*\/)/, versions.mobile],
             ['desktop/overview-desktop.css', /(\/\*\s*overview-version:\s*)[0-9.]+(\s*\*\/)/, versions.desktop]
           ];
@@ -59,7 +59,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html sw.js mobile/overview-mobile.html desktop/overview-desktop.html mobile/overview-mobile.css desktop/overview-desktop.css
+          git add index.html sw.js mobile/overview-mobile.html desktop/screens/settings/configuracoes-desktop.html mobile/overview-mobile.css desktop/overview-desktop.css
           if git diff --cached --quiet; then
             echo "Version markers are already synchronized."
             exit 0
