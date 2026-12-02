@@ -653,3 +653,18 @@ function readWeeklyReportSettings() {
   }
   if (!Array.isArray(weeklyReportSettings.history)) weeklyReportSettings.history = [];
 }
+
+/* Carregamento compartilhado do SDK de identidade Google. */
+let googleIdentityScriptPromise=null;
+function loadGoogleIdentityServices(){
+ if(window.google?.accounts?.id)return Promise.resolve();
+ if(googleIdentityScriptPromise)return googleIdentityScriptPromise;
+ googleIdentityScriptPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
+  script.onload=()=>window.google?.accounts?.id?resolve():reject(new Error('O serviço de login Google não ficou disponível.'));
+  script.onerror=()=>reject(new Error('Não foi possível carregar o login Google.'));
+  document.head.appendChild(script);
+ });
+ return googleIdentityScriptPromise;
+}
