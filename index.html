@@ -125,9 +125,13 @@ window.__onlineOnlyReady=(async()=>{
    font.rel='stylesheet';
    font.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
    document.head.appendChild(font);
-   await loadScript('https://unpkg.com/lucide@latest','Não foi possível carregar os ícones do cabeçalho desktop.');
-   await loadScript('https://cdn.tailwindcss.com','Não foi possível carregar o Tailwind do cabeçalho desktop.');
-   await loadScript('./desktop/header/tailwind.config.js?v='+profileAssetVersion,'Não foi possível carregar a configuração visual do cabeçalho.');
+   try{
+    await loadScript('https://unpkg.com/lucide@latest','Não foi possível carregar os ícones do cabeçalho desktop.');
+   }catch(error){console.error(error);}
+   try{
+    await loadScript('https://cdn.tailwindcss.com','Não foi possível carregar o Tailwind do cabeçalho desktop.');
+    await loadScript('./desktop/header/tailwind.config.js?v='+profileAssetVersion,'Não foi possível carregar a configuração visual do cabeçalho.');
+   }catch(error){console.error(error);}
   }
   let profileHtml='';
   let desktopHeaderHtml='',desktopOverviewHtml='';
