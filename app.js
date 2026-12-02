@@ -1022,11 +1022,10 @@ async function post(payload, refreshAfterSave = true) {
   if (refreshAfterSave) {
    const refreshed = await load();
    if (!refreshed) {
-    const errMsg = 'Salvou, mas não consegui atualizar a lista. Toque em atualizar para tentar de novo.';
-    coreFeedback.status('Erro ao sincronizar', false);
-    coreFeedback.banner('Não consegui salvar: ' + errMsg);
+    const errMsg = 'A gravação foi confirmada, mas a lista não atualizou. Toque em Atualizar para recarregar os dados.';
+    coreFeedback.status('Salvo · atualização pendente', false);
+    coreFeedback.banner(errMsg);
     coreFeedback.toast(errMsg, true);
-    return null;
    }
   }
   return res.data;
