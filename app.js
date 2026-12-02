@@ -1463,7 +1463,7 @@ function renderAnalytics(monthEntries){
 
 
 
-function renderCategoryFilterOptions(expenses){
+function render(){
  const available=new Set();
  expenses.forEach(item=>{
   const info=decodeCategory(item.categoria);
@@ -1482,7 +1482,7 @@ function render(){
  const me=entries.filter(x=>x.mes===month);
  const inc=sum(me.filter(x=>x.tipo==='Entrada'));
  const outs=me.filter(x=>x.tipo!=='Entrada');
- renderCategoryFilterOptions(outs);
+ window.AppRendering.renderCategoryFilterOptions(outs,{ $,decodeCategory,inferExpenseCategory,EXPENSE_CATEGORY_META,selectedCategoryFilters,safe });
  const exp=sum(outs);
  const due=sum(outs.filter(x=>!x.pago));
  const balance=inc-exp;
@@ -1507,9 +1507,9 @@ function render(){
  $('quickIncome').textContent=money(inc);
  $('quickExpense').textContent=money(exp);
  $('quickDue').textContent=money(due);
- renderAnalytics(me);
+ window.AppRendering.renderAnalytics(me,{ $,monthLabel,month,sum,decodeCategory,money,getMonthlyBudget,analyticsHistory,monthOffset,monthShort,safe,EXPENSE_CATEGORY_META,syncPrivacyHistoryTitles });
  if(APP_PROFILE==='desktop'){window.renderOriginalDesktopResult?.(me);window.renderGeralDesktop?.(me);window.renderDesktopDashboardExtras?.(me);}
- renderIncomeView(me);
+ window.AppRendering.renderIncomeView(me,{ $,visibleIncome,decodeCategory,sum,money,api,monthExists,safe });
 
  const list=visible(outs).slice().reverse().sort((a,b)=>Number(!!a.pago)-Number(!!b.pago));
  $('visibleCount').textContent=list.length;
