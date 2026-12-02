@@ -120,21 +120,26 @@ window.__onlineOnlyReady=(async()=>{
       loadStyle('./desktop/navigation/navegacao-desktop.css?v='+profileAssetVersion,'Não foi possível carregar a navegação desktop.')
      ];
   await Promise.all(profileStyles);
-  const profileHtml=await fetchText(
-   (profile==='desktop'?'./desktop/overview-desktop.html':'./mobile/overview-mobile.html')+'?v='+encodeURIComponent(declaredProfileVersion||indexVersion),
-   'Não foi possível carregar as telas do perfil.'
-  );
+  let profileHtml='';
   let desktopHeaderHtml='',desktopOverviewHtml='';
-  if(profile==='desktop'){
-   [desktopHeaderHtml,desktopOverviewHtml]=await Promise.all([
+  let desktopSettingsHtml='',desktopIncomeHtml='',desktopExpensesHtml='',desktopEntryHtml='';
+  if(profile==='mobile'){
+   profileHtml=await fetchText('./mobile/overview-mobile.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar a estrutura mobile.');
+  }else{
+   [desktopHeaderHtml,desktopOverviewHtml,desktopSettingsHtml,desktopIncomeHtml,desktopExpensesHtml,desktopEntryHtml]=await Promise.all([
     fetchText('./desktop/header/cabecalho-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o cabeçalho desktop.'),
-    fetchText('./desktop/screens/overview/inicio-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar a tela Início desktop.')
+    fetchText('./desktop/screens/overview/inicio-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar a tela Início desktop.'),
+    fetchText('./desktop/screens/settings/configuracoes-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar Configurações desktop.'),
+    fetchText('./desktop/screens/income/entradas-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar Entradas desktop.'),
+    fetchText('./desktop/screens/expenses/despesas-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar Despesas desktop.'),
+    fetchText('./desktop/forms/lancamento-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o formulário desktop.')
    ]);
   }
   const navigationHtml=profile==='desktop'
    ? await fetchText('./desktop/navigation/navegacao-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o menu lateral desktop.')
    : '';
-  const overviewVersion=profileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
+  const versionSource=profile==='mobile'?profileHtml:desktopSettingsHtml;
+  const overviewVersion=versionSource.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
   const profileVersion=declaredProfileVersion||overviewVersion||indexVersion;
   window.__overviewVersion=profileVersion;
   const verParam=encodeURIComponent(profileVersion);
@@ -190,9 +195,18 @@ window.__onlineOnlyReady=(async()=>{
    const overviewTemplate=document.createElement('template');
    overviewTemplate.innerHTML=desktopOverviewHtml;
    overviewFragment=overviewTemplate.content.querySelector('[data-overview]');
-   incomeFragment=profileTemplate.content.querySelector('[data-income-profile]');
-   settingsFragment=profileTemplate.content.querySelector('[data-settings-profile]');
-   transactionsFragment=profileTemplate.content.querySelector('[data-transactions-profile]');
+   const settingsTemplate=document.createElement('template');
+   settingsTemplate.innerHTML=desktopSettingsHtml;
+   settingsFragment=settingsTemplate.content.querySelector('[data-settings-profile]');
+   const incomeTemplate=document.createElement('template');
+   incomeTemplate.innerHTML=desktopIncomeHtml;
+   incomeFragment=incomeTemplate.content.querySelector('[data-income-profile]');
+   const expensesTemplate=document.createElement('template');
+   expensesTemplate.innerHTML=desktopExpensesHtml;
+   transactionsFragment=expensesTemplate.content.querySelector('[data-transactions-profile]');
+   const entryTemplate=document.createElement('template');
+   entryTemplate.innerHTML=desktopEntryHtml;
+   entryFragment=entryTemplate.content.querySelector('[data-entry-profile]');
   }
 
   if(profile==='mobile'&&settingsFragment){
