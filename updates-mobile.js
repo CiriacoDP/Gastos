@@ -344,6 +344,17 @@ async function checkMobileUpdatesTab(){
 
 
 window.initMobileAppUpdateBindings=function(){
+ $('manualUpdateCheck')?.addEventListener('click',()=>{
+  appUpdateDismissedVersion='';
+  if(isMobileUpdatesViewActive()){
+   const button=$('manualUpdateCheck');
+   if(button?.classList.contains('is-update-ready')){$('updateNowBtn')?.click();return;}
+   if(button?.classList.contains('is-update-found')&&typeof downloadMobileUpdate==='function'){downloadMobileUpdate();return;}
+   if(button?.classList.contains('is-update-downloading')||button?.classList.contains('is-loading'))return;
+   if(typeof clearMobileInlineUpdate==='function')clearMobileInlineUpdate();
+  }
+  checkForAppUpdate(true);
+ });
  const flowTestButton=document.getElementById('mobileUpdateFlowTest');
  if(flowTestButton&&typeof runMobileUpdateFlowTest==='function')flowTestButton.addEventListener('click',runMobileUpdateFlowTest);
  $('mobileUpdateInlineLater')?.addEventListener('click',()=>{
