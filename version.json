@@ -1,5 +1,5 @@
 {
-  "version": "2.24.8",
+  "version": "2.24.9",
   "desktop": "2.16.21",
   "mobile": "2.19.31",
   "ready": true,
@@ -208,5 +208,8 @@
       "Adiciona controle flutuante do modo de inspeção e opção para ocultá-lo.",
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ]
-  }
+  },
+  "releaseNotes": [
+    "Removida a estrutura global de cabeçalho; o cabeçalho agora pertence à tela Geral no desktop. O perfil mobile permanece com seu cabeçalho dentro da própria tela."
+  ]
 }
