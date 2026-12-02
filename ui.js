@@ -8,6 +8,11 @@ function setStatus(t,ok){
  if($('sidebarStatusDot'))$('sidebarStatusDot').className='sidebar-status-dot'+(ok?'':' off');
 }
 
+function setLastSyncLabel(text,headerText=text){
+ if($('lastSyncText'))$('lastSyncText').textContent=text;
+ if($('headerLastSyncText'))$('headerLastSyncText').textContent=headerText;
+}
+
 function message(id,t,err=false){
  if(!$(id))return;
  $(id).textContent=t;
