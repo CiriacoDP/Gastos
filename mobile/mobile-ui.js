@@ -1210,7 +1210,7 @@ function formatAmountField(value){
 
 /* Inicialização dos eventos de tela, formulário, filtros e conexão. */
 let categoryManuallySelected=false;
-window.initAppViewBindings=function(){
+window.initProfileUIBindings=function(){
 document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsOpen)));
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
 document.getElementById('settingsConnectionBack').addEventListener('click',()=>switchView('connection'));
