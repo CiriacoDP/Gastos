@@ -1,11 +1,13 @@
 /* Navegação Prism — estrutura e animações do código de referência, integrada às telas do Gastos. */
 const TABS = [
   { key: 'home', label: 'Início', view: 'overview' },
+  { key: 'general', label: 'Geral', view: 'geral' },
   { key: 'income', label: 'Entradas', view: 'income' },
   { key: 'expense', label: 'Despesas', view: 'transactions' },
   { key: 'settings', label: 'Ajustes', view: 'connection' }
 ];
 const ICONS = {
+  general: '<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15v-6a1.5 1.5 0 0 0-1.5-1.5h-3A1.5 1.5 0 0 0 9 15.5v6H4.5A1.5 1.5 0 0 1 3 20z"/>',
   income: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8m-3.5-3.5L12 16l3.5-3.5"/>',
   expense: '<circle cx="12" cy="12" r="9"/><path d="M12 16V8m-3.5 3.5L12 8l3.5 3.5"/>',
