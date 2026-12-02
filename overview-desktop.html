@@ -1,4 +1,4 @@
-<!-- overview-version: 2.16.18 -->
+<!-- overview-version: 2.16.19 -->
 
 <div data-navigation-profile>
 <aside class="app-sidebar" id="appSidebar" aria-label="Menu principal">
@@ -227,141 +227,80 @@
  </section>
 </div>
 <!-- Estrutura independente da Visão geral: desktop. Fragmento carregado dentro de #overview. -->
-<div class="overview-layout overview-desktop" data-overview="desktop">
-  <div class="view-heading">
-   <div>
-    <h2>Visão geral</h2>
-    <p>Acompanhe sua situação financeira</p>
-   </div>
+<div class="overview-layout overview-desktop dashboard-redesign" data-overview="desktop">
+ <header class="dashboard-heading">
+  <div><span class="eyebrow">CONTROLE FINANCEIRO</span><h2>Visão geral</h2><p>Seu dinheiro, organizado em uma única visão.</p></div>
+  <div class="dashboard-controls">
+   <div class="months"><button class="prev" aria-label="Mês anterior">‹</button><b class="monthLabel"></b><button class="next" aria-label="Próximo mês">›</button></div>
+   <button class="new-income dashboard-action income-action" type="button">＋ Nova entrada</button>
+   <button class="new-entry dashboard-action expense-action" type="button">＋ Nova despesa</button>
   </div>
+ </header>
 
-  <div class="months">
-   <button class="prev" aria-label="Mês anterior">‹</button>
-   <b class="monthLabel"></b>
-   <button class="next" aria-label="Próximo mês">›</button>
-  </div>
-
-  <div class="overview-grid">
-   <section class="card summary">
-    <div class="summary-topline">
-     <div><span class="eyebrow">SEU RESULTADO</span><small>Saldo previsto</small></div>
-     <div class="balance-period" aria-label="Mês selecionado">
-     <span class="calendar-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none">
-       <rect x="3.5" y="5.5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.5"/>
-       <path d="M7.5 3.5v4M16.5 3.5v4M3.8 9.5h16.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-       <rect x="7" y="12" width="2.2" height="2.2" rx=".6" fill="currentColor"/>
-       <rect x="11" y="12" width="2.2" height="2.2" rx=".6" fill="currentColor" opacity=".65"/>
-       <rect x="15" y="12" width="2.2" height="2.2" rx=".6" fill="currentColor" opacity=".4"/>
-       <rect x="7" y="16" width="2.2" height="2.2" rx=".6" fill="currentColor" opacity=".4"/>
-       <rect x="11" y="16" width="2.2" height="2.2" rx=".6" fill="currentColor" opacity=".4"/>
-      </svg>
-     </span>
-     <span class="balance-period-text">
-      <small>MÊS SELECIONADO</small>
-      <strong class="monthLabel"></strong>
-     </span>
-    </div>
-    </div>
-    <strong id="balance">R$ 0,00</strong>
-    <div class="balance-caption" id="balanceCaption">Considerando todas as entradas e despesas</div>
-    <div class="trio">
-     <div><small>Entradas</small><strong class="pos" id="incomeTotal">R$ 0,00</strong></div>
-     <div><small>Despesas</small><strong id="expenseTotal">R$ 0,00</strong></div>
-     <div><small>A pagar</small><strong id="dueTotal">R$ 0,00</strong></div>
-    </div>
-   </section>
-
-   <section class="card quick-card">
-    <h3 class="section-title">Resumo do mês</h3>
-    <div class="quick-row"><span>Total de entradas</span><strong class="pos" id="quickIncome">R$ 0,00</strong></div>
-    <div class="quick-row"><span>Total de despesas</span><strong id="quickExpense">R$ 0,00</strong></div>
-    <div class="quick-row"><span>Valores pendentes</span><strong id="quickDue">R$ 0,00</strong></div>
-    <p class="month-note">Os valores são referentes ao mês selecionado.</p>
-    <div class="category-breakdown" aria-label="Despesas por categoria">
-     <div class="category-breakdown-heading"><strong>Despesas por categoria</strong><span id="categoryBreakdownCount">0 categorias</span></div>
-     <div class="category-breakdown-content">
-      <div class="category-donut-wrap">
-       <div class="category-donut" id="categoryDonut" role="img" aria-label="Gráfico de despesas por categoria">
-        <div class="category-donut-center"><strong id="categoryDonutTotal">R$ 0,00</strong><span>Total gasto</span></div>
-       </div>
-      </div>
-      <div class="category-legend" id="categoryLegend"><div class="category-breakdown-empty">Nenhuma despesa neste mês.</div></div>
-     </div>
-    </div>
-    <button class="primary" id="goTransactions" type="button" style="width:100%;margin-top:14px">Ver lançamentos</button>
-   </section>
-<section class="analytics-card progress-card">
-     <div class="analytics-title-row"><h3>Despesas pagas</h3><strong id="paidPercent">0%</strong></div>
-     <div class="progress-track"><span id="paidProgress"></span></div>
-     <div class="progress-values">
-      <div><small>Pago</small><strong id="paidAmount">R$ 0,00</strong></div>
-      <div><small>Pendente</small><strong id="pendingAmount">R$ 0,00</strong></div>
-     </div>
-    </section>
-  </div>
-
-  <section class="overview-analytics" aria-label="Análises financeiras">
-   <div class="analytics-heading">
-    <div><span class="eyebrow">ANÁLISE FINANCEIRA</span><h3>Desempenho do mês</h3></div>
-    <span class="analytics-heading-month" id="analyticsMonthLabel"></span>
+ <div class="dashboard-primary-grid">
+  <section class="dashboard-result card summary">
+   <div class="dashboard-result-orbit" aria-hidden="true"></div>
+   <div class="dashboard-result-top">
+    <div><span class="eyebrow">SEU RESULTADO</span><small>Saldo previsto para <strong class="monthLabel"></strong></small></div>
+    <span class="dashboard-result-state" id="dashboardBalanceState">Calculando</span>
    </div>
-   <div class="overview-analytics-grid">
-    <section class="analytics-card ranking-card">
-     <div class="analytics-title-row"><h3>Maiores gastos</h3><span>TOP 5</span></div>
-     <div class="ranking-list" id="expenseRanking"></div>
-    </section>
-    <section class="analytics-card comparison-card">
-     <div class="analytics-title-row"><h3>Entradas x despesas</h3></div>
-     <div class="compare-item"><div class="compare-label"><span>Entradas</span><strong id="compareIncome">R$ 0,00</strong></div><div class="compare-track"><span class="compare-income" id="compareIncomeBar"></span></div></div>
-     <div class="compare-item"><div class="compare-label"><span>Despesas</span><strong id="compareExpense">R$ 0,00</strong></div><div class="compare-track"><span class="compare-expense" id="compareExpenseBar"></span></div></div>
-    </section>
-    <section class="analytics-card indicators-card">
-     <div class="analytics-title-row"><h3>Indicadores rápidos</h3></div>
-     <div class="quick-indicators">
-      <div><span>Despesas</span><strong id="indicatorExpenses">0</strong></div>
-      <div><span>Pendentes</span><strong id="indicatorPending">0</strong></div>
-      <div><span>Importantes</span><strong id="indicatorImportant">0</strong></div>
-      <div><span>Entradas</span><strong id="indicatorIncome">0</strong></div>
-     </div>
-    </section>
-    <section class="analytics-card history-card">
-     <div class="analytics-title-row"><h3>Evolução mensal</h3><span>6 MESES</span></div>
-     <div class="history-legend"><span><i class="history-income-dot"></i>Entradas</span><span><i class="history-expense-dot"></i>Despesas</span></div>
-     <div class="monthly-history" id="monthlyHistory"></div>
-    </section>
-    
-    
-    
+   <strong id="balance">R$ 0,00</strong>
+   <p id="balanceCaption">Considerando todas as entradas e despesas</p>
+   <div class="dashboard-kpis">
+    <div><span><i class="kpi-dot income-dot"></i>Entradas</span><strong class="pos" id="incomeTotal">R$ 0,00</strong></div>
+    <div><span><i class="kpi-dot expense-dot"></i>Despesas</span><strong id="expenseTotal">R$ 0,00</strong></div>
+    <div><span><i class="kpi-dot pending-dot"></i>A pagar</span><strong id="dueTotal">R$ 0,00</strong></div>
    </div>
-   
   </section>
 
- <section class="overview-essentials" aria-label="Planejamento financeiro">
-    <section class="analytics-card forecast-card">
-     <div class="analytics-title-row"><h3>Previsão do saldo</h3><span>ESTIMATIVA</span></div>
-     <div class="forecast-row"><span>Disponível após entradas recebidas e despesas pagas</span><strong id="forecastAvailable">R$ 0,00</strong></div>
-     <div class="forecast-row"><span>Contas ainda pendentes</span><strong id="forecastPending">R$ 0,00</strong></div>
-     <div class="forecast-final"><span>Saldo após quitar tudo</span><strong id="forecastFinal">R$ 0,00</strong></div>
-    </section>
-    <section class="analytics-card budget-card">
-     <div class="analytics-title-row"><h3>Meta de despesas</h3><span>MENSAL</span></div>
-     <label class="budget-input-label" for="budgetInput">Limite que deseja gastar</label>
-     <div class="budget-input-row"><span>R$</span><input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 5000"><button id="saveBudget" type="button">Salvar</button></div>
-     <div class="budget-progress-track"><span id="budgetProgress"></span></div>
-     <div class="budget-feedback" id="budgetFeedback">Defina uma meta para acompanhar seus gastos.</div>
-     <small class="budget-local-note">Meta sincronizada pela planilha em todos os dispositivos.</small>
-    </section>
-    <section class="analytics-card previous-month-card">
-     <div class="analytics-title-row"><h3>Comparação mensal</h3><span id="previousMonthName">MÊS ANTERIOR</span></div>
-     <div class="previous-month-main"><strong id="expenseChange">—</strong><span id="expenseChangeLabel">Comparando despesas</span></div>
-     <div class="previous-month-values">
-      <div><small>Mês atual</small><strong id="currentMonthExpense">R$ 0,00</strong></div>
-      <div><small>Mês anterior</small><strong id="previousMonthExpense">Aguardando dados</strong></div>
-     </div>
-     <p class="previous-month-note" id="previousMonthNote">A comparação usa os dados do mês anterior.</p>
-    </section>
+  <div class="dashboard-side-stack">
+   <section class="dashboard-paid-card analytics-card progress-card">
+    <div class="dashboard-card-heading"><div><span class="eyebrow">EXECUÇÃO</span><h3>Despesas pagas</h3></div><strong id="paidPercent">0%</strong></div>
+    <div class="progress-track"><span id="paidProgress"></span></div>
+    <div class="progress-values"><div><small>Pago</small><strong id="paidAmount">R$ 0,00</strong></div><div><small>Pendente</small><strong id="pendingAmount">R$ 0,00</strong></div></div>
    </section>
+   <section class="dashboard-pending-card analytics-card">
+    <div class="dashboard-card-heading"><div><span class="eyebrow">ATENÇÃO</span><h3>Contas pendentes</h3></div><span class="dashboard-count" id="dashboardPendingCount">0</span></div>
+    <div class="dashboard-pending-list" id="dashboardPendingList"><p class="dashboard-empty">Nenhuma conta pendente neste mês.</p></div>
+   </section>
+  </div>
+ </div>
+
+ <section class="dashboard-category-card analytics-card">
+  <div class="dashboard-section-heading"><div><span class="eyebrow">PARA ONDE VAI SEU DINHEIRO</span><h3>Despesas por categoria</h3></div><span id="categoryBreakdownCount">0 categorias</span></div>
+  <div class="dashboard-category-content">
+   <div class="category-donut-wrap"><div class="category-donut" id="categoryDonut" role="img" aria-label="Gráfico de despesas por categoria"><div class="category-donut-center"><strong id="categoryDonutTotal">R$ 0,00</strong><span>Total gasto</span></div></div></div>
+   <div class="category-legend" id="categoryLegend"><div class="category-breakdown-empty">Nenhuma despesa neste mês.</div></div>
+  </div>
+ </section>
+
+ <div class="dashboard-bottom-grid">
+  <section class="dashboard-history-card analytics-card">
+   <div class="dashboard-section-heading"><div><span class="eyebrow">VISÃO DE LONGO PRAZO</span><h3>Evolução financeira</h3></div><span>ÚLTIMOS 6 MESES</span></div>
+   <div class="history-legend"><span><i class="history-income-dot"></i>Entradas</span><span><i class="history-expense-dot"></i>Despesas</span></div>
+   <div class="monthly-history" id="monthlyHistory"></div>
+  </section>
+  <section class="dashboard-recent-card analytics-card">
+   <div class="dashboard-section-heading"><div><span class="eyebrow">ATIVIDADE</span><h3>Lançamentos do mês</h3></div><button id="goTransactions" type="button">Ver todos ↗</button></div>
+   <div id="dashboardRecentTransactions" class="dashboard-recent-list"><p class="dashboard-empty">Nenhum lançamento neste mês.</p></div>
+  </section>
+ </div>
+
+ <section class="dashboard-budget-card analytics-card">
+  <div class="dashboard-section-heading"><div><span class="eyebrow">PLANEJAMENTO</span><h3>Meta mensal de despesas</h3></div></div>
+  <div class="dashboard-budget-row"><label for="budgetInput">Limite de gastos</label><div class="budget-input-row"><span>R$</span><input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Defina sua meta"><button id="saveBudget" type="button">Salvar meta</button></div></div>
+  <div class="budget-progress-track"><span id="budgetProgress"></span></div><p class="budget-feedback" id="budgetFeedback">Defina uma meta para acompanhar seus gastos.</p>
+ </section>
+
+ <div class="dashboard-compatibility" hidden aria-hidden="true">
+  <span id="quickIncome"></span><span id="quickExpense"></span><span id="quickDue"></span>
+  <span id="analyticsMonthLabel"></span><span id="forecastAvailable"></span><span id="forecastPending"></span><span id="forecastFinal"></span>
+  <span id="previousMonthName"></span><span id="currentMonthExpense"></span><span id="previousMonthExpense"></span><span id="expenseChange"></span><span id="expenseChangeLabel"></span><span id="previousMonthNote"></span>
+  <div id="expenseRanking"></div><span id="compareIncome"></span><span id="compareExpense"></span><span id="compareIncomeBar"></span><span id="compareExpenseBar"></span>
+  <span id="indicatorExpenses"></span><span id="indicatorPending"></span><span id="indicatorImportant"></span><span id="indicatorIncome"></span>
+  <span id="categoryBreakdownCountCompat"></span>
+  <section class="overview-analytics"><div class="overview-analytics-grid"><div class="analytics-card comparison-card"></div><div class="analytics-card indicators-card"></div><div class="analytics-card history-card"></div></div></section>
+ </div>
 </div>
 <!-- Estrutura independente da tela Entradas: desktop. Inserida no shell #income antes do app.js. -->
 <div data-income-profile="desktop">

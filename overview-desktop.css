@@ -1,6 +1,6 @@
 /* Perfil exclusivamente desktop. Nenhuma regra deste arquivo é aplicada ao mobile. */
 @media (min-width:980px) and (hover:hover) and (pointer:fine) {
-/* overview-version: 2.16.18 */
+/* overview-version: 2.16.19 */
 /* Estilos mobile de todas as telas: layout, dimensões, componentes e temas por tela. */
 body
 {
@@ -4817,4 +4817,123 @@ body.settings-section-open #appHeader{display:none!important}
   color:var(--mut)!important;font-size:12px!important;line-height:1.4!important;
   white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
  }
+}
+
+
+/* Nova composição da Visão geral — exclusiva do desktop. */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ #overview .dashboard-redesign{width:100%;max-width:1280px;margin:0 auto;padding:0 0 30px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box}
+ #overview .dashboard-redesign *{box-sizing:border-box}
+ #overview .dashboard-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:8px 0 2px}
+ #overview .dashboard-heading h2{margin:4px 0 3px;font-size:25px;font-weight:780;letter-spacing:-.8px;color:var(--ink)}
+ #overview .dashboard-heading p{margin:0;color:var(--mut);font-size:12px}
+ #overview .dashboard-heading .eyebrow,#overview .eyebrow{display:block;color:#69aeea;font-size:9px;font-weight:800;letter-spacing:1.25px}
+ #overview .dashboard-controls{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+ #overview .dashboard-controls .months{position:static;display:flex;align-items:center;gap:8px;min-width:0;width:auto;margin:0;padding:5px 8px;border:1px solid var(--sep);border-radius:11px;background:var(--card);box-shadow:none}
+ #overview .dashboard-controls .months button{width:25px;height:25px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:var(--mut);font-size:19px;cursor:pointer}
+ #overview .dashboard-controls .months b{min-width:112px;text-align:center;font-size:11px;color:var(--ink);font-weight:700}
+ #overview .dashboard-action{height:36px;padding:0 12px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s}
+ #overview .income-action{border:1px solid rgba(48,190,137,.28);background:rgba(35,174,124,.1);color:#61d9ac}
+ #overview .expense-action{border:1px solid rgba(235,105,116,.26);background:rgba(220,83,97,.09);color:#f08d99}
+ #overview .dashboard-primary-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,.85fr);gap:18px;align-items:stretch}
+ #overview .dashboard-result{position:relative;isolation:isolate;overflow:hidden;min-width:0;min-height:300px;padding:27px 29px 22px;border:1px solid rgba(114,166,220,.2);border-radius:20px;background:radial-gradient(ellipse at 92% 5%,rgba(52,139,207,.17),transparent 38%),linear-gradient(145deg,#172b43 0%,#101c2d 62%,#0d1725 100%);box-shadow:0 15px 36px rgba(0,0,0,.18)}
+ #overview .dashboard-result-orbit{position:absolute;z-index:-1;right:-75px;top:-130px;width:350px;height:350px;border:1px solid rgba(108,177,239,.1);border-radius:50%;box-shadow:0 0 0 28px rgba(108,177,239,.025),0 0 0 58px rgba(108,177,239,.02)}
+ #overview .dashboard-result-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+ #overview .dashboard-result-top small{display:block;margin-top:5px;color:#9db0c5;font-size:11px}
+ #overview .dashboard-result-top small strong{color:#dce8f5;font-weight:650}
+ #overview .dashboard-result-state{padding:6px 10px;border:1px solid rgba(62,205,153,.22);border-radius:99px;background:rgba(39,180,127,.1);color:#6bdfb3;font-size:10px;font-weight:700;white-space:nowrap}
+ #overview .dashboard-result>#balance{display:block;margin:0;color:#f5f9ff;font-size:clamp(36px,4vw,52px);font-weight:790;letter-spacing:-2px;line-height:1.08;font-variant-numeric:tabular-nums}
+ #overview .dashboard-result>#balance.neg{color:#ff9b9b}
+ #overview .dashboard-result>#balanceCaption{margin:10px 0 27px;color:#a4b5c8;font-size:12px}
+ #overview .dashboard-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+ #overview .dashboard-kpis>div{min-width:0;padding:13px 14px;border:1px solid rgba(170,198,228,.1);border-radius:12px;background:rgba(8,18,31,.35)}
+ #overview .dashboard-kpis span{display:flex;align-items:center;gap:7px;color:#a4b6ca;font-size:10px}
+ #overview .dashboard-kpis strong{display:block;margin-top:8px;color:#f1f6fc;font-size:17px;font-weight:740;letter-spacing:-.3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ #overview .dashboard-kpis strong.pos{color:#61d9ac}
+ #overview .kpi-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+ #overview .income-dot{background:#4ed6a5}.dashboard-redesign .expense-dot{background:#82b9f1}.dashboard-redesign .pending-dot{background:#f1bd69}
+ #overview .dashboard-side-stack{display:grid;grid-template-rows:auto minmax(0,1fr);gap:18px;min-width:0}
+ #overview .dashboard-redesign .analytics-card{min-width:0;padding:19px 20px;border:1px solid rgba(151,179,211,.13);border-radius:17px;background:linear-gradient(145deg,rgba(21,34,51,.98),rgba(14,24,37,.98));box-shadow:0 10px 26px rgba(0,0,0,.14)}
+ #overview .dashboard-card-heading,#overview .dashboard-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+ #overview .dashboard-card-heading h3,#overview .dashboard-section-heading h3{margin:4px 0 0;color:#edf4fc;font-size:14px;font-weight:760;letter-spacing:-.2px}
+ #overview .dashboard-card-heading>strong{color:#6bdfb3;font-size:15px;font-variant-numeric:tabular-nums}
+ #overview .dashboard-paid-card .progress-track{height:9px;background:rgba(255,255,255,.07)}
+ #overview .dashboard-paid-card .progress-values{margin-top:13px}
+ #overview .dashboard-paid-card .progress-values strong{font-size:12px}
+ #overview .dashboard-count{min-width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:rgba(245,183,91,.12);color:#f2c477;font-size:11px;font-weight:800}
+ #overview .dashboard-pending-list{display:grid;gap:7px}
+ #overview .dashboard-pending-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid rgba(151,179,211,.09);border-radius:10px;background:rgba(255,255,255,.025)}
+ #overview .dashboard-pending-copy{min-width:0;display:flex;align-items:center;gap:9px}
+ #overview .dashboard-pending-dot{width:7px;height:7px;flex:none;border-radius:50%;background:#efbd68}
+ #overview .dashboard-pending-copy span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d5e0ed;font-size:11px;font-weight:600}
+ #overview .dashboard-pending-item strong{flex:none;color:#f1f5fa;font-size:11px;font-variant-numeric:tabular-nums}
+ #overview .dashboard-empty{margin:0;padding:12px 4px;color:#879bb1;font-size:11px;text-align:center}
+ #overview .dashboard-category-card{padding:21px 23px!important}
+ #overview .dashboard-section-heading{margin-bottom:17px}
+ #overview .dashboard-section-heading>span{color:#8da3ba;font-size:10px;font-weight:700}
+ #overview .dashboard-category-content{display:grid;grid-template-columns:190px minmax(0,1fr);align-items:center;gap:30px}
+ #overview .dashboard-category-content .category-donut-wrap{width:174px;height:174px;margin:auto}
+ #overview .dashboard-category-content .category-donut{width:174px;height:174px;border:0;box-shadow:0 0 0 8px rgba(255,255,255,.025)}
+ #overview .dashboard-category-content .category-donut-center strong{font-size:14px}
+ #overview .dashboard-category-content .category-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #overview .dashboard-category-content .category-legend-item{min-width:0;padding:10px 11px;border:1px solid rgba(151,179,211,.1);border-radius:10px;background:rgba(255,255,255,.025)}
+ #overview .dashboard-category-content .category-legend-name{max-width:100%;font-size:10px}
+ #overview .dashboard-category-content .category-legend-value{font-size:10px}
+ #overview .dashboard-bottom-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+ #overview .dashboard-history-card,#overview .dashboard-recent-card{min-height:225px}
+ #overview .dashboard-history-card .monthly-history{height:145px}
+ #overview .dashboard-section-heading button{padding:5px 8px;border:1px solid rgba(104,174,236,.2);border-radius:8px;background:rgba(71,145,210,.08);color:#83bdf0;font-size:10px;font-weight:700;cursor:pointer}
+ #overview .dashboard-recent-list{display:grid;gap:2px}
+ #overview .dashboard-recent-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 3px;border-bottom:1px solid rgba(151,179,211,.09)}
+ #overview .dashboard-recent-copy{display:flex;align-items:center;gap:10px;min-width:0}
+ #overview .dashboard-recent-icon{width:30px;height:30px;display:grid;place-items:center;flex:none;border:1px solid rgba(151,179,211,.12);border-radius:9px;background:rgba(255,255,255,.04);color:#8bbcf0;font-size:12px}
+ #overview .dashboard-recent-text{min-width:0}
+ #overview .dashboard-recent-text strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e3ebf5;font-size:11px;font-weight:650}
+ #overview .dashboard-recent-text small{display:block;margin-top:3px;color:#899db3;font-size:9px}
+ #overview .dashboard-recent-value{flex:none;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums;color:#edf3fa}
+ #overview .dashboard-recent-value.income{color:#61d9ac}
+ #overview .dashboard-budget-card{display:grid;grid-template-columns:minmax(220px,.55fr) minmax(0,1fr);align-items:center;column-gap:24px}
+ #overview .dashboard-budget-card .dashboard-section-heading{margin:0}
+ #overview .dashboard-budget-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+ #overview .dashboard-budget-row>label{color:#a6b7c9;font-size:11px}
+ #overview .dashboard-budget-card .budget-input-row{display:flex;align-items:center;gap:7px}
+ #overview .dashboard-budget-card .budget-input-row span{color:#9aadc1;font-size:11px}
+ #overview .dashboard-budget-card .budget-input-row input{width:140px;min-width:0;padding:8px 10px;border:1px solid rgba(151,179,211,.18);border-radius:9px;background:#0b1522;color:#f1f5fa;font-size:11px}
+ #overview .dashboard-budget-card .budget-input-row button{padding:8px 12px;border:0;border-radius:9px;background:#348bd0;color:white;font-size:10px;font-weight:750;cursor:pointer}
+ #overview .dashboard-budget-card .budget-progress-track{grid-column:1/-1;height:6px;margin-top:14px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+ #overview .dashboard-budget-card .budget-progress-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#36bd91,#72e1b5)}
+ #overview .dashboard-budget-card .budget-feedback{grid-column:1/-1;margin:8px 0 0;color:#91a5ba;font-size:10px}
+ #overview .dashboard-compatibility{display:none!important}
+}
+@media(min-width:980px) and (max-width:1199px) and (hover:hover) and (pointer:fine){
+ #overview .dashboard-primary-grid{grid-template-columns:minmax(0,1.2fr) minmax(300px,.9fr)}
+ #overview .dashboard-category-content{grid-template-columns:160px minmax(0,1fr);gap:18px}
+ #overview .dashboard-category-content .category-donut-wrap,#overview .dashboard-category-content .category-donut{width:150px;height:150px}
+ #overview .dashboard-category-content .category-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ body.privacy-mode #overview #balance,
+ body.privacy-mode #overview #incomeTotal,
+ body.privacy-mode #overview #expenseTotal,
+ body.privacy-mode #overview #dueTotal,
+ body.privacy-mode #overview #categoryDonutTotal,
+ body.privacy-mode #overview .category-legend-value,
+ body.privacy-mode #overview #dashboardPendingList strong,
+ body.privacy-mode #overview .dashboard-recent-value{
+  position:relative!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important
+ }
+ body.privacy-mode #overview #balance::after,
+ body.privacy-mode #overview #incomeTotal::after,
+ body.privacy-mode #overview #expenseTotal::after,
+ body.privacy-mode #overview #dueTotal::after,
+ body.privacy-mode #overview #categoryDonutTotal::after,
+ body.privacy-mode #overview .category-legend-value::after,
+ body.privacy-mode #overview #dashboardPendingList strong::after,
+ body.privacy-mode #overview .dashboard-recent-value::after{
+  content:"••••••";position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;color:#9aacc0!important;-webkit-text-fill-color:#9aacc0!important;letter-spacing:2px;pointer-events:none
+ }
+ body.privacy-mode #overview #categoryDonut{visibility:hidden}
+ body.privacy-mode #overview #categoryLegend .category-legend-value{visibility:hidden}
+ #overview .dashboard-result-state.is-negative{border-color:rgba(245,115,125,.25);background:rgba(220,75,90,.1);color:#ff9ca4}
 }
