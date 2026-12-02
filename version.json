@@ -1,10 +1,11 @@
 {
   "version": "2.24.17",
   "desktop": "2.16.23",
-  "mobile": "2.19.44",
+  "mobile": "2.19.45",
   "ready": true,
   "releasedAt": "2026-12-02",
   "notes": [
+    "Ajusta a posição da navegação inferior para manter distância confortável da área segura do iPhone em todas as telas mobile.",
     "Reorganiza o gráfico de categorias no card Resumo do mês mobile em lista vertical com barras proporcionais para facilitar a leitura.",
     "Separa os estilos exclusivos das telas Visão geral, Despesas e Entradas em arquivos CSS próprios no perfil mobile, mantendo os estilos compartilhados no CSS global.",
     "Corrige o versionamento independente do perfil mobile: o carregador usa a versão mobile para invalidar o cache dos arquivos exclusivos e o verificador exige a propriedade mobile do version.json.",
