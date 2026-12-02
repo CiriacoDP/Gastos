@@ -1,0 +1,40 @@
+<section class="view settings-detail-screen" id="settingsUpdates" hidden>
+  <div data-tpl-header></div>
+
+  <section class="settings-detail-intro">
+    <div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-update"/></svg></div>
+    <h1>Atualizações</h1>
+    <p>Mantenha o aplicativo atualizado e confira quando uma nova versão estiver disponível.</p>
+  </section>
+
+  <section class="card settings-card app-update-settings-card">
+    <div class="app-update-settings-heading">
+      <div class="app-update-settings-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><use href="#ico-update"/></svg>
+      </div>
+      <div>
+        <h3>Atualizações do aplicativo</h3>
+        <p>Confira se existe uma versão mais recente do Meu dinheiro.</p>
+      </div>
+    </div>
+
+    <div class="app-update-current-line">
+      <span>Versão instalada</span>
+      <strong class="app-version" data-app-version>—</strong>
+    </div>
+
+    <div class="app-update-current-line">
+      <span>Última atualização</span>
+      <strong id="settingsAppUpdatedAt">29/11/2026 às 17:25</strong>
+    </div>
+
+    <button class="primary app-update-check-button" id="manualUpdateCheck" type="button">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="#ico-update"/></svg>
+      Verificar atualizações
+    </button>
+
+    <div class="msg app-update-check-message" id="manualUpdateMessage" role="status" aria-live="polite">
+      Toque para procurar uma versão nova.
+    </div>
+  </section>
+</section>
