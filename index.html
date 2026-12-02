@@ -31,7 +31,7 @@ window.__onlineOnlyReady=(async()=>{
 <link rel="icon" type="image/png" sizes="180x180" href="./assets/app-icon.png">
 <title>Meu dinheiro</title>
 
-<link rel="stylesheet" href="./manual-light-theme.css?v=2.9.27" id="manualLightTheme" disabled>
+<link rel="stylesheet" id="manualLightTheme" disabled>
 
 <style>
 #mobileUpdateInstallOverlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(5,10,18,.72);-webkit-backdrop-filter:blur(19px) saturate(.72);backdrop-filter:blur(19px) saturate(.72);opacity:0;transition:opacity .2s ease}
@@ -126,6 +126,8 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
  window.__appProfile=profile;
  window.__overviewProfile=profile;
  const styleVersion=encodeURIComponent(indexVersion);
+ const manualLightTheme=document.getElementById('manualLightTheme');
+ if(manualLightTheme)manualLightTheme.href='./'+profile+'/manual-light-theme.css?v='+styleVersion;
 
  const loadStyle=(href,errorMsg)=>new Promise((resolve,reject)=>{
   const link=document.createElement('link');
