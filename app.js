@@ -135,8 +135,7 @@ async function load() {
   monthExists = false;
   const connectionError = res.error || 'A planilha não respondeu corretamente.';
   coreFeedback.status('Falha na conexão', false);
-  $('lastSyncText').textContent = 'Falha ao sincronizar';
-  if ($('headerLastSyncText')) $('headerLastSyncText').textContent = 'Falha na conexão';
+   setLastSyncLabel('Falha ao sincronizar','Falha na conexão');
   message('connectionMessage', 'Não foi possível conectar à planilha: ' + connectionError, true);
   coreFeedback.banner('Falha ao consultar a planilha. Abra Configurações > Conexão e confira a URL e a implantação do Apps Script.', true);
   window.__uiBridge.notify('load');
@@ -152,8 +151,7 @@ async function load() {
  monthExists = res.exists;
  entries = res.rows;
  const syncedAt = res.syncedAt || new Date();
- $('lastSyncText').textContent = syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
- $('headerLastSyncText').textContent = 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  setLastSyncLabel(syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
  const shortMonth = monthShort(month);
  coreFeedback.status('Conectada · ' + entries.length + ' · ' + shortMonth.charAt(0).toUpperCase() + shortMonth.slice(1) + '/' + month.slice(0, 4), true);
  coreFeedback.banner('');
