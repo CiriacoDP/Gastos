@@ -4413,9 +4413,8 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 
 /* Cabeçalho unificado: mesma faixa estrutural em todas as telas. */
 #appHeader>.bar,
-.view>.view-heading,
-.settings-detail-screen>.settings-detail-header,
-.settings-detail-screen>.settings-detail-intro{
+ .view>.view-heading,
+.settings-detail-screen>.settings-detail-header{
  box-sizing:border-box;
  min-height:60px;
  display:flex;
@@ -4429,9 +4428,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
  margin:0;
  padding-top:0;
  padding-bottom:0;
-}
-.settings-detail-screen>.settings-detail-intro{
- min-height:60px;
 }
 @media(max-width:979px),(hover:none) and (pointer:coarse){
  #appHeader>.bar{min-height:60px}
