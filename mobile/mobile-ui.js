@@ -1220,20 +1220,6 @@ function categoryIconMarkup(category,isIncome=false){
  return '<span class="category-icon cat-'+meta.color+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg></span>';
 }
 
-function parseAmountField(value){
- const raw=String(value??'').trim().replace(/\s/g,'');
- if(!raw)return NaN;
- const normalized=raw.includes(',')?raw.replace(/\./g,'').replace(',','.'):raw;
- const number=Number(normalized);
- return Number.isFinite(number)?number:NaN;
-}
-function formatAmountField(value){
- const number=typeof value==='number'?value:parseAmountField(value);
- return Number.isFinite(number)&&number>=0
-  ?new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(number)
-  :'';
-}
-
 
 /* Inicialização dos eventos de tela, formulário, filtros e conexão. */
 let categoryManuallySelected=false;
@@ -1288,10 +1274,6 @@ $('overlay').addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!$('overlay').hidden)closeSheet();
 });
-
-function entryFingerprint(item){
- return JSON.stringify([String(item.id),item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago]);
-}
 async function validateEditingSnapshot() {
  if (!editingId || !editingSnapshot) return true;
  if (!api()) return false;
