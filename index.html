@@ -279,7 +279,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
 
   for(const [src,errorMsg] of [
    ['./core.js?v='+styleVersion,'Não foi possível carregar o núcleo do aplicativo.'],
-   ['./ui.js?v='+styleVersion,'Não foi possível carregar os componentes de interface.'],
    ['./updates-core.js?v='+styleVersion,'Não foi possível carregar o núcleo de atualizações.']
   ])await loadScript(src,errorMsg);
 
@@ -288,7 +287,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    : './updates-desktop.js?v='+styleVersion;
   await loadScript(profileUpdateScript,'Não foi possível carregar as atualizações do perfil.');
   await loadScript('./data-service.js?v='+styleVersion,'Não foi possível carregar o serviço de dados.');
-  await loadScript('./ui-bridge.js?v='+styleVersion,'Não foi possível carregar a ponte de interface.');
 
   const navScriptSrc=profile==='mobile'?'./mobile-navigation.js?v='+styleVersion:'./navigation.js?v='+styleVersion;
   await loadScript(navScriptSrc,'Não foi possível iniciar a navegação do perfil.');
