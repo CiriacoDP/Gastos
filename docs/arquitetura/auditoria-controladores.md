@@ -17,6 +17,7 @@ Estas funções não dependem do DOM nem de elementos visuais e agora têm uma �
 | `parseAmountField` | Interpretar valores monetários digitados |
 | `formatAmountField` | Normalizar a apresentação de valores monetários |
 | `entryFingerprint` | Gerar identidade estável dos dados de um lançamento |
+| `calculateMonthlyTotals` | Consolidar entradas, despesas, valores pagos, pendentes, saldo e disponibilidade do mês |
 
 ### 2. Serviço compartilhado da aplicação — extraído
 
@@ -103,7 +104,7 @@ Estas 17 funções misturam interface com regras, persistência, integração ex
 
 ## Alterações já realizadas nesta branch
 
-1. Extraídas para `core.js` as três funções financeiras puras da seção 1.
+1. Extraídas para `core.js` as funções financeiras puras da seção 1, incluindo a consolidação mensal usada pelo renderizador e pelo lembrete financeiro.
 2. Extraídas para `app.js` as cinco funções utilitárias da seção 2.
 3. Removidas as implementações duplicadas correspondentes dos controladores desktop e mobile.
 4. Mantidos os nomes globais das funções, evitando alterar os pontos de chamada existentes.
@@ -112,8 +113,8 @@ Estas 17 funções misturam interface com regras, persistência, integração ex
 ## Validação realizada
 
 - Sintaxe JavaScript verificada em `core.js`, `app.js`, `desktop/desktop-ui.js` e `mobile/mobile-ui.js`.
-- Testes rápidos dos utilitários extraídos: interpretação de `1.234,56`, formatação de `1234.5`, fingerprint de lançamento e comparação/validação de versão.
-- As três funções financeiras extraídas aparecem uma única vez em `core.js` e não permanecem nos controladores.
+- Testes rápidos dos utilitários extraídos: interpretação de `1.234,56`, formatação de `1234.5`, fingerprint de lançamento, consolidação mensal com entradas/despesas pagas e pendentes e comparação/validação de versão.
+- As funções financeiras extraídas aparecem uma única vez em `core.js`; os controladores consomem a consolidação mensal compartilhada.
 - As cinco funções utilitárias extraídas aparecem uma única vez em `app.js` e não permanecem nos controladores.
 - Os controladores passaram de 67 para **59 nomes duplicados**.
 
