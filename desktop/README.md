@@ -10,3 +10,12 @@ Esta pasta é exclusiva para arquivos usados somente pelo perfil desktop.
 - Preservar o comportamento e a estrutura do mobile durante mudanças desktop.
 
 O perfil desktop mantém HTML, CSS e JavaScript exclusivos nesta pasta. O `cabecalho-desktop.html`, `navegacao-desktop.html` e `inicio-desktop.html` identificam os módulos HTML por função. O `index.html` principal é o ponto de entrada e carrega os recursos desktop pelos caminhos `./desktop/`. O CORE e os serviços compartilhados permanecem fora desta pasta.
+
+## Telas desktop modularizadas
+- `screens/overview/`: tela Início e seus estilos e controlador.
+- `screens/income/`: tela Entradas.
+- `screens/expenses/`: tela Despesas.
+- `screens/settings/`: telas e opções de Configurações.
+- `forms/`: formulário de lançamento.
+
+O `index.html` carrega cada módulo HTML desktop separadamente. O CSS global desktop permanece em `overview-desktop.css` enquanto os estilos compartilhados entre as telas não forem extraídos com segurança.
