@@ -1,10 +1,11 @@
 {
-  "version": "2.24.11",
+  "version": "2.24.12",
   "desktop": "2.16.21",
-  "mobile": "2.19.31",
+  "mobile": "2.19.32",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Corrige a inicialização do perfil mobile ao incluir o controle de valor máximo que o controlador compartilhado exige; diferencia gravação confirmada de falha na atualização da lista.",
     "Preserva o wrapper do cabeçalho local e os metadados usados pelo verificador de atualizações; mantém o cabeçalho isolado dentro da própria tela.",
     "A conexão com a planilha agora é testada ao salvar; erros HTTP, de resposta ou rede são apresentados em vez de uma mensagem genérica.",
     "Remove a estrutura global de cabeçalho; no desktop, o cabeçalho passa a pertencer à tela Geral. O cabeçalho próprio do mobile permanece preservado.",
@@ -95,6 +96,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Diferencia a confirmação da gravação na planilha da falha ao atualizar a lista; não informa que o lançamento falhou quando a API já confirmou a gravação.",
       "Corrige a preservação do elemento data-header-profile ao inserir o cabeçalho dentro da tela.",
       "Ao salvar a URL da planilha, executa teste real de leitura e informa o erro retornado pelo Apps Script; valida o formato do endereço /exec.",
       "Remove o container global appHeader e mantém o cabeçalho dentro da tela Geral no desktop; o cabeçalho local do mobile permanece inalterado.",
@@ -169,6 +171,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Restaura o filtro de valor máximo na tela Despesas mobile, evitando erro de inicialização do controlador compartilhado.",
       "Adiciona o filtro de valor máximo às despesas, com limites predefinidos de R$ 30, R$ 50, R$ 100, R$ 200 e R$ 500.",
       "Elimina a movimentação de títulos para o cabeçalho compartilhado; cada tela mobile mantém seu cabeçalho local, e os controles de status/privacidade/atualização ficam restritos à Visão geral.",
       "Aplica o fundo do tema ativo às áreas seguras do iPhone e sincroniza a cor da barra do navegador quando o tema é alterado.",
