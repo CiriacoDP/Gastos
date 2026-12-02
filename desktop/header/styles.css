@@ -1,8 +1,9 @@
-/* header-version: 2.16.28 */
+/* header-version: 2.16.29 */
 [data-header-profile]{
  box-sizing:border-box;width:min(100%,1280px);max-width:1280px;margin:0 auto;
  padding:20px 0 18px;border-bottom:1px solid var(--sep);
  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+ translate:0px -23.3151px;
 }
 [data-header-profile] *{box-sizing:border-box}
 .overview-header-main{display:flex;align-items:center;gap:22px;min-width:0}
