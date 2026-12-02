@@ -1672,15 +1672,15 @@ function renderResultado(root, dados) {
 
 function renderOriginalDesktopResult(entriesForMonth){
  if(window.__appProfile!=='desktop')return;
- const monthParts=String(entriesForMonth[0]?.mes||document.querySelector('.monthLabel')?.textContent||'').match(/^(\\d{4})-(\\d{2})$/);
+ const monthParts=String(entriesForMonth[0]?.mes||document.querySelector('.monthLabel')?.textContent||'').match(/^(\d{4})-(\d{2})$/);
  const selectedMonth=String(month||'');
- const key=selectedMonth.match(/^(\\d{4})-(\\d{2})$/)||monthParts;
+ const key=selectedMonth.match(/^(\d{4})-(\d{2})$/)||monthParts;
  if(!key)return;
  const ano=Number(key[1]),mes=Number(key[2]);
  const lancamentos=entriesForMonth.map(item=>{
   const info=typeof decodeCategory==='function'?decodeCategory(item.categoria):{description:item.pessoa||'',category:item.categoria||''};
   const rawDate=item.vencimento??item.dataVencimento??item.data_vencimento??item.data??item.date??'';
-  const dateMatch=String(rawDate).match(/^(?:\\d{4})-(\\d{2})-(\\d{2})/);
+  const dateMatch=String(rawDate).match(/^(?:\d{4})-(\d{2})-(\d{2})/);
   const dayCandidate=item.dia??item.day??item.diaVencimento??item.dia_vencimento??(dateMatch?dateMatch[2]:null);
   const day=dayCandidate==null||dayCandidate===''?null:Number(dayCandidate);
   return {dia:Number.isInteger(day)&&day>=1&&day<=31?day:null,descricao:info.description||item.pessoa||'Sem descrição',categoria:info.category||'',tipo:item.tipo==='Entrada'?'entrada':'despesa',valor:Number(item.valor)||0,pago:!!item.pago};
