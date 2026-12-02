@@ -1,6 +1,6 @@
 {
-  "version": "2.24.18",
-  "desktop": "2.16.27",
+  "version": "2.24.19",
+  "desktop": "2.16.28",
   "mobile": "2.19.45",
   "ready": true,
   "releasedAt": "2026-12-02",
@@ -109,7 +109,8 @@
     "Adiciona modo de inspeção visual com edição e salvamento local de estilos.",
     "Adiciona botão flutuante para ativar e desativar a inspeção e controle para ocultá-lo ou reexibi-lo.",
     "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão.",
-    "Separa o cabeçalho e a tela Início do desktop em módulos próprios, sem alterar o perfil mobile."
+    "Separa o cabeçalho e a tela Início do desktop em módulos próprios, sem alterar o perfil mobile.",
+    "Integra o layout de Início do desktop com dados reais, mantendo cabeçalho e tela em módulos separados."
   ],
   "profileNotes": {
     "shared": [
@@ -155,7 +156,8 @@
       "Adiciona modo de inspeção visual com edição e salvamento local de estilos.",
       "Adiciona botão flutuante para ativar e desativar a inspeção e controle para ocultá-lo ou reexibi-lo.",
       "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão.",
-      "Atualiza o carregador para buscar o cabeçalho e a tela Início desktop em arquivos independentes."
+      "Atualiza o carregador para buscar o cabeçalho e a tela Início desktop em arquivos independentes.",
+      "Atualiza a versão compartilhada para carregar os módulos desktop de cabeçalho e Início."
     ],
     "desktop": [
       "Desmembra o menu lateral enviado em HTML, CSS e JavaScript próprios; conecta as quatro opções às telas e sincroniza o estado ativo.",
@@ -192,7 +194,8 @@
       "Mantém o formulário de lançamento e a digitação/colagem de códigos de pagamento, sem interface de scanner.",
       "Adiciona controle flutuante do modo de inspeção e opção para ocultá-lo.",
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código.",
-      "Separa o HTML, CSS e a renderização específica da tela Início; mantém as demais telas e o menu lateral fora do módulo."
+      "Separa o HTML, CSS e a renderização específica da tela Início; mantém as demais telas e o menu lateral fora do módulo.",
+      "Aplica o layout modular de Início com indicadores, categorias, evolução financeira e lançamentos reais; preserva o menu lateral e as demais telas."
     ],
     "mobile": [
       "Reorganiza o gráfico de categorias no card Resumo do mês mobile em lista vertical com barras proporcionais para facilitar a leitura.",
