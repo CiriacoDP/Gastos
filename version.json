@@ -1,10 +1,11 @@
 {
   "version": "2.24.17",
-  "desktop": "2.16.23",
+  "desktop": "2.16.24",
   "mobile": "2.19.45",
   "ready": true,
   "releasedAt": "2026-12-02",
   "notes": [
+    "Remove a aba Geral e seu painel desktop obsoleto; preserva as telas Início, Entradas, Despesas e Ajustes.",
     "Ajusta a posição da navegação inferior para manter distância confortável da área segura do iPhone em todas as telas mobile.",
     "Reorganiza o gráfico de categorias no card Resumo do mês mobile em lista vertical com barras proporcionais para facilitar a leitura.",
     "Separa os estilos exclusivos das telas Visão geral, Despesas e Entradas em arquivos CSS próprios no perfil mobile, mantendo os estilos compartilhados no CSS global.",
@@ -153,6 +154,7 @@
       "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
     ],
     "desktop": [
+      "Remove a aba Geral e seu painel desktop obsoleto; preserva as demais telas e funcionalidades.",
       "Remove o container global appHeader; o cabeçalho do desktop passa a ser renderizado dentro da tela Geral.",
       "Restaura fielmente o painel Resultado do mês fornecido em HTML, integrado aos lançamentos reais; quando o dia não estiver cadastrado, informa a ausência do dado sem inventar datas.",
       "Reestrutura a Visão geral do desktop com resultado financeiro, execução de pagamentos, pendências, categorias, evolução e lançamentos; integra os valores aos dados reais sem alterar a interface mobile.",
