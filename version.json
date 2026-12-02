@@ -1,10 +1,11 @@
 {
-  "version": "2.24.7",
-  "desktop": "2.16.20",
+  "version": "2.24.8",
+  "desktop": "2.16.21",
   "mobile": "2.19.31",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Adiciona a aba Geral no desktop com resumo financeiro, execução de pagamentos, pendências, categorias e lançamentos reais; perfil mobile preservado.",
     "Restaura a composição original da Visão geral desktop em três zonas, com resumo financeiro, gráfico acumulado diário e próximos vencimentos; mantém o mobile inalterado.",
     "Reestrutura a Visão geral do desktop com resultado financeiro, execução de pagamentos, pendências, categorias, evolução e lançamentos; integra os valores aos dados reais sem alterar a interface mobile.",
     "Atualiza o perfil mobile para incluir o filtro de valor máximo na aba Filtros.",
