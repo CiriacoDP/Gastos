@@ -1673,7 +1673,7 @@ function renderResultado(root, dados) {
 function renderOriginalDesktopResult(entriesForMonth){
  if(window.__appProfile!=='desktop')return;
  const monthParts=String(entriesForMonth[0]?.mes||document.querySelector('.monthLabel')?.textContent||'').match(/^(\\d{4})-(\\d{2})$/);
- const selectedMonth=String(window.__appCurrentMonth||'');
+ const selectedMonth=String(month||'');
  const key=selectedMonth.match(/^(\\d{4})-(\\d{2})$/)||monthParts;
  if(!key)return;
  const ano=Number(key[1]),mes=Number(key[2]);
