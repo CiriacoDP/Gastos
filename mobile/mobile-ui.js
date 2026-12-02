@@ -37,6 +37,8 @@ function runMobileViewTransition({current,name,goingBack,previousScrollY,nextNav
 window.syncMobileHeaderHeading=syncMobileHeaderHeading;
 window.isMobileViewTransitionBusy=isMobileViewTransitionBusy;
 window.runMobileViewTransition=runMobileViewTransition;
+window.syncQuickAdd=syncQuickAdd;
+window.toggleQuickAddMenu=toggleQuickAddMenu;
 const quickAddButton=$('quickAddButton'),quickAddMenu=$('quickAddMenu'),quickAddScrim=$('quickAddScrim');
 function toggleQuickAddMenu(open){
  if(!quickAddButton||!quickAddMenu||!quickAddScrim)return;
@@ -57,6 +59,9 @@ if(quickAddMenu)quickAddMenu.addEventListener('click',event=>{
  else if(action==='income')openSheet(null,'Entrada');
  else if(action==='search'){switchView('transactions');requestAnimationFrame(()=>{setTransactionSearchOpen(true);$('listSearch').focus();});}
  else if(action==='pdf')exportMonthPdf();
+});
+document.addEventListener('click',event=>{
+ if(quickAddMenu&&!quickAddMenu.hidden&&!event.target.closest('#mobileNavigation'))toggleQuickAddMenu(false);
 });
 document.addEventListener('keydown',event=>{if(event.key==='Escape')toggleQuickAddMenu(false);});
 syncQuickAdd();
