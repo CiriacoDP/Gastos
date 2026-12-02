@@ -881,7 +881,6 @@ window.initProfileUIBindings=function(){
 initDesktopEntryFormBindings();
 document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsOpen)));
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
-document.getElementById('settingsConnectionBack').addEventListener('click',()=>switchView('connection'));
 
 
 $('copyPaymentBtn').addEventListener('click',async()=>{
