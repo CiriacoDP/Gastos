@@ -879,9 +879,25 @@ function categoryIconMarkup(category,isIncome=false){
 
 /* Inicialização dos eventos de tela, formulário, filtros e conexão. */
 window.initProfileUIBindings=function(){
-initDesktopEntryFormBindings();
-document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsOpen)));
-document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
+console.info('[Diagnóstico Configurações/Desktop] Início dos bindings');
+try{
+ initDesktopEntryFormBindings();
+ console.info('[Diagnóstico Configurações/Desktop] Bindings do formulário concluídos');
+}catch(error){
+ console.error('[Diagnóstico Configurações/Desktop] Falha nos bindings do formulário; os bindings de Configurações serão registrados mesmo assim.',error);
+}
+const settingsOpenButtons=[...document.querySelectorAll('[data-settings-open]')];
+const settingsBackButtons=[...document.querySelectorAll('[data-settings-back]')];
+console.info('[Diagnóstico Configurações/Desktop] Elementos encontrados', {
+ openButtons:settingsOpenButtons.length,
+ backButtons:settingsBackButtons.length,
+ settingsConnection:!!document.getElementById('settingsConnection')
+});
+settingsOpenButtons.forEach(button=>button.addEventListener('click',()=>{
+ console.info('[Diagnóstico Configurações/Desktop] Clique recebido',button.dataset.settingsOpen);
+ openSettingsPage(button.dataset.settingsOpen);
+}));
+settingsBackButtons.forEach(button=>button.addEventListener('click',()=>switchView('connection')));
 
 
 $('copyPaymentBtn').addEventListener('click',async()=>{
