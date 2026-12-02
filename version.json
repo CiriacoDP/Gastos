@@ -1,6 +1,6 @@
 {
   "version": "2.24.20",
-  "desktop": "2.16.29",
+  "desktop": "2.16.30",
   "mobile": "2.19.45",
   "ready": true,
   "releasedAt": "2026-12-02",
@@ -161,6 +161,7 @@
       "Atualiza a versão compartilhada para carregar os módulos desktop de cabeçalho e Início."
     ],
     "desktop": [
+      "Separa as estruturas HTML de Configurações, Entradas, Despesas e formulário de lançamento em módulos próprios; o carregador desktop passa a montar cada tela diretamente, sem alterar o perfil mobile.",
       "Desmembra o menu lateral enviado em HTML, CSS e JavaScript próprios; conecta as quatro opções às telas e sincroniza o estado ativo.",
       "Extrai o menu lateral desktop para módulo próprio (HTML, CSS e JavaScript), mantendo os vínculos com as telas e o estado ativo.",
       "Remove a aba Geral e seu painel desktop obsoleto; preserva as demais telas e funcionalidades.",
