@@ -18,7 +18,7 @@ window.__onlineOnlyReady=(async()=>{
   if('caches' in window){const keys=await caches.keys();await Promise.all(keys.map(key=>caches.delete(key)));}
   if(controlled){const guard='gastos_online_only_reload_2_18_13';if(!sessionStorage.getItem(guard)){sessionStorage.setItem(guard,'1');location.reload();return false;}sessionStorage.removeItem(guard);}
   return true;
- }catch(error){return false;}
+ }catch(error){console.error('[Diagnóstico inicial] Falha ao limpar Service Worker/cache:',error);return false;}
 })();
 </script>
 
@@ -57,7 +57,9 @@ window.__onlineOnlyReady=(async()=>{
 
 <script>
 (async function loadOverviewProfile(){
+ console.info('[Diagnóstico inicial] loadOverviewProfile iniciado');
  const onlineReady=await window.__onlineOnlyReady;
+ console.info('[Diagnóstico inicial] onlineReady concluído:',onlineReady);
  const targets=['overview','income','transactions'].map(id=>document.getElementById(id));
  const setTargetsMessage=(msg)=>targets.forEach(el=>{if(el)el.textContent=msg;});
 
@@ -288,6 +290,12 @@ window.__onlineOnlyReady=(async()=>{
   transactions.innerHTML=profileTransactions.innerHTML;
 
   settingsTarget.replaceWith(...settingsFragment.childNodes);
+  console.info('[Diagnóstico Configurações] Montagem concluída', {
+   profile,
+   settingsConnection: !!document.getElementById('settingsConnection'),
+   settingsViews: document.querySelectorAll('main.shell > .view[id^="settings"]').length,
+   settingsConnectionParent: document.getElementById('settingsConnection')?.parentElement?.tagName || null
+  });
   if(profile==='desktop'){
    const detailHeaderTemplate=document.getElementById('tpl-detail-header');
    if(detailHeaderTemplate){
@@ -366,6 +374,8 @@ window.__onlineOnlyReady=(async()=>{
   loadStage='inicialização da interface do perfil';
   const profileUiScript=profile==='mobile'?'./mobile/mobile-ui.js?v='+profileAssetVersion:'./desktop/desktop-ui.js?v='+profileAssetVersion;
   await loadScript(profileUiScript,'Não foi possível carregar a interface específica do perfil.');
+  if(profile==='desktop')await loadScript('./desktop/forms/lancamento-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o formulário desktop.');
+  if(profile==='mobile')await loadScript('./mobile/forms/lancamento-mobile.js?v='+profileAssetVersion,'Não foi possível iniciar o formulário mobile.');
   if(profile==='desktop')await loadScript('./desktop/screens/overview/inicio-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar os componentes da tela Início desktop.');
   if(profile==='desktop')await loadScript('./desktop/navigation/navegacao-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o menu lateral desktop.');
   if(profile==='mobile')await loadScript('./mobile/payment-scanner.js?v='+profileAssetVersion,'Não foi possível carregar o scanner de pagamentos mobile.');
