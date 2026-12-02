@@ -1,0 +1,312 @@
+/* Barra Prism — estilos visuais fiéis ao código de referência. */
+@media(max-width:979px), (hover:none) and (pointer:coarse){
+ :root{
+  --glass-track:rgba(255,255,255,.11);
+  --glass-border:rgba(255,255,255,.24);
+  --pill-dark:#0a0c10;
+ }
+ :root[data-theme="dark"]{
+  --glass-track:rgba(255,255,255,.11);
+  --glass-border:rgba(255,255,255,.24);
+  --pill-dark:#0a0c10;
+ }
+ :root[data-theme="light"]{
+  --glass-track:rgba(255,255,255,.72);
+  --glass-border:rgba(255,255,255,.92);
+  --pill-dark:#11141c;
+ }
+ @media(prefers-color-scheme:light){
+  :root:not([data-theme="dark"]):not([data-theme="light"]){
+   --glass-track:rgba(255,255,255,.72);
+   --glass-border:rgba(255,255,255,.92);
+   --pill-dark:#11141c;
+  }
+ }
+ /* O invólucro mantém o posicionamento inferior próprio do aplicativo. */
+ .sidebar-brand,.sidebar-footer{display:none!important}
+ .app-sidebar{
+  position:fixed;z-index:120;left:50%;right:auto;top:auto;
+  bottom:calc(2px + env(safe-area-inset-bottom,0px));
+  width:min(calc(100% - 24px),440px);height:auto;min-height:0;max-height:none;
+  margin:0;padding:0;transform:translateX(-50%);overflow:visible;display:block;
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+ }
+ /* Cápsula externa: mesmas medidas, transparência e acabamento da referência. */
+ .app-sidebar .app-nav.prism-bar{
+  position:relative;left:auto;right:auto;top:auto;
+  display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;
+  width:min(100%,400px);height:auto;min-height:0;margin:0 auto;padding:8px;
+  overflow:visible;border:1px solid var(--glass-border);border-radius:999px;
+  background:var(--glass-track);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:0 16px 34px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.35);
+ }
+ /* Botões, ícones, rótulos e estado ativo reproduzem o CSS enviado. */
+ .app-sidebar .app-nav button.prism-tab[data-view]{
+  position:relative;z-index:1;flex:1 1 auto;min-width:48px;width:auto;height:58px;min-height:58px;
+  padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--ink);
+  font:inherit;font-size:.85rem;font-weight:600;display:inline-flex;align-items:center;justify-content:center;
+  gap:8px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;
+  transition:flex-grow .42s cubic-bezier(.22,1.25,.36,1),padding .38s cubic-bezier(.22,1.25,.36,1),color .25s ease,transform .25s cubic-bezier(.3,1.5,.5,1);
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view]:active{transform:scale(.95)}
+ .app-sidebar .app-nav button.prism-tab[data-view] .ico{
+  width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.95;
+  stroke-linecap:round;stroke-linejoin:round;
+ }
+ .app-sidebar .app-nav .prism-label{
+  display:block;max-width:0;opacity:0;overflow:hidden;
+  transition:max-width .42s cubic-bezier(.22,1.25,.36,1),opacity .28s ease .06s;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]{
+  flex-grow:1.45;padding:0 18px;color:#fff;background:var(--pill-dark);
+  box-shadow:0 8px 20px rgba(0,0,0,.42);
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]::before{
+  content:"";position:absolute;inset:-2px;z-index:-1;border-radius:inherit;
+  background:conic-gradient(from 140deg,#38bdf8,#818cf8,#f472b6,#fb923c,#34d399,#38bdf8);
+  filter:blur(5px);opacity:.88;animation:prismGlowIn .36s cubic-bezier(.22,1.25,.36,1);
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]::after{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--pill-dark);
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .prism-label{max-width:110px;opacity:1}
+ /* Ações rápidas existentes ficam fora do fluxo da cápsula. */
+ .app-sidebar .app-nav .quick-add-button{top:-68px;right:4px}
+ .app-sidebar .app-nav .quick-add-menu{bottom:calc(100% + 80px)}
+}
+@keyframes prismGlowIn{from{opacity:0;transform:scale(.9)}to{opacity:.88;transform:scale(1)}}
+
+/* Preserva a navegação lateral desktop já existente no aplicativo. */
+.app-sidebar .app-nav button.prism-tab[data-view] .ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.app-sidebar .app-nav .prism-label{display:block}
+@media(min-width:980px) and (max-width:1099px){.app-sidebar .app-nav .prism-label{display:none}}
+
+/* Estilos originais das ações rápidas do Gastos, sem alterar seus comandos. */
+@media(max-width:979px), (hover:none) and (pointer:coarse){
+ .app-sidebar .app-nav .quick-add-button{
+  position:absolute;right:4px;top:-68px;z-index:4;display:grid;place-items:center;
+  width:54px;height:54px;min-height:54px;padding:0;border:0;border-radius:50%;
+  cursor:pointer;color:#fff;background:linear-gradient(135deg,#6f5bff,#c04dff);
+  box-shadow:0 8px 18px rgba(111,91,255,.45);
+  transition:transform .3s cubic-bezier(.3,1.5,.5,1),opacity .2s;
+ }
+ .app-sidebar .app-nav .quick-add-button:active{transform:scale(.92)}
+ .app-sidebar .app-nav .quick-add-button:disabled{transform:scale(.3);opacity:0;pointer-events:none}
+ .app-sidebar .app-nav .quick-add-button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+ .app-sidebar .app-nav .quick-add-button svg{transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+ .app-sidebar .app-nav .quick-add-button[aria-expanded="true"] svg{transform:rotate(45deg)}
+ .quick-add-scrim{position:fixed;inset:0;z-index:119;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s}
+ .quick-add-scrim.open{opacity:1;pointer-events:auto}
+ .app-sidebar .app-nav .quick-add-menu{position:absolute;right:9px;bottom:calc(100% + 80px);z-index:5;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+ .quick-add-option{display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:var(--ink);opacity:0;transform:translateY(18px) scale(.85);transform-origin:right bottom;transition:opacity .2s,transform .3s cubic-bezier(.3,1.5,.5,1)}
+ .app-sidebar .app-nav .quick-add-menu.open .quick-add-option{opacity:1;transform:none;transition-delay:calc(var(--i,0) * 55ms)}
+ .app-sidebar .app-nav .quick-add-menu li:nth-child(1) .quick-add-option{--i:2}
+ .app-sidebar .app-nav .quick-add-menu li:nth-child(2) .quick-add-option{--i:1}
+ .app-sidebar .app-nav .quick-add-menu li:nth-child(3) .quick-add-option{--i:0}
+ .quick-add-option b{font-weight:600;font-size:.875rem;background:var(--card);padding:8px 14px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+ .quick-add-option i{width:46px;height:46px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.22);font-style:normal}
+ .quick-add-option svg{width:22px;height:22px;fill:none;stroke:var(--blue);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+}
+@media(min-width:980px) and (hover:hover) and (pointer:fine){.quick-add-button,.quick-add-menu,.quick-add-scrim{display:none!important}}
+@media(prefers-reduced-motion:reduce){
+ .app-sidebar .app-nav button.prism-tab[data-view],.app-sidebar .app-nav .prism-label,
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]::before,
+ .quick-add-button,.quick-add-button svg,.quick-add-option,.quick-add-scrim{transition:none!important;animation:none!important}
+}
+/* Navegação lateral desktop fixa, sem movimento ao passar o cursor. */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ .app-sidebar{
+  position:fixed;z-index:120;left:16px;top:16px;bottom:0;
+  width:232px;height:auto;margin:0;padding:0;overflow:visible;transform:none!important;
+  transition:none!important;animation:none!important;
+ }
+ .desktop-nav-shape{position:absolute;inset:0;width:232px;height:100%;overflow:visible;filter:drop-shadow(0 8px 28px rgba(0,0,0,.28));pointer-events:none}
+ .desktop-nav-shape path{fill:var(--card)}
+ .sidebar-brand{position:relative;z-index:1;justify-content:flex-start;min-height:62px;padding:10px 18px 0 28px}
+ .sidebar-brand .brand-mark{width:38px;height:38px;min-width:38px}
+ .sidebar-brand-copy{display:flex!important}
+ .app-sidebar .app-nav.prism-bar{
+  position:absolute;z-index:1;left:0;right:0;top:82px;bottom:68px;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;
+  width:232px;height:auto;margin:0;padding:0 0 12px;overflow:visible;
+  border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view]{
+  position:relative;z-index:2;display:flex;flex:0 0 52px;align-items:center;justify-content:flex-start;
+  gap:14px;width:calc(100% - 28px);height:52px;min-height:52px;margin:0 14px;padding:0 14px;
+  border:0;border-radius:12px;background:transparent;color:#8fa4b9;
+  font:inherit;font-size:14px;font-weight:550;text-align:left;white-space:nowrap;
+  transition:color .2s,transform .2s;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view]:hover{color:var(--ink)}
+ .app-sidebar .app-nav button.prism-tab[data-view] .ico{width:22px;height:22px;flex:none;opacity:1;stroke:currentColor;stroke-width:1.7;transition:opacity .2s,transform .2s}
+ .app-sidebar .app-nav .prism-label{display:block;max-width:none;opacity:1;overflow:visible;transition:color .2s}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]{color:var(--ink);font-weight:750;background:transparent;box-shadow:none;padding:0 14px}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .ico{opacity:0}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .prism-label{transform:translateX(-36px)}
+ .desktop-nav-pill{
+  position:absolute;z-index:3;left:0;top:0;width:54px;height:54px;border-radius:50%;
+  display:grid;place-items:center;background:var(--card);pointer-events:none;
+  box-shadow:0 6px 16px rgba(0,0,0,.24);transition:none;
+ }
+ .desktop-nav-pill .ico{width:28px;height:28px;stroke:#63aaff;stroke-width:1.8;fill:none}
+ .app-sidebar .quick-add-button,.app-sidebar .quick-add-menu{display:none!important}
+ .sidebar-footer{position:absolute;z-index:1;left:18px;right:18px;bottom:16px;display:flex;align-items:flex-start;flex-direction:column;gap:8px;padding-top:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .app-sidebar{transition:none!important}
+ .app-sidebar .app-nav button.prism-tab[data-view],.app-sidebar .app-nav .prism-label{transition:none!important}
+}
+
+/* Recolhe o espaço reservado ao menu lateral quando ele está minimizado. */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ body:not(.settings-detail-open){padding-left:272px!important}
+}
+
+
+/* Prioriza a barra inferior em celulares, mesmo quando o dispositivo reporta largura/tipo de ponteiro incomum. */
+@media(max-width:979px), (hover:none) and (pointer:coarse){
+ .app-sidebar{
+  position:fixed!important;z-index:120!important;
+  left:50%!important;right:auto!important;top:auto!important;
+  bottom:calc(2px + env(safe-area-inset-bottom,0px))!important;
+  width:min(calc(100% - 24px),440px)!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0!important;
+  transform:translateX(-50%)!important;
+  overflow:visible!important;display:block!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+ }
+ .app-sidebar .app-nav.prism-bar{
+  position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
+  width:min(100%,400px)!important;height:auto!important;min-height:0!important;
+  margin:0 auto!important;padding:8px!important;overflow:visible!important;
+ }
+}
+
+
+/* A largura física do aparelho prevalece sobre breakpoints de desktop em viewport móvel ampliado. */
+@media(max-device-width:767px){
+ .app-sidebar{
+  position:fixed!important;z-index:120!important;left:50%!important;right:auto!important;
+  top:auto!important;bottom:calc(2px + env(safe-area-inset-bottom,0px))!important;
+  width:min(calc(100% - 24px),440px)!important;height:auto!important;min-height:0!important;
+  max-height:none!important;margin:0!important;padding:0!important;
+  transform:translateX(-50%)!important;overflow:visible!important;display:block!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ }
+ .app-sidebar .app-nav.prism-bar{
+  position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
+  width:min(100%,400px)!important;height:auto!important;min-height:0!important;
+  margin:0 auto!important;padding:8px!important;overflow:visible!important;
+  border-radius:999px!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view]{
+  display:inline-flex!important;flex:1 1 auto!important;width:auto!important;
+  height:58px!important;min-height:58px!important;margin:0!important;
+ }
+ .app-sidebar .app-nav .quick-add-button{display:grid!important}
+ .sidebar-brand,.sidebar-footer{display:none!important}
+}
+
+
+/* Navegação compartilhada: layout inferior em celulares, sem coluna lateral residual. */
+@media(max-width:979px), (max-device-width:767px), (hover:none) and (pointer:coarse){
+ html,body{margin-left:0!important;padding-left:0!important}
+ body{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
+ .app-sidebar{
+  position:fixed!important;z-index:120!important;
+  left:50%!important;right:auto!important;top:auto!important;
+  bottom:calc(2px + env(safe-area-inset-bottom,0px))!important;
+  width:min(calc(100% - 24px),440px)!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0!important;transform:translateX(-50%)!important;
+  display:block!important;overflow:visible!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important
+ }
+ .app-sidebar .sidebar-brand,.app-sidebar .sidebar-footer{display:none!important}
+ .app-sidebar .app-nav.prism-bar{
+  position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
+  gap:6px!important;width:min(100%,400px)!important;height:auto!important;min-height:0!important;
+  margin:0 auto!important;padding:8px!important;overflow:visible!important;
+  border:1px solid var(--glass-border)!important;border-radius:999px!important;
+  background:var(--glass-track)!important
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view]{
+  display:inline-flex!important;flex:1 1 auto!important;min-width:0!important;
+  width:auto!important;height:58px!important;min-height:58px!important;margin:0!important
+ }
+ .app-sidebar .app-nav .quick-add-button{display:grid!important}
+}
+
+
+/* Sidebar lateral exclusiva do desktop. */
+@media(max-width:979px), (hover:none) and (pointer:coarse){.app-sidebar{display:none!important}}
+
+
+/* Navegação desktop: item ativo em destaque linear, sem recorte ou círculo flutuante. */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ .app-sidebar .desktop-nav-shape,
+ .app-sidebar .desktop-nav-pill{display:none!important}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]{
+  color:var(--ink)!important;
+  background:color-mix(in srgb,var(--blue) 12%,transparent)!important;
+  box-shadow:inset 3px 0 0 var(--blue)!important;
+  padding-left:14px!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .ico{
+  opacity:1!important;transform:none!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .prism-label{
+  transform:none!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view]:focus-visible{
+  outline:2px solid var(--blue)!important;outline-offset:2px!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]:focus-visible{
+  box-shadow:inset 3px 0 0 var(--blue),0 0 0 2px color-mix(in srgb,var(--blue) 28%,transparent)!important;
+ }
+}
+
+/* Navegação linear desktop — garante que o navegador aplique a versão atual do perfil. */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ .app-sidebar .desktop-nav-shape,
+ .app-sidebar .desktop-nav-pill{display:none!important;visibility:hidden!important}
+ .app-sidebar .app-nav button.prism-tab[data-view]{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:14px!important;text-align:left!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view] .ico{
+  display:block!important;visibility:visible!important;opacity:1!important;transform:none!important;
+ }
+ .app-sidebar .app-nav .prism-label{
+  display:block!important;max-width:none!important;opacity:1!important;
+  overflow:visible!important;transform:none!important;
+ }
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]{
+  color:var(--ink)!important;
+  background:color-mix(in srgb,var(--blue) 12%,transparent)!important;
+  box-shadow:inset 3px 0 0 var(--blue)!important;
+ }
+}
+
+/* Sidebar Geral: composição lateral discreta baseada no HTML de referência.
+   Restrita ao perfil desktop; a navegação inferior mobile permanece inalterada. */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ .app-sidebar{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:0 18px 18px 0!important;box-shadow:8px 0 28px rgba(0,0,0,.12)!important;overflow:hidden!important}
+ .app-sidebar .desktop-nav-shape,.app-sidebar .desktop-nav-pill{display:none!important}
+ .app-sidebar .app-nav.prism-bar{top:92px!important;bottom:72px!important;gap:6px!important;padding:0 0 12px!important}
+ .app-sidebar .app-nav button.prism-tab[data-view]{height:48px!important;min-height:48px!important;flex-basis:48px!important;margin:0 12px!important;width:calc(100% - 24px)!important;padding:0 13px!important;border:1px solid transparent!important;border-radius:11px!important;color:var(--muted)!important;gap:12px!important;transition:background .16s,color .16s,border-color .16s!important}
+ .app-sidebar .app-nav button.prism-tab[data-view]:hover{background:rgba(110,140,170,.08)!important;color:var(--ink)!important}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]{background:rgba(70,155,230,.12)!important;border-color:rgba(70,155,230,.22)!important;color:var(--ink)!important;font-weight:750!important;box-shadow:none!important}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .ico{opacity:1!important;color:#55b7ff}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .prism-label{transform:none!important}
+ .sidebar-brand{padding:12px 18px 0 20px!important}
+ .sidebar-footer{border-top:1px solid var(--line);padding-top:14px!important}
+}
