@@ -1000,3 +1000,126 @@ async function initGoogleAccount(){
   window.google?.accounts?.id?.disableAutoSelect();renderGoogleAccount(null);
  });
 }
+
+
+/* Controles de voz, ícones e formatação da interface. */
+let activeVoiceRecognition=null;
+function startVoiceEntry(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){toast('O reconhecimento de voz não está disponível neste navegador. Use a digitação normalmente.',true);return;}
+ if(activeVoiceRecognition){try{activeVoiceRecognition.abort();}catch(error){}activeVoiceRecognition=null;}
+ const recognition=new SpeechRecognition();
+ activeVoiceRecognition=recognition;
+ recognition.lang='pt-BR';recognition.continuous=false;recognition.interimResults=true;
+ let finalTranscript='',receivedResult=false,recognitionCompleted=false;
+ toast('Ouvindo… diga o lançamento em uma frase. Não é necessário abrir o teclado.');
+ recognition.onresult=event=>{
+  if(recognitionCompleted)return;
+  let interim='';
+  for(let i=event.resultIndex;i<event.results.length;i++){
+   const part=String(event.results[i][0]?.transcript||'').trim();
+   if(event.results[i].isFinal)finalTranscript+=' '+part;else interim+=' '+part;
+  }
+  const transcript=(finalTranscript||interim).trim();
+  if(transcript)toast('Entendi: '+transcript.slice(0,90)+(transcript.length>90?'…':''));
+  if(finalTranscript.trim()){
+   recognitionCompleted=true;receivedResult=true;activeVoiceRecognition=null;
+   try{recognition.stop();}catch(error){}
+   fillEntryFromSpeech(finalTranscript.trim());
+  }
+ };
+ recognition.onerror=event=>{
+  activeVoiceRecognition=null;
+  const messages={'not-allowed':'Permita o acesso ao microfone nas configurações do navegador.','service-not-allowed':'O serviço de reconhecimento de voz não está disponível.','no-speech':'Não detectei fala. Tente novamente.','network':'Falha de conexão no serviço de reconhecimento de voz.'};
+  toast(messages[event.error]||'Não foi possível reconhecer a fala. Tente novamente.',true);
+ };
+ recognition.onend=()=>{if(activeVoiceRecognition===recognition)activeVoiceRecognition=null;if(!receivedResult&&!finalTranscript.trim())toast('Não consegui reconhecer a fala. Tente novamente.',true);};
+ try{recognition.start();}catch(error){activeVoiceRecognition=null;toast('Não foi possível iniciar o reconhecimento. Verifique a permissão do microfone.',true);}
+}
+function fillEntryFromSpeech(transcript){
+ const original=transcript.trim();
+ const normalized=original.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const income=/\b(recebi|recebimento|entrada|salario|ganhei|caiu na conta|me pagaram)\b/.test(normalized);
+ const paid=/\b(paguei|pago|paga|pagas|quitado|quitada|ja paguei)\b/.test(normalized);
+ const fixed=/\b(fixa|fixo|mensal|todo mes)\b/.test(normalized);
+ const variable=/\b(variavel|eventual|avulsa|avulso)\b/.test(normalized);
+ const amountMatch=normalized.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:reais?)?/);
+ const categoryMap=[['supermercado','Mercado'],['mercado','Mercado'],['alimentacao','Alimentacao'],['comida','Alimentacao'],['combustivel','Combustivel'],['gasolina','Combustivel'],['moradia','Moradia'],['aluguel','Moradia'],['saude','Saude'],['medico','Saude'],['transporte','Transporte'],['uber','Transporte'],['educacao','Educacao'],['escola','Educacao'],['lazer','Lazer'],['compras','Compras'],['streaming','Streaming'],['assinatura','Assinaturas'],['imposto','Impostos'],['servico','Servicos']];
+ const categoryMatch=income?null:categoryMap.find(([word])=>new RegExp('\\b'+word+'\\b').test(normalized));
+ const category=categoryMatch?categoryMatch[1]:'';
+ openSheet(null,income?'Entrada':'Gasto');
+ if(amountMatch)$('amount').value=formatAmountField(amountMatch[1]);
+ if(category){$('expenseCategory').value=category;categoryManuallySelected=true;}
+ if(!income){
+  $('paidOnCreate').checked=paid;
+  if(fixed)setNature('Fixa');else if(variable)setNature('Variável');
+  else if(['Mercado','Alimentacao','Combustivel','Compras','Lazer','Transporte'].includes(category))setNature('Variável');
+ }
+ let description=original
+  .replace(/^\s*(?:despesa|gasto|conta|entrada|recebi|recebimento|ganhei|paguei|pagamento)\s*(?:de|do|da)?\s*/i,'')
+  .replace(/(?:r\$\s*)?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*(?:reais?)?/i,'')
+  .replace(/\b(?:categoria|na categoria)\s+[\wÀ-ÿ ]+/i,'')
+  .replace(/\b(?:pago|paga|pagas|paguei|pagar|recebido|recebida|no pix|via pix|no credito|no debito|em dinheiro|no cartao|no cartão|cartao|cartão|ontem|hoje|fixa|fixo|variavel|variável|mensal)\b/ig,'')
+  .replace(/[,.]+/g,' ').replace(/\s+/g,' ').trim();
+ if(category){categoryMap.filter(([,value])=>value===category).forEach(([word])=>{description=description.replace(new RegExp('\\b'+word+'\\b','ig'),'').trim();});}
+ if(!description&&category)description=category;
+ if(description)$('description').value=description.slice(0,90);
+ if(!amountMatch)toast('Reconheci a descrição, mas não identifiquei o valor. Confira os campos.',true);
+ else toast('Lançamento interpretado. Confira os campos antes de salvar.');
+}
+
+document.querySelectorAll('#goTransactions, #mobile-goTransactions').forEach(button=>button.addEventListener('click',()=>switchView('transactions')));
+
+document.querySelectorAll('.new-entry').forEach(btn=>{
+ btn.addEventListener('click',()=>openSheet(null));
+});
+document.querySelectorAll('.new-income').forEach(btn=>{
+ btn.addEventListener('click',()=>openSheet(null,'Entrada'));
+});
+
+document.querySelectorAll('.prev').forEach(btn=>{
+ btn.addEventListener('click',()=>shiftMonth(-1));
+});
+document.querySelectorAll('.next').forEach(btn=>{
+ btn.addEventListener('click',()=>shiftMonth(1));
+});
+
+/* FORMULÁRIO */
+/* Classificação automática: prioriza descrições já cadastradas e depois palavras-chave. */
+
+const CATEGORY_ICON_SVG={
+ 'play-circle':'<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8Z"/>',
+ fuel:'<path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/><path d="M3 10h12M7 7h4M15 8h2l3 3v7a2 2 0 0 0 4 0v-6l-2-2"/><path d="M7 22v-5h4v5"/>',
+ 'shopping-cart':'<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
+ utensils:'<path d="M3 2v7a4 4 0 0 0 4 4h1V2M6 2v20M18 2v20M18 2a4 4 0 0 0-4 4v4h8V6a4 4 0 0 0-4-4Z"/>',
+ house:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"/>',
+ 'heart-pulse':'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/><path d="M3 12h4l2-3 3 6 2-3h7"/>',
+ 'car-front':'<path d="m5 17-1 3v2h16v-2l-1-3M5 17l2-8h10l2 8M5 17h14M7 13h.01M17 13h.01M8 21v1M16 21v1"/>',
+ 'graduation-cap':'<path d="m2 10 10-5 10 5-10 5-10-5Z"/><path d="M6 12v5c4 3 8 3 12 0v-5M22 10v6"/>',
+ ticket:'<path d="M2 9a3 3 0 0 0 0 6v4h20v-4a3 3 0 0 1 0-6V5H2v4Z"/><path d="M13 5v2m0 4v2m0 4v2"/>',
+ 'shopping-bag':'<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+ 'receipt-text':'<path d="M4 2v20l4-2 4 2 4-2 4 2V2l-4 2-4-2-4 2-4-2Z"/><path d="M8 9h8M8 13h8M8 17h4"/>',
+ smartphone:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',
+ landmark:'<path d="m3 10 9-7 9 7M4 10h16M5 10v9m5-9v9m4-9v9m5-9v9M3 21h18"/>',
+ package:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/>',
+ 'arrow-up-circle':'<circle cx="12" cy="12" r="10"/><path d="M12 16V8m-4 4 4-4 4 4"/>'
+};
+function categoryIconMarkup(category,isIncome=false){
+ const meta=isIncome?{icon:'arrow-up-circle',color:'income'}:(EXPENSE_CATEGORY_META[category]||EXPENSE_CATEGORY_META.Outros);
+ const path=CATEGORY_ICON_SVG[meta.icon]||CATEGORY_ICON_SVG.package;
+ return '<span class="category-icon cat-'+meta.color+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg></span>';
+}
+
+function parseAmountField(value){
+ const raw=String(value??'').trim().replace(/\s/g,'');
+ if(!raw)return NaN;
+ const normalized=raw.includes(',')?raw.replace(/\./g,'').replace(',','.'):raw;
+ const number=Number(normalized);
+ return Number.isFinite(number)?number:NaN;
+}
+function formatAmountField(value){
+ const number=typeof value==='number'?value:parseAmountField(value);
+ return Number.isFinite(number)&&number>=0
+  ?new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(number)
+  :'';
+}
