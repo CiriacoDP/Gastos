@@ -1508,7 +1508,7 @@ function render(){
  $('quickExpense').textContent=money(exp);
  $('quickDue').textContent=money(due);
  renderAnalytics(me);
- if(APP_PROFILE==='desktop'){window.renderOriginalDesktopResult?.(me);renderGeralDesktop(me);renderDesktopDashboardExtras(me);}
+ if(APP_PROFILE==='desktop'){window.renderOriginalDesktopResult?.(me);window.renderGeralDesktop?.(me);window.renderDesktopDashboardExtras?.(me);}
  renderIncomeView(me);
 
  const list=visible(outs).slice().reverse().sort((a,b)=>Number(!!a.pago)-Number(!!b.pago));
