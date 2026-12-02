@@ -588,3 +588,35 @@ function validAppVersion(value){
   part.length>0&&[...part].every(character=>character>='0'&&character<='9')
  );
 }
+
+/* Utilitários compartilhados de configuração e apresentação de datas. */
+function createWeeklyReportInstallationId() {
+  const token = window.crypto?.randomUUID
+    ? window.crypto.randomUUID()
+    : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  return 'inst-' + token;
+}
+
+function formatWeeklyReportDate(value, emptyLabel = 'Ainda não configurada') {
+  if (!value) return emptyLabel;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function weeklyReportDefaults() {
+  return {
+    email: '',
+    enabled: false,
+    day: '0',
+    time: '20:00',
+    period: 'previous_week',
+    installationId: '',
+    createdAt: '',
+    updatedAt: '',
+    lastSentAt: '',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
+    history: []
+  };
+}
