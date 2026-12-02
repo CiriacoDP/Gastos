@@ -360,6 +360,9 @@ window.__onlineOnlyReady=(async()=>{
    ]);
   }
 
+  loadStage='carregamento do núcleo de comunicação';
+  await loadScript('./bridge.js?v='+styleVersion,'Não foi possível carregar o núcleo de comunicação.');
+
   loadStage='inicialização da interface do perfil';
   const profileUiScript=profile==='mobile'?'./mobile/mobile-ui.js?v='+profileAssetVersion:'./desktop/desktop-ui.js?v='+profileAssetVersion;
   await loadScript(profileUiScript,'Não foi possível carregar a interface específica do perfil.');
