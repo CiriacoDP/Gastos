@@ -2646,7 +2646,7 @@ async function saveOverviewBudget(){
  const saved=await post({action:'saveBudget',month,value:target},true);
  if(!saved)return;
  monthlyBudgets[month]=target;
- renderAnalytics(entries.filter(x=>x.mes===month));
+ renderAnalyticsView(entries.filter(x=>x.mes===month));
  toast('Meta sincronizada com todos os dispositivos');
 }
 document.querySelectorAll('#saveBudget, #mobile-saveBudget').forEach(button=>button.addEventListener('click',saveOverviewBudget));
