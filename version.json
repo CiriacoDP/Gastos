@@ -1,10 +1,11 @@
 {
   "version": "2.24.5",
   "desktop": "2.16.18",
-  "mobile": "2.19.30",
+  "mobile": "2.19.31",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Atualiza o perfil mobile para incluir o filtro de valor máximo na aba Filtros.",
     "Adiciona filtro de valor máximo às despesas, com limites predefinidos e atualização imediata da lista.",
     "Remove o cabeçalho compartilhado do mobile; a Visão geral mantém seus controles em um cabeçalho próprio e cada tela preserva sua estrutura independente.",
     "Alinha as áreas seguras superior e inferior do iPhone ao tema ativo do aplicativo, acompanhando também a troca automática entre claro e escuro.",
@@ -156,6 +157,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Adiciona o filtro de valor máximo às despesas, com limites predefinidos de R$ 30, R$ 50, R$ 100, R$ 200 e R$ 500.",
       "Elimina a movimentação de títulos para o cabeçalho compartilhado; cada tela mobile mantém seu cabeçalho local, e os controles de status/privacidade/atualização ficam restritos à Visão geral.",
       "Aplica o fundo do tema ativo às áreas seguras do iPhone e sincroniza a cor da barra do navegador quando o tema é alterado.",
       "Garante que o cabeçalho global tenha apenas um título ativo ao alternar entre telas mobile, inclusive Configurações e Atualizações.",
