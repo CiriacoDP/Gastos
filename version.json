@@ -1,10 +1,11 @@
 {
   "version": "2.24.23",
   "desktop": "2.16.34",
-  "mobile": "2.19.45",
+  "mobile": "2.19.46",
   "ready": true,
   "releasedAt": "2026-12-02",
   "notes": [
+    "Corrige a validação de atualização mobile: o verificador consulta os caminhos reais dos módulos HTML, CSS e JavaScript separados por tela.",
     "Padroniza o layout das oito subpáginas de Configurações no Desktop, com cabeçalhos, cards, linhas de informação e botões; preserva o perfil mobile.",
     "Substitui o cabeçalho desktop pelo HTML fornecido, preserva seu visual Tailwind e conecta mês, lançamentos, privacidade e atualização às funções existentes.",
     "Desmembra o menu lateral enviado em HTML, CSS e JavaScript próprios; conecta as quatro opções às telas e sincroniza o estado ativo.",
@@ -207,6 +208,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Corrige a validação de atualização mobile: o verificador consulta os caminhos reais dos módulos HTML, CSS e JavaScript separados por tela.",
       "Reorganiza o gráfico de categorias no card Resumo do mês mobile em lista vertical com barras proporcionais para facilitar a leitura.",
       "Separa os estilos exclusivos das telas Visão geral, Despesas e Entradas em arquivos CSS próprios no perfil mobile, mantendo os estilos compartilhados no CSS global.",
       "Atualiza o carregamento e a invalidação de cache dos arquivos exclusivos mobile usando a versão mobile do version.json; impede fallback para a versão compartilhada.",

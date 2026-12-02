@@ -1781,15 +1781,30 @@ const MOBILE_UPDATE_SHARED_FILES=[
  'index.html','app.js','core.js','sw.js','version.json','manifest.webmanifest','assets/app-icon.png'
 ];
 const MOBILE_UPDATE_PROFILE_FILES=[
- 'mobile/appearance-mobile.css','mobile/mobile-navigation.css','mobile/manual-light-theme.css',
- 'mobile/overview-mobile.html','mobile/overview-mobile.css','mobile/mobile-ui.js','mobile/payment-scanner.js',
- 'mobile/screens/overview/index.html','mobile/screens/overview/styles.css',
- 'mobile/screens/income/index.html','mobile/screens/income/styles.css',
- 'mobile/screens/expenses/index.html','mobile/screens/expenses/styles.css',
- 'mobile/screens/settings/index.html','mobile/screens/settings/personalization/index.html','mobile/screens/settings/personalization/styles.css',
- 'mobile/screens/settings/weekly-report/index.html','mobile/screens/settings/weekly-report/styles.css',
- 'mobile/screens/updates/index.html','mobile/screens/updates/styles.css','mobile/screens/updates/screen.js',
- 'mobile/screens/test/index.html','mobile/screens/test/styles.css','mobile/screens/test/screen.js'
+ 'mobile/appearance-mobile.css',
+ 'mobile/mobile-navigation.css',
+ 'mobile/manual-light-theme.css',
+ 'mobile/overview-mobile.html',
+ 'mobile/overview-mobile.css',
+ 'mobile/mobile-ui.js',
+ 'mobile/payment-scanner.js',
+ 'mobile/screens/overview/inicio-mobile.html',
+ 'mobile/screens/overview/inicio-mobile.css',
+ 'mobile/screens/income/entradas-mobile.html',
+ 'mobile/screens/income/entradas-mobile.css',
+ 'mobile/screens/expenses/despesas-mobile.html',
+ 'mobile/screens/expenses/despesas-mobile.css',
+ 'mobile/screens/settings/configuracoes-mobile.html',
+ 'mobile/screens/settings/personalizacao-mobile.html',
+ 'mobile/screens/settings/personalizacao-mobile.css',
+ 'mobile/screens/settings/relatorio-semanal-mobile.html',
+ 'mobile/screens/settings/relatorio-semanal-mobile.css',
+ 'mobile/screens/updates/atualizacoes-mobile.html',
+ 'mobile/screens/updates/atualizacoes-mobile.css',
+ 'mobile/screens/updates/atualizacoes-mobile.js',
+ 'mobile/screens/test/teste-mobile.html',
+ 'mobile/screens/test/teste-mobile.css',
+ 'mobile/screens/test/teste-mobile.js'
 ];
 let mobileInlineProgressTimer=null;
 let mobileUpdatesManualFlow=false;
