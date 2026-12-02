@@ -35,6 +35,7 @@ function showDesktopUpdateNotice(){
 
 
 window.initDesktopAppUpdateBindings=function(){
+ $('manualUpdateCheck')?.addEventListener('click',()=>{appUpdateDismissedVersion='';checkForAppUpdate(true);});
  setTimeout(()=>checkForAppUpdate(),1200);
  setInterval(()=>{if(!document.hidden)checkForAppUpdate();},APP_UPDATE_INTERVAL);
  document.addEventListener('visibilitychange',()=>{
