@@ -1736,6 +1736,41 @@ function renderCategoryFilterOptions(expenses){
  $('categoryFilters').innerHTML=button('all','Todas as categorias')+order.map(key=>button(key,key==='Sem categoria'?key:(EXPENSE_CATEGORY_META[key]?.label||key))).join('');
  $('categoryFilters').querySelector('[data-category-filter="all"]').classList.toggle('active',selectedCategoryFilters.size===0);
 }
+
+function renderGeralDesktop(monthEntries){
+ if(APP_PROFILE!=='desktop')return;
+ const root=$('geralDashboard');
+ if(!root)return;
+ const income=monthEntries.filter(x=>x.tipo==='Entrada');
+ const expenses=monthEntries.filter(x=>x.tipo!=='Entrada');
+ const totalIncome=sum(income),totalExpense=sum(expenses);
+ const paid=expenses.filter(x=>x.pago),pending=expenses.filter(x=>!x.pago);
+ const paidTotal=sum(paid),pendingTotal=sum(pending);
+ const balance=totalIncome-totalExpense;
+ const pct=totalExpense?Math.round(paidTotal/totalExpense*100):0;
+ const put=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+ put('geralMonthLabel',monthLabel(month));
+ put('geralBalance',money(balance));
+ put('geralIncome',money(totalIncome));
+ put('geralExpense',money(totalExpense));
+ put('geralPending',money(pendingTotal));
+ put('geralPaid',money(paidTotal));
+ put('geralPaidPct',pct+'%');
+ const bar=$('geralPaidBar');if(bar)bar.style.width=pct+'%';
+ put('geralPaidCaption',paid.length+' de '+expenses.length+' despesas pagas');
+ const state=$('geralBalanceState');
+ if(state){state.textContent=balance>0?'Saldo positivo':balance<0?'Saldo negativo':'Saldo equilibrado';state.classList.toggle('is-negative',balance<0);}
+ const totals=new Map();
+ expenses.forEach(item=>{const info=decodeCategory(item.categoria);const key=info.category||inferExpenseCategory(info.description)||'Sem categoria';totals.set(key,(totals.get(key)||0)+(Number(item.valor)||0));});
+ const rows=[...totals.entries()].sort((a,b)=>b[1]-a[1]);
+ const cat=$('geralCategories');
+ if(cat)cat.innerHTML=rows.length?rows.slice(0,6).map(([key,value])=>'<div class="geral-category-row"><span>'+safe(EXPENSE_CATEGORY_META[key]?.label||key)+'</span><strong>'+money(value)+'</strong></div>').join(''):'<p class="geral-empty">Nenhuma despesa registrada neste mês.</p>';
+ const pendingList=$('geralPendingList');
+ if(pendingList)pendingList.innerHTML=pending.length?pending.slice().sort((a,b)=>(Number(a.dia)||99)-(Number(b.dia)||99)).slice(0,5).map(item=>{const info=decodeCategory(item.categoria);return '<div class="geral-list-row"><span>'+safe(info.description||item.pessoa||'Sem descrição')+'</span><strong>'+money(item.valor)+'</strong></div>';}).join(''):'<p class="geral-empty">Nenhuma despesa pendente.</p>';
+ const recent=$('geralRecent');
+ if(recent){const items=monthEntries.slice().reverse().slice(0,6);recent.innerHTML=items.length?items.map(item=>{const info=decodeCategory(item.categoria);const isIncome=item.tipo==='Entrada';return '<div class="geral-list-row"><span><b>'+safe(info.description||item.pessoa||'Sem descrição')+'</b><small>'+(isIncome?'Entrada':(EXPENSE_CATEGORY_META[info.category]?.label||info.category||'Despesa'))+' · '+(item.pago?(isIncome?'Recebida':'Paga'):(isIncome?'A receber':'Pendente'))+'</small></span><strong class="'+(isIncome?'geral-positive':'')+'">'+(isIncome?'+ ':'− ')+money(item.valor)+'</strong></div>';}).join(''):'<p class="geral-empty">Nenhum lançamento neste mês.</p>';}
+}
+
 function render(){
  document.querySelectorAll('.monthLabel').forEach(el=>el.textContent=monthLabel(month));
 
@@ -1768,7 +1803,7 @@ function render(){
  $('quickExpense').textContent=money(exp);
  $('quickDue').textContent=money(due);
  renderAnalytics(me);
- if(APP_PROFILE==='desktop')window.renderOriginalDesktopResult?.(me);
+ if(APP_PROFILE==='desktop'){window.renderOriginalDesktopResult?.(me);renderGeralDesktop(me);}
  renderDesktopDashboardExtras(me);
  renderIncomeView(me);
 
