@@ -571,6 +571,14 @@ function switchView(name){
    if(search){search.value='';$('clearSearch').hidden=true;if(!$('transactionSearch').classList.contains('search-collapsed'))setTransactionSearchOpen(false);}
   }
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));
+  if(name.startsWith('settings')){
+   console.info('[Diagnóstico Configurações/Desktop] switchView aplicado', {
+    requestedView:name,
+    targetFound:!!document.getElementById(name),
+    activeView:document.querySelector('.view.active')?.id || null,
+    targetParent:document.getElementById(name)?.parentElement?.tagName || null
+   });
+  }
 
   window.syncMobileHeaderHeading?.();
   const selected=name.startsWith('settings')?'connection':name;
