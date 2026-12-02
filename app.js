@@ -425,15 +425,21 @@ async function loadAnalyticsHistory(force = false) {
  const historyMonths = isDesktop
   ? Array.from({ length: 5 }, (_, i) => monthOffset(requestedBase, i - 5))
   : [monthOffset(requestedBase, -1)];
- renderAnalytics(entries.filter(x => x.mes === month));
+
  try {
   const loaded = await fetchMonthsMap(historyMonths);
   loaded.forEach((rows, key) => {
    analyticsHistory.set(key, rows);
   });
+
+  // Re-renderiza os perfis após preencher o histórico.
+  // Hoje onStateChange ignora o nome do evento e sempre chama render().
+  // Se o bridge passar a filtrar eventos, este fluxo deverá tratar analytics-ready.
+  window.__uiBridge.notify('load');
+ } catch (error) {
+  console.error('Falha ao carregar histórico de analytics:', error);
  } finally {
   analyticsHistoryLoading = false;
-  renderAnalytics(entries.filter(x => x.mes === month));
   if (month !== requestedBase) loadAnalyticsHistory(true);
  }
 }
