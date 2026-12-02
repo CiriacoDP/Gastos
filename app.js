@@ -551,7 +551,7 @@ initAppSettings();
 initPrivacyMode();
 initWeeklyReportSettings();
 initGoogleAccount();
-window.initAppViewBindings?.();
+window.initProfileUIBindings?.();
 if(APP_PROFILE==='mobile')window.initMobilePaymentScanner?.();
 else window.initDesktopVisualDeveloperMode?.();
 window.__uiBridge.register(window.__appProfile,{
