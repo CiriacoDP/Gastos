@@ -146,13 +146,6 @@ function setPrivacyMode(hidden, persist = true) {
 
 
 /* relatório semanal visual */
-function formatWeeklyReportDate(value, emptyLabel = 'Ainda não configurada') {
-  if (!value) return emptyLabel;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
 function renderWeeklyReportSettings() {
   if (!weeklyReportSettings) return;
   if ($('weeklyReportEmail')) $('weeklyReportEmail').value = weeklyReportSettings.email || '';
@@ -908,27 +901,6 @@ function saveAppSettings() {
 
 const WEEKLY_REPORT_STORAGE_KEY = 'gastos2026_weekly_report_v1';
 let weeklyReportSettings=null;
-function weeklyReportDefaults() {
-  return {
-    email: '',
-    enabled: false,
-    day: '0',
-    time: '20:00',
-    period: 'previous_week',
-    installationId: '',
-    createdAt: '',
-    updatedAt: '',
-    lastSentAt: '',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
-    history: []
-  };
-}
-function createWeeklyReportInstallationId() {
-  const token = window.crypto?.randomUUID
-    ? window.crypto.randomUUID()
-    : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
-  return 'inst-' + token;
-}
 function readWeeklyReportSettings() {
   const defaults = weeklyReportDefaults();
   try {
