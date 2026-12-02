@@ -96,12 +96,17 @@ function syncPrivacyHistoryTitles() {
 function setPrivacyMode(hidden, persist = true) {
   privacyMode = !!hidden;
   document.body.classList.toggle('privacy-mode', privacyMode);
-  const button = $('privacyToggle');
+  const button = $('privacyToggle') || document.getElementById('togglePrivacyBtn');
   if (button) {
     button.classList.toggle('active', privacyMode);
     button.setAttribute('aria-pressed', String(privacyMode));
     button.setAttribute('aria-label', privacyMode ? 'Mostrar saldos e gastos' : 'Ocultar saldos e gastos');
     button.title = privacyMode ? 'Mostrar saldos e gastos' : 'Ocultar saldos e gastos';
+  }
+  const privacyIcon = document.getElementById('privacyIcon');
+  if (privacyIcon) {
+    privacyIcon.setAttribute('data-lucide', privacyMode ? 'eye-off' : 'eye');
+    if (window.lucide?.createIcons) window.lucide.createIcons();
   }
   syncPrivacyHistoryTitles();
   if (persist) {
@@ -843,7 +848,8 @@ function initPrivacyMode(){
  setPrivacyMode(saved,false);
 }
 
-$('privacyToggle').addEventListener('click',()=>setPrivacyMode(!privacyMode));
+const desktopPrivacyButton=$('privacyToggle')||document.getElementById('togglePrivacyBtn');
+desktopPrivacyButton?.addEventListener('click',()=>setPrivacyMode(!privacyMode));
 
 
 const GOOGLE_OAUTH_CLIENT_ID='485834779228-hefgbjrm9ep37of97831c914rrdujj9d.apps.googleusercontent.com';
@@ -1866,6 +1872,8 @@ function setStatus(t,ok){
 function setLastSyncLabel(text,headerText=text){
  if($('lastSyncText'))$('lastSyncText').textContent=text;
  if($('headerLastSyncText'))$('headerLastSyncText').textContent=headerText;
+ const desktopHeaderTimestamp=document.getElementById('lastUpdatedText');
+ if(desktopHeaderTimestamp)desktopHeaderTimestamp.textContent=headerText;
 }
 
 function message(id,t,err=false){
