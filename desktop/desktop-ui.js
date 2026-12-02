@@ -2409,3 +2409,198 @@ async function saveOverviewBudget(){
 
 
 window.isEntrySheetOpen=()=>!$('overlay').hidden;
+
+
+/* Feedback e ponte de eventos exclusivos do desktop. */
+function setStatus(t,ok){
+ const syncing=/atualizando|sincronizando/i.test(t);
+ $('statusText').textContent=ok?'Conectada':t;
+ $('headerDateText').textContent=new Date().toLocaleDateString('pt-BR');
+ $('status').className='status'+(ok?'':' off')+(syncing?' syncing':'');
+ if(syncing)$('headerLastSyncText').textContent='Sincronizando...';
+ if($('sidebarStatusText'))$('sidebarStatusText').textContent=t;
+ if($('sidebarStatusDot'))$('sidebarStatusDot').className='sidebar-status-dot'+(ok?'':' off');
+}
+
+function setLastSyncLabel(text,headerText=text){
+ if($('lastSyncText'))$('lastSyncText').textContent=text;
+ if($('headerLastSyncText'))$('headerLastSyncText').textContent=headerText;
+}
+
+function message(id,t,err=false){
+ if(!$(id))return;
+ $(id).textContent=t;
+ $(id).className='msg'+(err?' error':'');
+}
+
+let tt;
+let summaryToastTimer;
+function toast(t,err=false){
+ const el=$('toast');
+ el.replaceChildren();
+ const icon=document.createElement('span');
+ icon.className='toast-icon';
+ icon.setAttribute('aria-hidden','true');
+ const text=document.createElement('span');
+ text.className='toast-message';
+ text.textContent=t;
+ el.append(icon,text);
+ el.className='toast show'+(err?' err':'');
+ clearTimeout(tt);
+ tt=setTimeout(()=>{el.className='toast'},err?7000:3600);
+}
+
+
+let appDialogResolver=null;
+function showAppDialog(message,confirmMode=false){
+ const overlay=$('appDialogOverlay');
+ const title=$('appDialogTitle');
+ const content=$('appDialogMessage');
+ const actions=$('appDialogActions');
+ if(appDialogResolver)appDialogResolver(false);
+ title.textContent=confirmMode?'Confirmação':'Aviso';
+ content.textContent=String(message??'').replace(/\\n/g,'\n');
+ actions.replaceChildren();
+ return new Promise(resolve=>{
+  appDialogResolver=resolve;
+  const finish=value=>{
+   if(!appDialogResolver)return;
+   const done=appDialogResolver;
+   appDialogResolver=null;
+   overlay.classList.remove('open','pix-confirmation');
+   setTimeout(()=>{overlay.hidden=true},180);
+   done(value);
+  };
+  if(confirmMode){
+   const cancel=document.createElement('button');
+   cancel.type='button';cancel.className='app-dialog-cancel';cancel.textContent='Cancelar';
+   cancel.addEventListener('click',()=>finish(false));
+   actions.appendChild(cancel);
+  }
+  const accept=document.createElement('button');
+  accept.type='button';accept.className='app-dialog-accept';
+  accept.textContent=confirmMode?'OK':'Entendi';
+  accept.addEventListener('click',()=>finish(true));
+  actions.appendChild(accept);
+  overlay.hidden=false;
+  requestAnimationFrame(()=>overlay.classList.add('open'));
+  accept.focus();
+ });
+}
+function appAlert(message){return showAppDialog(message,false)}
+function appConfirm(message){return showAppDialog(message,true)}
+$('appDialogOverlay').addEventListener('click',event=>{
+ if(event.target===$('appDialogOverlay')){
+  const confirmMode=$('appDialogActions').children.length>1;
+  if(appDialogResolver){const done=appDialogResolver;appDialogResolver=null;$('appDialogOverlay').classList.remove('open');setTimeout(()=>$('appDialogOverlay').hidden=true,180);done(!confirmMode);}
+ }
+});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!$('appDialogOverlay').hidden&&appDialogResolver){
+  const confirmMode=$('appDialogActions').children.length>1;
+  const done=appDialogResolver;appDialogResolver=null;$('appDialogOverlay').classList.remove('open');setTimeout(()=>$('appDialogOverlay').hidden=true,180);done(!confirmMode);
+ }
+});
+
+
+(function installUIBridge(){
+ const bridge={
+  profile:window.__appProfile||'desktop',
+  handlers:Object.create(null),
+  registered:false,
+  initializing:false,
+  pending:{render:false,view:null,feedback:[]},
+
+  _call(name,...args){
+   const handler=this.handlers[name];
+   if(typeof handler!=='function')return undefined;
+   try{return handler(...args);}
+   catch(error){
+    console.error('[uiBridge:'+name+']',error);
+    return undefined;
+   }
+  },
+
+  register(profile,handlers){
+   this.profile=profile==='mobile'||profile==='desktop'?profile:(window.__appProfile||'desktop');
+   this.handlers=Object.assign(Object.create(null),handlers||{});
+   this.registered=true;
+   this.initializing=true;
+   try{
+    this._call('applyPrivacy');
+    if(this.pending.view!==null){
+     const pendingView=this.pending.view;
+     this.pending.view=null;
+     this._call('switchView',pendingView,{silent:true});
+    }
+   }finally{
+    this.initializing=false;
+   }
+
+   if(this.pending.render){
+    this.pending.render=false;
+    this.render();
+   }
+
+   const queuedFeedback=this.pending.feedback.splice(0);
+   queuedFeedback.forEach(([kind,data])=>this.feedback(kind,data));
+   return this;
+  },
+
+  notify(eventName,payload){
+   if(!this.registered||this.initializing){
+    this.pending.render=true;
+    return;
+   }
+   if(typeof this.handlers.onStateChange==='function'){
+    this._call('onStateChange',eventName,payload);
+   }else{
+    this.render(payload);
+   }
+  },
+
+  render(payload){
+   if(!this.registered||this.initializing||typeof this.handlers.render!=='function'){
+    this.pending.render=true;
+    return;
+   }
+   this._call('render',payload);
+  },
+
+  switchView(viewName,payload){
+   if(!this.registered||this.initializing||typeof this.handlers.switchView!=='function'){
+    this.pending.view=viewName;
+    return;
+   }
+   this._call('switchView',viewName,payload);
+  },
+
+  feedback(kind,data){
+   if(!this.registered||typeof this.handlers.feedback!=='function'){
+    this.pending.feedback.push([kind,data]);
+    if(this.pending.feedback.length>20)this.pending.feedback.shift();
+    return;
+   }
+   this._call('feedback',kind,data||{});
+  },
+
+  confirm(options){
+   const message=typeof options==='string'?options:String(options&&options.message||'');
+   if(!this.registered||typeof this.handlers.confirm!=='function'){
+    try{return Promise.resolve(window.confirm(message));}
+    catch(error){console.error('[uiBridge:confirm]',error);return Promise.resolve(false);}
+   }
+   try{
+    return Promise.resolve(this.handlers.confirm(message)).then(Boolean, error=>{
+     console.error('[uiBridge:confirm]',error);
+     return false;
+    });
+   }catch(error){
+    console.error('[uiBridge:confirm]',error);
+    return Promise.resolve(false);
+   }
+  }
+ };
+
+ window.__uiBridge=bridge;
+})();
