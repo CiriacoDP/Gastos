@@ -2317,7 +2317,7 @@ const MOBILE_UPDATE_SHARED_FILES=[
 ];
 const MOBILE_UPDATE_PROFILE_FILES=[
  'mobile/appearance-mobile.css','mobile/mobile-navigation.css','mobile/manual-light-theme.css',
- 'overview-mobile.html','overview-mobile.css','mobile/mobile-ui.js','mobile/payment-scanner.js',
+ 'mobile/overview-mobile.html','mobile/overview-mobile.css','mobile/mobile-ui.js','mobile/payment-scanner.js',
  'mobile/screens/overview/index.html','mobile/screens/income/index.html','mobile/screens/expenses/index.html',
  'mobile/screens/settings/index.html','mobile/screens/settings/personalization/index.html','mobile/screens/settings/personalization/styles.css',
  'mobile/screens/settings/weekly-report/index.html','mobile/screens/settings/weekly-report/styles.css',
@@ -2345,8 +2345,8 @@ function paintMobileUpdateProgress(percent,downloaded,total){
 }
 function validateMobileUpdateFiles(release,texts){
  if(release.type==='profile'){
-  const html=texts.get('overview-'+APP_PROFILE+'.html')||'';
-  const css=texts.get('overview-'+APP_PROFILE+'.css')||'';
+  const html=texts.get('mobile/overview-'+APP_PROFILE+'.html')||'';
+  const css=texts.get('mobile/overview-'+APP_PROFILE+'.css')||'';
   const htmlVersion=html.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
   const cssVersion=css.match(/\/\*\s*overview-version:\s*([0-9.]+)\s*\*\//i)?.[1]||'';
   if(htmlVersion!==release.version||cssVersion!==release.version)throw new Error('Os arquivos do perfil não correspondem à versão anunciada.');
@@ -2359,8 +2359,8 @@ function validateMobileUpdateFiles(release,texts){
  const workerVersion=worker.match(/const APP_VERSION\s*=\s*["']([^"']+)["']/)?.[1]||'';
  const releaseData=JSON.parse(versionText);
  if(indexVersion!==release.version||workerVersion!==release.version||releaseData.version!==release.version||releaseData.ready!==true)throw new Error('Os arquivos compartilhados não correspondem à versão anunciada.');
- const mobileHtml=texts.get('overview-mobile.html')||'';
- const mobileCss=texts.get('overview-mobile.css')||'';
+ const mobileHtml=texts.get('mobile/overview-mobile.html')||'';
+ const mobileCss=texts.get('mobile/overview-mobile.css')||'';
  const mobileHtmlVersion=mobileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
  const mobileCssVersion=mobileCss.match(/\/\*\s*overview-version:\s*([0-9.]+)\s*\*\//i)?.[1]||'';
  if(releaseData.mobile&&(mobileHtmlVersion!==releaseData.mobile||mobileCssVersion!==releaseData.mobile))throw new Error('Os arquivos do perfil mobile não correspondem à versão anunciada.');
