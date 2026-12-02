@@ -425,7 +425,7 @@ async function loadAnalyticsHistory(force = false) {
  const historyMonths = isDesktop
   ? Array.from({ length: 5 }, (_, i) => monthOffset(requestedBase, i - 5))
   : [monthOffset(requestedBase, -1)];
- if (!isDesktop) renderAnalytics(entries.filter(x => x.mes === month));
+ window.__uiBridge.notify('analytics-ready', entries.filter(x => x.mes === month));
  try {
   const loaded = await fetchMonthsMap(historyMonths);
   loaded.forEach((rows, key) => {
@@ -433,7 +433,7 @@ async function loadAnalyticsHistory(force = false) {
   });
  } finally {
   analyticsHistoryLoading = false;
-  if (!isDesktop) renderAnalytics(entries.filter(x => x.mes === month));
+  window.__uiBridge.notify('analytics-ready', entries.filter(x => x.mes === month));
   if (month !== requestedBase) loadAnalyticsHistory(true);
  }
 }
