@@ -241,10 +241,10 @@ window.__onlineOnlyReady=(async()=>{
     ['./desktop/screens/settings/modo-desenvolvedor-desktop.html','settingsDeveloper'],
     ['./desktop/screens/settings/conexao-planilha-desktop.html','settingsConnection']
    ];
-   const desktopSettingsHtml=await Promise.all(desktopSettingsScreens.map(([path])=>
+   const desktopSettingsScreenHtmls=await Promise.all(desktopSettingsScreens.map(([path])=>
     fetchText(path+'?v='+verParam,'Não foi possível carregar uma tela das Configurações desktop.')
    ));
-   desktopSettingsHtml.forEach((html,index)=>{
+   desktopSettingsScreenHtmls.forEach((html,index)=>{
     const screenTemplate=document.createElement('template');
     screenTemplate.innerHTML=html;
     const screen=screenTemplate.content.querySelector('#'+desktopSettingsScreens[index][1]);
