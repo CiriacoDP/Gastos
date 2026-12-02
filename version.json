@@ -1,10 +1,11 @@
 {
   "version": "2.24.17",
   "desktop": "2.16.23",
-  "mobile": "2.19.40",
+  "mobile": "2.19.41",
   "ready": true,
   "releasedAt": "2026-12-02",
   "notes": [
+    "Corrige a verificação de atualizações do perfil mobile para consultar os arquivos dentro da pasta mobile e alinha os marcadores de versão.",
     "Corrige a sobreposição dos indicadores do modo de privacidade na Visão geral mobile.",
     "Organiza os arquivos exclusivos do perfil mobile na pasta mobile e atualiza o carregador e o verificador de versões.",
     "Move a folha de estilos da navegação para a pasta mobile e atualizar o carregamento e o atualizador do perfil.",
@@ -181,6 +182,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Corrige os caminhos de verificação da atualização exclusiva do perfil mobile e alinha os marcadores de versão.",
       "Corrige o posicionamento dos indicadores de ocultação sobre os valores na Visão geral mobile.",
       "Corrige o travamento do JavaScript mobile causado por redeclaração lexical de privacyMode.",
       "Corrige o botão do olho na Visão geral: alterna a ocultação dos valores e restaura corretamente o estado salvo.",

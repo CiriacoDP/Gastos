@@ -2756,8 +2756,8 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
    update={type:'shared',version:release.version,notes:release.profileNotes?.shared||release.notes,key:'shared:'+release.version};
   }else if(profileOrder>0){
    const [htmlResponse,cssResponse]=await Promise.all([
-    fetch('./overview-'+APP_PROFILE+'.html?check='+cacheKey,{cache:'no-store'}),
-    fetch('./overview-'+APP_PROFILE+'.css?check='+cacheKey,{cache:'no-store'})
+    fetch('./mobile/overview-'+APP_PROFILE+'.html?check='+cacheKey,{cache:'no-store'}),
+    fetch('./mobile/overview-'+APP_PROFILE+'.css?check='+cacheKey,{cache:'no-store'})
    ]);
    if(!htmlResponse.ok||!cssResponse.ok){
     if(manual)message('manualUpdateMessage','A atualização do perfil ainda está sendo publicada. Tente novamente em instantes.',true);
