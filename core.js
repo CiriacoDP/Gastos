@@ -71,3 +71,23 @@ function shiftMonth(d){
  entries=[];
   load();
 }
+
+/* Utilitários financeiros puros compartilhados pelos perfis. */
+function parseAmountField(value){
+ const raw=String(value??'').trim().replace(/\s/g,'');
+ if(!raw)return NaN;
+ const normalized=raw.includes(',')?raw.replace(/\./g,'').replace(',','.'):raw;
+ const number=Number(normalized);
+ return Number.isFinite(number)?number:NaN;
+}
+
+function formatAmountField(value){
+ const number=typeof value==='number'?value:parseAmountField(value);
+ return Number.isFinite(number)&&number>=0
+  ?new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(number)
+  :'';
+}
+
+function entryFingerprint(item){
+ return JSON.stringify([String(item.id),item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago]);
+}
