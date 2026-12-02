@@ -2316,7 +2316,7 @@ const MOBILE_UPDATE_SHARED_FILES=[
  'index.html','app.js','core.js','sw.js','version.json','manifest.webmanifest','assets/app-icon.png'
 ];
 const MOBILE_UPDATE_PROFILE_FILES=[
- 'appearance-mobile.css','mobile/mobile-navigation.css','mobile/manual-light-theme.css',
+ 'mobile/appearance-mobile.css','mobile/mobile-navigation.css','mobile/manual-light-theme.css',
  'overview-mobile.html','overview-mobile.css','mobile/mobile-ui.js','mobile/payment-scanner.js',
  'mobile/screens/overview/index.html','mobile/screens/income/index.html','mobile/screens/expenses/index.html',
  'mobile/screens/settings/index.html','mobile/screens/settings/personalization/index.html','mobile/screens/settings/personalization/styles.css',
