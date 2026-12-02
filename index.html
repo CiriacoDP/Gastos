@@ -73,41 +73,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
  <div id="settingsProfile"></div>
 </main>
 
-<div class="update-overlay" id="updateOverlay" hidden>
- <section class="update-card" role="dialog" aria-modal="true" aria-labelledby="updateTitle" aria-describedby="updateDescription">
-  <div class="update-card-top">
-   <span class="update-status-pill"><i></i> Nova versão disponível</span>
-   <span class="update-version-mark" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-   </span>
-  </div>
-  <div class="update-card-copy">
-   <h2 id="updateTitle">Tem novidade no Meu dinheiro!</h2>
-   <p id="updateDescription">Uma nova versão está pronta para instalação.</p>
-  </div>
-  <div class="update-version-comparison">
-   <div><small>Versão atual</small><strong id="updateCurrentVersion">v2.9.31</strong></div>
-   <span aria-hidden="true">→</span>
-   <div><small>Nova versão</small><strong id="updateNewVersion">v2.9.31</strong></div>
-  </div>
-  <div class="update-release-notes" id="updateReleaseNotes" aria-label="Novidades desta versão"></div>
-  <button class="primary update-now-button" id="updateNowBtn" type="button">Atualizar agora</button>
-  <button class="update-later-button" id="updateLaterBtn" type="button">Depois</button>
-  <small class="update-data-note">Seus lançamentos e configurações serão preservados.</small>
- </section>
- <small class="update-action-feedback" id="updateActionFeedback" aria-live="polite" hidden>Preparando a atualização…</small>
-</div>
-
-<div class="toast" id="toast" role="status"></div>
-
-<div class="app-dialog-overlay" id="appDialogOverlay" hidden>
- <section class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
-  <h2 id="appDialogTitle">Aviso</h2>
-  <p id="appDialogMessage"></p>
-  <div class="app-dialog-actions" id="appDialogActions"></div>
- </section>
-</div>
-
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script>
 (async function loadOverviewProfile(){
