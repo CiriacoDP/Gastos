@@ -1564,7 +1564,7 @@ function render(){
 function showSettingsHome(){
  $('settingsHome').hidden=false;
  document.querySelectorAll('#connection .settings-subpage').forEach(page=>page.hidden=true);
- syncQuickAdd();
+ window.syncQuickAdd?.();
 }
 function openSettingsPage(name){
  const screens={connection:'settingsConnection',updates:'settingsUpdates',personalization:'settingsPersonalization',weeklyReport:'settingsWeeklyReport',googleAccount:'settingsGoogleAccount',data:'settingsData',about:'settingsAbout',developer:'settingsDeveloper',test:'settingsTest'};
@@ -1666,7 +1666,7 @@ function switchView(name){
   const selected=name.startsWith('settings')?'connection':name;
   const selectedIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===selected);
   if(!mobileNavigationPreselected&&selectedIndex>=0)window.selectMobileNav(selectedIndex,false);
-  syncQuickAdd();
+  window.syncQuickAdd?.();
   if(!name.startsWith('settings'))window.scrollTo({top:0,behavior:'smooth'});
  };
  const current=document.querySelector('.view.active')?.id;
