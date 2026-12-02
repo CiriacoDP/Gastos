@@ -255,8 +255,6 @@ function initAppUpdateChecker() {
   }
 }
 
-let privacyMode=false;
-
 function syncPrivacyHistoryTitles() {
   document.querySelectorAll('#monthlyHistory .history-month, #mobile-monthlyHistory .history-month').forEach((el) => {
     if (privacyMode) {
