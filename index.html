@@ -211,6 +211,13 @@ window.__onlineOnlyReady=(async()=>{
    const settingsTemplate=document.createElement('template');
    settingsTemplate.innerHTML=desktopSettingsHtml;
    settingsFragment=settingsTemplate.content.querySelector('[data-settings-profile]');
+   const settingsIconLibrary=settingsTemplate.content.querySelector('svg[aria-hidden="true"]');
+   const settingsDetailHeaderTemplate=settingsTemplate.content.querySelector('#tpl-detail-header');
+   if(!settingsFragment||!settingsIconLibrary||!settingsDetailHeaderTemplate){
+    throw new Error('O shell de Configurações desktop está incompleto: biblioteca de ícones, template de cabeçalho ou área de telas ausente.');
+   }
+   // A biblioteca e o template ficam fora de data-settings-profile; preserve-os no documento.
+   document.body.prepend(settingsIconLibrary.cloneNode(true),settingsDetailHeaderTemplate.cloneNode(true));
    const incomeTemplate=document.createElement('template');
    incomeTemplate.innerHTML=desktopIncomeHtml;
    incomeFragment=incomeTemplate.content.querySelector('[data-income-profile]');
