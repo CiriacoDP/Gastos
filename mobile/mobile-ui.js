@@ -2543,7 +2543,7 @@ async function checkMobileUpdatesTab(){
   try{
    const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
    if(response.ok){
-    const release=await response.json(),profileVersion=release?.[APP_PROFILE]||release?.version;
+    const release=await response.json(),profileVersion=release?.[APP_PROFILE];
     if(release?.ready===true&&validAppVersion(release.version)&&validAppVersion(profileVersion)){
      const sharedOrder=compareAppVersions(release.version,APP_VERSION),profileOrder=compareAppVersions(profileVersion,APP_PROFILE_VERSION);
      if(sharedOrder>0||profileOrder>0){found=true;break;}
@@ -2718,7 +2718,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
    return;
   }
   const release=await versionResponse.json();
-  const profileVersion=release?.[APP_PROFILE]||release?.version;
+  const profileVersion=release?.[APP_PROFILE];
   if(!release||release.ready!==true||!validAppVersion(release.version)||!validAppVersion(profileVersion)){
    if(manual)message('manualUpdateMessage','O arquivo de versões ainda não está pronto. Tente novamente em instantes.',true);
    return;
