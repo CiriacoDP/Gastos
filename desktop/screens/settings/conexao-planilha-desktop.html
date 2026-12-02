@@ -1,0 +1,39 @@
+<section class="view settings-connection-screen" id="settingsConnection" hidden>
+  <div class="settings-detail-header settings-connection-header">
+    <button type="button" class="settings-back-button" id="settingsConnectionBack" data-settings-back>
+      <svg viewBox="0 0 24 24" fill="none"><use href="#ico-chevron-left"/></svg>
+      Configurações
+    </button>
+  </div>
+
+  <section class="settings-connection-intro">
+    <div class="settings-connection-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect x="3.5" y="3" width="17" height="18" rx="2.5"/>
+        <path d="M3.5 8h17M9 8v13M15 8v13M3.5 13.5h17"/>
+      </svg>
+    </div>
+    <h1>Planilha Google</h1>
+    <p>Conecte sua planilha para sincronizar seus lançamentos e manter seus dados financeiros atualizados.</p>
+  </section>
+
+  <section class="card settings-card settings-connection-form">
+    <h3>Conexão</h3>
+
+    <label for="apiUrl">URL do Google Apps Script</label>
+    <div class="connection-input-row" role="group" aria-labelledby="apiUrl-label">
+      <input id="apiUrl" name="apiUrl" type="url"
+             placeholder="https://script.google.com/macros/s/.../exec"
+             autocomplete="url" required>
+      <button class="primary" id="connectBtn" type="button">Salvar</button>
+    </div>
+    <span id="apiUrl-label" hidden>URL do Google Apps Script</span>
+
+    <div class="msg" id="connectionMessage" role="status" aria-live="polite"></div>
+
+    <div class="last-sync-line">
+      <span>Última sincronização</span>
+      <strong id="lastSyncText">Ainda não sincronizado</strong>
+    </div>
+  </section>
+</section>
