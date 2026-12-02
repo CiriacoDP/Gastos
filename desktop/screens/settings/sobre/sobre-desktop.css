@@ -1,0 +1,6 @@
+/* Sobre — Desktop */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+#settingsAbout.settings-detail-screen{box-sizing:border-box;width:100%;max-width:1200px;margin:0 auto;padding:24px 32px}
+#settingsAbout .settings-detail-header{display:flex;align-items:center;gap:12px;margin:0 0 24px;translate:none}
+#settingsAbout .settings-card{box-sizing:border-box;width:100%;padding:32px;border:1px solid var(--sep);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
+}
