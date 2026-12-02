@@ -1,10 +1,11 @@
 {
-  "version": "2.24.12",
+  "version": "2.24.13",
   "desktop": "2.16.21",
-  "mobile": "2.19.32",
+  "mobile": "2.19.33",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Corrige o controle de privacidade: inicializa o estado antes do primeiro toque e restaura a preferência salva no aparelho.",
     "Corrige a inicialização do perfil mobile ao incluir o controle de valor máximo que o controlador compartilhado exige; diferencia gravação confirmada de falha na atualização da lista.",
     "Preserva o wrapper do cabeçalho local e os metadados usados pelo verificador de atualizações; mantém o cabeçalho isolado dentro da própria tela.",
     "A conexão com a planilha agora é testada ao salvar; erros HTTP, de resposta ou rede são apresentados em vez de uma mensagem genérica.",
@@ -96,6 +97,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Declara e inicializa explicitamente o estado de privacidade antes de registrar o uso da tela.",
       "Diferencia a confirmação da gravação na planilha da falha ao atualizar a lista; não informa que o lançamento falhou quando a API já confirmou a gravação.",
       "Corrige a preservação do elemento data-header-profile ao inserir o cabeçalho dentro da tela.",
       "Ao salvar a URL da planilha, executa teste real de leitura e informa o erro retornado pelo Apps Script; valida o formato do endereço /exec.",
@@ -171,6 +173,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Corrige o botão do olho na Visão geral: alterna a ocultação dos valores e restaura corretamente o estado salvo.",
       "Restaura o filtro de valor máximo na tela Despesas mobile, evitando erro de inicialização do controlador compartilhado.",
       "Adiciona o filtro de valor máximo às despesas, com limites predefinidos de R$ 30, R$ 50, R$ 100, R$ 200 e R$ 500.",
       "Elimina a movimentação de títulos para o cabeçalho compartilhado; cada tela mobile mantém seu cabeçalho local, e os controles de status/privacidade/atualização ficam restritos à Visão geral.",
