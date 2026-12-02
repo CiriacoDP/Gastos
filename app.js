@@ -1,4 +1,5 @@
 
+let googleIdentityScriptPromise=null;
 let appServiceWorkerPromise=null;
 let appServiceWorkerRegistration=null;
 let appServiceWorkerLastCheck=0;
@@ -570,3 +571,100 @@ initAppUpdateChecker();
 window.__uiBridge.switchView('overview');
 window.__appInitialLoadReady=load().then(showPendingReminder);
 
+/* Utilitários compartilhados de versionamento da aplicação. */
+function compareAppVersions(a,b){
+ const left=String(a||'').split('.').map(x=>Number.parseInt(x,10));
+ const right=String(b||'').split('.').map(x=>Number.parseInt(x,10));
+ if(left.length!==3||right.length!==3||[...left,...right].some(x=>!Number.isInteger(x)||x<0))return 0;
+ for(let i=0;i<3;i++){
+  if(left[i]>right[i])return 1;
+  if(left[i]<right[i])return -1;
+ }
+ return 0;
+}
+
+function validAppVersion(value){
+ const parts=String(value||'').split('.');
+ return parts.length===3&&parts.every(part=>
+  part.length>0&&[...part].every(character=>character>='0'&&character<='9')
+ );
+}
+
+/* Utilitários compartilhados de configuração e apresentação de datas. */
+function createWeeklyReportInstallationId() {
+  const token = window.crypto?.randomUUID
+    ? window.crypto.randomUUID()
+    : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  return 'inst-' + token;
+}
+
+function formatWeeklyReportDate(value, emptyLabel = 'Ainda não configurada') {
+  if (!value) return emptyLabel;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function weeklyReportDefaults() {
+  return {
+    email: '',
+    enabled: false,
+    day: '0',
+    time: '20:00',
+    period: 'previous_week',
+    installationId: '',
+    createdAt: '',
+    updatedAt: '',
+    lastSentAt: '',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
+    history: []
+  };
+}
+
+/* Persistência compartilhada das preferências e contas locais. */
+function readAppSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
+    appSettings = { ...DEFAULT_SETTINGS, ...saved, updateNotifications: false };
+  } catch (_) {
+    appSettings = { ...DEFAULT_SETTINGS };
+  }
+}
+
+function saveAppSettings() {
+  try {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
+  } catch (_) {
+    toast('Não foi possível salvar as preferências neste aparelho.', true);
+  }
+}
+
+function readGoogleAccount(){
+ try{return JSON.parse(localStorage.getItem(GOOGLE_ACCOUNT_STORAGE_KEY)||'null')}catch(error){return null}
+}
+
+function readWeeklyReportSettings() {
+  const defaults = weeklyReportDefaults();
+  try {
+    const saved = JSON.parse(localStorage.getItem(WEEKLY_REPORT_STORAGE_KEY) || 'null');
+    weeklyReportSettings = saved && typeof saved === 'object' ? { ...defaults, ...saved } : defaults;
+  } catch (_) {
+    weeklyReportSettings = defaults;
+  }
+  if (!Array.isArray(weeklyReportSettings.history)) weeklyReportSettings.history = [];
+}
+
+/* Carregamento compartilhado do SDK de identidade Google. */
+function loadGoogleIdentityServices(){
+ if(window.google?.accounts?.id)return Promise.resolve();
+ if(googleIdentityScriptPromise)return googleIdentityScriptPromise;
+ googleIdentityScriptPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
+  script.onload=()=>window.google?.accounts?.id?resolve():reject(new Error('O serviço de login Google não ficou disponível.'));
+  script.onerror=()=>reject(new Error('Não foi possível carregar o login Google.'));
+  document.head.appendChild(script);
+ });
+ return googleIdentityScriptPromise;
+}

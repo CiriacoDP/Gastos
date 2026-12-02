@@ -4,15 +4,41 @@
  if(!document.getElementById('updateOverlay'))document.body.insertAdjacentHTML('beforeend',"<div class=\"update-overlay\" id=\"updateOverlay\" hidden>\n <section class=\"update-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"updateTitle\" aria-describedby=\"updateDescription\">\n  <div class=\"update-card-top\">\n   <span class=\"update-status-pill\"><i></i> Nova versão disponível</span>\n   <span class=\"update-version-mark\" aria-hidden=\"true\">\n    <svg viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n   </span>\n  </div>\n  <div class=\"update-card-copy\">\n   <h2 id=\"updateTitle\">Tem novidade no Meu dinheiro!</h2>\n   <p id=\"updateDescription\">Uma nova versão está pronta para instalação.</p>\n  </div>\n  <div class=\"update-version-comparison\">\n   <div><small>Versão atual</small><strong id=\"updateCurrentVersion\">v2.9.31</strong></div>\n   <span aria-hidden=\"true\">→</span>\n   <div><small>Nova versão</small><strong id=\"updateNewVersion\">v2.9.31</strong></div>\n  </div>\n  <div class=\"update-release-notes\" id=\"updateReleaseNotes\" aria-label=\"Novidades desta versão\"></div>\n  <button class=\"primary update-now-button\" id=\"updateNowBtn\" type=\"button\">Atualizar agora</button>\n  <button class=\"update-later-button\" id=\"updateLaterBtn\" type=\"button\">Depois</button>\n  <small class=\"update-data-note\">Seus lançamentos e configurações serão preservados.</small>\n </section>\n <small class=\"update-action-feedback\" id=\"updateActionFeedback\" aria-live=\"polite\" hidden>Preparando a atualização…</small>\n</div>\n\n<div class=\"toast\" id=\"toast\" role=\"status\"></div>\n\n<div class=\"app-dialog-overlay\" id=\"appDialogOverlay\" hidden>\n <section class=\"app-dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"appDialogTitle\" aria-describedby=\"appDialogMessage\">\n  <h2 id=\"appDialogTitle\">Aviso</h2>\n  <p id=\"appDialogMessage\"></p>\n  <div class=\"app-dialog-actions\" id=\"appDialogActions\"></div>\n </section>\n</div>\n\n");
 })();
 
+/* Estrutura da instalação mobile: criada uma única vez e reutilizada
+   pelo fluxo real, pelo handoff de atualização e pelo teste visual. */
+function ensureMobileUpdateInstallOverlay(){
+ let overlay=document.getElementById('mobileUpdateInstallOverlay');
+ if(!overlay){
+  overlay=document.createElement('div');
+  overlay.id='mobileUpdateInstallOverlay';
+  overlay.className='mobile-update-install-overlay';
+  overlay.hidden=true;
+  overlay.setAttribute('aria-hidden','true');
+  overlay.innerHTML='<div class="mobile-update-install-track"><span></span></div>';
+  document.body.appendChild(overlay);
+ }
+ let track=overlay.querySelector('.mobile-update-install-track');
+ if(!track){
+  track=document.createElement('div');
+  track.className='mobile-update-install-track';
+  overlay.appendChild(track);
+ }
+ let fill=track.querySelector('span');
+ if(!fill){
+  fill=document.createElement('span');
+  track.appendChild(fill);
+ }
+ if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
+ return {overlay,track,fill};
+}
+
 /* Interface completa e independente do perfil mobile. */
 (function showMobileUpdateHandoff(){
+ const {overlay,fill}=ensureMobileUpdateInstallOverlay();
  if(document.documentElement.dataset.appUpdateHandoff!=='true')return;
- const overlay=document.getElementById('mobileUpdateInstallOverlay');
- if(!overlay)return;
  overlay.hidden=false;
  overlay.classList.add('is-visible');
- const fill=overlay.querySelector('.mobile-update-install-track span');
- if(fill)fill.style.width='100%';
+ fill.style.width='100%';
 })();
 
 
@@ -120,13 +146,6 @@ function setPrivacyMode(hidden, persist = true) {
 
 
 /* relatório semanal visual */
-function formatWeeklyReportDate(value, emptyLabel = 'Ainda não configurada') {
-  if (!value) return emptyLabel;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
 function renderWeeklyReportSettings() {
   if (!weeklyReportSettings) return;
   if ($('weeklyReportEmail')) $('weeklyReportEmail').value = weeklyReportSettings.email || '';
@@ -198,20 +217,17 @@ function applyAppearance() {
 /* lembrete visual */
 function showPendingReminder(){
  if(!appSettings.pendingReminder)return;
- const currentEntries=entries.filter(x=>x.mes===month);
- const expenses=currentEntries.filter(x=>x.tipo!=='Entrada');
- const incomes=currentEntries.filter(x=>x.tipo==='Entrada');
- const pendingExpenses=expenses.filter(x=>!x.pago);
- const pendingIncomes=incomes.filter(x=>!x.pago);
+ const totals=calculateMonthlyTotals(entries.filter(x=>x.mes===month));
+ const {expenses,incomes,pendingExpenses,pendingIncomes}=totals;
  if(!pendingExpenses.length&&!pendingIncomes.length)return;
 
- const totalPending=sum(pendingExpenses);
- const totalToReceive=sum(pendingIncomes);
- const paidExpenses=sum(expenses.filter(x=>x.pago));
- const receivedIncome=sum(incomes.filter(x=>x.pago));
- const totalIncome=sum(incomes);
- const totalExpenses=sum(expenses);
- const balance=totalIncome-totalExpenses;
+ const totalPending=totals.pendingExpenseTotal;
+ const totalToReceive=totals.pendingIncomeTotal;
+ const paidExpenses=totals.paidExpenseTotal;
+ const receivedIncome=totals.receivedIncomeTotal;
+ const totalIncome=totals.incomeTotal;
+ const totalExpenses=totals.expenseTotal;
+ const balance=totals.balance;
  const el=$('toast');
  el.replaceChildren();
  el.className='toast summary-toast show';
@@ -519,12 +535,13 @@ function render(){
  document.querySelectorAll('.monthLabel').forEach(el=>el.textContent=monthLabel(month));
 
  const me=entries.filter(x=>x.mes===month);
- const inc=sum(me.filter(x=>x.tipo==='Entrada'));
- const outs=me.filter(x=>x.tipo!=='Entrada');
+ const totals=calculateMonthlyTotals(me);
+ const inc=totals.incomeTotal;
+ const outs=totals.expenses;
  renderCategoryFilterOptions(outs);
- const exp=sum(outs);
- const due=sum(outs.filter(x=>!x.pago));
- const balance=inc-exp;
+ const exp=totals.expenseTotal;
+ const due=totals.pendingExpenseTotal;
+ const balance=totals.balance;
 
  $('balance').textContent=money(balance);
  $('balance').className=balance<0?'neg':'';
@@ -532,9 +549,9 @@ function render(){
  $('incomeTotal').textContent=money(inc);
  $('expenseTotal').textContent=money(exp);
  $('dueTotal').textContent=money(due);
- const paidExpenses=sum(outs.filter(x=>x.pago));
- const pendingExpenses=sum(outs.filter(x=>!x.pago));
- const availableAfterPaid=sum(me.filter(x=>x.tipo==='Entrada'&&x.pago))-paidExpenses;
+ const paidExpenses=totals.paidExpenseTotal;
+ const pendingExpenses=totals.pendingExpenseTotal;
+ const availableAfterPaid=totals.availableAfterPaid;
  if($('expenseMonthTotal')){
   $('expenseMonthTotal').textContent=money(exp);
   $('expenseMonthCount').textContent=outs.length+' '+(outs.length===1?'lançamento':'lançamentos');
@@ -864,55 +881,9 @@ function closeSheet(){
 const SETTINGS_STORAGE_KEY = 'gastos2026_preferences_v1';
 const DEFAULT_SETTINGS = { appearance: 'system', privacyStartup: false, pendingReminder: true };
 let appSettings = { ...DEFAULT_SETTINGS };
-function readAppSettings() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
-    appSettings = { ...DEFAULT_SETTINGS, ...saved, updateNotifications: false };
-  } catch (_) {
-    appSettings = { ...DEFAULT_SETTINGS };
-  }
-}
-function saveAppSettings() {
-  try {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
-  } catch (_) {
-    toast('Não foi possível salvar as preferências neste aparelho.', true);
-  }
-}
 
 const WEEKLY_REPORT_STORAGE_KEY = 'gastos2026_weekly_report_v1';
 let weeklyReportSettings=null;
-function weeklyReportDefaults() {
-  return {
-    email: '',
-    enabled: false,
-    day: '0',
-    time: '20:00',
-    period: 'previous_week',
-    installationId: '',
-    createdAt: '',
-    updatedAt: '',
-    lastSentAt: '',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
-    history: []
-  };
-}
-function createWeeklyReportInstallationId() {
-  const token = window.crypto?.randomUUID
-    ? window.crypto.randomUUID()
-    : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
-  return 'inst-' + token;
-}
-function readWeeklyReportSettings() {
-  const defaults = weeklyReportDefaults();
-  try {
-    const saved = JSON.parse(localStorage.getItem(WEEKLY_REPORT_STORAGE_KEY) || 'null');
-    weeklyReportSettings = saved && typeof saved === 'object' ? { ...defaults, ...saved } : defaults;
-  } catch (_) {
-    weeklyReportSettings = defaults;
-  }
-  if (!Array.isArray(weeklyReportSettings.history)) weeklyReportSettings.history = [];
-}
 function persistWeeklyReportSettings(eventLabel) {
   const email = ($('weeklyReportEmail')?.value || '').trim();
   const enabled = $('weeklyReportEnabled')?.checked === true;
@@ -1047,22 +1018,6 @@ $('privacyToggle').addEventListener('click',()=>setPrivacyMode(!privacyMode));
 
 const GOOGLE_OAUTH_CLIENT_ID='485834779228-hefgbjrm9ep37of97831c914rrdujj9d.apps.googleusercontent.com';
 const GOOGLE_ACCOUNT_STORAGE_KEY='gastos_google_account_v1';
-let googleIdentityScriptPromise=null;
-function loadGoogleIdentityServices(){
- if(window.google?.accounts?.id)return Promise.resolve();
- if(googleIdentityScriptPromise)return googleIdentityScriptPromise;
- googleIdentityScriptPromise=new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
-  script.onload=()=>window.google?.accounts?.id?resolve():reject(new Error('O serviço de login Google não ficou disponível.'));
-  script.onerror=()=>reject(new Error('Não foi possível carregar o login Google.'));
-  document.head.appendChild(script);
- });
- return googleIdentityScriptPromise;
-}
-function readGoogleAccount(){
- try{return JSON.parse(localStorage.getItem(GOOGLE_ACCOUNT_STORAGE_KEY)||'null')}catch(error){return null}
-}
 async function initGoogleAccount(){
  const signIn=$('googleSignInButton');if(!signIn)return;
  renderGoogleAccount(readGoogleAccount());
@@ -1194,20 +1149,6 @@ function categoryIconMarkup(category,isIncome=false){
  return '<span class="category-icon cat-'+meta.color+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg></span>';
 }
 
-function parseAmountField(value){
- const raw=String(value??'').trim().replace(/\s/g,'');
- if(!raw)return NaN;
- const normalized=raw.includes(',')?raw.replace(/\./g,'').replace(',','.'):raw;
- const number=Number(normalized);
- return Number.isFinite(number)?number:NaN;
-}
-function formatAmountField(value){
- const number=typeof value==='number'?value:parseAmountField(value);
- return Number.isFinite(number)&&number>=0
-  ?new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(number)
-  :'';
-}
-
 
 /* Inicialização dos eventos de tela, formulário, filtros e conexão. */
 let categoryManuallySelected=false;
@@ -1262,10 +1203,6 @@ $('overlay').addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!$('overlay').hidden)closeSheet();
 });
-
-function entryFingerprint(item){
- return JSON.stringify([String(item.id),item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago]);
-}
 async function validateEditingSnapshot() {
  if (!editingId || !editingSnapshot) return true;
  if (!api()) return false;
@@ -2044,55 +1981,17 @@ function exportLoadedEntriesJson() {
 
 /* Estado de filtros e meta do painel, associados à interface. */
 let amountFilter = 0;
-
 function visible(list){
- const rawQuery=($('listSearch')?.value||'').trim();
- const query=searchText(rawQuery);
- return list.filter(x=>{
-  if(filter==='pending'&&x.pago)return false;
-  if(filter==='paid'&&!x.pago)return false;
-  if(filter==='income'&&x.tipo!=='Entrada')return false;
-
-  const category=decodeCategory(x.categoria);
-  if(detailFilter==='fixed'&&(x.tipo==='Entrada'||category.nature!=='Fixa'))return false;
-  if(detailFilter==='variable'&&(x.tipo==='Entrada'||category.nature!=='Variável'))return false;
-  if(importantFilter&&!category.important)return false;
-  if(amountFilter>0&&Number(x.valor)>amountFilter)return false;
-  if(selectedCategoryFilters.size){
-   const effectiveCategory=category.category||inferExpenseCategory(category.description)||'Sem categoria';
-   if(!selectedCategoryFilters.has(effectiveCategory))return false;
-  }
-
-  if(query){
-   const state=x.pago?'pago paga quitado quitada recebido recebida':'pendente em aberto nao pago nao paga';
-   const typeText=x.tipo==='Entrada'?'entrada receita renda':(category.nature==='Fixa'?'despesa fixa gasto fixo':category.nature==='Variável'?'despesa variavel gasto variavel':'despesa gasto');
-   const amountText=money(x.valor);
-   const text=[category.description,x.pessoa,x.tipo,category.nature,typeText,state,amountText].map(searchText).join(' ');
-   const digitsQuery=query.replace(/\D/g,'');
-   const digitsText=text.replace(/\\D/g,'')+' '+String(Number(x.valor)||0).replace(/\\D/g,'');
-   if(!text.includes(query)&&!(digitsQuery.length>0&&digitsText.includes(digitsQuery)))return false;
-  }
-  return true;
+ return filterEntriesByCriteria(list,{
+  query:$('listSearch')?.value||'',filter,detailFilter,importantFilter,amountFilter,
+  selectedCategoryFilters,decodeCategory,inferExpenseCategory,money,searchText
  });
 }
 
 let incomeFilter='all';
-
 function visibleIncome(list){
- const query=searchText($('incomeSearch')?.value||'');
- return list.filter(x=>{
-  if(x.tipo!=='Entrada')return false;
-  if(incomeFilter==='pending'&&x.pago)return false;
-  if(incomeFilter==='received'&&!x.pago)return false;
-  if(query){
-   const category=decodeCategory(x.categoria);
-   const state=x.pago?'recebida recebidas recebido recebidos pago paga':'a receber pendente pendentes em aberto';
-   const searchable=[category.description,x.pessoa,'entrada receita renda',state,money(x.valor)].map(searchText).join(' ');
-   const digitsQuery=query.replace(/\\D/g,'');
-   const digitsText=searchable.replace(/\\D/g,'');
-   if(!searchable.includes(query)&&!(digitsQuery&&digitsText.includes(digitsQuery)))return false;
-  }
-  return true;
+ return filterIncomeEntriesByCriteria(list,{
+  query:$('incomeSearch')?.value||'',filter:incomeFilter,decodeCategory,money,searchText
  });
 }
 
@@ -2555,19 +2454,7 @@ function waitMobileUpdateTest(ms){return new Promise(resolve=>setTimeout(resolve
 async function runMobileUpdateFlowTest(){
  if(APP_PROFILE!=='mobile'||!isMobileUpdatesViewActive()||mobileUpdateFlowTestRunning)return;
  const button=$('manualUpdateCheck'),panel=$('mobileUpdateInline'),progress=$('mobileUpdateInlineProgress');
- let overlay=document.getElementById('mobileUpdateInstallOverlay');
- if(!overlay){
-  overlay=document.createElement('div');
-  overlay.id='mobileUpdateInstallOverlay';
-  overlay.className='mobile-update-install-overlay';
-  overlay.hidden=true;
-  overlay.setAttribute('aria-hidden','true');
-  document.body.appendChild(overlay);
- }
- let track=overlay.querySelector('.mobile-update-install-track');
- if(!track){track=document.createElement('div');track.className='mobile-update-install-track';overlay.appendChild(track);}
- let fill=track.querySelector('span');
- if(!fill){fill=document.createElement('span');track.appendChild(fill);}
+ const {overlay,track,fill}=ensureMobileUpdateInstallOverlay();
  if(!button||!panel||!progress){toast('Não foi possível iniciar o teste: elementos do card não encontrados.',true);return;}
  mobileUpdateFlowTestRunning=true;
  const originalPending=appUpdatePending,originalStage=mobileUpdateStageReady;
@@ -2736,9 +2623,7 @@ window.initMobileAppUpdateBindings=function(){
 };
 window.prepareMobileAppUpdateInstall=async function(pending,nowBtn,laterBtn){
  setMobileUpdateButtonState('installing');
- const overlay=document.getElementById('mobileUpdateInstallOverlay');
- const track=overlay?.querySelector('.mobile-update-install-track');
- const fill=track?.querySelector('span');
+ const {overlay,track,fill}=ensureMobileUpdateInstallOverlay();
  try{
   if(!overlay||!track||!fill)throw new Error('Tela de instalação indisponível.');
   if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
@@ -2770,24 +2655,6 @@ const APP_UPDATE_INTERVAL=APP_PROFILE==='desktop'?5*60*1000:20000;
 let appUpdateCheckRunning=false;
 let appUpdateDismissedVersion='';
 let appUpdatePending=null;
-
-function compareAppVersions(a,b){
- const left=String(a||'').split('.').map(x=>Number.parseInt(x,10));
- const right=String(b||'').split('.').map(x=>Number.parseInt(x,10));
- if(left.length!==3||right.length!==3||[...left,...right].some(x=>!Number.isInteger(x)||x<0))return 0;
- for(let i=0;i<3;i++){
-  if(left[i]>right[i])return 1;
-  if(left[i]<right[i])return -1;
- }
- return 0;
-}
-
-function validAppVersion(value){
- const parts=String(value||'').split('.');
- return parts.length===3&&parts.every(part=>
-  part.length>0&&[...part].every(character=>character>='0'&&character<='9')
- );
-}
 
 function showAppUpdate(release){
  if(!release||!$('overlay').hidden)return;
