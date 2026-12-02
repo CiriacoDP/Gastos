@@ -270,7 +270,7 @@ function renderDesktopDashboardExtras(monthEntries){
 }
 
 window.renderDesktopDashboardExtras=renderDesktopDashboardExtras;
-window.renderGeralDesktop=renderGeralDesktop;
+
 
 /* Ferramenta visual de inspeção: exclusiva do perfil desktop. */
 window.initDesktopVisualDeveloperMode=function(){
