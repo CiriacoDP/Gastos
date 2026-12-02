@@ -4,6 +4,17 @@
 })();
 
 /* Interface completa e independente do perfil mobile. */
+(function showMobileUpdateHandoff(){
+ if(document.documentElement.dataset.appUpdateHandoff!=='true')return;
+ const overlay=document.getElementById('mobileUpdateInstallOverlay');
+ if(!overlay)return;
+ overlay.hidden=false;
+ overlay.classList.add('is-visible');
+ const fill=overlay.querySelector('.mobile-update-install-track span');
+ if(fill)fill.style.width='100%';
+})();
+
+
 function syncMobileHeaderHeading(){
  if(window.__overviewProfile!=='mobile')return;
  const activeView=document.querySelector('.view.active');
