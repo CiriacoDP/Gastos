@@ -269,40 +269,6 @@ function renderDesktopDashboardExtras(monthEntries){
  }
 }
 
-function renderGeralDesktop(monthEntries){
- if(APP_PROFILE!=='desktop')return;
- const root=$('geralDashboard');
- if(!root)return;
- const income=monthEntries.filter(x=>x.tipo==='Entrada');
- const expenses=monthEntries.filter(x=>x.tipo!=='Entrada');
- const totalIncome=sum(income),totalExpense=sum(expenses);
- const paid=expenses.filter(x=>x.pago),pending=expenses.filter(x=>!x.pago);
- const paidTotal=sum(paid),pendingTotal=sum(pending);
- const balance=totalIncome-totalExpense;
- const pct=totalExpense?Math.round(paidTotal/totalExpense*100):0;
- const put=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
- put('geralMonthLabel',monthLabel(month));
- put('geralBalance',money(balance));
- put('geralIncome',money(totalIncome));
- put('geralExpense',money(totalExpense));
- put('geralPending',money(pendingTotal));
- put('geralPaid',money(paidTotal));
- put('geralPaidPct',pct+'%');
- const bar=$('geralPaidBar');if(bar)bar.style.width=pct+'%';
- put('geralPaidCaption',paid.length+' de '+expenses.length+' despesas pagas');
- const state=$('geralBalanceState');
- if(state){state.textContent=balance>0?'Saldo positivo':balance<0?'Saldo negativo':'Saldo equilibrado';state.classList.toggle('is-negative',balance<0);}
- const totals=new Map();
- expenses.forEach(item=>{const info=decodeCategory(item.categoria);const key=info.category||inferExpenseCategory(info.description)||'Sem categoria';totals.set(key,(totals.get(key)||0)+(Number(item.valor)||0));});
- const rows=[...totals.entries()].sort((a,b)=>b[1]-a[1]);
- const cat=$('geralCategories');
- if(cat)cat.innerHTML=rows.length?rows.slice(0,6).map(([key,value])=>'<div class="geral-category-row"><span>'+safe(EXPENSE_CATEGORY_META[key]?.label||key)+'</span><strong>'+money(value)+'</strong></div>').join(''):'<p class="geral-empty">Nenhuma despesa registrada neste mês.</p>';
- const pendingList=$('geralPendingList');
- if(pendingList)pendingList.innerHTML=pending.length?pending.slice().sort((a,b)=>(Number(a.dia)||99)-(Number(b.dia)||99)).slice(0,5).map(item=>{const info=decodeCategory(item.categoria);return '<div class="geral-list-row"><span>'+safe(info.description||item.pessoa||'Sem descrição')+'</span><strong>'+money(item.valor)+'</strong></div>';}).join(''):'<p class="geral-empty">Nenhuma despesa pendente.</p>';
- const recent=$('geralRecent');
- if(recent){const items=monthEntries.slice().reverse().slice(0,6);recent.innerHTML=items.length?items.map(item=>{const info=decodeCategory(item.categoria);const isIncome=item.tipo==='Entrada';return '<div class="geral-list-row"><span><b>'+safe(info.description||item.pessoa||'Sem descrição')+'</b><small>'+(isIncome?'Entrada':(EXPENSE_CATEGORY_META[info.category]?.label||info.category||'Despesa'))+' · '+(item.pago?(isIncome?'Recebida':'Paga'):(isIncome?'A receber':'Pendente'))+'</small></span><strong class="'+(isIncome?'geral-positive':'')+'">'+(isIncome?'+ ':'− ')+money(item.valor)+'</strong></div>';}).join(''):'<p class="geral-empty">Nenhum lançamento neste mês.</p>';}
-}
-
 window.renderDesktopDashboardExtras=renderDesktopDashboardExtras;
 window.renderGeralDesktop=renderGeralDesktop;
 
@@ -834,7 +800,7 @@ function render(){
  $('quickExpense').textContent=money(exp);
  $('quickDue').textContent=money(due);
  renderAnalytics(me);
- if(APP_PROFILE==='desktop'){window.renderOriginalDesktopResult?.(me);window.renderGeralDesktop?.(me);window.renderDesktopDashboardExtras?.(me);}
+ if(APP_PROFILE==='desktop'){window.renderOriginalDesktopResult?.(me);window.renderDesktopDashboardExtras?.(me);}
  renderIncomeView(me);
 
  const list=visible(outs).slice().reverse().sort((a,b)=>Number(!!a.pago)-Number(!!b.pago));
@@ -2489,13 +2455,11 @@ document.addEventListener('keydown',event=>{
 /* Navegação Prism — estrutura e animações do código de referência, integrada às telas do Gastos. */
 const TABS = [
   { key: 'home', label: 'Início', view: 'overview' },
-  { key: 'general', label: 'Geral', view: 'geral' },
   { key: 'income', label: 'Entradas', view: 'income' },
   { key: 'expense', label: 'Despesas', view: 'transactions' },
   { key: 'settings', label: 'Ajustes', view: 'connection' }
 ];
 const ICONS = {
-  general: '<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15v-6a1.5 1.5 0 0 0-1.5-1.5h-3A1.5 1.5 0 0 0 9 15.5v6H4.5A1.5 1.5 0 0 1 3 20z"/>',
   income: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8m-3.5-3.5L12 16l3.5-3.5"/>',
   expense: '<circle cx="12" cy="12" r="9"/><path d="M12 16V8m-3.5 3.5L12 8l3.5 3.5"/>',
