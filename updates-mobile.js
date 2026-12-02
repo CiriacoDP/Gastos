@@ -70,7 +70,7 @@ function isMobileUpdatesViewActive(){
 const MOBILE_UPDATE_SHARED_FILES=[
  'index.html','app.js','core.js','sw.js','updates-core.js','updates-mobile.js','updates-desktop.js','version.json','manifest.webmanifest',
  'appearance.css','appearance-mobile.css','desktop/manual-light-theme.css','mobile/manual-light-theme.css','navigation.css','mobile-navigation.css',
- 'mobile-navigation.js','navigation.js','overview-mobile.html','overview-mobile.css',
+ 'overview-mobile.html','overview-mobile.css',
  'desktop/desktop-ui.js','mobile/mobile-ui.js','mobile/payment-scanner.js',
  'mobile/screens/overview/index.html','mobile/screens/income/index.html','mobile/screens/expenses/index.html',
  'mobile/screens/settings/index.html','mobile/screens/settings/personalization/index.html','mobile/screens/settings/personalization/styles.css',
