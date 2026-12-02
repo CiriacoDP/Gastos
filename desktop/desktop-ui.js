@@ -2291,14 +2291,16 @@ function exportLoadedEntriesJson() {
 
 
 /* Estado de filtros e meta do painel, associados à interface. */
-let amountFilter = 0;function visible(list){
+let amountFilter = 0;
+function visible(list){
  return filterEntriesByCriteria(list,{
   query:$('listSearch')?.value||'',filter,detailFilter,importantFilter,amountFilter,
   selectedCategoryFilters,decodeCategory,inferExpenseCategory,money,searchText
  });
 }
 
-let incomeFilter='all';function visibleIncome(list){
+let incomeFilter='all';
+function visibleIncome(list){
  return filterIncomeEntriesByCriteria(list,{
   query:$('incomeSearch')?.value||'',filter:incomeFilter,decodeCategory,money,searchText
  });
