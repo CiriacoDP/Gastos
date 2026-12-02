@@ -1186,6 +1186,8 @@ function searchText(value){
   .trim();
 }
 
+let amountFilter = 0;
+
 function visible(list){
  const rawQuery=($('listSearch')?.value||'').trim();
  const query=searchText(rawQuery);
@@ -1198,6 +1200,7 @@ function visible(list){
   if(detailFilter==='fixed'&&(x.tipo==='Entrada'||category.nature!=='Fixa'))return false;
   if(detailFilter==='variable'&&(x.tipo==='Entrada'||category.nature!=='Variável'))return false;
   if(importantFilter&&!category.important)return false;
+  if(amountFilter>0&&Number(x.valor)>amountFilter)return false;
   if(selectedCategoryFilters.size){
    const effectiveCategory=category.category||inferExpenseCategory(category.description)||'Sem categoria';
    if(!selectedCategoryFilters.has(effectiveCategory))return false;
@@ -2844,6 +2847,7 @@ function updateAdvancedFilterUI(){
  if(detailFilter==='variable')selected.push('Variáveis');
  selectedCategoryFilters.forEach(key=>selected.push(EXPENSE_CATEGORY_META[key]?.label||key));
  if(importantFilter)selected.push('Importantes');
+ if(amountFilter>0)selected.push('Até '+money(amountFilter));
  const count=selected.length;
  $('filterActiveCount').textContent=count;
  $('filterActiveCount').hidden=!count;
@@ -2852,6 +2856,7 @@ function updateAdvancedFilterUI(){
  $('importantFilterOption').classList.toggle('active',importantFilter);
  $('importantFilterOption').setAttribute('aria-pressed',String(importantFilter));
  [...$('natureFilterOptions').querySelectorAll('[data-detail-filter]')].forEach(button=>button.classList.toggle('active',button.dataset.detailFilter===detailFilter));
+ [...$('amountFilterOptions').querySelectorAll('[data-amount-filter]')].forEach(button=>button.classList.toggle('active',Number(button.dataset.amountFilter)===amountFilter));
 }
 $('filterToggle').addEventListener('click',()=>{
  const panel=$('advancedFilters');
@@ -2864,6 +2869,13 @@ $('natureFilterOptions').addEventListener('click',e=>{
  const button=e.target.closest('[data-detail-filter]');
  if(!button)return;
  detailFilter=button.dataset.detailFilter;
+ updateAdvancedFilterUI();
+ render();
+});
+$('amountFilterOptions').addEventListener('click',e=>{
+ const button=e.target.closest('[data-amount-filter]');
+ if(!button)return;
+ amountFilter=Number(button.dataset.amountFilter)||0;
  updateAdvancedFilterUI();
  render();
 });
@@ -2884,6 +2896,7 @@ $('importantFilterOption').addEventListener('click',()=>{
 });
 $('clearAdvancedFilters').addEventListener('click',()=>{
  detailFilter='all';
+ amountFilter=0;
  importantFilter=false;
  selectedCategoryFilters.clear();
  updateAdvancedFilterUI();
