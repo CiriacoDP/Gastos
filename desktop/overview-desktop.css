@@ -4307,69 +4307,6 @@ body.settings-detail-open main.shell,#connection.active,#connection .settings-su
 .settings-connection-screen .settings-connection-form
 {padding:18px 17px;border-radius:20px}
 }
-.settings-detail-screen
-{width:100%;max-width:850px;margin:0 auto}
-.settings-detail-screen-header
-{margin:0 0 22px!important}
-.settings-detail-screen-header .settings-back-button
-{font-size:15px!important;font-weight:650!important}
-.settings-detail-intro
-{width:100%;margin:0 auto 22px;padding:24px 22px 22px;border:1px solid var(--sep);border-radius:22px;background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--card) 90%,var(--fill)));box-shadow:var(--shadow)}
-.settings-detail-icon
-{display:grid;place-items:center;width:54px;height:54px;margin-bottom:17px;border-radius:15px;background:color-mix(in srgb,var(--blue) 12%,var(--fill));color:var(--blue)}
-.settings-detail-icon svg
-{width:29px;height:29px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.settings-detail-intro h1
-{margin:0 0 7px;color:var(--ink);font-size:25px;font-weight:780;letter-spacing:-.65px}
-.settings-detail-intro p
-{max-width:680px;margin:0;color:var(--mut);font-size:14px;line-height:1.5}
-.settings-detail-screen>.settings-card
-{width:100%;max-width:none;margin:0;padding:20px 22px;border-radius:22px;box-sizing:border-box}
-@media(max-width:979px){.settings-detail-screen-header
-{margin-bottom:18px!important}
-.settings-detail-intro
-{padding:21px 19px 19px;margin-bottom:17px;border-radius:20px}
-.settings-detail-icon
-{width:49px;height:49px;margin-bottom:14px}
-.settings-detail-intro h1
-{font-size:24px}
-.settings-detail-intro p
-{font-size:13px;line-height:1.45}
-.settings-detail-screen>.settings-card
-{padding:18px 17px;border-radius:20px}
-}
-#settingsData .pdf-export-panel
-{display:flex;flex-direction:column;align-items:stretch;gap:12px}
-#settingsData .pdf-export-copy
-{width:100%;min-width:0}
-#settingsData .pdf-export-copy strong,#settingsData .pdf-export-copy small
-{display:block;white-space:normal;overflow-wrap:anywhere}
-#settingsData .pdf-export-button
-{width:100%!important;max-width:100%;flex:0 0 auto;min-height:46px;white-space:normal;text-align:center}
-#settingsData .settings-action-row
-{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:420px){#settingsData .settings-action-row
-{grid-template-columns:1fr}
-#settingsData .pdf-export-panel
-{padding:12px}
-}
-.settings-detail-screen-header .settings-back-button
-{gap:8px;font-size:16px!important}
-.settings-detail-screen-header .settings-back-button svg
-{width:22px;height:22px;flex:none}
-.settings-connection-intro,.settings-detail-intro
-{
- padding:0!important;
- border:0!important;
- border-radius:0!important;
- background:transparent!important;
- box-shadow:none!important;
-}
-.settings-connection-intro,.settings-detail-intro
-{margin-top:0!important}
-@media(max-width:979px){.settings-connection-intro,.settings-detail-intro
-{padding:0!important}
-}
 /* Cards principais do resumo: altura independente conforme o conteúdo (desktop). */
 @media(min-width:980px)
 {
@@ -4474,45 +4411,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 @media(prefers-reduced-motion:reduce){.desktop-update-notice{animation:none!important}}
 
 
-.weekly-report-card .preference-field{margin-top:15px}
-.weekly-report-card .preference-field>label{display:block;margin:0 0 7px;color:var(--mut);font-size:12px;font-weight:650;letter-spacing:.1px}
-.weekly-report-card .settings-select{display:block;width:100%;min-height:46px;padding:0 12px;border:1px solid var(--sep);border-radius:11px;background:var(--fill);color:var(--ink);font:inherit;font-size:13px}
-.weekly-report-card .settings-select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 14%,transparent)}
-.weekly-report-card .preferences-switches{margin-top:18px;border-top:1px solid var(--sep)}
-.weekly-report-card .settings-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:61px;padding:12px 2px;border-bottom:1px solid var(--sep)}
-.weekly-report-card .settings-switch-row strong{display:block;font-size:13px;font-weight:700}
-.weekly-report-card .settings-switch-row small{display:block;margin-top:3px;color:var(--mut);font-size:11px;line-height:1.4}
-.weekly-report-card .settings-switch-row input{width:19px;height:19px;flex:0 0 19px;accent-color:var(--blue)}
-.weekly-report-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.weekly-report-actions button{flex:1 1 180px;min-height:44px}
-.weekly-report-note{margin:14px 0 0;color:var(--mut);font-size:12px;line-height:1.5}
-.weekly-report-id{max-width:58%;overflow-wrap:anywhere;text-align:right}
-.weekly-report-history-title{margin-top:20px!important;padding-top:14px;border-top:1px solid var(--sep)}
-.weekly-report-history{display:grid;gap:0}
-.weekly-report-history-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--sep);font-size:12px}
-.weekly-report-history-item time{color:var(--mut);white-space:nowrap}
-@media(max-width:979px){.weekly-report-card{padding:18px!important}.weekly-report-actions button{flex-basis:100%}.weekly-report-history-item{flex-direction:column;gap:3px}.weekly-report-id{max-width:58%}}
-
-/* Conta Google */
-.google-account-icon
-{background:#4285f4}
-
-.google-account-card{display:flex;flex-direction:column;gap:16px}
-.google-account-current{display:flex;align-items:center;gap:14px;min-width:0}
-.google-account-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--accent,#4285f4);color:#fff;font-weight:700}
-.google-account-avatar img{width:100%;height:100%;object-fit:cover}
-.google-account-identity{display:flex;flex-direction:column;gap:4px;min-width:0}
-.google-account-identity strong,.google-account-identity span{overflow-wrap:anywhere}
-.google-account-status{margin:0;color:var(--muted,#7b8490)}
-.google-account-signin{min-height:44px}
-.google-account-signin[hidden],.google-account-signout[hidden]{display:none}
-.google-account-signout{align-self:flex-start}
-
-
-/* Ajustes visuais da tela Sobre */
-.settings-detail-header.settings-detail-screen-header{translate:-1px 3px}
-
-
 /* Cabeçalho unificado: mesma faixa estrutural em todas as telas. */
 #appHeader>.bar,
 .view>.view-heading,
@@ -4538,28 +4436,11 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 @media(max-width:979px),(hover:none) and (pointer:coarse){
  #appHeader>.bar{min-height:60px}
  .view>.view-heading,
- .settings-detail-screen>.settings-detail-header,
- .settings-detail-screen>.settings-detail-intro{min-height:60px}
+ .settings-detail-screen>.settings-detail-header{min-height:60px}
 }
 
 
-/* Ajustes exportados pelo inspetor: Modo desenvolvedor (somente desktop). */
-@media(min-width:980px) and (hover:hover) and (pointer:fine){
- #settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>h1{translate:29px -1px}
- #settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>p{translate:-226px 52.4844px}
- #settingsDeveloper>section.settings-detail-intro:nth-of-type(1){translate:27px 3.27084px}
-  #settingsDeveloper>section.card.settings-card.preferences-card.developer-settings-card:nth-of-type(2){translate:27.9948px 32.7031px}
- #settingsDeveloper>section.settings-detail-intro:nth-of-type(1)>div.settings-detail-icon{width:69px;max-width:59.5px}
-}
 
- 
-/* Visão geral — acabamento profissional e distribuição dos cards. */
-@media (min-width:980px) and (hover:hover) and (pointer:fine){
- #overview .summary{
-  display:flex;
-  flex-direction:column;
-  justify-content:flex-start;
- }
  #overview .summary-topline{align-items:center;gap:16px}
  #overview .summary #balance{
   margin:18px 0 6px;
