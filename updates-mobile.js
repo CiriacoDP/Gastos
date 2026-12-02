@@ -341,3 +341,64 @@ async function checkMobileUpdatesTab(){
  setMobileUpdateFeedback(false);
  await new Promise(resolve=>setTimeout(resolve,450));
 }
+
+
+window.initMobileAppUpdateBindings=function(){
+ const flowTestButton=document.getElementById('mobileUpdateFlowTest');
+ if(flowTestButton&&typeof runMobileUpdateFlowTest==='function')flowTestButton.addEventListener('click',runMobileUpdateFlowTest);
+ $('mobileUpdateInlineLater')?.addEventListener('click',()=>{
+  if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;
+  if(typeof clearMobileInlineUpdate==='function')clearMobileInlineUpdate();
+ });
+ const updateUrl=new URL(window.location.href);
+ const updateHandoff=updateUrl.searchParams.has('_app_update');
+ const finishMobileUpdateOverlay=()=>{
+  const overlay=document.getElementById('mobileUpdateInstallOverlay');
+  if(overlay){
+   overlay.classList.remove('is-visible');
+   setTimeout(()=>{
+    overlay.hidden=true;
+    overlay.querySelector('.mobile-update-install-track')?.classList.remove('is-complete');
+   },1250);
+  }
+  delete document.documentElement.dataset.appUpdateHandoff;
+ };
+ window.addEventListener('app-update-installed',finishMobileUpdateOverlay);
+ if(updateHandoff){
+  Promise.resolve(window.__appInitialLoadReady).then(()=>{
+   window.dispatchEvent(new Event('app-update-installed'));
+   clearAppUpdateHandoff();
+   toast('Atualização instalada e pronta.');
+  }).catch(()=>{
+   finishMobileUpdateOverlay();
+   clearAppUpdateHandoff();
+   toast('A versão abriu, mas não foi possível concluir o carregamento online.',true);
+  });
+ }else clearAppUpdateHandoff();
+};
+window.prepareMobileAppUpdateInstall=async function(pending,nowBtn,laterBtn){
+ setMobileUpdateButtonState('installing');
+ const overlay=document.getElementById('mobileUpdateInstallOverlay');
+ const track=overlay?.querySelector('.mobile-update-install-track');
+ const fill=track?.querySelector('span');
+ try{
+  if(!overlay||!track||!fill)throw new Error('Tela de instalação indisponível.');
+  if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
+  track.hidden=false;track.classList.remove('is-complete');fill.style.width='0%';overlay.hidden=false;
+  requestAnimationFrame(()=>overlay.classList.add('is-visible'));
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  fill.style.width='40%';
+  if(mobileUpdateValidatedKey!==pending.key)await installMobileUpdateNow(pending);
+  fill.style.width='100%';track.classList.add('is-complete');track.hidden=true;
+  return true;
+ }catch(error){
+  if(overlay){overlay.classList.remove('is-visible');overlay.hidden=true;}
+  if(track)track.hidden=false;
+  if(nowBtn){nowBtn.disabled=false;nowBtn.textContent='Atualizar agora';}
+  if(laterBtn)laterBtn.disabled=false;
+  setMobileUpdateButtonState('ready');
+  console.error('[App Update] Falha ao preparar instalação:',error);
+  toast('Falha na instalação: '+String(error?.message||error||'Erro desconhecido').slice(0,220),true);
+  return false;
+ }
+};
