@@ -1,10 +1,11 @@
 {
-  "version": "2.24.4",
-  "desktop": "2.16.17",
+  "version": "2.24.5",
+  "desktop": "2.16.18",
   "mobile": "2.19.30",
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Adiciona filtro de valor máximo às despesas, com limites predefinidos e atualização imediata da lista.",
     "Remove o cabeçalho compartilhado do mobile; a Visão geral mantém seus controles em um cabeçalho próprio e cada tela preserva sua estrutura independente.",
     "Alinha as áreas seguras superior e inferior do iPhone ao tema ativo do aplicativo, acompanhando também a troca automática entre claro e escuro.",
     "Corrige a acumulação de cabeçalhos no mobile, garantindo apenas um título ativo no cabeçalho global ao alternar entre telas.",
@@ -87,6 +88,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Implementa a lógica de filtragem por valor máximo e a indicação do filtro ativo.",
       "Corrige a limpeza do título móvel quando o marcador original é removido durante a troca de telas; impede cabeçalhos órfãos e duplicados.",
       "Atualiza o carregamento dos estilos para usar a versão publicada, evitando CSS antigo em cache.",
       "Separa os ajustes exportados/importados do inspetor visual por perfil, impedindo vazamento entre desktop e mobile.",
@@ -124,6 +126,7 @@
       "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
     ],
     "desktop": [
+      "Adiciona à aba Filtros as opções de valor máximo: R$ 30, R$ 50, R$ 100, R$ 200 e R$ 500.",
       "Corrige a grade superior da Visão geral removendo grid-column/grid-row auto que anulavam grid-area; mobile permanece inalterado.",
       "Cabeçalho desktop sem pílulas: texto de última atualização ao lado do botão Atualizar; nome repetido ocultado.",
       "Saldo como primeiro bloco, categorias à direita, despesas pagas abaixo do saldo e grade de desempenho com alturas uniformes.",
