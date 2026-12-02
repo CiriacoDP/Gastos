@@ -4230,9 +4230,9 @@ body.settings-detail-open main.shell
 {min-height:44px;font-size:13px}
 }
 @media(min-width:1100px){body.settings-detail-open
-{padding-left:28px!important}
+{padding:0 30px 36px 270px!important}
 body.settings-detail-open header.shell,body.settings-detail-open main.shell
-{width:min(calc(100% - 48px),1160px)!important;max-width:1160px!important;margin-left:auto!important;margin-right:auto!important}
+{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
 }
 .settings-connection-screen .settings-back-button
 {
