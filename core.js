@@ -91,3 +91,26 @@ function formatAmountField(value){
 function entryFingerprint(item){
  return JSON.stringify([String(item.id),item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago]);
 }
+
+/* Consolidação financeira mensal compartilhada pelos perfis. */
+function calculateMonthlyTotals(items){
+ const incomes=items.filter(item=>item.tipo==='Entrada');
+ const expenses=items.filter(item=>item.tipo!=='Entrada');
+ const paidExpenses=expenses.filter(item=>item.pago);
+ const pendingExpenses=expenses.filter(item=>!item.pago);
+ const receivedIncomes=incomes.filter(item=>item.pago);
+ const pendingIncomes=incomes.filter(item=>!item.pago);
+ const incomeTotal=sum(incomes);
+ const expenseTotal=sum(expenses);
+ const paidExpenseTotal=sum(paidExpenses);
+ const pendingExpenseTotal=sum(pendingExpenses);
+ const receivedIncomeTotal=sum(receivedIncomes);
+ const pendingIncomeTotal=sum(pendingIncomes);
+ return {
+  incomes,expenses,paidExpenses,pendingExpenses,receivedIncomes,pendingIncomes,
+  incomeTotal,expenseTotal,paidExpenseTotal,pendingExpenseTotal,
+  receivedIncomeTotal,pendingIncomeTotal,
+  balance:incomeTotal-expenseTotal,
+  availableAfterPaid:receivedIncomeTotal-paidExpenseTotal
+ };
+}
