@@ -1,10 +1,11 @@
 {
-  "version": "2.24.16",
+  "version": "2.24.17",
   "desktop": "2.16.23",
-  "mobile": "2.19.36",
+  "mobile": "2.19.37",
   "ready": true,
   "releasedAt": "2026-12-02",
   "notes": [
+    "Corrige o atualizador mobile: valida somente arquivos compartilhados e do perfil mobile, sem consultar arquivos exclusivos do desktop.",
     "Atualização de teste: incremento de +1 nas versões Shared, Desktop e Mobile.",
     "Incrementa em um nível as versões Shared, Desktop e Mobile para sinalizar uma nova atualização.",
     "Remove declaração duplicada de privacyMode que causava SyntaxError e interrompia a execução do aplicativo.",
