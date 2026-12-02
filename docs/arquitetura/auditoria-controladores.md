@@ -1,0 +1,129 @@
+# Auditoria da separação dos controladores
+
+Branch: `refactor/concluir-separacao-perfis`  
+Base: `main`  
+Escopo: `desktop/desktop-ui.js`, `mobile/mobile-ui.js`, `core.js` e `app.js`.
+
+## Resultado da primeira classificação
+
+A auditoria confirmou **67 nomes de funções presentes nos dois controladores**. A classificação foi feita pela responsabilidade e pelas dependências, não apenas pelo nome.
+
+### 1. Núcleo compartilhado — extraído
+
+Estas funções não dependem do DOM nem de elementos visuais e agora têm uma única implementação em `core.js`:
+
+| Função | Responsabilidade |
+|---|---|
+| `parseAmountField` | Interpretar valores monetários digitados |
+| `formatAmountField` | Normalizar a apresentação de valores monetários |
+| `entryFingerprint` | Gerar identidade estável dos dados de um lançamento |
+
+### 2. Serviço compartilhado da aplicação — extraído
+
+Estas funções são utilitários de aplicação, não componentes visuais nem regras financeiras. Agora têm uma única implementação em `app.js`:
+
+| Função | Responsabilidade |
+|---|---|
+| `compareAppVersions` | Comparar versões semânticas do aplicativo |
+| `validAppVersion` | Validar o formato de versão |
+| `createWeeklyReportInstallationId` | Criar identificador da instalação |
+| `formatWeeklyReportDate` | Formatar datas do relatório |
+| `weeklyReportDefaults` | Definir valores padrão do relatório semanal |
+
+### 3. Comportamento de interface — manter separado por perfil
+
+Estas 42 funções manipulam DOM, formulários, eventos, navegação, feedback, apresentação ou elementos específicos das telas. Permanecem nos respectivos controladores para que a interface mobile não passe a depender da estrutura desktop, nem o contrário.
+
+- `appAlert`
+- `appConfirm`
+- `applyAppearance`
+- `applyScreenSettings`
+- `categoryIconMarkup`
+- `closeAppUpdate`
+- `closeSheet`
+- `downloadSettingsFile`
+- `handleRowClick`
+- `initAppSettings`
+- `initPrivacyMode`
+- `initWeeklyReportSettings`
+- `message`
+- `openSettingsPage`
+- `openSheet`
+- `render`
+- `renderAnalytics`
+- `renderCategoryBreakdown`
+- `renderCategoryFilterOptions`
+- `renderGoogleAccount`
+- `renderIncomeView`
+- `renderWeeklyReportSettings`
+- `select`
+- `setDisplayedVersionRows`
+- `setIncomeSearchOpen`
+- `setLastSyncLabel`
+- `setNature`
+- `setPendingDeleteState`
+- `setPrivacyMode`
+- `setStatus`
+- `setTransactionSearchOpen`
+- `setType`
+- `showAppDialog`
+- `showAppUpdate`
+- `showBanner`
+- `showPendingReminder`
+- `showSettingsHome`
+- `startVoiceEntry`
+- `switchView`
+- `syncPrivacyHistoryTitles`
+- `toast`
+- `updateAdvancedFilterUI`
+
+### 4. Responsabilidades mistas — separar em etapas próprias
+
+Estas 17 funções misturam interface com regras, persistência, integração externa ou processamento de dados. Não devem ser movidas integralmente para o núcleo: primeiro será necessário separar a parte independente de UI e manter um adaptador em cada perfil.
+
+| Função | Parte a centralizar | Parte que permanece no perfil |
+|---|---|---|
+| `checkForAppUpdate` | consulta, validação e decisão de atualização | mensagens, estados e apresentação do aviso |
+| `exportLoadedEntriesCsv` | serialização CSV e regras de exportação | download e feedback |
+| `exportLoadedEntriesJson` | montagem e serialização do backup | download e feedback |
+| `exportMonthPdf` | cálculos e composição dos dados do relatório | layout e geração visual do PDF |
+| `fillEntryFromSpeech` | interpretação do texto e extração dos campos | preenchimento e estado do formulário |
+| `initAppUpdateChecker` | política de consulta e estado do verificador | eventos e apresentação por perfil |
+| `initGoogleAccount` | fluxo de autenticação e estado da conta | botões, mensagens e renderização |
+| `loadGoogleIdentityServices` | carregamento do SDK externo | estado visual de carregamento e erro |
+| `persistWeeklyReportSettings` | validação e persistência das preferências | leitura dos campos e feedback |
+| `readAppSettings` | leitura e normalização das preferências | aplicação das preferências na interface |
+| `readGoogleAccount` | leitura e validação dos dados persistidos da conta | exibição dos dados |
+| `readWeeklyReportSettings` | leitura e normalização da configuração | atualização dos controles |
+| `saveAppSettings` | persistência das preferências | feedback visual |
+| `saveOverviewBudget` | validação financeira e comando de gravação | leitura do formulário e mensagens |
+| `validateEditingSnapshot` | verificação de integridade do lançamento | confirmação e alertas da interface |
+| `visible` | predicados de filtro dos lançamentos | leitura dos controles e filtros ativos |
+| `visibleIncome` | predicados de filtro das entradas | leitura dos controles e filtros ativos |
+
+## Alterações já realizadas nesta branch
+
+1. Extraídas para `core.js` as três funções financeiras puras da seção 1.
+2. Extraídas para `app.js` as cinco funções utilitárias da seção 2.
+3. Removidas as implementações duplicadas correspondentes dos controladores desktop e mobile.
+4. Mantidos os nomes globais das funções, evitando alterar os pontos de chamada existentes.
+5. Preservada a separação dos controladores e a estrutura independente das telas.
+
+## Validação realizada
+
+- Sintaxe JavaScript verificada em `core.js`, `app.js`, `desktop/desktop-ui.js` e `mobile/mobile-ui.js`.
+- Testes rápidos dos utilitários extraídos: interpretação de `1.234,56`, formatação de `1234.5`, fingerprint de lançamento e comparação/validação de versão.
+- As três funções financeiras extraídas aparecem uma única vez em `core.js` e não permanecem nos controladores.
+- As cinco funções utilitárias extraídas aparecem uma única vez em `app.js` e não permanecem nos controladores.
+- Os controladores passaram de 67 para **59 nomes duplicados**.
+
+## Pendências antes de concluir a fase
+
+- Separar os 17 casos mistos descritos na seção 4.
+- Revisar dependências globais e ordem de inicialização após cada extração.
+- Validar o fluxo real de criar, editar, excluir e pagar lançamentos.
+- Validar atualização, exportações, autenticação, configurações e relatório semanal.
+- Fazer validação visual independente em desktop e em dispositivo mobile.
+- Comparar o resultado final com `main` e abrir PR para revisão.
+
+**Status:** fase em andamento. Nenhuma alteração foi integrada à `main`.
