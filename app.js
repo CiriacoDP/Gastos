@@ -1759,13 +1759,6 @@ function fillEntryFromSpeech(transcript){
  else toast('Lançamento interpretado. Confira os campos antes de salvar.');
 }
 
-document.addEventListener('click',event=>{
- if(quickAddMenu&&!quickAddMenu.hidden&&!event.target.closest('#mobileNavigation'))toggleQuickAddMenu(false);
-});
-document.addEventListener('keydown',event=>{
- if(event.key==='Escape')toggleQuickAddMenu(false);
-});
-
 document.querySelectorAll('#goTransactions, #mobile-goTransactions').forEach(button=>button.addEventListener('click',()=>switchView('transactions')));
 
 document.querySelectorAll('.new-entry').forEach(btn=>{
