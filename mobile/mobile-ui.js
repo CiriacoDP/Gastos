@@ -4,15 +4,41 @@
  if(!document.getElementById('updateOverlay'))document.body.insertAdjacentHTML('beforeend',"<div class=\"update-overlay\" id=\"updateOverlay\" hidden>\n <section class=\"update-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"updateTitle\" aria-describedby=\"updateDescription\">\n  <div class=\"update-card-top\">\n   <span class=\"update-status-pill\"><i></i> Nova versão disponível</span>\n   <span class=\"update-version-mark\" aria-hidden=\"true\">\n    <svg viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n   </span>\n  </div>\n  <div class=\"update-card-copy\">\n   <h2 id=\"updateTitle\">Tem novidade no Meu dinheiro!</h2>\n   <p id=\"updateDescription\">Uma nova versão está pronta para instalação.</p>\n  </div>\n  <div class=\"update-version-comparison\">\n   <div><small>Versão atual</small><strong id=\"updateCurrentVersion\">v2.9.31</strong></div>\n   <span aria-hidden=\"true\">→</span>\n   <div><small>Nova versão</small><strong id=\"updateNewVersion\">v2.9.31</strong></div>\n  </div>\n  <div class=\"update-release-notes\" id=\"updateReleaseNotes\" aria-label=\"Novidades desta versão\"></div>\n  <button class=\"primary update-now-button\" id=\"updateNowBtn\" type=\"button\">Atualizar agora</button>\n  <button class=\"update-later-button\" id=\"updateLaterBtn\" type=\"button\">Depois</button>\n  <small class=\"update-data-note\">Seus lançamentos e configurações serão preservados.</small>\n </section>\n <small class=\"update-action-feedback\" id=\"updateActionFeedback\" aria-live=\"polite\" hidden>Preparando a atualização…</small>\n</div>\n\n<div class=\"toast\" id=\"toast\" role=\"status\"></div>\n\n<div class=\"app-dialog-overlay\" id=\"appDialogOverlay\" hidden>\n <section class=\"app-dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"appDialogTitle\" aria-describedby=\"appDialogMessage\">\n  <h2 id=\"appDialogTitle\">Aviso</h2>\n  <p id=\"appDialogMessage\"></p>\n  <div class=\"app-dialog-actions\" id=\"appDialogActions\"></div>\n </section>\n</div>\n\n");
 })();
 
+/* Estrutura da instalação mobile: criada uma única vez e reutilizada
+   pelo fluxo real, pelo handoff de atualização e pelo teste visual. */
+function ensureMobileUpdateInstallOverlay(){
+ let overlay=document.getElementById('mobileUpdateInstallOverlay');
+ if(!overlay){
+  overlay=document.createElement('div');
+  overlay.id='mobileUpdateInstallOverlay';
+  overlay.className='mobile-update-install-overlay';
+  overlay.hidden=true;
+  overlay.setAttribute('aria-hidden','true');
+  overlay.innerHTML='<div class="mobile-update-install-track"><span></span></div>';
+  document.body.appendChild(overlay);
+ }
+ let track=overlay.querySelector('.mobile-update-install-track');
+ if(!track){
+  track=document.createElement('div');
+  track.className='mobile-update-install-track';
+  overlay.appendChild(track);
+ }
+ let fill=track.querySelector('span');
+ if(!fill){
+  fill=document.createElement('span');
+  track.appendChild(fill);
+ }
+ if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
+ return {overlay,track,fill};
+}
+
 /* Interface completa e independente do perfil mobile. */
 (function showMobileUpdateHandoff(){
+ const {overlay,fill}=ensureMobileUpdateInstallOverlay();
  if(document.documentElement.dataset.appUpdateHandoff!=='true')return;
- const overlay=document.getElementById('mobileUpdateInstallOverlay');
- if(!overlay)return;
  overlay.hidden=false;
  overlay.classList.add('is-visible');
- const fill=overlay.querySelector('.mobile-update-install-track span');
- if(fill)fill.style.width='100%';
+ fill.style.width='100%';
 })();
 
 
@@ -2555,19 +2581,7 @@ function waitMobileUpdateTest(ms){return new Promise(resolve=>setTimeout(resolve
 async function runMobileUpdateFlowTest(){
  if(APP_PROFILE!=='mobile'||!isMobileUpdatesViewActive()||mobileUpdateFlowTestRunning)return;
  const button=$('manualUpdateCheck'),panel=$('mobileUpdateInline'),progress=$('mobileUpdateInlineProgress');
- let overlay=document.getElementById('mobileUpdateInstallOverlay');
- if(!overlay){
-  overlay=document.createElement('div');
-  overlay.id='mobileUpdateInstallOverlay';
-  overlay.className='mobile-update-install-overlay';
-  overlay.hidden=true;
-  overlay.setAttribute('aria-hidden','true');
-  document.body.appendChild(overlay);
- }
- let track=overlay.querySelector('.mobile-update-install-track');
- if(!track){track=document.createElement('div');track.className='mobile-update-install-track';overlay.appendChild(track);}
- let fill=track.querySelector('span');
- if(!fill){fill=document.createElement('span');track.appendChild(fill);}
+ const {overlay,track,fill}=ensureMobileUpdateInstallOverlay();
  if(!button||!panel||!progress){toast('Não foi possível iniciar o teste: elementos do card não encontrados.',true);return;}
  mobileUpdateFlowTestRunning=true;
  const originalPending=appUpdatePending,originalStage=mobileUpdateStageReady;
@@ -2736,9 +2750,7 @@ window.initMobileAppUpdateBindings=function(){
 };
 window.prepareMobileAppUpdateInstall=async function(pending,nowBtn,laterBtn){
  setMobileUpdateButtonState('installing');
- const overlay=document.getElementById('mobileUpdateInstallOverlay');
- const track=overlay?.querySelector('.mobile-update-install-track');
- const fill=track?.querySelector('span');
+ const {overlay,track,fill}=ensureMobileUpdateInstallOverlay();
  try{
   if(!overlay||!track||!fill)throw new Error('Tela de instalação indisponível.');
   if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
