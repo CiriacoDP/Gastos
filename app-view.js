@@ -774,3 +774,229 @@ function closeSheet(){
  },280);
 }
 
+
+
+/* Preferências, acessibilidade, relatório semanal e conta Google. */
+const SETTINGS_STORAGE_KEY = 'gastos2026_preferences_v1';
+const DEFAULT_SETTINGS = { appearance: 'system', privacyStartup: false, pendingReminder: true };
+let appSettings = { ...DEFAULT_SETTINGS };
+function readAppSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
+    appSettings = { ...DEFAULT_SETTINGS, ...saved, updateNotifications: false };
+  } catch (_) {
+    appSettings = { ...DEFAULT_SETTINGS };
+  }
+}
+function saveAppSettings() {
+  try {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
+  } catch (_) {
+    toast('Não foi possível salvar as preferências neste aparelho.', true);
+  }
+}
+
+const WEEKLY_REPORT_STORAGE_KEY = 'gastos2026_weekly_report_v1';
+let weeklyReportSettings=null;
+function weeklyReportDefaults() {
+  return {
+    email: '',
+    enabled: false,
+    day: '0',
+    time: '20:00',
+    period: 'previous_week',
+    installationId: '',
+    createdAt: '',
+    updatedAt: '',
+    lastSentAt: '',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
+    history: []
+  };
+}
+function createWeeklyReportInstallationId() {
+  const token = window.crypto?.randomUUID
+    ? window.crypto.randomUUID()
+    : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  return 'inst-' + token;
+}
+function readWeeklyReportSettings() {
+  const defaults = weeklyReportDefaults();
+  try {
+    const saved = JSON.parse(localStorage.getItem(WEEKLY_REPORT_STORAGE_KEY) || 'null');
+    weeklyReportSettings = saved && typeof saved === 'object' ? { ...defaults, ...saved } : defaults;
+  } catch (_) {
+    weeklyReportSettings = defaults;
+  }
+  if (!Array.isArray(weeklyReportSettings.history)) weeklyReportSettings.history = [];
+}
+function persistWeeklyReportSettings(eventLabel) {
+  const email = ($('weeklyReportEmail')?.value || '').trim();
+  const enabled = $('weeklyReportEnabled')?.checked === true;
+  if (enabled && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if ($('weeklyReportEnabled')) $('weeklyReportEnabled').checked = false;
+    toast('Informe um e-mail válido antes de ativar o relatório.', true);
+    return false;
+  }
+
+  const previousEnabled = weeklyReportSettings?.enabled === true;
+  const nowIso = new Date().toISOString();
+  weeklyReportSettings = {
+    ...(weeklyReportSettings || weeklyReportDefaults()),
+    email,
+    enabled,
+    day: $('weeklyReportDay')?.value ?? '0',
+    time: $('weeklyReportTime')?.value || '20:00',
+    period: $('weeklyReportPeriod')?.value || 'previous_week',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
+    installationId: weeklyReportSettings?.installationId || createWeeklyReportInstallationId(),
+    createdAt: weeklyReportSettings?.createdAt || nowIso,
+    updatedAt: nowIso,
+    history: [...(weeklyReportSettings?.history || [])]
+  };
+
+  let activity = eventLabel || 'Configuração salva';
+  if (previousEnabled !== enabled) {
+    activity = enabled ? 'Ativação solicitada' : 'Relatório desativado';
+  }
+  weeklyReportSettings.history.unshift({ label: activity, at: nowIso });
+  weeklyReportSettings.history = weeklyReportSettings.history.slice(0, 10);
+
+  try {
+    localStorage.setItem(WEEKLY_REPORT_STORAGE_KEY, JSON.stringify(weeklyReportSettings));
+  } catch (_) {
+    toast('Não foi possível salvar a configuração neste aparelho.', true);
+    return false;
+  }
+
+  renderWeeklyReportSettings();
+  toast('Preferência salva neste aparelho. O envio remoto ainda não está conectado.', !enabled);
+  return true;
+}
+function initWeeklyReportSettings() {
+  readWeeklyReportSettings();
+  renderWeeklyReportSettings();
+  $('weeklyReportSave')?.addEventListener('click', () => persistWeeklyReportSettings('Configuração salva'));
+  $('weeklyReportEnabled')?.addEventListener('change', () => persistWeeklyReportSettings());
+  ['weeklyReportEmail', 'weeklyReportDay', 'weeklyReportTime', 'weeklyReportPeriod'].forEach((id) => {
+    $(id)?.addEventListener('change', () => persistWeeklyReportSettings('Preferências atualizadas'));
+  });
+  $('weeklyReportRemove')?.addEventListener('click', async () => {
+    if (!await appConfirm('Remover a configuração do relatório deste aparelho? O e-mail, a agenda, o identificador e o histórico local serão apagados.')) return;
+    try {
+      localStorage.removeItem(WEEKLY_REPORT_STORAGE_KEY);
+    } catch (_) {}
+    weeklyReportSettings = weeklyReportDefaults();
+    renderWeeklyReportSettings();
+    toast('Configuração removida deste aparelho.');
+  });
+}
+function initAppSettings() {
+  readAppSettings();
+  applyAppearance();
+  applyScreenSettings();
+
+  if ($('screenFontSetting')) $('screenFontSetting').value = appSettings.screenFont || 'normal';
+  if ($('screenDensitySetting')) $('screenDensitySetting').value = appSettings.screenDensity || 'normal';
+  if ($('screenBoldSetting')) $('screenBoldSetting').checked = !!appSettings.screenBold;
+  if ($('screenContrastSetting')) $('screenContrastSetting').checked = !!appSettings.screenContrast;
+  if ($('screenMotionSetting')) $('screenMotionSetting').checked = !!appSettings.screenReduceMotion;
+
+  $('screenFontSetting')?.addEventListener('change', () => {
+    appSettings.screenFont = $('screenFontSetting').value;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenDensitySetting')?.addEventListener('change', () => {
+    appSettings.screenDensity = $('screenDensitySetting').value;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenBoldSetting')?.addEventListener('change', () => {
+    appSettings.screenBold = $('screenBoldSetting').checked;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenContrastSetting')?.addEventListener('change', () => {
+    appSettings.screenContrast = $('screenContrastSetting').checked;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenMotionSetting')?.addEventListener('change', () => {
+    appSettings.screenReduceMotion = $('screenMotionSetting').checked;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+
+  if ($('appearanceSetting')) $('appearanceSetting').value = appSettings.appearance;
+  if ($('privacyStartupSetting')) $('privacyStartupSetting').checked = !!appSettings.privacyStartup;
+  if ($('pendingReminderSetting')) $('pendingReminderSetting').checked = appSettings.pendingReminder !== false;
+  if ($('aboutAppVersion')) $('aboutAppVersion').textContent = 'v' + APP_PROFILE_VERSION;
+
+  $('appearanceSetting')?.addEventListener('change', () => {
+    appSettings.appearance = $('appearanceSetting').value;
+    applyAppearance();
+    saveAppSettings();
+  });
+  $('privacyStartupSetting')?.addEventListener('change', () => {
+    appSettings.privacyStartup = $('privacyStartupSetting').checked;
+    setPrivacyMode(appSettings.privacyStartup);
+    saveAppSettings();
+  });
+  $('pendingReminderSetting')?.addEventListener('change', () => {
+    appSettings.pendingReminder = $('pendingReminderSetting').checked;
+    saveAppSettings();
+  });
+  $('exportCsvBtn')?.addEventListener('click', exportLoadedEntriesCsv);
+  $('exportMonthPdfBtn')?.addEventListener('click', exportMonthPdf);
+  $('backupJsonBtn')?.addEventListener('click', exportLoadedEntriesJson);
+}
+
+function initPrivacyMode(){
+ let saved=false;
+ try{saved=localStorage.getItem(PRIVACY_STORAGE_KEY)==='1'}catch(error){}
+ if(appSettings.privacyStartup)saved=true;
+ setPrivacyMode(saved,false);
+}
+
+$('privacyToggle').addEventListener('click',()=>setPrivacyMode(!privacyMode));
+
+
+const GOOGLE_OAUTH_CLIENT_ID='485834779228-hefgbjrm9ep37of97831c914rrdujj9d.apps.googleusercontent.com';
+const GOOGLE_ACCOUNT_STORAGE_KEY='gastos_google_account_v1';
+let googleIdentityScriptPromise=null;
+function loadGoogleIdentityServices(){
+ if(window.google?.accounts?.id)return Promise.resolve();
+ if(googleIdentityScriptPromise)return googleIdentityScriptPromise;
+ googleIdentityScriptPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
+  script.onload=()=>window.google?.accounts?.id?resolve():reject(new Error('O serviço de login Google não ficou disponível.'));
+  script.onerror=()=>reject(new Error('Não foi possível carregar o login Google.'));
+  document.head.appendChild(script);
+ });
+ return googleIdentityScriptPromise;
+}
+function readGoogleAccount(){
+ try{return JSON.parse(localStorage.getItem(GOOGLE_ACCOUNT_STORAGE_KEY)||'null')}catch(error){return null}
+}
+async function initGoogleAccount(){
+ const signIn=$('googleSignInButton');if(!signIn)return;
+ renderGoogleAccount(readGoogleAccount());
+ try{
+  await loadGoogleIdentityServices();
+  window.google.accounts.id.initialize({client_id:GOOGLE_OAUTH_CLIENT_ID,auto_select:false,callback:(response)=>{
+   try{
+    const encoded=response.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    const payload=JSON.parse(decodeURIComponent(escape(atob(encoded))));
+    const account={name:payload.name||'',email:payload.email||'',picture:payload.picture||''};
+    if(!account.email)throw new Error('O Google não retornou o e-mail da conta.');
+    localStorage.setItem(GOOGLE_ACCOUNT_STORAGE_KEY,JSON.stringify(account));renderGoogleAccount(account);
+   }catch(error){$('googleAccountStatus').textContent='Não foi possível ler os dados retornados pelo Google.';console.error('Falha ao processar o retorno do login Google:',error)}
+  }});
+  window.google.accounts.id.renderButton(signIn,{type:'standard',theme:'outline',size:'large',text:'signin_with',shape:'rectangular',logo_alignment:'left',width:280});
+ }catch(error){$('googleAccountStatus').textContent='Não foi possível carregar o login Google. Verifique sua conexão e tente novamente.';console.error(error)}
+ $('googleAccountSignOut')?.addEventListener('click',()=>{
+  try{localStorage.removeItem(GOOGLE_ACCOUNT_STORAGE_KEY)}catch(error){}
+  window.google?.accounts?.id?.disableAutoSelect();renderGoogleAccount(null);
+ });
+}
