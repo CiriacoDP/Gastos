@@ -571,6 +571,17 @@ function switchView(name){
    if(search){search.value='';$('clearSearch').hidden=true;if(!$('transactionSearch').classList.contains('search-collapsed'))setTransactionSearchOpen(false);}
   }
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));
+  const targetView=document.getElementById(name);
+  if(targetView){
+   console.log('[Configurações/Desktop] Estado da tela:',{
+    alvo:targetView,
+    classes:targetView.className,
+    display:getComputedStyle(targetView).display,
+    visibility:getComputedStyle(targetView).visibility,
+    opacity:getComputedStyle(targetView).opacity,
+    rect:targetView.getBoundingClientRect().toJSON()
+   });
+  }
   window.syncMobileHeaderHeading?.();
   const selected=name.startsWith('settings')?'connection':name;
   const selectedIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===selected);
