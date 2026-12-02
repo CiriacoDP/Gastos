@@ -1018,19 +1018,6 @@ $('privacyToggle').addEventListener('click',()=>setPrivacyMode(!privacyMode));
 
 const GOOGLE_OAUTH_CLIENT_ID='485834779228-hefgbjrm9ep37of97831c914rrdujj9d.apps.googleusercontent.com';
 const GOOGLE_ACCOUNT_STORAGE_KEY='gastos_google_account_v1';
-let googleIdentityScriptPromise=null;
-function loadGoogleIdentityServices(){
- if(window.google?.accounts?.id)return Promise.resolve();
- if(googleIdentityScriptPromise)return googleIdentityScriptPromise;
- googleIdentityScriptPromise=new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
-  script.onload=()=>window.google?.accounts?.id?resolve():reject(new Error('O serviço de login Google não ficou disponível.'));
-  script.onerror=()=>reject(new Error('Não foi possível carregar o login Google.'));
-  document.head.appendChild(script);
- });
- return googleIdentityScriptPromise;
-}
 async function initGoogleAccount(){
  const signIn=$('googleSignInButton');if(!signIn)return;
  renderGoogleAccount(readGoogleAccount());
