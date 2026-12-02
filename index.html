@@ -31,41 +31,24 @@ window.__onlineOnlyReady=(async()=>{
 <link rel="icon" type="image/png" sizes="180x180" href="./assets/app-icon.png">
 <title>Meu dinheiro</title>
 
-<link rel="stylesheet" href="./manual-light-theme.css?v=2.9.27" id="manualLightTheme" disabled>
+<link rel="stylesheet" id="manualLightTheme" disabled>
 
-<style>
-#mobileUpdateInstallOverlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(5,10,18,.72);-webkit-backdrop-filter:blur(19px) saturate(.72);backdrop-filter:blur(19px) saturate(.72);opacity:0;transition:opacity .2s ease}
-#mobileUpdateInstallOverlay[hidden]{display:none}
-#mobileUpdateInstallOverlay .mobile-update-install-track{width:min(58vw,220px);height:6px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.24)}
-#mobileUpdateInstallOverlay .mobile-update-install-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3998f5,#9bd4ff)}
-#mobileUpdateInstallOverlay.is-visible,
-html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!important;opacity:1!important}
-@media(prefers-reduced-motion:reduce){#mobileUpdateInstallOverlay{transition:none}}
-</style>
+
 </head>
 <body>
-<div class="mobile-update-install-overlay" id="mobileUpdateInstallOverlay" hidden aria-hidden="true">
- <div class="mobile-update-install-track"><span></span></div>
-</div>
+
 <script>
 (function(){
  const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
  const handoff=new URLSearchParams(location.search).has('_app_update');
  if(mobile&&handoff){
   document.documentElement.dataset.appUpdateHandoff='true';
-  const overlay=document.getElementById('mobileUpdateInstallOverlay');
-  if(overlay){
-   overlay.hidden=false;
-   overlay.classList.add('is-visible');
-   const fill=overlay.querySelector('.mobile-update-install-track span');
-   if(fill)fill.style.width='100%';
-  }
+
  }
 })();
 </script>
 
 <main class="shell">
- <div class="banner" id="banner" hidden></div>
  <section class="view active" id="overview"></section>
  <section class="view" id="geral" aria-label="Geral"></section>
  <section class="view" id="income"></section>
@@ -73,42 +56,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
  <div id="settingsProfile"></div>
 </main>
 
-<div class="update-overlay" id="updateOverlay" hidden>
- <section class="update-card" role="dialog" aria-modal="true" aria-labelledby="updateTitle" aria-describedby="updateDescription">
-  <div class="update-card-top">
-   <span class="update-status-pill"><i></i> Nova versão disponível</span>
-   <span class="update-version-mark" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-   </span>
-  </div>
-  <div class="update-card-copy">
-   <h2 id="updateTitle">Tem novidade no Meu dinheiro!</h2>
-   <p id="updateDescription">Uma nova versão está pronta para instalação.</p>
-  </div>
-  <div class="update-version-comparison">
-   <div><small>Versão atual</small><strong id="updateCurrentVersion">v2.9.31</strong></div>
-   <span aria-hidden="true">→</span>
-   <div><small>Nova versão</small><strong id="updateNewVersion">v2.9.31</strong></div>
-  </div>
-  <div class="update-release-notes" id="updateReleaseNotes" aria-label="Novidades desta versão"></div>
-  <button class="primary update-now-button" id="updateNowBtn" type="button">Atualizar agora</button>
-  <button class="update-later-button" id="updateLaterBtn" type="button">Depois</button>
-  <small class="update-data-note">Seus lançamentos e configurações serão preservados.</small>
- </section>
- <small class="update-action-feedback" id="updateActionFeedback" aria-live="polite" hidden>Preparando a atualização…</small>
-</div>
-
-<div class="toast" id="toast" role="status"></div>
-
-<div class="app-dialog-overlay" id="appDialogOverlay" hidden>
- <section class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
-  <h2 id="appDialogTitle">Aviso</h2>
-  <p id="appDialogMessage"></p>
-  <div class="app-dialog-actions" id="appDialogActions"></div>
- </section>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script>
 (async function loadOverviewProfile(){
  const onlineReady=await window.__onlineOnlyReady;
@@ -126,6 +73,8 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
  window.__appProfile=profile;
  window.__overviewProfile=profile;
  const styleVersion=encodeURIComponent(indexVersion);
+ const manualLightTheme=document.getElementById('manualLightTheme');
+ if(manualLightTheme)manualLightTheme.href='./'+profile+'/manual-light-theme.css?v='+styleVersion;
 
  const loadStyle=(href,errorMsg)=>new Promise((resolve,reject)=>{
   const link=document.createElement('link');
@@ -279,19 +228,10 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
 
   for(const [src,errorMsg] of [
    ['./core.js?v='+styleVersion,'Não foi possível carregar o núcleo do aplicativo.'],
-   ['./ui.js?v='+styleVersion,'Não foi possível carregar os componentes de interface.'],
-   ['./updates-core.js?v='+styleVersion,'Não foi possível carregar o núcleo de atualizações.']
   ])await loadScript(src,errorMsg);
 
-  const profileUpdateScript=profile==='mobile'
-   ? './updates-mobile.js?v='+styleVersion
-   : './updates-desktop.js?v='+styleVersion;
-  await loadScript(profileUpdateScript,'Não foi possível carregar as atualizações do perfil.');
   await loadScript('./data-service.js?v='+styleVersion,'Não foi possível carregar o serviço de dados.');
-  await loadScript('./ui-bridge.js?v='+styleVersion,'Não foi possível carregar a ponte de interface.');
 
-  const navScriptSrc=profile==='mobile'?'./mobile-navigation.js?v='+styleVersion:'./navigation.js?v='+styleVersion;
-  await loadScript(navScriptSrc,'Não foi possível iniciar a navegação do perfil.');
 
   const reloadOnProfileChange=()=>{if(mobileQuery.matches!==(profile==='mobile'))window.location.reload();};
   if(mobileQuery.addEventListener)mobileQuery.addEventListener('change',reloadOnProfileChange);
@@ -303,6 +243,10 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
     loadScript('./mobile/screens/test/screen.js?v='+verParam,'Não foi possível iniciar a tela Teste.')
    ]);
   }
+
+  const profileUiScript=profile==='mobile'?'./mobile/mobile-ui.js?v='+styleVersion:'./desktop/desktop-ui.js?v='+styleVersion;
+  await loadScript(profileUiScript,'Não foi possível carregar a interface específica do perfil.');
+  if(profile==='mobile')await loadScript('./mobile/payment-scanner.js?v='+styleVersion,'Não foi possível carregar o scanner de pagamentos mobile.');
 
   const app=document.createElement('script');
   app.src='./app.js?v='+styleVersion;

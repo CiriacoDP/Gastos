@@ -5479,3 +5479,11 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
 
  
 
+
+/* Tela de instalação de atualização exclusiva do mobile. */
+#mobileUpdateInstallOverlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(5,10,18,.72);-webkit-backdrop-filter:blur(19px) saturate(.72);backdrop-filter:blur(19px) saturate(.72);opacity:0;transition:opacity .2s ease}
+#mobileUpdateInstallOverlay[hidden]{display:none}
+#mobileUpdateInstallOverlay .mobile-update-install-track{width:min(58vw,220px);height:6px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.24)}
+#mobileUpdateInstallOverlay .mobile-update-install-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3998f5,#9bd4ff)}
+#mobileUpdateInstallOverlay.is-visible,html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!important;opacity:1!important}
+@media(prefers-reduced-motion:reduce){#mobileUpdateInstallOverlay{transition:none}}
