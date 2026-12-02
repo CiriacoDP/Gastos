@@ -366,6 +366,8 @@ window.__onlineOnlyReady=(async()=>{
   loadStage='inicialização da interface do perfil';
   const profileUiScript=profile==='mobile'?'./mobile/mobile-ui.js?v='+profileAssetVersion:'./desktop/desktop-ui.js?v='+profileAssetVersion;
   await loadScript(profileUiScript,'Não foi possível carregar a interface específica do perfil.');
+  if(profile==='desktop')await loadScript('./desktop/forms/lancamento-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o formulário desktop.');
+  if(profile==='mobile')await loadScript('./mobile/forms/lancamento-mobile.js?v='+profileAssetVersion,'Não foi possível iniciar o formulário mobile.');
   if(profile==='desktop')await loadScript('./desktop/screens/overview/inicio-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar os componentes da tela Início desktop.');
   if(profile==='desktop')await loadScript('./desktop/navigation/navegacao-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o menu lateral desktop.');
   if(profile==='mobile')await loadScript('./mobile/payment-scanner.js?v='+profileAssetVersion,'Não foi possível carregar o scanner de pagamentos mobile.');
