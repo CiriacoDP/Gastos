@@ -1,0 +1,84 @@
+/* Estilos exclusivos de settingsGoogleAccount — Desktop */
+@media (min-width:980px) and (hover:hover) and (pointer:fine) {
+  #settingsGoogleAccount.settings-detail-screen {
+    box-sizing:border-box;
+    width:100%;
+    max-width:1200px;
+    min-width:0;
+    margin:0 auto;
+    padding:24px 32px;
+  }
+  #settingsGoogleAccount .settings-detail-intro {
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:flex-start;
+    gap:12px;
+    width:100%;
+    min-height:0;
+    margin:0 0 28px;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  #settingsGoogleAccount .settings-detail-icon {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:56px;
+    height:56px;
+    flex:0 0 56px;
+    margin:0 0 8px;
+    border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);
+    border-radius:14px;
+    background:color-mix(in srgb,var(--blue) 12%,transparent);
+    color:var(--blue);
+  }
+  #settingsGoogleAccount .settings-detail-icon svg {width:28px;height:28px}
+  #settingsGoogleAccount .settings-detail-intro h1 {
+    margin:0;
+    color:var(--ink);
+    font-size:24px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    line-height:1.25;
+  }
+  #settingsGoogleAccount .settings-detail-intro p {
+    max-width:650px;
+    margin:0;
+    color:var(--mut);
+    font-size:14px;
+    line-height:1.6;
+  }
+  #settingsGoogleAccount .settings-card {
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    margin:0 0 24px;
+    padding:32px;
+    border:1px solid var(--sep);
+    border-radius:16px;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--card) 92%,#111926),var(--card));
+    box-shadow:var(--shadow);
+  }
+}
+@media (max-width:979px),(hover:none) and (pointer:coarse) {
+  #settingsGoogleAccount.settings-detail-screen {padding:18px 16px}
+  #settingsGoogleAccount .settings-detail-intro {display:flex;flex-direction:column;align-items:flex-start;min-height:0;gap:10px}
+}
+
+@media (min-width:980px) and (hover:hover) and (pointer:fine) {
+ #settingsGoogleAccount .google-account-icon{background:#4285f4}
+ #settingsGoogleAccount .google-account-card{display:flex;flex-direction:column;gap:16px}
+ #settingsGoogleAccount .google-account-current{display:flex;align-items:center;gap:14px;min-width:0}
+ #settingsGoogleAccount .google-account-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--accent,#4285f4);color:#fff;font-weight:700}
+ #settingsGoogleAccount .google-account-avatar img{width:100%;height:100%;object-fit:cover}
+ #settingsGoogleAccount .google-account-identity{display:flex;flex-direction:column;gap:4px;min-width:0}
+ #settingsGoogleAccount .google-account-identity strong,#settingsGoogleAccount .google-account-identity span{overflow-wrap:anywhere}
+ #settingsGoogleAccount .google-account-status{margin:0;color:var(--mut)}
+ #settingsGoogleAccount .google-account-signin{min-height:44px}
+ #settingsGoogleAccount .google-account-signin[hidden],#settingsGoogleAccount .google-account-signout[hidden]{display:none}
+ #settingsGoogleAccount .google-account-signout{align-self:flex-start}
+}
