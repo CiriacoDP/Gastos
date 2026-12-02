@@ -304,6 +304,9 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    ]);
   }
 
+  const profileUiScript=profile==='mobile'?'./mobile/mobile-ui.js?v='+styleVersion:'./desktop/desktop-ui.js?v='+styleVersion;
+  await loadScript(profileUiScript,'Não foi possível carregar a interface específica do perfil.');
+
   const app=document.createElement('script');
   app.src='./app.js?v='+styleVersion;
   app.onerror=()=>setTargetsMessage('Não foi possível iniciar o aplicativo. Atualize a página.');
