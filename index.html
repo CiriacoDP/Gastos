@@ -95,6 +95,7 @@ window.__onlineOnlyReady=(async()=>{
   return r.text();
  });
 
+ let loadStage='preparação dos módulos';
  try{
   let release={};
   try{
@@ -156,7 +157,6 @@ window.__onlineOnlyReady=(async()=>{
   const profileVersion=declaredProfileVersion||overviewVersion||indexVersion;
   window.__overviewVersion=profileVersion;
   const verParam=encodeURIComponent(profileVersion);
-  let loadStage='preparação dos módulos';
 
   let mobileScreens=null;
   if(profile==='mobile'){
