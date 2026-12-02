@@ -1,4 +1,5 @@
 
+let googleIdentityScriptPromise=null;
 let appServiceWorkerPromise=null;
 let appServiceWorkerRegistration=null;
 let appServiceWorkerLastCheck=0;
@@ -655,7 +656,6 @@ function readWeeklyReportSettings() {
 }
 
 /* Carregamento compartilhado do SDK de identidade Google. */
-let googleIdentityScriptPromise=null;
 function loadGoogleIdentityServices(){
  if(window.google?.accounts?.id)return Promise.resolve();
  if(googleIdentityScriptPromise)return googleIdentityScriptPromise;
