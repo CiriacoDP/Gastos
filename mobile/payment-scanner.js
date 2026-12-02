@@ -285,4 +285,5 @@ $('scanPaymentBtn').addEventListener('click',startPaymentScanner);
 $('closePaymentScanner').addEventListener('click',closePaymentScanner);
 $('paymentScanner').addEventListener('click',event=>{if(event.target===$('paymentScanner'))closePaymentScanner();});
 }
+ document.addEventListener('keydown',event=>{const overlay=$('paymentScanner');if(event.key==='Escape'&&overlay&&!overlay.hidden)closePaymentScanner();});
 };
