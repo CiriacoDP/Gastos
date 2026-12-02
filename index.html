@@ -105,8 +105,8 @@ window.__onlineOnlyReady=(async()=>{
       loadStyle('./mobile-navigation.css?v='+styleVersion,'Não foi possível carregar a navegação mobile.')
      ]
    : [
-      loadStyle('./appearance.css?v='+styleVersion,'Não foi possível carregar os estilos base.'),
-      loadStyle('./navigation.css?v='+styleVersion,'Não foi possível carregar a navegação desktop.')
+      loadStyle('./desktop/appearance.css?v='+styleVersion,'Não foi possível carregar os estilos desktop.'),
+      loadStyle('./desktop/navigation.css?v='+styleVersion,'Não foi possível carregar a navegação desktop.')
      ];
   await Promise.all(profileStyles);
 
@@ -121,10 +121,10 @@ window.__onlineOnlyReady=(async()=>{
 
   const declaredProfileVersion=release[profile]||'';
   const profileHtml=await fetchText(
-   './overview-'+profile+'.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),
+   (profile==='desktop'?'./desktop/overview-desktop.html':'./overview-mobile.html')+'?v='+encodeURIComponent(declaredProfileVersion||indexVersion),
    'Não foi possível carregar as telas do perfil.'
   );
-  const geralHtml=profile==='desktop'?await fetchText('./geral-desktop.html?v='+encodeURIComponent(release.desktop||indexVersion),'Não foi possível carregar a tela Geral desktop.'):'';
+  const geralHtml=profile==='desktop'?await fetchText('./desktop/geral-desktop.html?v='+encodeURIComponent(release.desktop||indexVersion),'Não foi possível carregar a tela Geral desktop.'):'';
   const overviewVersion=profileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
   const profileVersion=overviewVersion||declaredProfileVersion||indexVersion;
   window.__overviewVersion=profileVersion;
@@ -210,8 +210,8 @@ window.__onlineOnlyReady=(async()=>{
   document.body.insertAdjacentHTML('beforeend',entryFragment.innerHTML);
   if(paymentScannerFragment)document.body.insertAdjacentHTML('beforeend',paymentScannerFragment.innerHTML);
 
-  await loadStyle('./overview-'+profile+'.css?v='+verParam,'Não foi possível carregar o estilo do perfil.');
-  if(profile==='desktop')await loadStyle('./geral-desktop.css?v='+encodeURIComponent(release.desktop||indexVersion),'Não foi possível carregar os estilos da tela Geral desktop.');
+  await loadStyle((profile==='desktop'?'./desktop/overview-desktop.css':'./overview-mobile.css')+'?v='+verParam,'Não foi possível carregar o estilo do perfil.');
+  if(profile==='desktop')await loadStyle('./desktop/geral-desktop.css?v='+encodeURIComponent(release.desktop||indexVersion),'Não foi possível carregar os estilos da tela Geral desktop.');
 
   if(profile==='mobile'){
    await Promise.all([
