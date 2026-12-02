@@ -2280,6 +2280,14 @@ function setMobileUpdateButtonState(state){
  if(APP_PROFILE!=='mobile')return;
  const button=document.getElementById('manualUpdateCheck');
  if(!button)return;
+ const stateClasses=['is-loading','is-done','is-outdated','is-update-found','is-update-downloading','is-update-ready','is-update-installing'];
+ const activeState=stateClasses.find(className=>button.classList.contains(className));
+ const requestedState=({
+  loading:'is-loading',done:'is-done',outdated:'is-outdated',
+  found:'is-update-found',downloading:'is-update-downloading',
+  ready:'is-update-ready',installing:'is-update-installing'
+ })[state]||'';
+ if((activeState||'')===requestedState)return;
  const labelStack=button.querySelector('.mobile-update-label-stack');
  const currentWidth=labelStack?labelStack.getBoundingClientRect().width:0;
  if(labelStack&&currentWidth)labelStack.style.width=currentWidth+'px';
@@ -2533,7 +2541,7 @@ function clearMobileInlineUpdate(){
  setMobileUpdateButtonState('idle');
 }
 async function checkMobileUpdatesTab(){
- if(appUpdateCheckRunning||!$('overlay').hidden)return;
+ if(appUpdateCheckRunning||mobileUpdatesManualFlow||!$('overlay').hidden)return;
  mobileUpdatesManualFlow=true;
  setMobileUpdateFeedback(false);
  try{
@@ -2546,23 +2554,29 @@ async function checkMobileUpdatesTab(){
 
 
 window.initMobileAppUpdateBindings=function(){
- $('manualUpdateCheck')?.addEventListener('click',()=>{
-  const button=$('manualUpdateCheck');
-  if(!button||button.disabled)return;
-  if(isMobileUpdatesViewActive()){
-   // O botão executa somente a próxima etapa indicada pelo estado atual.
-   if(button.classList.contains('is-update-ready')){$('updateNowBtn')?.click();return;}
-   if(button.classList.contains('is-update-found')){downloadMobileUpdate();return;}
-   if(button.classList.contains('is-update-downloading')||button.classList.contains('is-loading')||button.classList.contains('is-update-installing'))return;
+ const updateButton=$('manualUpdateCheck');
+ if(updateButton&&!updateButton.dataset.mobileUpdateBound){
+  updateButton.dataset.mobileUpdateBound='true';
+  updateButton.addEventListener('click',()=>{
+   const button=updateButton;
+   if(!button||button.disabled)return;
+   if(isMobileUpdatesViewActive()){
+    if(button.classList.contains('is-update-ready')){$('updateNowBtn')?.click();return;}
+    if(button.classList.contains('is-update-found')){downloadMobileUpdate();return;}
+    if(button.classList.contains('is-update-downloading')||button.classList.contains('is-loading')||button.classList.contains('is-update-installing'))return;
+    appUpdateDismissedVersion='';
+    checkMobileUpdatesTab();
+    return;
+   }
    appUpdateDismissedVersion='';
-   checkMobileUpdatesTab();
-   return;
-  }
-  appUpdateDismissedVersion='';
-  checkForAppUpdate(true);
- });
+   checkForAppUpdate(true);
+  });
+ }
  const flowTestButton=document.getElementById('mobileUpdateFlowTest');
- if(flowTestButton&&typeof runMobileUpdateFlowTest==='function')flowTestButton.addEventListener('click',runMobileUpdateFlowTest);
+ if(flowTestButton&&!flowTestButton.dataset.mobileUpdateBound){
+  flowTestButton.dataset.mobileUpdateBound='true';
+  if(typeof runMobileUpdateFlowTest==='function')flowTestButton.addEventListener('click',runMobileUpdateFlowTest);
+ }
  $('mobileUpdateInlineLater')?.addEventListener('click',()=>{
   if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;
   if(typeof clearMobileInlineUpdate==='function')clearMobileInlineUpdate();
