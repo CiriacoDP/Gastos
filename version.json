@@ -1,10 +1,11 @@
 {
   "version": "2.24.17",
-  "desktop": "2.16.24",
+  "desktop": "2.16.25",
   "mobile": "2.19.45",
   "ready": true,
   "releasedAt": "2026-12-02",
   "notes": [
+    "Extrai o menu lateral desktop para módulo próprio (HTML, CSS e JavaScript), mantendo os vínculos com as telas e o estado ativo.",
     "Remove a aba Geral e seu painel desktop obsoleto; preserva as telas Início, Entradas, Despesas e Ajustes.",
     "Ajusta a posição da navegação inferior para manter distância confortável da área segura do iPhone em todas as telas mobile.",
     "Reorganiza o gráfico de categorias no card Resumo do mês mobile em lista vertical com barras proporcionais para facilitar a leitura.",
@@ -154,6 +155,7 @@
       "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
     ],
     "desktop": [
+      "Extrai o menu lateral desktop para módulo próprio (HTML, CSS e JavaScript), mantendo os vínculos com as telas e o estado ativo.",
       "Remove a aba Geral e seu painel desktop obsoleto; preserva as demais telas e funcionalidades.",
       "Remove o container global appHeader; o cabeçalho do desktop passa a ser renderizado dentro da tela Geral.",
       "Restaura fielmente o painel Resultado do mês fornecido em HTML, integrado aos lançamentos reais; quando o dia não estiver cadastrado, informa a ausência do dado sem inventar datas.",
