@@ -572,32 +572,6 @@ function switchView(name){
   }
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));
 
-  // TESTE TEMPORÁRIO: força somente a tela Planilha no Desktop para isolar CSS/empilhamento.
-  const forcedSettingsView=document.querySelector('[data-settings-force-test="true"]');
-  if(forcedSettingsView&&forcedSettingsView.id!==name){
-   const originalStyle=forcedSettingsView.dataset.settingsForceOriginalStyle;
-   if(originalStyle)forcedSettingsView.setAttribute('style',originalStyle);
-   else forcedSettingsView.removeAttribute('style');
-   delete forcedSettingsView.dataset.settingsForceTest;
-   delete forcedSettingsView.dataset.settingsForceOriginalStyle;
-  }
-  if(APP_PROFILE==='desktop'&&name==='settingsConnection'){
-   const target=document.getElementById('settingsConnection');
-   if(target){
-    target.dataset.settingsForceTest='true';
-    target.dataset.settingsForceOriginalStyle=target.getAttribute('style')||'';
-    Object.assign(target.style,{
-     display:'block',
-     position:'fixed',
-     top:'0',
-     left:'0',
-     width:'100vw',
-     height:'100vh',
-     zIndex:'99999',
-     backgroundColor:'var(--bg, #000)'
-    });
-   }
-  }
   window.syncMobileHeaderHeading?.();
   const selected=name.startsWith('settings')?'connection':name;
   const selectedIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===selected);
