@@ -1,6 +1,6 @@
 {
-  "version": "2.24.19",
-  "desktop": "2.16.28",
+  "version": "2.24.20",
+  "desktop": "2.16.29",
   "mobile": "2.19.45",
   "ready": true,
   "releasedAt": "2026-12-02",
@@ -110,7 +110,8 @@
     "Adiciona botão flutuante para ativar e desativar a inspeção e controle para ocultá-lo ou reexibi-lo.",
     "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão.",
     "Separa o cabeçalho e a tela Início do desktop em módulos próprios, sem alterar o perfil mobile.",
-    "Integra o layout de Início do desktop com dados reais, mantendo cabeçalho e tela em módulos separados."
+    "Integra o layout de Início do desktop com dados reais, mantendo cabeçalho e tela em módulos separados.",
+    "Aplica os ajustes de posição e dimensões exportados pelo inspetor visual do desktop."
   ],
   "profileNotes": {
     "shared": [
@@ -195,7 +196,8 @@
       "Adiciona controle flutuante do modo de inspeção e opção para ocultá-lo.",
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código.",
       "Separa o HTML, CSS e a renderização específica da tela Início; mantém as demais telas e o menu lateral fora do módulo.",
-      "Aplica o layout modular de Início com indicadores, categorias, evolução financeira e lançamentos reais; preserva o menu lateral e as demais telas."
+      "Aplica o layout modular de Início com indicadores, categorias, evolução financeira e lançamentos reais; preserva o menu lateral e as demais telas.",
+      "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
       "Reorganiza o gráfico de categorias no card Resumo do mês mobile em lista vertical com barras proporcionais para facilitar a leitura.",
