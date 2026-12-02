@@ -1,10 +1,11 @@
 {
   "version": "2.24.17",
   "desktop": "2.16.23",
-  "mobile": "2.19.43",
+  "mobile": "2.19.44",
   "ready": true,
   "releasedAt": "2026-12-02",
   "notes": [
+    "Reorganiza o gráfico de categorias no card Resumo do mês mobile em lista vertical com barras proporcionais para facilitar a leitura.",
     "Separa os estilos exclusivos das telas Visão geral, Despesas e Entradas em arquivos CSS próprios no perfil mobile, mantendo os estilos compartilhados no CSS global.",
     "Corrige o versionamento independente do perfil mobile: o carregador usa a versão mobile para invalidar o cache dos arquivos exclusivos e o verificador exige a propriedade mobile do version.json.",
     "Corrige a verificação de atualizações do perfil mobile para consultar os arquivos dentro da pasta mobile e alinha os marcadores de versão.",
@@ -184,6 +185,7 @@
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ],
     "mobile": [
+      "Reorganiza o gráfico de categorias no card Resumo do mês mobile em lista vertical com barras proporcionais para facilitar a leitura.",
       "Separa os estilos exclusivos das telas Visão geral, Despesas e Entradas em arquivos CSS próprios no perfil mobile, mantendo os estilos compartilhados no CSS global.",
       "Atualiza o carregamento e a invalidação de cache dos arquivos exclusivos mobile usando a versão mobile do version.json; impede fallback para a versão compartilhada.",
       "Corrige os caminhos de verificação da atualização exclusiva do perfil mobile e alinha os marcadores de versão.",

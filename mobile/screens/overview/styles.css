@@ -759,17 +759,37 @@ body.privacy-mode .category-breakdown
 {margin:14px 0 2px;padding-top:13px}
 
 #overview .category-breakdown-content
-{grid-template-columns:minmax(104px,.78fr) minmax(0,1.22fr);gap:12px}
+{display:block}
 
-#overview .category-donut
-{width:min(100%,132px)}
+#overview .category-donut-wrap
+{display:none}
 
 #overview .category-legend
-{gap:8px}
+{gap:13px}
 
-#overview .category-legend-name,
+#overview .category-legend-item
+{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;align-items:center}
+
+#overview .category-legend-main
+{display:flex;align-items:center;gap:9px;min-width:0}
+
+#overview .category-legend-dot
+{width:9px;height:9px;flex:0 0 9px}
+
+#overview .category-legend-name
+{font-size:12px;white-space:normal;overflow:visible;text-overflow:clip}
+
 #overview .category-legend-value
+{font-size:12px;text-align:right}
+
+#overview .category-legend-percent
 {font-size:10px}
+
+#overview .category-legend-track
+{grid-column:1/-1;height:5px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+
+#overview .category-legend-fill
+{display:block;height:100%;border-radius:inherit;max-width:100%}
 
 }
 
