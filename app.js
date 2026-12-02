@@ -951,57 +951,10 @@ function getMonthlyBudget(monthKey){
 }
 
 
-})();
 
 document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsOpen)));
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
 document.getElementById('settingsConnectionBack').addEventListener('click',()=>switchView('connection'));
-
-function switchView(name){
- if(window.isMobileViewTransitionBusy?.())return;
- const previousScrollY=window.scrollY;
- let mobileNavigationPreselected=false;
- const applyView=()=>{
-  document.body.classList.toggle('settings-detail-open',name.startsWith('settings'));
-  document.body.classList.toggle('settings-updates-open',name==='settingsUpdates');
-  document.body.classList.toggle('settings-test-open',name==='settingsTest');
-  document.body.classList.toggle('settings-section-open',name==='connection'||name.startsWith('settings'));
-  document.body.classList.toggle('expenses-screen-open',name==='transactions');
-  if(name==='connection')showSettingsHome();
-  if(name!=='transactions'){
-   const search=$('listSearch');
-   if(search){search.value='';$('clearSearch').hidden=true;if(!$('transactionSearch').classList.contains('search-collapsed'))setTransactionSearchOpen(false);}
-  }
-  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));
-  window.syncMobileHeaderHeading?.();
-  const selected=name.startsWith('settings')?'connection':name;
-  const selectedIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===selected);
-  if(!mobileNavigationPreselected&&selectedIndex>=0)window.selectMobileNav(selectedIndex,false);
-  window.syncQuickAdd?.();
-  if(!name.startsWith('settings'))window.scrollTo({top:0,behavior:'smooth'});
- };
- const current=document.querySelector('.view.active')?.id;
- if(current===name){window.syncMobileHeaderHeading?.();return;}
- const isSettingsView=id=>id==='connection'||id.startsWith('settings');
- const useMobileSlide=window.__overviewProfile==='mobile'&&current&&!document.documentElement.classList.contains('screen-reduce-motion');
- if(useMobileSlide){
-  const currentNavigationView=isSettingsView(current)?'connection':current;
-  const nextNavigationView=isSettingsView(name)?'connection':name;
-  const currentNavigationIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===currentNavigationView);
-  const nextNavigationIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===nextNavigationView);
-  const goingBack=(isSettingsView(current)&&isSettingsView(name))?name==='connection':currentNavigationIndex>=0&&nextNavigationIndex>=0&&nextNavigationIndex<currentNavigationIndex;
-  const transitioned=window.runMobileViewTransition?.({current,name,goingBack,previousScrollY,nextNavigationIndex,onNavigationPreselected:()=>{mobileNavigationPreselected=true;},applyView});
-  if(transitioned)return;
- }
- applyView();
- if(name.startsWith('settings')&&!useMobileSlide){
-  requestAnimationFrame(()=>{
-   const root=document.documentElement,previousBehavior=root.style.scrollBehavior;
-   root.style.scrollBehavior='auto';window.scrollTo(0,previousScrollY);
-   requestAnimationFrame(()=>{root.style.scrollBehavior=previousBehavior;});
-  });
- }
-}
 
 /* RECONHECIMENTO DE VOZ: usa SpeechRecognition, sem gravar arquivo de áudio.
    O formulário só abre depois da interpretação e nunca salva automaticamente. */
@@ -1228,68 +1181,6 @@ $('amount').addEventListener('blur',()=>{
  const value=parseAmountField($('amount').value);
  if(Number.isFinite(value))$('amount').value=formatAmountField(value);
 });
-
-function openSheet(item,defaultType='Gasto'){
- editingId=item?item.id:null;
- pendingDelete=false;
- editingSnapshot=item?{
-  id:String(item.id),mes:item.mes,pessoa:item.pessoa,tipo:item.tipo,
-  categoria:item.categoria,categoriaDespesa:item.categoriaDespesa||decodeCategory(item.categoria).category||'',valor:Number(item.valor),pago:!!item.pago
- }:null;
- const c=item?decodeCategory(item.categoria):null;
- categoryManuallySelected=!!(c&&c.category);
-
- $('sheetTitle').textContent=item
-  ?(item.tipo==='Entrada'?'Editar entrada':'Editar despesa')
-  :(defaultType==='Entrada'?'Nova entrada':'Nova despesa');
- $('description').value=c?c.description:'';
- $('expenseCategory').value=(item&&item.categoriaDespesa)|| (c&&c.category) || inferExpenseCategory(c?c.description:'');
- $('amount').value=item?formatAmountField(item.valor):'';
- $('fMonth').value=item?(item.mes||month):month;
-
- setType(item?(item.tipo||'Gasto'):defaultType);
- setNature(c&&c.nature?c.nature:'Fixa');
-
- $('importantFlag').checked=!!(c&&c.important);
- $('paidOnCreate').checked=!!(item&&item.pago);
- $('paidOnCreateWrap').hidden=type==='Entrada'||!!item;
- $('paymentCodeInput').value=c&&c.paymentCode?c.paymentCode:'';
- $('paymentCodeStatus').textContent=c&&c.paymentCode?'Código salvo nesta conta.':'Nenhum código salvo nesta conta.';
- $('paymentCodeKind').textContent=c&&c.paymentKind?(c.paymentKind==='BOLETO'?'Boleto':'Pix'):'';
- $('repeatMonthly').checked=!!(item&&c&&c.seriesId&&!c.installmentCount);
- $('repeatUntil').value=(c&&c.seriesEnd)||monthOffset($('fMonth').value,11);
- $('deferredInstallments').checked=!!(item&&c&&c.installmentCount);
- $('installmentCount').value=(c&&c.installmentCount)||2;
- $('recurrenceFields').hidden=type==='Entrada';
- $('recurrenceUntilWrap').hidden=!$('repeatMonthly').checked;
- $('installmentCountWrap').hidden=!$('deferredInstallments').checked;
- $('monthlyRecurrenceNote').hidden=!$('repeatMonthly').checked;
- $('installmentNote').hidden=!$('deferredInstallments').checked;
- $('fMonthLabel').textContent=$('deferredInstallments').checked?'Mês da primeira parcela':'Mês';
- $('deleteBtn').hidden=!item;
- $('deleteBtn').textContent='Excluir lançamento';
- $('deleteBtn').classList.remove('marked');
- $('deletePendingNote').hidden=true;
- $('paymentPanel').hidden=type==='Entrada';
- $('saveBtn').textContent='Salvar';
- ['description','amount','fMonth','importantFlag','repeatMonthly','repeatUntil','deferredInstallments','installmentCount'].forEach(id=>{if($(id))$(id).disabled=false;});
- $('natureSeg').querySelectorAll('button').forEach(button=>button.disabled=false);
- $('expenseCategory').disabled=false;
- document.body.classList.add('sheet-open');
- $('overlay').hidden=false;
- $('overlay').querySelector('.sheet').scrollTop=0;
- requestAnimationFrame(()=>$('overlay').classList.add('open'));
-
- // O formulário abre sem foco automático para manter o teclado fechado.
-}
-
-function closeSheet(){
- $('overlay').classList.remove('open');
- setTimeout(()=>{
-  $('overlay').hidden=true;
-  document.body.classList.remove('sheet-open');
- },280);
-}
 
 $('typeSeg').addEventListener('click',e=>{
  const b=e.target.closest('button');
