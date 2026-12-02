@@ -4559,8 +4559,6 @@ html.screen-reduce-motion *,html.screen-reduce-motion *::before,html.screen-redu
   display:flex;
   flex-direction:column;
   justify-content:flex-start;
-  #connection{translate:1px 16.9688px}
-  #settingsConnection{translate:186px 12.5078px}
  }
  #overview .summary-topline{align-items:center;gap:16px}
  #overview .summary #balance{
