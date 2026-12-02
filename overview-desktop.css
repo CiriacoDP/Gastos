@@ -4911,3 +4911,29 @@ body.settings-section-open #appHeader{display:none!important}
  #overview .dashboard-category-content .category-donut-wrap,#overview .dashboard-category-content .category-donut{width:150px;height:150px}
  #overview .dashboard-category-content .category-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ body.privacy-mode #overview #balance,
+ body.privacy-mode #overview #incomeTotal,
+ body.privacy-mode #overview #expenseTotal,
+ body.privacy-mode #overview #dueTotal,
+ body.privacy-mode #overview #categoryDonutTotal,
+ body.privacy-mode #overview .category-legend-value,
+ body.privacy-mode #overview #dashboardPendingList strong,
+ body.privacy-mode #overview .dashboard-recent-value{
+  position:relative!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important
+ }
+ body.privacy-mode #overview #balance::after,
+ body.privacy-mode #overview #incomeTotal::after,
+ body.privacy-mode #overview #expenseTotal::after,
+ body.privacy-mode #overview #dueTotal::after,
+ body.privacy-mode #overview #categoryDonutTotal::after,
+ body.privacy-mode #overview .category-legend-value::after,
+ body.privacy-mode #overview #dashboardPendingList strong::after,
+ body.privacy-mode #overview .dashboard-recent-value::after{
+  content:"••••••";position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;color:#9aacc0!important;-webkit-text-fill-color:#9aacc0!important;letter-spacing:2px;pointer-events:none
+ }
+ body.privacy-mode #overview #categoryDonut{visibility:hidden}
+ body.privacy-mode #overview #categoryLegend .category-legend-value{visibility:hidden}
+ #overview .dashboard-result-state.is-negative{border-color:rgba(245,115,125,.25);background:rgba(220,75,90,.1);color:#ff9ca4}
+}
