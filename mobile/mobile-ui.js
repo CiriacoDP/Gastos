@@ -2402,9 +2402,7 @@ async function downloadMobileUpdate(){
 
 async function installMobileUpdateNow(release){
  const files=release.type==='profile'
-  ? (APP_PROFILE==='mobile'
-    ? ['overview-mobile.html','overview-mobile.css','appearance-mobile.css','mobile-navigation.css','mobile/manual-light-theme.css','mobile/mobile-ui.js','mobile/payment-scanner.js',...MOBILE_UPDATE_SHARED_FILES.filter(path=>path.startsWith('mobile/screens/'))]
-    : ['overview-desktop.html','overview-desktop.css','appearance.css','navigation.css','desktop/manual-light-theme.css','geral-desktop.html','geral-desktop.css','desktop/desktop-ui.js'])
+  ? MOBILE_UPDATE_PROFILE_FILES.slice()
   : [...MOBILE_UPDATE_SHARED_FILES,...MOBILE_UPDATE_PROFILE_FILES];
  const base=new URL('./',document.baseURI),texts=new Map();
  let completed=0;
