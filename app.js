@@ -1263,7 +1263,7 @@ async function loadAnalyticsHistory(force = false) {
  const historyMonths = isDesktop
   ? Array.from({ length: 5 }, (_, i) => monthOffset(requestedBase, i - 5))
   : [monthOffset(requestedBase, -1)];
- renderAnalytics(entries.filter(x => x.mes === month));
+ renderAnalyticsView(entries.filter(x => x.mes === month));
  try {
   const loaded = await fetchMonthsMap(historyMonths);
   loaded.forEach((rows, key) => {
@@ -1271,7 +1271,7 @@ async function loadAnalyticsHistory(force = false) {
   });
  } finally {
   analyticsHistoryLoading = false;
-  renderAnalytics(entries.filter(x => x.mes === month));
+  renderAnalyticsView(entries.filter(x => x.mes === month));
   if (month !== requestedBase) loadAnalyticsHistory(true);
  }
 }
@@ -1280,17 +1280,8 @@ function getMonthlyBudget(monthKey){
  return Number(monthlyBudgets[monthKey]||0)||0;
 }
 
-function render(){
- const available=new Set();
- expenses.forEach(item=>{
-  const info=decodeCategory(item.categoria);
-  available.add(info.category||inferExpenseCategory(info.description)||'Sem categoria');
- });
- const order=Object.keys(EXPENSE_CATEGORY_META).filter(key=>available.has(key));
- if(available.has('Sem categoria'))order.push('Sem categoria');
- const button=(key,label)=>'<button type="button" class="advanced-filter-chip'+(selectedCategoryFilters.has(key)?' active':'')+'" data-category-filter="'+safe(key)+'" aria-pressed="'+selectedCategoryFilters.has(key)+'">'+safe(label)+'</button>';
- $('categoryFilters').innerHTML=button('all','Todas as categorias')+order.map(key=>button(key,key==='Sem categoria'?key:(EXPENSE_CATEGORY_META[key]?.label||key))).join('');
- $('categoryFilters').querySelector('[data-category-filter="all"]').classList.toggle('active',selectedCategoryFilters.size===0);
+function renderAnalyticsView(monthEntries){
+ window.AppRendering.renderAnalytics(monthEntries,{ $,monthLabel,month,sum,decodeCategory,money,getMonthlyBudget,analyticsHistory,monthOffset,monthShort,safe,EXPENSE_CATEGORY_META,syncPrivacyHistoryTitles });
 }
 
 function render(){
@@ -1324,7 +1315,7 @@ function render(){
  $('quickIncome').textContent=money(inc);
  $('quickExpense').textContent=money(exp);
  $('quickDue').textContent=money(due);
- window.AppRendering.renderAnalytics(me,{ $,monthLabel,month,sum,decodeCategory,money,getMonthlyBudget,analyticsHistory,monthOffset,monthShort,safe,EXPENSE_CATEGORY_META,syncPrivacyHistoryTitles });
+ renderAnalyticsView(me);
  if(APP_PROFILE==='desktop'){window.renderOriginalDesktopResult?.(me);window.renderGeralDesktop?.(me);window.renderDesktopDashboardExtras?.(me);}
  window.AppRendering.renderIncomeView(me,{ $,visibleIncome,decodeCategory,sum,money,api,monthExists,safe });
 
