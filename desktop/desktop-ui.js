@@ -4,247 +4,6 @@
  if(!document.getElementById('updateOverlay'))document.body.insertAdjacentHTML('beforeend',"<div class=\"update-overlay\" id=\"updateOverlay\" hidden>\n <section class=\"update-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"updateTitle\" aria-describedby=\"updateDescription\">\n  <div class=\"update-card-top\">\n   <span class=\"update-status-pill\"><i></i> Nova versão disponível</span>\n   <span class=\"update-version-mark\" aria-hidden=\"true\">\n    <svg viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n   </span>\n  </div>\n  <div class=\"update-card-copy\">\n   <h2 id=\"updateTitle\">Tem novidade no Meu dinheiro!</h2>\n   <p id=\"updateDescription\">Uma nova versão está pronta para instalação.</p>\n  </div>\n  <div class=\"update-version-comparison\">\n   <div><small>Versão atual</small><strong id=\"updateCurrentVersion\">v2.9.31</strong></div>\n   <span aria-hidden=\"true\">→</span>\n   <div><small>Nova versão</small><strong id=\"updateNewVersion\">v2.9.31</strong></div>\n  </div>\n  <div class=\"update-release-notes\" id=\"updateReleaseNotes\" aria-label=\"Novidades desta versão\"></div>\n  <button class=\"primary update-now-button\" id=\"updateNowBtn\" type=\"button\">Atualizar agora</button>\n  <button class=\"update-later-button\" id=\"updateLaterBtn\" type=\"button\">Depois</button>\n  <small class=\"update-data-note\">Seus lançamentos e configurações serão preservados.</small>\n </section>\n <small class=\"update-action-feedback\" id=\"updateActionFeedback\" aria-live=\"polite\" hidden>Preparando a atualização…</small>\n</div>\n\n<div class=\"toast\" id=\"toast\" role=\"status\"></div>\n\n<div class=\"app-dialog-overlay\" id=\"appDialogOverlay\" hidden>\n <section class=\"app-dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"appDialogTitle\" aria-describedby=\"appDialogMessage\">\n  <h2 id=\"appDialogTitle\">Aviso</h2>\n  <p id=\"appDialogMessage\"></p>\n  <div class=\"app-dialog-actions\" id=\"appDialogActions\"></div>\n </section>\n</div>\n\n");
 })();
 
-/* Interface exclusiva do perfil desktop.
-   Depende dos serviços e dados globais inicializados pelo app.js. */
-(function(){
-
-/* =====================  JS DO PAINEL  =====================
-   Uso:  renderResultado(document.getElementById('resultado'),
-           { ano: 2026, mes: 12, lancamentos: [
-               { dia: 5, descricao: 'Aluguel', categoria: 'Moradia', tipo: 'despesa', valor: 2100, pago: false },
-               { dia: 5, descricao: 'Salário', categoria: 'Renda',   tipo: 'entrada', valor: 6480 }
-           ] });
-   Entradas = soma de tipo 'entrada' | Despesas = soma de tipo 'despesa' | A pagar = despesas com pago:false
-   Pagas = Despesas − A pagar | Saldo previsto = Entradas − Despesas                                   */
-const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-const pctFmt = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
-const c2 = v => Math.round(v * 100) / 100;
-const SVGNS = 'http://www.w3.org/2000/svg';
-const svgEl = (tag, attrs, parent) => {
-  const n = document.createElementNS(SVGNS, tag);
-  for (const k in attrs) n.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(n);
-  return n;
-};
-const html = (tag, cls, txt) => {
-  const n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (txt != null) n.textContent = txt;
-  return n;
-};
-const nice = x => { const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
-
-function modelo({ ano, mes, lancamentos }) {
-  const dias = new Date(ano, mes, 0).getDate();
-  const ent = Array(dias + 1).fill(0), des = Array(dias + 1).fill(0);
-  let entradas = 0, despesas = 0, aPagar = 0;
-  const lista = lancamentos.map(l => ({ ...l, dia: Number.isInteger(Number(l.dia)) && Number(l.dia) >= 1 ? Math.min(Number(l.dia), dias) : null, valor: c2(l.valor) }));
-  lista.forEach(l => {
-    if (l.tipo === 'entrada') { entradas += l.valor; if (l.dia != null) ent[l.dia] += l.valor; }
-    else { despesas += l.valor; if (l.dia != null) des[l.dia] += l.valor; if (!l.pago) aPagar += l.valor; }
-  });
-  const accE = [0], accD = [0];
-  for (let d = 1; d <= dias; d++) { accE[d] = c2(accE[d - 1] + ent[d]); accD[d] = c2(accD[d - 1] + des[d]); }
-  const h = new Date();
-  return { ano, mes, dias, lancamentos: lista, accE, accD,
-    entradas: c2(entradas), despesas: c2(despesas), aPagar: c2(aPagar),
-    hojeDia: h.getFullYear() === ano && h.getMonth() === mes - 1 ? h.getDate() : null };
-}
-
-const dataLonga = (m, d) => new Date(m.ano, m.mes - 1, d).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
-const relativo = (dia, hoje) => hoje == null ? '' :
-  dia < hoje ? 'venceu há ' + (hoje - dia) + (hoje - dia === 1 ? ' dia' : ' dias') :
-  dia === hoje ? 'vence hoje' : dia === hoje + 1 ? 'vence amanhã' : 'em ' + (dia - hoje) + ' dias';
-
-function preencherResumo(root, m) {
-  const q = k => root.querySelector('[data-rc="' + k + '"]');
-  const aPagar = Math.min(m.aPagar, m.despesas), pago = c2(m.despesas - aPagar);
-  const saldo = c2(m.entradas - m.despesas), sobra = Math.abs(saldo);
-  const vazio = m.lancamentos.length === 0;
-  const p = v => (m.entradas > 0 ? pctFmt.format(v / m.entradas) : '—');
-  root.dataset.estado = vazio ? 'vazio' : saldo < 0 ? 'negativo' : 'positivo';
-  q('saldo').textContent = brl.format(saldo);
-  q('frase').textContent = vazio ? 'Sem lançamentos neste mês.'
-    : saldo < 0 ? 'As despesas passam das entradas em ' + brl.format(sobra) + '.'
-    : saldo === 0 ? 'Entradas e despesas empatadas neste mês.'
-    : 'Sobram ' + p(sobra) + ' das entradas neste mês.';
-  q('entradas').textContent = brl.format(m.entradas);   q('entradasPct').textContent = m.entradas > 0 ? '100%' : '—';
-  q('despesas').textContent = brl.format(m.despesas);   q('despesasPct').textContent = p(m.despesas);
-  q('pago').textContent = brl.format(pago);             q('pagoPct').textContent = p(pago);
-  q('aPagar').textContent = brl.format(aPagar);         q('aPagarPct').textContent = p(aPagar);
-}
-
-function preencherVencimentos(root, m) {
-  const ul = root.querySelector('[data-rc="venc"]');
-  const abertas = m.lancamentos.filter(l => l.tipo !== 'entrada' && !l.pago).sort((a, b) => (a.dia ?? 99) - (b.dia ?? 99));
-  root.querySelector('[data-rc="vencQtd"]').textContent = abertas.length ? abertas.length + (abertas.length === 1 ? ' conta' : ' contas') : '';
-  ul.replaceChildren();
-  if (!abertas.length) { ul.append(html('li', 'rc-venc-vazio', 'Nenhuma conta a pagar neste mês.')); return; }
-  abertas.forEach(l => {
-    const li = html('li', 'rc-venc');
-    const atras = m.hojeDia != null && l.dia != null && l.dia < m.hojeDia;
-    if (atras) li.classList.add('rc-venc--atrasada');
-    const dia = html('span', 'rc-dia');
-    dia.append(html('b', '', l.dia == null ? '—' : l.dia),
-      html('span', '', l.dia == null ? 'dia' : new Date(m.ano, m.mes - 1, l.dia).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')));
-    const txt = html('span');
-    const sub = html('span', 'rc-venc-sub', l.categoria || '');
-    const rel = l.dia == null ? 'dia não informado' : relativo(l.dia, m.hojeDia);
-    if (rel) { if (l.categoria) sub.append(' · '); sub.append(html('span', 'rc-venc-rel', rel)); }
-    txt.append(html('span', 'rc-venc-nome', l.descricao), sub);
-    li.append(dia, txt, html('span', 'rc-venc-valor', brl.format(l.valor)));
-    li.addEventListener('mouseenter', () => root._mostrar && root._mostrar(l.dia));
-    li.addEventListener('mouseleave', () => root._esconder && root._esconder());
-    ul.append(li);
-  });
-}
-
-function iniciarGrafico(root, m) {
-  const host = root.querySelector('[data-rc="grafico"]');
-  const tip = root.querySelector('[data-rc="dica"]');
-  if (root._ro) root._ro.disconnect();
-  host.querySelector('svg')?.remove();
-  tip.hidden = true;
-  root._mostrar = root._esconder = null;
-  if (!m.lancamentos.length) return;
-  if (m.lancamentos.some(l => l.dia == null)) { host.replaceChildren(tip); tip.hidden = true; host.append(html('div', 'rc-venc-vazio', 'O aplicativo não informa o dia dos lançamentos; o gráfico diário depende desse dado.')); return; }
-
-  const H = 250, P = { t: 16, r: 16, b: 26, l: 48 };
-  const topo = Math.max(m.accE[m.dias], m.accD[m.dias], 1);
-  const passo = nice(topo / 4), max = Math.ceil(topo / passo) * passo;
-  let svg, cruz, pE, pD, W = 0, atual = null;
-  const X = d => P.l + (d - 1) / (m.dias - 1) * (W - P.l - P.r);
-  const Y = v => P.t + (1 - v / max) * (H - P.t - P.b);
-  const degraus = acc => { let s = 'M' + X(1) + ' ' + Y(acc[1]); for (let d = 2; d <= m.dias; d++) s += 'H' + X(d) + 'V' + Y(acc[d]); return s; };
-  const rotuloY = v => v === 0 ? '0' : v >= 1000 ? (v / 1000).toLocaleString('pt-BR') + ' mil' : v.toLocaleString('pt-BR');
-  host.setAttribute('aria-label', 'Acumulado no mês: entradas de ' + brl.format(m.entradas) + ' e despesas de ' + brl.format(m.despesas) + '. Use as setas para percorrer os dias.');
-
-  const linha = (pai, rotulo, valor, cls) => {
-    const d = html('div', 'rc-dica-lin rc-dica-lin--' + cls); d.append(html('span', '', rotulo), html('b', '', valor)); pai.append(d);
-  };
-  const esconder = () => {
-    atual = null;
-    tip.hidden = true;
-    if (svg) { cruz.style.display = pE.style.display = pD.style.display = 'none'; }
-  };
-  const mostrar = d => {
-    atual = d;
-    if (!svg) return;
-    const x = X(d);
-    cruz.setAttribute('x1', x); cruz.setAttribute('x2', x);
-    pE.setAttribute('cx', x); pE.setAttribute('cy', Y(m.accE[d]));
-    pD.setAttribute('cx', x); pD.setAttribute('cy', Y(m.accD[d]));
-    cruz.style.display = pE.style.display = pD.style.display = '';
-    tip.replaceChildren(html('strong', '', dataLonga(m, d)));
-    linha(tip, 'Entradas no mês', brl.format(m.accE[d]), 'in');
-    linha(tip, 'Despesas no mês', brl.format(m.accD[d]), 'out');
-    linha(tip, 'Diferença', brl.format(c2(m.accE[d] - m.accD[d])), 'dif');
-    const doDia = m.lancamentos.filter(l => l.dia === d);
-    if (doDia.length) {
-      const ul = html('ul');
-      doDia.forEach(l => { const li = html('li'); li.append(html('span', '', l.descricao), html('span', '', (l.tipo === 'entrada' ? '+' : '−') + brl.format(l.valor))); ul.append(li); });
-      tip.append(ul);
-    }
-    tip.hidden = false;
-    const w = tip.offsetWidth;
-    tip.style.left = (x + 14 + w > W ? x - 14 - w : x + 14) + 'px';
-  };
-  root._mostrar = mostrar; root._esconder = esconder;
-
-  const desenhar = () => {
-    W = host.clientWidth;
-    if (W < 200) return;
-    svg?.remove();
-    svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H });
-    const grad = svgEl('linearGradient', { id: 'rc-area', x1: 0, y1: 0, x2: 0, y2: 1 }, svgEl('defs', {}, svg));
-    svgEl('stop', { offset: '0%', 'stop-color': '#3fd7a0', 'stop-opacity': .28 }, grad);
-    svgEl('stop', { offset: '100%', 'stop-color': '#3fd7a0', 'stop-opacity': 0 }, grad);
-
-    for (let v = 0; v <= max + 1e-6; v += passo) {
-      svgEl('line', { x1: P.l, x2: W - P.r, y1: Y(v), y2: Y(v), stroke: 'rgba(150,185,225,.14)', 'stroke-dasharray': v ? '2 4' : '0' }, svg);
-      svgEl('text', { x: P.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = rotuloY(v);
-    }
-    [...new Set([1, 5, 10, 15, 20, 25, m.dias])].forEach(d =>
-      svgEl('text', { x: X(d), y: H - 7, 'text-anchor': 'middle' }, svg).textContent = d);
-
-    if (m.hojeDia) {
-      const x = X(m.hojeDia);
-      svgEl('rect', { x, y: P.t, width: Math.max(W - P.r - x, 0), height: H - P.t - P.b, fill: 'rgba(255,255,255,.035)' }, svg);
-      svgEl('line', { x1: x, x2: x, y1: P.t, y2: H - P.b, stroke: 'rgba(238,244,251,.35)', 'stroke-dasharray': '3 3' }, svg);
-      svgEl('text', { x: x + 6, y: P.t + 10 }, svg).textContent = 'hoje';
-    }
-
-    const dE = degraus(m.accE), dD = degraus(m.accD);
-    svgEl('path', { d: dE + 'V' + Y(0) + 'H' + X(1) + 'Z', fill: 'url(#rc-area)' }, svg);
-    svgEl('path', { d: dE, fill: 'none', stroke: '#3fd7a0', 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
-    svgEl('path', { d: dD, fill: 'none', stroke: '#f2b45b', 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
-    svgEl('text', { x: X(m.dias), y: Math.min(Y(m.accE[m.dias]), Y(m.accD[m.dias])) - 8, 'text-anchor': 'end', class: 'rc-saldo-txt' }, svg)
-      .textContent = 'Saldo ' + brl.format(c2(m.entradas - m.despesas));
-
-    cruz = svgEl('line', { y1: P.t, y2: H - P.b, stroke: 'rgba(238,244,251,.55)' }, svg);
-    pE = svgEl('circle', { r: 4.5, fill: '#3fd7a0', stroke: '#0c1523', 'stroke-width': 2 }, svg);
-    pD = svgEl('circle', { r: 4.5, fill: '#f2b45b', stroke: '#0c1523', 'stroke-width': 2 }, svg);
-    cruz.style.display = pE.style.display = pD.style.display = 'none';
-    const area = svgEl('rect', { x: P.l, y: P.t, width: W - P.l - P.r, height: H - P.t - P.b, fill: 'transparent' }, svg);
-    area.addEventListener('mousemove', ev => {
-      const r = svg.getBoundingClientRect();
-      mostrar(Math.min(m.dias, Math.max(1, Math.round((ev.clientX - r.left - P.l) / (W - P.l - P.r) * (m.dias - 1)) + 1)));
-    });
-    area.addEventListener('mouseleave', esconder);
-    host.prepend(svg);
-    if (atual) mostrar(atual);
-  };
-
-  host.onkeydown = ev => {
-    const passoDia = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
-    if (passoDia) { ev.preventDefault(); mostrar(Math.min(m.dias, Math.max(1, (atual ?? m.hojeDia ?? 1) + passoDia))); }
-    else if (ev.key === 'Escape') esconder();
-  };
-  host.onblur = esconder;
-  root._ro = new ResizeObserver(desenhar);
-  root._ro.observe(host);
-  desenhar();
-}
-
-function renderResultado(root, dados) {
-  const m = modelo(dados);
-  preencherResumo(root, m);
-  preencherVencimentos(root, m);
-  iniciarGrafico(root, m);
-}
-
-
-function renderOriginalDesktopResult(entriesForMonth){
- if(window.__appProfile!=='desktop')return;
- const monthParts=String(entriesForMonth[0]?.mes||document.querySelector('.monthLabel')?.textContent||'').match(/^(\d{4})-(\d{2})$/);
- const selectedMonth=String(month||'');
- const key=selectedMonth.match(/^(\d{4})-(\d{2})$/)||monthParts;
- if(!key)return;
- const ano=Number(key[1]),mes=Number(key[2]);
- const lancamentos=entriesForMonth.map(item=>{
-  const info=typeof decodeCategory==='function'?decodeCategory(item.categoria):{description:item.pessoa||'',category:item.categoria||''};
-  const rawDate=item.vencimento??item.dataVencimento??item.data_vencimento??item.data??item.date??'';
-  const dateMatch=String(rawDate).match(/^(?:\d{4})-(\d{2})-(\d{2})/);
-  const dayCandidate=item.dia??item.day??item.diaVencimento??item.dia_vencimento??(dateMatch?dateMatch[2]:null);
-  const day=dayCandidate==null||dayCandidate===''?null:Number(dayCandidate);
-  return {dia:Number.isInteger(day)&&day>=1&&day<=31?day:null,descricao:info.description||item.pessoa||'Sem descrição',categoria:info.category||'',tipo:item.tipo==='Entrada'?'entrada':'despesa',valor:Number(item.valor)||0,pago:!!item.pago};
- });
- renderResultado(document.getElementById('resultado'),{ano,mes,lancamentos});
-}
-window.renderOriginalDesktopResult=renderOriginalDesktopResult;
-})();
-
-function renderDesktopDashboardExtras(monthEntries){
- if(APP_PROFILE!=='desktop')return;
- const screen=window.DesktopOverviewScreen;
- if(!screen||typeof screen.renderExtras!=='function')return;
- screen.renderExtras(monthEntries,{sum,$,decodeCategory,safe,EXPENSE_CATEGORY_META,inferExpenseCategory,money});
-}
-
-window.renderDesktopDashboardExtras=renderDesktopDashboardExtras;
-
-
 /* Ferramenta visual de inspeção: exclusiva do perfil desktop. */
 window.initDesktopVisualDeveloperMode=function(){
  const styleId='developerInspectorSavedStyles';
@@ -590,143 +349,6 @@ function renderIncomeView(monthEntries){
 
 
 /* renderização compartilhada */
-function renderCategoryBreakdown(expenses){
- const totals=new Map();
- expenses.forEach(item=>{
-  const info=decodeCategory(item.categoria);
-  const category=info.category||inferExpenseCategory(info.description)||'Sem categoria';
-  totals.set(category,(totals.get(category)||0)+Math.max(0,Number(item.valor)||0));
- });
- const rows=[...totals.entries()].filter(([,value])=>value>0).sort((a,b)=>b[1]-a[1]);
- const total=rows.reduce((sum,row)=>sum+row[1],0);
- $('categoryDonutTotal').textContent=money(total);
- $('categoryBreakdownCount').textContent=rows.length+' '+(rows.length===1?'categoria':'categorias');
- if(!rows.length||!total){
-  $('categoryDonut').style.background='conic-gradient(#34465b 0deg 360deg)';
-  $('categoryLegend').innerHTML='<div class="category-breakdown-empty">Nenhuma despesa neste mês.</div>';
-  return;
- }
- const palette=['#55b7ff','#5ce0ad','#f6bd60','#b69cff','#ff8c9b','#55d6d0','#f08b4e','#8ca4bd','#e4d36b','#d58acb','#80c78a','#7c91f5','#d6a47a','#a7b0bd'];
- let cursor=0;
- const segments=rows.map(([category,value],index)=>{
-  const start=cursor;
-  cursor+=value/total*360;
-  return {category,value,start,end:cursor,color:palette[index%palette.length],percent:value/total*100};
- });
- $('categoryDonut').style.background='conic-gradient('+segments.map(x=>x.color+' '+x.start.toFixed(2)+'deg '+x.end.toFixed(2)+'deg').join(',')+')';
- $('categoryDonut').setAttribute('aria-label','Despesas por categoria: '+segments.map(x=>x.category+' '+x.percent.toFixed(1).replace('.',',')+' por cento').join('; '));
- $('categoryLegend').innerHTML=segments.map(item=>'<div class="category-legend-item"><i class="category-legend-dot" style="background:'+item.color+'"></i><span class="category-legend-name" title="'+safe(item.category)+'">'+safe(EXPENSE_CATEGORY_META[item.category]?.label||item.category)+'</span><strong class="category-legend-value">'+money(item.value)+'<span class="category-legend-percent">'+item.percent.toFixed(0)+'%</span></strong></div>').join('');
-}
-
-function renderAnalytics(monthEntries){
- $('analyticsMonthLabel').textContent=monthLabel(month);
- const expenses=monthEntries.filter(x=>x.tipo!=='Entrada');
- const incomes=monthEntries.filter(x=>x.tipo==='Entrada');
- const expenseTotal=sum(expenses);
- renderCategoryBreakdown(expenses);
- const incomeTotal=sum(incomes);
- const paid=expenses.filter(x=>x.pago);
- const pending=expenses.filter(x=>!x.pago);
- const paidTotal=sum(paid);
- const pendingTotal=sum(pending);
- const pct=expenseTotal>0?Math.round(paidTotal/expenseTotal*100):0;
- const importantCount=monthEntries.filter(x=>decodeCategory(x.categoria).important).length;
- const receivedIncome=sum(incomes.filter(x=>x.pago));
- const availableAfterPaid=receivedIncome-paidTotal;
- const projectedBalance=incomeTotal-expenseTotal;
- $('forecastAvailable').textContent=money(availableAfterPaid);
- $('forecastPending').textContent=money(pendingTotal);
- $('forecastFinal').textContent=money(projectedBalance);
- $('forecastFinal').className=projectedBalance<0?'negative-value':'positive-value';
-
- const budget=getMonthlyBudget(month);
- if(document.activeElement!==$('budgetInput'))$('budgetInput').value=budget>0?budget:'';
- const budgetPct=budget>0?expenseTotal/budget*100:0;
- $('budgetProgress').style.width=Math.min(100,budgetPct)+'%';
- $('budgetProgress').className=budgetPct>100?'over-budget':'';
- if(budget>0){
-  const remaining=budget-expenseTotal;
-  $('budgetFeedback').textContent=remaining>=0
-   ?'Restam '+money(remaining)+' da sua meta ('+Math.min(100,Math.round(budgetPct))+'% utilizado).'
-   :'Você ultrapassou a meta em '+money(Math.abs(remaining))+'.';
-  $('budgetFeedback').className='budget-feedback '+(remaining>=0?'within-budget':'over-budget-text');
- }else{
-  $('budgetFeedback').textContent='Defina uma meta para acompanhar seus gastos.';
-  $('budgetFeedback').className='budget-feedback';
- }
-
- const previousKey=monthOffset(month,-1);
- const previousRows=analyticsHistory.get(previousKey);
- $('previousMonthName').textContent=monthShort(previousKey).toUpperCase()+' '+previousKey.slice(0,4);
- $('currentMonthExpense').textContent=money(expenseTotal);
- if(Array.isArray(previousRows)){
-  const previousExpense=sum(previousRows.filter(x=>x.tipo!=='Entrada'));
-  $('previousMonthExpense').textContent=money(previousExpense);
-  if(previousExpense>0){
-   const change=(expenseTotal-previousExpense)/previousExpense*100;
-   const rounded=Math.abs(change).toFixed(1).replace('.',',');
-   $('expenseChange').textContent=(change>0?'+':'')+rounded+'%';
-   $('expenseChange').className=change>0?'change-up':(change<0?'change-down':'change-neutral');
-   $('expenseChangeLabel').textContent=change>0?'Despesas aumentaram':(change<0?'Despesas diminuíram':'Despesas sem alteração');
-   $('previousMonthNote').textContent=change>0?'Você gastou mais que no mês anterior.':(change<0?'Você gastou menos que no mês anterior.':'Você gastou o mesmo que no mês anterior.');
-  }else{
-   $('expenseChange').textContent='—';
-   $('expenseChange').className='change-neutral';
-   $('expenseChangeLabel').textContent='Sem base de comparação';
-   $('previousMonthNote').textContent=expenseTotal>0?'Não houve despesas no mês anterior.':'Nenhuma despesa nos dois meses.';
-  }
- }else{
-  $('previousMonthExpense').textContent='Indisponível';
-  $('expenseChange').textContent='—';
-  $('expenseChange').className='change-neutral';
-  $('expenseChangeLabel').textContent='Histórico não carregado';
-  $('previousMonthNote').textContent='Não foi possível consultar o mês anterior.';
- }
-
- const top=expenses.slice().sort((a,b)=>Number(b.valor||0)-Number(a.valor||0)).slice(0,5);
- const maxTop=top.length?Math.max(...top.map(x=>Number(x.valor||0))):0;
- $('expenseRanking').innerHTML=top.length?top.map((item,index)=>{
-  const info=decodeCategory(item.categoria);
-  const width=maxTop?Number(item.valor||0)/maxTop*100:0;
-  return `<div class="ranking-item">
-   <div class="ranking-item-top"><span class="ranking-position">${index+1}</span><span class="ranking-name" title="${safe(info.description)}">${safe(info.description||'Sem descrição')}${info.important?' <b class="ranking-star">★</b>':''}</span><strong>${money(item.valor)}</strong></div>
-   <div class="ranking-track"><span style="width:${width.toFixed(1)}%"></span></div>
-  </div>`;
- }).join(''):'<div class="analytics-empty">Nenhuma despesa neste mês.</div>';
-
- $('paidPercent').textContent=pct+'%';
- $('paidProgress').style.width=pct+'%';
- $('paidAmount').textContent=money(paidTotal);
- $('pendingAmount').textContent=money(pendingTotal);
- $('compareIncome').textContent=money(incomeTotal);
- $('compareExpense').textContent=money(expenseTotal);
- const compareMax=Math.max(incomeTotal,expenseTotal,1);
- $('compareIncomeBar').style.width=(incomeTotal/compareMax*100)+'%';
- $('compareExpenseBar').style.width=(expenseTotal/compareMax*100)+'%';
- $('indicatorExpenses').textContent=expenses.length;
- $('indicatorPending').textContent=pending.length;
- $('indicatorImportant').textContent=importantCount;
- $('indicatorIncome').textContent=incomes.length;
-
- const historyKeys=Array.from({length:6},(_,i)=>monthOffset(month,i-5));
- const historyRows=historyKeys.map(key=>{
-  const rows=key===month?monthEntries:analyticsHistory.get(key);
-  const available=Array.isArray(rows);
-  return {key,available,income:available?sum(rows.filter(x=>x.tipo==='Entrada')):0,expense:available?sum(rows.filter(x=>x.tipo!=='Entrada')):0};
- });
- const maxHistory=Math.max(1,...historyRows.flatMap(x=>[x.income,x.expense]));
- $('monthlyHistory').innerHTML=historyRows.map(item=>{
-  const ih=item.available?Math.max(item.income?4:0,item.income/maxHistory*100):0;
-  const eh=item.available?Math.max(item.expense?4:0,item.expense/maxHistory*100):0;
-  return `<div class="history-month${item.key===month?' current':''}" title="${monthLabel(item.key)} · Entradas: ${money(item.income)} · Despesas: ${money(item.expense)}">
-   <div class="history-bars"><span class="history-bar income" style="height:${ih.toFixed(1)}%"></span><span class="history-bar expense" style="height:${eh.toFixed(1)}%"></span></div>
-   <small>${safe(monthShort(item.key))}</small>
-  </div>`;
- }).join('');
- $('monthlyHistory').setAttribute('aria-label',historyRows.some(x=>!x.available)?'Histórico parcial; meses anteriores estão sendo carregados':'Evolução de entradas e despesas dos últimos seis meses');
- syncPrivacyHistoryTitles();
-}
-
 function renderCategoryFilterOptions(expenses){
  const available=new Set();
  expenses.forEach(item=>{
@@ -745,19 +367,10 @@ function render(){
 
  const me=entries.filter(x=>x.mes===month);
  const totals=calculateMonthlyTotals(me);
- const inc=totals.incomeTotal;
- const outs=totals.expenses;
+  const outs=totals.expenses;
  renderCategoryFilterOptions(outs);
  const exp=totals.expenseTotal;
- const due=totals.pendingExpenseTotal;
- const balance=totals.balance;
-
- $('balance').textContent=money(balance);
- $('balance').className=balance<0?'neg':'';
- $('balanceCaption').textContent=balance>0?'Você tem um saldo positivo neste mês':(balance<0?'As despesas superam as entradas neste mês':'Entradas e despesas estão equilibradas');
- $('incomeTotal').textContent=money(inc);
- $('expenseTotal').textContent=money(exp);
- $('dueTotal').textContent=money(due);
+  
  const paidExpenses=totals.paidExpenseTotal;
  const pendingExpenses=totals.pendingExpenseTotal;
  const availableAfterPaid=totals.availableAfterPaid;
@@ -769,11 +382,19 @@ function render(){
   $('expenseForecastAvailable').textContent=money(availableAfterPaid);
  }
 
- $('quickIncome').textContent=money(inc);
- $('quickExpense').textContent=money(exp);
- $('quickDue').textContent=money(due);
- renderAnalytics(me);
- if(APP_PROFILE==='desktop'){window.renderOriginalDesktopResult?.(me);window.renderDesktopDashboardExtras?.(me);}
+ if(APP_PROFILE==='desktop'&&window.DesktopOverviewScreen){
+  const historyRows=Array.from({length:6},(_,index)=>{
+   const key=monthOffset(month,index-5);
+   const rows=key===month?me:analyticsHistory.get(key);
+   const available=Array.isArray(rows);
+   return {key,available,income:available?sum(rows.filter(item=>item.tipo==='Entrada')):0,expense:available?sum(rows.filter(item=>item.tipo!=='Entrada')):0};
+  });
+  window.DesktopOverviewScreen.render({
+   monthEntries:me,
+   historyRows,
+   helpers:{sum,money,decodeCategory,safe,inferExpenseCategory,EXPENSE_CATEGORY_META,monthShort}
+  });
+ }
  renderIncomeView(me);
 
  const list=visible(outs).slice().reverse().sort((a,b)=>Number(!!a.pago)-Number(!!b.pago));
@@ -2206,7 +1827,9 @@ function visibleIncome(list){
 
 
 async function saveOverviewBudget(){
- const target=Number($('budgetInput').value);
+ const budgetInput=$('budgetInput');
+ if(!budgetInput)return;
+ const target=Number(budgetInput.value);
  if(!(target>0)){
   toast('Informe uma meta maior que zero.',true);
   $('budgetInput').focus();
@@ -2219,7 +1842,7 @@ async function saveOverviewBudget(){
  const saved=await post({action:'saveBudget',month,value:target},true);
  if(!saved)return;
  monthlyBudgets[month]=target;
- renderAnalytics(entries.filter(x=>x.mes===month));
+ render();
  toast('Meta sincronizada com todos os dispositivos');
 }
 
@@ -2232,10 +1855,10 @@ window.isEntrySheetOpen=()=>!$('overlay').hidden;
 /* Feedback e ponte de eventos exclusivos do desktop. */
 function setStatus(t,ok){
  const syncing=/atualizando|sincronizando/i.test(t);
- $('statusText').textContent=ok?'Conectada':t;
- $('headerDateText').textContent=new Date().toLocaleDateString('pt-BR');
- $('status').className='status'+(ok?'':' off')+(syncing?' syncing':'');
- if(syncing)$('headerLastSyncText').textContent='Sincronizando...';
+ if($('statusText'))$('statusText').textContent=ok?'Conectada':t;
+ if($('headerDateText'))$('headerDateText').textContent=new Date().toLocaleDateString('pt-BR');
+ if($('status'))$('status').className='status'+(ok?'':' off')+(syncing?' syncing':'');
+ if(syncing&&$('headerLastSyncText'))$('headerLastSyncText').textContent='Sincronizando...';
  if($('sidebarStatusText'))$('sidebarStatusText').textContent=t;
  if($('sidebarStatusDot'))$('sidebarStatusDot').className='sidebar-status-dot'+(ok?'':' off');
 }
