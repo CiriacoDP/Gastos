@@ -881,34 +881,9 @@ function closeSheet(){
 const SETTINGS_STORAGE_KEY = 'gastos2026_preferences_v1';
 const DEFAULT_SETTINGS = { appearance: 'system', privacyStartup: false, pendingReminder: true };
 let appSettings = { ...DEFAULT_SETTINGS };
-function readAppSettings() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
-    appSettings = { ...DEFAULT_SETTINGS, ...saved, updateNotifications: false };
-  } catch (_) {
-    appSettings = { ...DEFAULT_SETTINGS };
-  }
-}
-function saveAppSettings() {
-  try {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
-  } catch (_) {
-    toast('Não foi possível salvar as preferências neste aparelho.', true);
-  }
-}
 
 const WEEKLY_REPORT_STORAGE_KEY = 'gastos2026_weekly_report_v1';
 let weeklyReportSettings=null;
-function readWeeklyReportSettings() {
-  const defaults = weeklyReportDefaults();
-  try {
-    const saved = JSON.parse(localStorage.getItem(WEEKLY_REPORT_STORAGE_KEY) || 'null');
-    weeklyReportSettings = saved && typeof saved === 'object' ? { ...defaults, ...saved } : defaults;
-  } catch (_) {
-    weeklyReportSettings = defaults;
-  }
-  if (!Array.isArray(weeklyReportSettings.history)) weeklyReportSettings.history = [];
-}
 function persistWeeklyReportSettings(eventLabel) {
   const email = ($('weeklyReportEmail')?.value || '').trim();
   const enabled = $('weeklyReportEnabled')?.checked === true;
@@ -1055,9 +1030,6 @@ function loadGoogleIdentityServices(){
   document.head.appendChild(script);
  });
  return googleIdentityScriptPromise;
-}
-function readGoogleAccount(){
- try{return JSON.parse(localStorage.getItem(GOOGLE_ACCOUNT_STORAGE_KEY)||'null')}catch(error){return null}
 }
 async function initGoogleAccount(){
  const signIn=$('googleSignInButton');if(!signIn)return;
