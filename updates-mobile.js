@@ -160,8 +160,8 @@ async function downloadMobileUpdate(){
 async function installMobileUpdateNow(release){
  const files=release.type==='profile'
   ? (APP_PROFILE==='mobile'
-    ? ['overview-mobile.html','overview-mobile.css',...MOBILE_UPDATE_SHARED_FILES.filter(path=>path.startsWith('mobile/screens/'))]
-    : ['overview-desktop.html','overview-desktop.css'])
+    ? ['overview-mobile.html','overview-mobile.css','mobile/mobile-ui.js','mobile/payment-scanner.js',...MOBILE_UPDATE_SHARED_FILES.filter(path=>path.startsWith('mobile/screens/'))]
+    : ['overview-desktop.html','overview-desktop.css','desktop/desktop-ui.js'])
   : MOBILE_UPDATE_SHARED_FILES.slice();
  const base=new URL('./',document.baseURI),texts=new Map();
  let completed=0;
