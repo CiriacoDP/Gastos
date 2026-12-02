@@ -64,10 +64,7 @@
     box-shadow:var(--shadow);
   }
 }
-@media (max-width:979px),(hover:none) and (pointer:coarse) {
-  #settingsData.settings-detail-screen {padding:18px 16px}
-  #settingsData .settings-detail-intro {display:flex;flex-direction:column;align-items:flex-start;min-height:0;gap:10px}
-}
+
 
 @media (min-width:980px) and (hover:hover) and (pointer:fine) {
  #settingsData .pdf-export-panel{display:flex;flex-direction:column;align-items:stretch;gap:12px}
