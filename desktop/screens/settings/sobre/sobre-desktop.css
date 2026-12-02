@@ -1,6 +1,20 @@
-/* Sobre — Desktop */
-@media(min-width:980px) and (hover:hover) and (pointer:fine){
-#settingsAbout.settings-detail-screen{box-sizing:border-box;width:100%;max-width:1200px;margin:0 auto;padding:24px 32px}
-#settingsAbout .settings-detail-header{display:flex;align-items:center;gap:12px;margin:0 0 24px;translate:none}
-#settingsAbout .settings-card{box-sizing:border-box;width:100%;padding:32px;border:1px solid var(--sep);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
+/* Base visual padronizada — settingsAbout (somente Desktop) */
+@media (min-width:980px) and (hover:hover) and (pointer:fine) {
+  #settingsAbout.settings-detail-screen {box-sizing:border-box;width:100%;max-width:1200px;min-width:0;margin:0 auto;padding:24px 32px;animation:settingsDetailFadeIn .3s ease-out}
+  #settingsAbout .settings-detail-intro {display:flex !important;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px;width:100%;max-width:none;min-height:0;margin:0 0 32px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+  #settingsAbout .settings-detail-icon {display:flex;align-items:center;justify-content:center;width:56px;height:56px;flex:0 0 56px;margin:0 0 8px;border:1px solid rgba(56,189,248,.3);border-radius:14px;background:rgba(56,189,248,.12);color:#38bdf8}
+  #settingsAbout .settings-detail-icon svg {width:28px;height:28px}
+  #settingsAbout .settings-detail-intro h1 {margin:0;color:var(--ink,#f8fafc);font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+  #settingsAbout .settings-detail-intro p {max-width:650px;margin:0;color:var(--mut,#94a3b8);font-size:14px;line-height:1.6}
+  #settingsAbout .settings-card {box-sizing:border-box;width:100%;min-width:0;margin:0 0 24px;padding:32px;border:1px solid rgba(148,163,184,.15);border-radius:16px;background:linear-gradient(180deg,rgba(17,25,38,.92) 0%,rgba(11,16,24,.96) 100%);box-shadow:0 4px 20px rgba(0,0,0,.2)}
+  #settingsAbout .app-update-current-line {display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid rgba(148,163,184,.1);color:var(--ink,#cbd5e1);font-size:14px}
+  #settingsAbout .app-update-current-line:last-of-type {border-bottom:0}
+  #settingsAbout .app-update-current-line strong {padding:4px 10px;border-radius:6px;background:rgba(255,255,255,.05);color:var(--ink,#f8fafc);font-weight:500}
+  #settingsAbout .primary,#settingsAbout .secondary {display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s ease}
+  #settingsAbout .primary {border:1px solid transparent;background:#0ea5e9;color:#fff}
+  #settingsAbout .primary:hover {background:#0284c7;transform:translateY(-1px)}
+  #settingsAbout .secondary {border:1px solid rgba(148,163,184,.3);background:transparent;color:var(--ink,#cbd5e1)}
+  #settingsAbout .secondary:hover {background:rgba(148,163,184,.1)}
 }
+
+/* Sobre — Desktop */
