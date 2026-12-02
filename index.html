@@ -50,7 +50,6 @@ window.__onlineOnlyReady=(async()=>{
 
 <main class="shell">
  <section class="view active" id="overview"></section>
- <section class="view" id="geral" aria-label="Geral"></section>
  <section class="view" id="income"></section>
  <section class="view" id="transactions"></section>
  <div id="settingsProfile"></div>
@@ -125,7 +124,6 @@ window.__onlineOnlyReady=(async()=>{
    (profile==='desktop'?'./desktop/overview-desktop.html':'./mobile/overview-mobile.html')+'?v='+encodeURIComponent(declaredProfileVersion||indexVersion),
    'Não foi possível carregar as telas do perfil.'
   );
-  const geralHtml=profile==='desktop'?await fetchText('./desktop/geral-desktop.html?v='+encodeURIComponent(release.desktop||indexVersion),'Não foi possível carregar a tela Geral desktop.'):'';
   const overviewVersion=profileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
   const profileVersion=declaredProfileVersion||overviewVersion||indexVersion;
   window.__overviewVersion=profileVersion;
@@ -158,7 +156,6 @@ window.__onlineOnlyReady=(async()=>{
   const paymentScannerFragment=profileTemplate.content.querySelector('[data-payment-scanner-profile]');
   const settingsTarget=document.getElementById('settingsProfile');
   const [overview,income,transactions]=targets;
-  const geralTarget=document.getElementById('geral');
 
   let overviewFragment,incomeFragment,settingsFragment,transactionsFragment;
   if(profile==='mobile'){
@@ -190,13 +187,12 @@ window.__onlineOnlyReady=(async()=>{
    }
   }
 
-  if(!navigationFragment||!headerFragment||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='desktop'&&(!geralTarget||!geralHtml))||(profile==='mobile'&&!paymentScannerFragment)||(profile==='desktop'&&paymentScannerFragment)||!settingsTarget||!transactions){
+  if(!navigationFragment||!headerFragment||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&!paymentScannerFragment)||(profile==='desktop'&&paymentScannerFragment)||!settingsTarget||!transactions){
    throw new Error('A estrutura das telas do perfil está incompleta.');
   }
 
   document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
   overview.innerHTML=overviewFragment.outerHTML;
-  if(profile==='desktop')geralTarget.innerHTML=geralHtml;
   // Preserva o wrapper [data-header-profile] e seus metadados ao inserir o cabeçalho local.
   // O wrapper é consultado pelo verificador de atualizações e não pode ser descartado.
   const localHeader=headerFragment.cloneNode(true);
@@ -219,7 +215,6 @@ window.__onlineOnlyReady=(async()=>{
     loadStyle('./mobile/screens/income/styles.css?v='+verParam,'Não foi possível carregar os estilos de Entradas mobile.')
    ]);
   }
-  if(profile==='desktop')await loadStyle('./desktop/geral-desktop.css?v='+encodeURIComponent(release.desktop||indexVersion),'Não foi possível carregar os estilos da tela Geral desktop.');
 
   if(profile==='mobile'){
    await Promise.all([
