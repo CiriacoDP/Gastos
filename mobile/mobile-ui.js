@@ -2536,53 +2536,29 @@ async function checkMobileUpdatesTab(){
  if(appUpdateCheckRunning||!$('overlay').hidden)return;
  mobileUpdatesManualFlow=true;
  setMobileUpdateFeedback(false);
- setMobileUpdateButtonState('loading');
- const started=Date.now(),deadline=started+6000;
- let found=false;
- while(Date.now()<deadline){
-  try{
-   const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
-   if(response.ok){
-    const release=await response.json(),profileVersion=release?.[APP_PROFILE];
-    if(release?.ready===true&&validAppVersion(release.version)&&validAppVersion(profileVersion)){
-     const sharedOrder=compareAppVersions(release.version,APP_VERSION),profileOrder=compareAppVersions(profileVersion,APP_PROFILE_VERSION);
-     if(sharedOrder>0||profileOrder>0){found=true;break;}
-    }
-   }
-  }catch(error){}
-  const remaining=deadline-Date.now();
-  if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.min(450,remaining)));
+ try{
+  // Uma única consulta identifica a versão; a validação dos arquivos é uma etapa separada.
+  await checkForAppUpdate(true,true);
+ }finally{
+  mobileUpdatesManualFlow=false;
  }
- if(found){
-  while(Date.now()<deadline){
-   setMobileUpdateButtonState('loading');
-   await checkForAppUpdate(true,true);
-   if(!$('mobileUpdateInline').hidden){mobileUpdatesManualFlow=false;return;}
-   const remaining=deadline-Date.now();
-   if(remaining>0)await new Promise(resolve=>setTimeout(resolve,Math.min(350,remaining)));
-  }
- }
- const remaining=Math.max(0,6000-(Date.now()-started));
- if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
- mobileUpdatesManualFlow=false;
- setMobileUpdateButtonState('done');
- await new Promise(resolve=>setTimeout(resolve,2400));
- setMobileUpdateButtonState('idle');
- setMobileUpdateFeedback(false);
- await new Promise(resolve=>setTimeout(resolve,450));
 }
 
 
 window.initMobileAppUpdateBindings=function(){
  $('manualUpdateCheck')?.addEventListener('click',()=>{
-  appUpdateDismissedVersion='';
+  const button=$('manualUpdateCheck');
+  if(!button||button.disabled)return;
   if(isMobileUpdatesViewActive()){
-   const button=$('manualUpdateCheck');
-   if(button?.classList.contains('is-update-ready')){$('updateNowBtn')?.click();return;}
-   if(button?.classList.contains('is-update-found')&&typeof downloadMobileUpdate==='function'){downloadMobileUpdate();return;}
-   if(button?.classList.contains('is-update-downloading')||button?.classList.contains('is-loading'))return;
-   if(typeof clearMobileInlineUpdate==='function')clearMobileInlineUpdate();
+   // O botão executa somente a próxima etapa indicada pelo estado atual.
+   if(button.classList.contains('is-update-ready')){$('updateNowBtn')?.click();return;}
+   if(button.classList.contains('is-update-found')){downloadMobileUpdate();return;}
+   if(button.classList.contains('is-update-downloading')||button.classList.contains('is-loading')||button.classList.contains('is-update-installing'))return;
+   appUpdateDismissedVersion='';
+   checkMobileUpdatesTab();
+   return;
   }
+  appUpdateDismissedVersion='';
   checkForAppUpdate(true);
  });
  const flowTestButton=document.getElementById('mobileUpdateFlowTest');
