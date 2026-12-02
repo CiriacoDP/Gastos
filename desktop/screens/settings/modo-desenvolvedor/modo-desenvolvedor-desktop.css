@@ -1,0 +1,7 @@
+/* Modo desenvolvedor — Desktop */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+#settingsDeveloper.settings-detail-screen{box-sizing:border-box;width:100%;max-width:1200px;margin:0 auto;padding:24px 32px}
+#settingsDeveloper .settings-detail-intro{translate:none}
+#settingsDeveloper .settings-detail-intro h1,#settingsDeveloper .settings-detail-intro p{translate:none}
+#settingsDeveloper .developer-settings-card{box-sizing:border-box;display:grid;gap:18px;width:100%;padding:32px;border:1px solid var(--sep);border-radius:16px;background:var(--card);box-shadow:var(--shadow);translate:none}
+}
