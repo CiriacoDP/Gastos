@@ -73,5 +73,3 @@
  #settingsData .pdf-export-button{width:100%;max-width:100%;flex:0 0 auto;min-height:46px;white-space:normal;text-align:center}
  #settingsData .settings-action-row{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (max-width:420px){#settingsData .settings-action-row{grid-template-columns:1fr}#settingsData .pdf-export-panel{padding:12px}}
-
