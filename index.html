@@ -304,8 +304,6 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    ]);
   }
 
-  await loadScript('./rendering.js?v='+styleVersion,'Não foi possível carregar os renderizadores compartilhados.');
-
   const profileUiScript=profile==='mobile'?'./mobile/mobile-ui.js?v='+styleVersion:'./desktop/desktop-ui.js?v='+styleVersion;
   await loadScript(profileUiScript,'Não foi possível carregar a interface específica do perfil.');
 
