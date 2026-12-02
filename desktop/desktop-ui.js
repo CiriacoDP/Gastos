@@ -487,20 +487,17 @@ function applyAppearance() {
 /* lembrete visual */
 function showPendingReminder(){
  if(!appSettings.pendingReminder)return;
- const currentEntries=entries.filter(x=>x.mes===month);
- const expenses=currentEntries.filter(x=>x.tipo!=='Entrada');
- const incomes=currentEntries.filter(x=>x.tipo==='Entrada');
- const pendingExpenses=expenses.filter(x=>!x.pago);
- const pendingIncomes=incomes.filter(x=>!x.pago);
+ const totals=calculateMonthlyTotals(entries.filter(x=>x.mes===month));
+ const {expenses,incomes,pendingExpenses,pendingIncomes}=totals;
  if(!pendingExpenses.length&&!pendingIncomes.length)return;
 
- const totalPending=sum(pendingExpenses);
- const totalToReceive=sum(pendingIncomes);
- const paidExpenses=sum(expenses.filter(x=>x.pago));
- const receivedIncome=sum(incomes.filter(x=>x.pago));
- const totalIncome=sum(incomes);
- const totalExpenses=sum(expenses);
- const balance=totalIncome-totalExpenses;
+ const totalPending=totals.pendingExpenseTotal;
+ const totalToReceive=totals.pendingIncomeTotal;
+ const paidExpenses=totals.paidExpenseTotal;
+ const receivedIncome=totals.receivedIncomeTotal;
+ const totalIncome=totals.incomeTotal;
+ const totalExpenses=totals.expenseTotal;
+ const balance=totals.balance;
  const el=$('toast');
  el.replaceChildren();
  el.className='toast summary-toast show';
@@ -808,12 +805,13 @@ function render(){
  document.querySelectorAll('.monthLabel').forEach(el=>el.textContent=monthLabel(month));
 
  const me=entries.filter(x=>x.mes===month);
- const inc=sum(me.filter(x=>x.tipo==='Entrada'));
- const outs=me.filter(x=>x.tipo!=='Entrada');
+ const totals=calculateMonthlyTotals(me);
+ const inc=totals.incomeTotal;
+ const outs=totals.expenses;
  renderCategoryFilterOptions(outs);
- const exp=sum(outs);
- const due=sum(outs.filter(x=>!x.pago));
- const balance=inc-exp;
+ const exp=totals.expenseTotal;
+ const due=totals.pendingExpenseTotal;
+ const balance=totals.balance;
 
  $('balance').textContent=money(balance);
  $('balance').className=balance<0?'neg':'';
@@ -821,9 +819,9 @@ function render(){
  $('incomeTotal').textContent=money(inc);
  $('expenseTotal').textContent=money(exp);
  $('dueTotal').textContent=money(due);
- const paidExpenses=sum(outs.filter(x=>x.pago));
- const pendingExpenses=sum(outs.filter(x=>!x.pago));
- const availableAfterPaid=sum(me.filter(x=>x.tipo==='Entrada'&&x.pago))-paidExpenses;
+ const paidExpenses=totals.paidExpenseTotal;
+ const pendingExpenses=totals.pendingExpenseTotal;
+ const availableAfterPaid=totals.availableAfterPaid;
  if($('expenseMonthTotal')){
   $('expenseMonthTotal').textContent=money(exp);
   $('expenseMonthCount').textContent=outs.length+' '+(outs.length===1?'lançamento':'lançamentos');
