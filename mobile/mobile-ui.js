@@ -2326,7 +2326,9 @@ const MOBILE_UPDATE_SHARED_FILES=[
 const MOBILE_UPDATE_PROFILE_FILES=[
  'mobile/appearance-mobile.css','mobile/mobile-navigation.css','mobile/manual-light-theme.css',
  'mobile/overview-mobile.html','mobile/overview-mobile.css','mobile/mobile-ui.js','mobile/payment-scanner.js',
- 'mobile/screens/overview/index.html','mobile/screens/income/index.html','mobile/screens/expenses/index.html',
+ 'mobile/screens/overview/index.html','mobile/screens/overview/styles.css',
+ 'mobile/screens/income/index.html','mobile/screens/income/styles.css',
+ 'mobile/screens/expenses/index.html','mobile/screens/expenses/styles.css',
  'mobile/screens/settings/index.html','mobile/screens/settings/personalization/index.html','mobile/screens/settings/personalization/styles.css',
  'mobile/screens/settings/weekly-report/index.html','mobile/screens/settings/weekly-report/styles.css',
  'mobile/screens/updates/index.html','mobile/screens/updates/styles.css','mobile/screens/updates/screen.js',

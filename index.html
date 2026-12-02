@@ -212,6 +212,13 @@ window.__onlineOnlyReady=(async()=>{
   if(paymentScannerFragment)document.body.insertAdjacentHTML('beforeend',paymentScannerFragment.innerHTML);
 
   await loadStyle((profile==='desktop'?'./desktop/overview-desktop.css':'./mobile/overview-mobile.css')+'?v='+verParam,'Não foi possível carregar o estilo do perfil.');
+  if(profile==='mobile'){
+   await Promise.all([
+    loadStyle('./mobile/screens/overview/styles.css?v='+verParam,'Não foi possível carregar os estilos da Visão geral mobile.'),
+    loadStyle('./mobile/screens/expenses/styles.css?v='+verParam,'Não foi possível carregar os estilos de Despesas mobile.'),
+    loadStyle('./mobile/screens/income/styles.css?v='+verParam,'Não foi possível carregar os estilos de Entradas mobile.')
+   ]);
+  }
   if(profile==='desktop')await loadStyle('./desktop/geral-desktop.css?v='+encodeURIComponent(release.desktop||indexVersion),'Não foi possível carregar os estilos da tela Geral desktop.');
 
   if(profile==='mobile'){
