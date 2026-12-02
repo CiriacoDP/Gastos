@@ -5,6 +5,7 @@
   "ready": true,
   "releasedAt": "2026-12-01",
   "notes": [
+    "Remove a estrutura global de cabeçalho; no desktop, o cabeçalho passa a pertencer à tela Geral. O cabeçalho próprio do mobile permanece preservado.",
     "Adiciona a aba Geral no desktop com resumo financeiro, execução de pagamentos, pendências, categorias e lançamentos reais; perfil mobile preservado.",
     "Restaura a composição original da Visão geral desktop em três zonas, com resumo financeiro, gráfico acumulado diário e próximos vencimentos; mantém o mobile inalterado.",
     "Reestrutura a Visão geral do desktop com resultado financeiro, execução de pagamentos, pendências, categorias, evolução e lançamentos; integra os valores aos dados reais sem alterar a interface mobile.",
@@ -92,6 +93,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Remove o container global appHeader e mantém o cabeçalho dentro da tela Geral no desktop; o cabeçalho local do mobile permanece inalterado.",
       "Implementa a lógica de filtragem por valor máximo e a indicação do filtro ativo.",
       "Corrige a limpeza do título móvel quando o marcador original é removido durante a troca de telas; impede cabeçalhos órfãos e duplicados.",
       "Atualiza o carregamento dos estilos para usar a versão publicada, evitando CSS antigo em cache.",
@@ -130,6 +132,7 @@
       "Amplia o editor visual com mais propriedades, desfazer/refazer, restauração, importação e cópia das alterações para revisão."
     ],
     "desktop": [
+      "Remove o container global appHeader; o cabeçalho do desktop passa a ser renderizado dentro da tela Geral.",
       "Restaura fielmente o painel Resultado do mês fornecido em HTML, integrado aos lançamentos reais; quando o dia não estiver cadastrado, informa a ausência do dado sem inventar datas.",
       "Reestrutura a Visão geral do desktop com resultado financeiro, execução de pagamentos, pendências, categorias, evolução e lançamentos; integra os valores aos dados reais sem alterar a interface mobile.",
       "Adiciona à aba Filtros as opções de valor máximo: R$ 30, R$ 50, R$ 100, R$ 200 e R$ 500.",
@@ -208,8 +211,5 @@
       "Adiciona controle flutuante do modo de inspeção e opção para ocultá-lo.",
       "Amplia as ferramentas do editor visual e permite copiar as alterações para aplicação no código."
     ]
-  },
-  "releaseNotes": [
-    "Removida a estrutura global de cabeçalho; o cabeçalho agora pertence à tela Geral no desktop. O perfil mobile permanece com seu cabeçalho dentro da própria tela."
-  ]
+  }
 }
