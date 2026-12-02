@@ -620,3 +620,36 @@ function weeklyReportDefaults() {
     history: []
   };
 }
+
+/* Persistência compartilhada das preferências e contas locais. */
+function readAppSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
+    appSettings = { ...DEFAULT_SETTINGS, ...saved, updateNotifications: false };
+  } catch (_) {
+    appSettings = { ...DEFAULT_SETTINGS };
+  }
+}
+
+function saveAppSettings() {
+  try {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
+  } catch (_) {
+    toast('Não foi possível salvar as preferências neste aparelho.', true);
+  }
+}
+
+function readGoogleAccount(){
+ try{return JSON.parse(localStorage.getItem(GOOGLE_ACCOUNT_STORAGE_KEY)||'null')}catch(error){return null}
+}
+
+function readWeeklyReportSettings() {
+  const defaults = weeklyReportDefaults();
+  try {
+    const saved = JSON.parse(localStorage.getItem(WEEKLY_REPORT_STORAGE_KEY) || 'null');
+    weeklyReportSettings = saved && typeof saved === 'object' ? { ...defaults, ...saved } : defaults;
+  } catch (_) {
+    weeklyReportSettings = defaults;
+  }
+  if (!Array.isArray(weeklyReportSettings.history)) weeklyReportSettings.history = [];
+}
