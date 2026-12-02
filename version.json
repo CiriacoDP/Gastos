@@ -1,6 +1,6 @@
 {
   "version": "2.24.21",
-  "desktop": "2.16.31",
+  "desktop": "2.16.32",
   "mobile": "2.19.45",
   "ready": true,
   "releasedAt": "2026-12-02",
@@ -162,6 +162,7 @@
       "Atualiza a versão compartilhada para carregar os módulos desktop de cabeçalho e Início."
     ],
     "desktop": [
+      "Desmembra Configurações desktop em nove telas HTML independentes; o index carrega cada módulo separadamente e mantém ícones, navegação e controladores existentes.",
       "Integra o cabeçalho fornecido ao perfil desktop com Tailwind e ícones; conecta os controles às funções existentes sem alterar o mobile.",
       "Separa as estruturas HTML de Configurações, Entradas, Despesas e formulário de lançamento em módulos próprios; o carregador desktop passa a montar cada tela diretamente, sem alterar o perfil mobile.",
       "Desmembra o menu lateral enviado em HTML, CSS e JavaScript próprios; conecta as quatro opções às telas e sincroniza o estado ativo.",
