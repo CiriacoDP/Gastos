@@ -229,7 +229,6 @@ window.__onlineOnlyReady=(async()=>{
 
   for(const [src,errorMsg] of [
    ['./core.js?v='+styleVersion,'Não foi possível carregar o núcleo do aplicativo.'],
-   ['./updates-core.js?v='+styleVersion,'Não foi possível carregar o núcleo de atualizações.']
   ])await loadScript(src,errorMsg);
 
    : './updates-desktop.js?v='+styleVersion;
