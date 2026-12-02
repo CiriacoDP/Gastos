@@ -114,3 +114,54 @@ function calculateMonthlyTotals(items){
   availableAfterPaid:receivedIncomeTotal-paidExpenseTotal
  };
 }
+
+/* Filtros financeiros sem dependência do DOM. Os adaptadores de perfil fornecem
+   os valores dos controles e as funções de normalização/apresentação necessárias. */
+function filterEntriesByCriteria(list,options={}){
+ const {
+  query='',filter='all',detailFilter='all',importantFilter=false,amountFilter=0,
+  selectedCategoryFilters=new Set(),decodeCategory, inferExpenseCategory, money, searchText
+ }=options;
+ const normalizedQuery=searchText(query);
+ return list.filter(item=>{
+  if(filter==='pending'&&item.pago)return false;
+  if(filter==='paid'&&!item.pago)return false;
+  if(filter==='income'&&item.tipo!=='Entrada')return false;
+  const category=decodeCategory(item.categoria);
+  if(detailFilter==='fixed'&&(item.tipo==='Entrada'||category.nature!=='Fixa'))return false;
+  if(detailFilter==='variable'&&(item.tipo==='Entrada'||category.nature!=='Variável'))return false;
+  if(importantFilter&&!category.important)return false;
+  if(amountFilter>0&&Number(item.valor)>amountFilter)return false;
+  if(selectedCategoryFilters.size){
+   const effectiveCategory=category.category||inferExpenseCategory(category.description)||'Sem categoria';
+   if(!selectedCategoryFilters.has(effectiveCategory))return false;
+  }
+  if(normalizedQuery){
+   const state=item.pago?'pago paga quitado quitada recebido recebida':'pendente em aberto nao pago nao paga';
+   const typeText=item.tipo==='Entrada'?'entrada receita renda':(category.nature==='Fixa'?'despesa fixa gasto fixo':category.nature==='Variável'?'despesa variavel gasto variavel':'despesa gasto');
+   const text=[category.description,item.pessoa,item.tipo,category.nature,typeText,state,money(item.valor)].map(searchText).join(' ');
+   const digitsQuery=normalizedQuery.replace(/\D/g,'');
+   const digitsText=text.replace(/\D/g,'')+' '+String(Number(item.valor)||0).replace(/\D/g,'');
+   if(!text.includes(normalizedQuery)&&!(digitsQuery.length>0&&digitsText.includes(digitsQuery)))return false;
+  }
+  return true;
+ });
+}
+function filterIncomeEntriesByCriteria(list,options={}){
+ const {query='',filter='all',decodeCategory,money,searchText}=options;
+ const normalizedQuery=searchText(query);
+ return list.filter(item=>{
+  if(item.tipo!=='Entrada')return false;
+  if(filter==='pending'&&item.pago)return false;
+  if(filter==='received'&&!item.pago)return false;
+  if(normalizedQuery){
+   const category=decodeCategory(item.categoria);
+   const state=item.pago?'recebida recebidas recebido recebidos pago paga':'a receber pendente pendentes em aberto';
+   const searchable=[category.description,item.pessoa,'entrada receita renda',state,money(item.valor)].map(searchText).join(' ');
+   const digitsQuery=normalizedQuery.replace(/\D/g,'');
+   const digitsText=searchable.replace(/\D/g,'');
+   if(!searchable.includes(normalizedQuery)&&!(digitsQuery&&digitsText.includes(digitsQuery)))return false;
+  }
+  return true;
+ });
+}
