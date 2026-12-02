@@ -1,186 +1,555 @@
 <!-- overview-version: 2.16.31 -->
 
-<div data-settings-profile>
-<section class="view" id="connection">
+<!-- =========================================================
+     BIBLIOTECA DE ÍCONES (evita repetição de SVG inline)
+     ========================================================= -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="ico-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="ico-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="ico-connection" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3m-3 3h8"/></symbol>
+  <symbol id="ico-update" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></symbol>
+  <symbol id="ico-appearance" viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="ico-report" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6M7 3v4m10-4v4"/></symbol>
+  <symbol id="ico-account" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 16a5 5 0 1 0-8 0m4-5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></symbol>
+  <symbol id="ico-data" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4"/><path d="M4 17v3h16v-3"/></symbol>
+  <symbol id="ico-about" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+  <symbol id="ico-dev" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"/></symbol>
+  <symbol id="ico-pdf" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 15h8M8 18h5"/></symbol>
+</svg>
+
+<!-- Template compartilhado do cabeçalho de detalhe -->
+<template id="tpl-detail-header">
+  <div class="settings-detail-header settings-detail-screen-header">
+    <button type="button" class="settings-back-button" data-settings-back>
+      <svg viewBox="0 0 24 24" fill="none"><use href="#ico-chevron-left"/></svg>
+      Configurações
+    </button>
+  </div>
+</template>
+
+<div data-settings-profile id="settingsProfile">
+
+<!-- =========================================================
+     HOME DE CONFIGURAÇÕES
+     ========================================================= -->
+<section class="view" id="settingsHome">
   <div class="view-heading">
-   <div><h2>Configurações</h2><p>Gerencie suas preferências e o funcionamento do aplicativo.</p></div>
-  </div>
-  <div class="settings-home" id="settingsHome">
-   <section class="settings-group">
-    <h3>Conexão</h3>
-    <button class="settings-nav-row" type="button" data-settings-open="connection"><span class="settings-nav-icon connection-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3m-3 3h8"/></svg></span><span class="settings-nav-copy"><strong>Planilha Google</strong><small>Conexão e sincronização</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-    <button class="settings-nav-row" type="button" data-settings-open="updates"><span class="settings-nav-icon update-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg></span><span class="settings-nav-copy"><strong>Atualizações</strong><small>Versão instalada e novas versões</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-   </section>
-   <section class="settings-group">
-    <h3>Personalização</h3>
-    <button class="settings-nav-row" type="button" data-settings-open="personalization"><span class="settings-nav-icon appearance-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42"/><circle cx="12" cy="12" r="4"/></svg></span><span class="settings-nav-copy"><strong>Aparência e notificações</strong><small>Temas, privacidade e alertas</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-   </section>
-   <section class="settings-group">
-    <h3>Automação</h3>
-    <button class="settings-nav-row" type="button" data-settings-open="weeklyReport"><span class="settings-nav-icon update-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6M7 3v4m10-4v4"/></svg></span><span class="settings-nav-copy"><strong>Relatório semanal por e-mail</strong><small>Destinatário, agenda e automação</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-   </section>
-   <section class="settings-group">
-    <h3>Conta</h3>
-    <button class="settings-nav-row" type="button" data-settings-open="googleAccount"><span class="settings-nav-icon google-account-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="M16 16a5 5 0 1 0-8 0m4-5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg></span><span class="settings-nav-copy"><strong>Conta Google</strong><small>Entrar ou sair desta instalação</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-   </section>
-   <section class="settings-group">
-    <h3>Dados e segurança</h3>
-    <button class="settings-nav-row" type="button" data-settings-open="data"><span class="settings-nav-icon data-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m-4-4 4 4 4-4"/><path d="M4 17v3h16v-3"/></svg></span><span class="settings-nav-copy"><strong>Exportação e cópias</strong><small>CSV, backup e relatório PDF</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-   </section>
-   <section class="settings-group">
-    <h3>Aplicativo</h3>
-    <button class="settings-nav-row" type="button" data-settings-open="about"><span class="settings-nav-icon about-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span><span class="settings-nav-copy"><strong>Sobre</strong><small>Versão e informações do aplicativo</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-   </section>
-   <section class="settings-group"><h3>Aplicativo</h3><button class="settings-nav-row" type="button" data-settings-open="developer"><span class="settings-nav-icon developer-icon"><svg viewBox="0 0 24 24" fill="none"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"/></svg></span><span class="settings-nav-copy"><strong>Modo desenvolvedor</strong><small>Inspecione e ajuste elementos da interface</small></span><svg class="settings-nav-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></section>
-  </div>
-    
- </section>
-
- <section class="view settings-detail-screen" id="settingsUpdates">
- <div class="settings-detail-header settings-detail-screen-header"><button type="button" class="settings-back-button" data-settings-back><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6"/></svg> Configurações</button></div>
- <section class="settings-detail-intro"><div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg></div><h1>Atualizações</h1><p>Mantenha o aplicativo atualizado e confira quando uma nova versão estiver disponível.</p></section>
- <section class="card settings-card app-update-settings-card">
-   <div class="app-update-settings-heading">
-    <div class="app-update-settings-icon" aria-hidden="true">
-     <svg viewBox="0 0 24 24" fill="none"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg>
+    <div>
+      <h2>Configurações</h2>
+      <p>Gerencie suas preferências e o funcionamento do aplicativo.</p>
     </div>
-    <div><h3>Atualizações do aplicativo</h3><p>Confira se existe uma versão mais recente do Meu dinheiro.</p></div>
-   </div>
-   <div class="app-update-current-line">
-    <span>Versão instalada</span><strong id="settingsAppVersion">v2.9.31</strong>
-   </div>
-   <div class="app-update-current-line">
-    <span>Última atualização</span><strong id="settingsAppUpdatedAt">29/11/2026 às 17:25</strong>
-   </div>
-   <button class="primary app-update-check-button" id="manualUpdateCheck" type="button">
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg>
-    Verificar atualizações
-   </button>
-   <div class="msg app-update-check-message" id="manualUpdateMessage" role="status" aria-live="polite">Toque para procurar uma versão nova.</div>
+  </div>
+
+  <div class="settings-home">
+
+    <section class="settings-group" aria-labelledby="grp-conexao">
+      <h3 id="grp-conexao">Conexão</h3>
+
+      <button class="settings-nav-row" type="button"
+              data-settings-open="connection"
+              aria-controls="settingsConnection" aria-expanded="false">
+        <span class="settings-nav-icon connection-icon"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-connection"/></svg></span>
+        <span class="settings-nav-copy"><strong>Planilha Google</strong><small>Conexão e sincronização</small></span>
+        <svg class="settings-nav-chevron" viewBox="0 0 24 24"><use href="#ico-chevron-right"/></svg>
+      </button>
+
+      <button class="settings-nav-row" type="button"
+              data-settings-open="updates"
+              aria-controls="settingsUpdates" aria-expanded="false">
+        <span class="settings-nav-icon update-icon"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-update"/></svg></span>
+        <span class="settings-nav-copy"><strong>Atualizações</strong><small>Versão instalada e novas versões</small></span>
+        <svg class="settings-nav-chevron" viewBox="0 0 24 24"><use href="#ico-chevron-right"/></svg>
+      </button>
+    </section>
+
+    <section class="settings-group" aria-labelledby="grp-personalizacao">
+      <h3 id="grp-personalizacao">Personalização</h3>
+
+      <button class="settings-nav-row" type="button"
+              data-settings-open="personalization"
+              aria-controls="settingsPersonalization" aria-expanded="false">
+        <span class="settings-nav-icon appearance-icon"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-appearance"/></svg></span>
+        <span class="settings-nav-copy"><strong>Aparência e notificações</strong><small>Temas, privacidade e alertas</small></span>
+        <svg class="settings-nav-chevron" viewBox="0 0 24 24"><use href="#ico-chevron-right"/></svg>
+      </button>
+    </section>
+
+    <section class="settings-group" aria-labelledby="grp-automacao">
+      <h3 id="grp-automacao">Automação</h3>
+
+      <button class="settings-nav-row" type="button"
+              data-settings-open="weeklyReport"
+              aria-controls="settingsWeeklyReport" aria-expanded="false">
+        <span class="settings-nav-icon update-icon"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-report"/></svg></span>
+        <span class="settings-nav-copy"><strong>Relatório semanal por e-mail</strong><small>Destinatário, agenda e automação</small></span>
+        <svg class="settings-nav-chevron" viewBox="0 0 24 24"><use href="#ico-chevron-right"/></svg>
+      </button>
+    </section>
+
+    <section class="settings-group" aria-labelledby="grp-conta">
+      <h3 id="grp-conta">Conta</h3>
+
+      <button class="settings-nav-row" type="button"
+              data-settings-open="googleAccount"
+              aria-controls="settingsGoogleAccount" aria-expanded="false">
+        <span class="settings-nav-icon google-account-icon"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-account"/></svg></span>
+        <span class="settings-nav-copy"><strong>Conta Google</strong><small>Entrar ou sair desta instalação</small></span>
+        <svg class="settings-nav-chevron" viewBox="0 0 24 24"><use href="#ico-chevron-right"/></svg>
+      </button>
+    </section>
+
+    <section class="settings-group" aria-labelledby="grp-dados">
+      <h3 id="grp-dados">Dados e segurança</h3>
+
+      <button class="settings-nav-row" type="button"
+              data-settings-open="data"
+              aria-controls="settingsData" aria-expanded="false">
+        <span class="settings-nav-icon data-icon"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-data"/></svg></span>
+        <span class="settings-nav-copy"><strong>Exportação e cópias</strong><small>CSV, backup e relatório PDF</small></span>
+        <svg class="settings-nav-chevron" viewBox="0 0 24 24"><use href="#ico-chevron-right"/></svg>
+      </button>
+    </section>
+
+    <section class="settings-group" aria-labelledby="grp-app">
+      <h3 id="grp-app">Aplicativo</h3>
+
+      <button class="settings-nav-row" type="button"
+              data-settings-open="about"
+              aria-controls="settingsAbout" aria-expanded="false">
+        <span class="settings-nav-icon about-icon"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-about"/></svg></span>
+        <span class="settings-nav-copy"><strong>Sobre</strong><small>Versão e informações do aplicativo</small></span>
+        <svg class="settings-nav-chevron" viewBox="0 0 24 24"><use href="#ico-chevron-right"/></svg>
+      </button>
+    </section>
+
+    <section class="settings-group" aria-labelledby="grp-dev" id="devGroup" hidden>
+      <h3 id="grp-dev">Desenvolvedor</h3>
+
+      <button class="settings-nav-row" type="button"
+              data-settings-open="developer"
+              aria-controls="settingsDeveloper" aria-expanded="false">
+        <span class="settings-nav-icon developer-icon"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-dev"/></svg></span>
+        <span class="settings-nav-copy"><strong>Modo desenvolvedor</strong><small>Inspecione e ajuste elementos da interface</small></span>
+        <svg class="settings-nav-chevron" viewBox="0 0 24 24"><use href="#ico-chevron-right"/></svg>
+      </button>
+    </section>
+
+  </div>
+</section>
+
+<!-- =========================================================
+     DETALHE: ATUALIZAÇÕES
+     ========================================================= -->
+<section class="view settings-detail-screen" id="settingsUpdates" hidden>
+  <div data-tpl-header></div>
+
+  <section class="settings-detail-intro">
+    <div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-update"/></svg></div>
+    <h1>Atualizações</h1>
+    <p>Mantenha o aplicativo atualizado e confira quando uma nova versão estiver disponível.</p>
+  </section>
+
+  <section class="card settings-card app-update-settings-card">
+    <div class="app-update-settings-heading">
+      <div class="app-update-settings-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><use href="#ico-update"/></svg>
+      </div>
+      <div>
+        <h3>Atualizações do aplicativo</h3>
+        <p>Confira se existe uma versão mais recente do Meu dinheiro.</p>
+      </div>
+    </div>
+
+    <div class="app-update-current-line">
+      <span>Versão instalada</span>
+      <strong class="app-version" data-app-version>—</strong>
+    </div>
+
+    <div class="app-update-current-line">
+      <span>Última atualização</span>
+      <strong id="settingsAppUpdatedAt">29/11/2026 às 17:25</strong>
+    </div>
+
+    <button class="primary app-update-check-button" id="manualUpdateCheck" type="button">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="#ico-update"/></svg>
+      Verificar atualizações
+    </button>
+
+    <div class="msg app-update-check-message" id="manualUpdateMessage" role="status" aria-live="polite">
+      Toque para procurar uma versão nova.
+    </div>
   </section>
 </section>
 
-<section class="view settings-detail-screen" id="settingsPersonalization">
- <div class="settings-detail-header settings-detail-screen-header"><button type="button" class="settings-back-button" data-settings-back><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6"/></svg> Configurações</button></div>
- <section class="card settings-card preferences-card personalization-card">
-   <div class="preferences-heading">
-    <div class="preferences-heading-icon" aria-hidden="true">
-     <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42"/><circle cx="12" cy="12" r="4"/></svg>
+<!-- =========================================================
+     DETALHE: PERSONALIZAÇÃO
+     ========================================================= -->
+<section class="view settings-detail-screen" id="settingsPersonalization" hidden>
+  <div data-tpl-header></div>
+
+  <section class="card settings-card preferences-card personalization-card">
+    <div class="preferences-heading">
+      <div class="preferences-heading-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><use href="#ico-appearance"/></svg>
+      </div>
+      <div>
+        <h3>Personalização</h3>
+        <p>Escolha como o Meu dinheiro deve se comportar neste aparelho.</p>
+      </div>
     </div>
-    <div><h3>Personalização</h3><p>Escolha como o Meu Dinheiro deve se comportar neste aparelho.</p></div>
-   </div>
-   <div class="preference-field"><label for="screenFontSetting">Tamanho da fonte</label><select id="screenFontSetting" class="settings-select"><option value="small">Pequeno</option><option value="normal">Padrão</option><option value="large">Grande</option><option value="xlarge">Muito grande</option></select></div>
-   <div class="preference-field"><label for="screenDensitySetting">Tamanho da interface</label><select id="screenDensitySetting" class="settings-select"><option value="compact">Compacto</option><option value="normal">Padrão</option><option value="large">Ampliado</option></select></div>
-   <div class="preferences-switches">
-    <label class="settings-switch-row" for="screenBoldSetting"><span><strong>Texto em negrito</strong><small>Destaca os textos.</small></span><input id="screenBoldSetting" type="checkbox"></label>
-    <label class="settings-switch-row" for="screenContrastSetting"><span><strong>Alto contraste</strong><small>Reforça a leitura de textos e fundos.</small></span><input id="screenContrastSetting" type="checkbox"></label>
-    <label class="settings-switch-row" for="screenMotionSetting"><span><strong>Reduzir animações</strong><small>Reduz movimentos e transições.</small></span><input id="screenMotionSetting" type="checkbox"></label>
-   </div>
-   <div class="preference-field">
-    <label for="appearanceSetting">Aparência</label>
-    <select id="appearanceSetting" class="settings-select">
-     <option value="system">Automática · seguir o aparelho</option>
-     <option value="light">Sempre clara</option>
-     <option value="dark">Sempre escura</option>
-    </select>
-   </div>
-   <div class="preferences-switches">
-    <label class="settings-switch-row" for="privacyStartupSetting"><span><strong>Ocultar valores ao abrir</strong><small>Protege seus saldos quando iniciar o aplicativo.</small></span><input id="privacyStartupSetting" type="checkbox"></label>
-    <label class="settings-switch-row" for="pendingReminderSetting"><span><strong>Resumo de pendências ao abrir</strong><small>Mostra um aviso com despesas e entradas ainda não concluídas no mês.</small></span><input id="pendingReminderSetting" type="checkbox"></label>
-    <div class="settings-switch-row" aria-disabled="true"><span><strong>Notificações de atualização</strong><small>Indisponíveis no modo online atual, que não mantém um serviço em segundo plano.</small></span></div>
-   </div>
+
+    <div class="preference-field">
+      <label for="screenFontSetting">Tamanho da fonte</label>
+      <select id="screenFontSetting" name="screenFontSetting" class="settings-select">
+        <option value="small">Pequeno</option>
+        <option value="normal">Padrão</option>
+        <option value="large">Grande</option>
+        <option value="xlarge">Muito grande</option>
+      </select>
+    </div>
+
+    <div class="preference-field">
+      <label for="screenDensitySetting">Tamanho da interface</label>
+      <select id="screenDensitySetting" name="screenDensitySetting" class="settings-select">
+        <option value="compact">Compacto</option>
+        <option value="normal">Padrão</option>
+        <option value="large">Ampliado</option>
+      </select>
+    </div>
+
+    <div class="preferences-switches">
+      <label class="settings-switch-row" for="screenBoldSetting">
+        <span><strong>Texto em negrito</strong><small>Destaca os textos.</small></span>
+        <input id="screenBoldSetting" name="screenBoldSetting" type="checkbox">
+      </label>
+      <label class="settings-switch-row" for="screenContrastSetting">
+        <span><strong>Alto contraste</strong><small>Reforça a leitura de textos e fundos.</small></span>
+        <input id="screenContrastSetting" name="screenContrastSetting" type="checkbox">
+      </label>
+      <label class="settings-switch-row" for="screenMotionSetting">
+        <span><strong>Reduzir animações</strong><small>Reduz movimentos e transições.</small></span>
+        <input id="screenMotionSetting" name="screenMotionSetting" type="checkbox">
+      </label>
+    </div>
+
+    <div class="preference-field">
+      <label for="appearanceSetting">Aparência</label>
+      <select id="appearanceSetting" name="appearanceSetting" class="settings-select">
+        <option value="system">Automática · seguir o aparelho</option>
+        <option value="light">Sempre clara</option>
+        <option value="dark">Sempre escura</option>
+      </select>
+    </div>
+
+    <div class="preferences-switches">
+      <label class="settings-switch-row" for="privacyStartupSetting">
+        <span><strong>Ocultar valores ao abrir</strong><small>Protege seus saldos quando iniciar o aplicativo.</small></span>
+        <input id="privacyStartupSetting" name="privacyStartupSetting" type="checkbox">
+      </label>
+      <label class="settings-switch-row" for="pendingReminderSetting">
+        <span><strong>Resumo de pendências ao abrir</strong><small>Mostra um aviso com despesas e entradas ainda não concluídas no mês.</small></span>
+        <input id="pendingReminderSetting" name="pendingReminderSetting" type="checkbox">
+      </label>
+
+      <div class="settings-switch-row" role="switch" aria-checked="false" aria-disabled="true" tabindex="-1">
+        <span><strong>Notificações de atualização</strong><small>Indisponíveis no modo online atual, que não mantém um serviço em segundo plano.</small></span>
+      </div>
+    </div>
   </section>
 </section>
 
- <section class="view settings-detail-screen" id="settingsWeeklyReport">
-  <div class="settings-detail-header settings-detail-screen-header"><button type="button" class="settings-back-button" data-settings-back><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6"/></svg> Configurações</button></div>
-  <section class="settings-detail-intro"><div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><h1>Relatório semanal por e-mail</h1><p>Configure o destinatário, a frequência e o conteúdo do relatório desta instalação.</p></section>
-  <section class="card settings-card preferences-card weekly-report-card">
-   <h3>Configuração do relatório</h3>
-   <div class="preference-field"><label for="weeklyReportEmail">E-mail para receber o relatório</label><input class="settings-select" id="weeklyReportEmail" type="email" inputmode="email" autocomplete="email" placeholder="seuemail@exemplo.com"></div>
-   <div class="preference-field"><label for="weeklyReportDay">Dia do envio</label><select class="settings-select" id="weeklyReportDay"><option value="0">Domingo</option><option value="1">Segunda-feira</option><option value="2">Terça-feira</option><option value="3">Quarta-feira</option><option value="4">Quinta-feira</option><option value="5">Sexta-feira</option><option value="6">Sábado</option></select></div>
-   <div class="preference-field"><label for="weeklyReportTime">Horário do envio</label><input class="settings-select" id="weeklyReportTime" type="time" value="20:00"></div>
-   <div class="preference-field"><label for="weeklyReportPeriod">Período considerado no relatório</label><select class="settings-select" id="weeklyReportPeriod"><option value="previous_week">Semana anterior</option><option value="last_7_days">Últimos 7 dias</option><option value="current_week">Semana atual</option></select></div>
-   <div class="preferences-switches"><label class="settings-switch-row" for="weeklyReportEnabled"><span><strong>Ativar relatório semanal</strong><small>Registra sua preferência de envio para esta instalação.</small></span><input id="weeklyReportEnabled" type="checkbox"></label></div>
-   <div class="weekly-report-actions"><button class="primary" id="weeklyReportSave" type="button">Salvar configuração</button><button class="secondary" id="weeklyReportRemove" type="button">Remover configuração</button></div>
-   <p class="weekly-report-note" role="note">A configuração fica salva neste aparelho e será preservada nas atualizações. O envio automático ainda depende da integração do serviço de e-mail; enquanto ela não estiver conectada, nenhum relatório será enviado.</p>
-  </section>
-  <section class="card settings-card preferences-card weekly-report-card">
-   <h3>Estado da automação</h3>
-   <div class="app-update-current-line"><span>Estado da configuração</span><strong id="weeklyReportStatus">Desativada</strong></div>
-   <div class="app-update-current-line"><span>Conexão com a planilha</span><strong id="weeklyReportConnection">Não configurada</strong></div>
-   <div class="app-update-current-line"><span>Serviço de envio</span><strong id="weeklyReportService">Aguardando integração</strong></div>
-   <div class="app-update-current-line"><span>Identificador desta instalação</span><strong class="weekly-report-id" id="weeklyReportInstallId">Ainda não cadastrado</strong></div>
-   <div class="app-update-current-line"><span>Fuso horário</span><strong id="weeklyReportTimezone">—</strong></div>
-   <div class="app-update-current-line"><span>Última configuração</span><strong id="weeklyReportUpdatedAt">Ainda não configurada</strong></div>
-   <div class="app-update-current-line"><span>Último relatório enviado</span><strong id="weeklyReportLastSent">Ainda não enviado</strong></div>
-   <h3 class="weekly-report-history-title">Histórico de configuração</h3>
-   <div class="weekly-report-history" id="weeklyReportHistory"><p class="weekly-report-note">Nenhuma atividade registrada.</p></div>
-  </section>
- </section>
+<!-- =========================================================
+     DETALHE: RELATÓRIO SEMANAL
+     ========================================================= -->
+<section class="view settings-detail-screen" id="settingsWeeklyReport" hidden>
+  <div data-tpl-header></div>
 
-<section class="view settings-detail-screen" id="settingsGoogleAccount">
-  <div class="settings-detail-header settings-detail-screen-header"><button type="button" class="settings-back-button" data-settings-back><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6"/></svg> Configurações</button></div>
-  <section class="settings-detail-intro"><div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="M16 16a5 5 0 1 0-8 0m4-5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg></div><h1>Conta Google</h1><p>Entre com uma conta Google neste aparelho. A sessão é independente das outras instalações do Gastos.</p></section>
+  <section class="settings-detail-intro">
+    <div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-report"/></svg></div>
+    <h1>Relatório semanal por e-mail</h1>
+    <p>Configure o destinatário, a frequência e o conteúdo do relatório desta instalação.</p>
+  </section>
+
+  <section class="card settings-card preferences-card weekly-report-card">
+    <h3>Configuração do relatório</h3>
+
+    <div class="preference-field">
+      <label for="weeklyReportEmail">E-mail para receber o relatório</label>
+      <input class="settings-select" id="weeklyReportEmail" name="weeklyReportEmail"
+             type="email" inputmode="email" autocomplete="email" required
+             placeholder="seuemail@exemplo.com">
+    </div>
+
+    <div class="preference-field">
+      <label for="weeklyReportDay">Dia do envio</label>
+      <select class="settings-select" id="weeklyReportDay" name="weeklyReportDay">
+        <option value="0">Domingo</option>
+        <option value="1">Segunda-feira</option>
+        <option value="2">Terça-feira</option>
+        <option value="3">Quarta-feira</option>
+        <option value="4">Quinta-feira</option>
+        <option value="5">Sexta-feira</option>
+        <option value="6">Sábado</option>
+      </select>
+    </div>
+
+    <div class="preference-field">
+      <label for="weeklyReportTime">Horário do envio</label>
+      <input class="settings-select" id="weeklyReportTime" name="weeklyReportTime" type="time">
+    </div>
+
+    <div class="preference-field">
+      <label for="weeklyReportPeriod">Período considerado no relatório</label>
+      <select class="settings-select" id="weeklyReportPeriod" name="weeklyReportPeriod">
+        <option value="previous_week">Semana anterior</option>
+        <option value="last_7_days">Últimos 7 dias</option>
+        <option value="current_week">Semana atual</option>
+      </select>
+    </div>
+
+    <div class="preferences-switches">
+      <label class="settings-switch-row" for="weeklyReportEnabled">
+        <span><strong>Ativar relatório semanal</strong><small>Registra sua preferência de envio para esta instalação.</small></span>
+        <input id="weeklyReportEnabled" name="weeklyReportEnabled" type="checkbox">
+      </label>
+    </div>
+
+    <div class="weekly-report-actions">
+      <button class="primary" id="weeklyReportSave" type="button">Salvar configuração</button>
+      <button class="secondary" id="weeklyReportRemove" type="button">Remover configuração</button>
+    </div>
+
+    <p class="weekly-report-note" role="note">
+      A configuração fica salva neste aparelho e será preservada nas atualizações.
+      O envio automático ainda depende da integração do serviço de e-mail;
+      enquanto ela não estiver conectada, nenhum relatório será enviado.
+    </p>
+  </section>
+
+  <section class="card settings-card preferences-card weekly-report-card">
+    <h3>Estado da automação</h3>
+
+    <div class="app-update-current-line"><span>Estado da configuração</span><strong id="weeklyReportStatus">Desativada</strong></div>
+    <div class="app-update-current-line"><span>Conexão com a planilha</span><strong id="weeklyReportConnection">Não configurada</strong></div>
+    <div class="app-update-current-line"><span>Serviço de envio</span><strong id="weeklyReportService">Aguardando integração</strong></div>
+    <div class="app-update-current-line"><span>Identificador desta instalação</span><strong class="weekly-report-id" id="weeklyReportInstallId">Ainda não cadastrado</strong></div>
+    <div class="app-update-current-line"><span>Fuso horário</span><strong id="weeklyReportTimezone">—</strong></div>
+    <div class="app-update-current-line"><span>Última configuração</span><strong id="weeklyReportUpdatedAt">Ainda não configurada</strong></div>
+    <div class="app-update-current-line"><span>Último relatório enviado</span><strong id="weeklyReportLastSent">Ainda não enviado</strong></div>
+
+    <h3 class="weekly-report-history-title">Histórico de configuração</h3>
+    <div class="weekly-report-history" id="weeklyReportHistory">
+      <p class="weekly-report-note">Nenhuma atividade registrada.</p>
+    </div>
+  </section>
+</section>
+
+<!-- =========================================================
+     DETALHE: CONTA GOOGLE
+     ========================================================= -->
+<section class="view settings-detail-screen" id="settingsGoogleAccount" hidden>
+  <div data-tpl-header></div>
+
+  <section class="settings-detail-intro">
+    <div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-account"/></svg></div>
+    <h1>Conta Google</h1>
+    <p>Entre com uma conta Google neste aparelho. A sessão é independente das outras instalações do Meu dinheiro.</p>
+  </section>
+
   <section class="card settings-card google-account-card">
-   <div class="google-account-current" id="googleAccountCurrent" hidden><div class="google-account-avatar" id="googleAccountAvatar" aria-hidden="true"></div><div class="google-account-identity"><strong id="googleAccountName">Conta conectada</strong><span id="googleAccountEmail"></span></div></div>
-   <p class="google-account-status" id="googleAccountStatus" role="status" aria-live="polite">Nenhuma conta Google conectada neste aparelho.</p>
-   <div class="google-account-signin" id="googleSignInButton"></div>
-   <button class="secondary google-account-signout" id="googleAccountSignOut" type="button" hidden>Sair desta instalação</button>
-   <p class="weekly-report-note">Esta etapa testa somente a identificação da conta. Ainda não concede acesso ao Google Drive ou às planilhas.</p>
-  </section>
- </section>
+    <div class="google-account-current" id="googleAccountCurrent" hidden>
+      <div class="google-account-avatar" id="googleAccountAvatar" aria-hidden="true"></div>
+      <div class="google-account-identity">
+        <strong id="googleAccountName">Conta conectada</strong>
+        <span id="googleAccountEmail"></span>
+      </div>
+    </div>
 
-<section class="view settings-detail-screen" id="settingsData">
- <div class="settings-detail-header settings-detail-screen-header"><button type="button" class="settings-back-button" data-settings-back><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6"/></svg> Configurações</button></div>
- <section class="settings-detail-intro"><div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m-4-4 4 4 4-4"/><path d="M4 17v3h16v-3"/></svg></div><h1>Exportação e cópias</h1><p>Exporte seus lançamentos e gere relatórios para guardar uma cópia dos seus dados.</p></section>
- <section class="card settings-card preferences-card">
-   <h3>Dados e segurança</h3>
-   <p>Exporte uma cópia dos lançamentos que estão carregados no aplicativo neste aparelho.</p>
-   <div class="settings-action-row">
-    <button class="secondary settings-action" id="exportCsvBtn" type="button">Exportar planilha CSV</button>
-    <button class="secondary settings-action" id="backupJsonBtn" type="button">Salvar cópia JSON</button>
-   </div>
-   <div class="pdf-export-panel">
-    <div class="pdf-export-copy"><strong>Relatório mensal em PDF</strong><small>Versão organizada do mês selecionado, pronta para imprimir ou salvar em PDF.</small></div>
-    <button class="primary pdf-export-button" id="exportMonthPdfBtn" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 15h8M8 18h5"/></svg>Gerar PDF do mês</button>
-   </div>
-   <small class="settings-footnote">O PDF inclui somente os lançamentos do mês selecionado.</small>
-  </section>
-</section>
+    <p class="google-account-status" id="googleAccountStatus" role="status" aria-live="polite">
+      Nenhuma conta Google conectada neste aparelho.
+    </p>
 
-<section class="view settings-detail-screen" id="settingsAbout">
- <div class="settings-detail-header settings-detail-screen-header"><button type="button" class="settings-back-button" data-settings-back><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6"/></svg> Configurações</button></div>
- <section class="settings-detail-intro"><div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></div><h1>Sobre</h1><p>Consulte a versão instalada e informações do aplicativo.</p></section>
- <section class="card settings-card preferences-card about-settings-card">
-   <h3>Sobre o aplicativo</h3>
-   <div class="app-update-current-line"><span>Meu Dinheiro</span><strong id="aboutAppVersion">v2.9.31</strong></div>
-   <div class="app-update-current-line"><span>Armazenamento das preferências</span><strong>Neste aparelho</strong></div>
+    <!-- O botão real é renderizado pelo Google Identity Services aqui dentro -->
+    <div class="google-account-signin" id="googleSignInButton"></div>
+
+    <button class="secondary google-account-signout" id="googleAccountSignOut" type="button" hidden>
+      Sair desta instalação
+    </button>
+
+    <p class="weekly-report-note">
+      Esta etapa testa somente a identificação da conta. Ainda não concede acesso ao Google Drive ou às planilhas.
+    </p>
   </section>
 </section>
 
+<!-- =========================================================
+     DETALHE: EXPORTAÇÃO E CÓPIAS
+     ========================================================= -->
+<section class="view settings-detail-screen" id="settingsData" hidden>
+  <div data-tpl-header></div>
 
-<section class="view settings-detail-screen" id="settingsDeveloper"><div class="settings-detail-header settings-detail-screen-header"><button type="button" class="settings-back-button" data-settings-back><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6"/></svg> Configurações</button></div><section class="settings-detail-intro"><div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"/></svg></div><h1>Modo desenvolvedor</h1><p>Selecione qualquer elemento da tela e ajuste sua aparência visualmente. As alterações só ficam permanentes quando você salvar.</p></section><section class="card settings-card preferences-card developer-settings-card"><h3>Inspeção visual</h3><p>Ative a inspeção e toque ou clique no elemento que deseja editar.</p><button class="primary" id="developerInspectStart" type="button">Iniciar inspeção</button><p class="weekly-report-note" id="developerInspectStatus" role="status" aria-live="polite">A inspeção está desligada.</p></section></section>
-  <section class="view settings-connection-screen" id="settingsConnection">
+  <section class="settings-detail-intro">
+    <div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-data"/></svg></div>
+    <h1>Exportação e cópias</h1>
+    <p>Exporte seus lançamentos e gere relatórios para guardar uma cópia dos seus dados.</p>
+  </section>
+
+  <section class="card settings-card preferences-card">
+    <h3>Dados e segurança</h3>
+    <p>Exporte uma cópia dos lançamentos que estão carregados no aplicativo neste aparelho.</p>
+
+    <div class="settings-action-row">
+      <button class="secondary settings-action" id="exportCsvBtn" type="button">Exportar planilha CSV</button>
+      <button class="secondary settings-action" id="backupJsonBtn" type="button">Salvar cópia JSON</button>
+    </div>
+
+    <div class="pdf-export-panel">
+      <div class="pdf-export-copy">
+        <strong>Relatório mensal em PDF</strong>
+        <small>Versão organizada do mês selecionado, pronta para imprimir ou salvar em PDF.</small>
+      </div>
+      <button class="primary pdf-export-button" id="exportMonthPdfBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="#ico-pdf"/></svg>
+        Gerar PDF do mês
+      </button>
+    </div>
+
+    <small class="settings-footnote">O PDF inclui somente os lançamentos do mês selecionado.</small>
+  </section>
+</section>
+
+<!-- =========================================================
+     DETALHE: SOBRE
+     ========================================================= -->
+<section class="view settings-detail-screen" id="settingsAbout" hidden>
+  <div data-tpl-header></div>
+
+  <section class="settings-detail-intro">
+    <div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-about"/></svg></div>
+    <h1>Sobre</h1>
+    <p>Consulte a versão instalada e informações do aplicativo.</p>
+  </section>
+
+  <section class="card settings-card preferences-card about-settings-card">
+    <h3>Sobre o aplicativo</h3>
+
+    <div class="app-update-current-line">
+      <span>Meu dinheiro</span>
+      <strong class="app-version" data-app-version tabindex="0" title="Toque 7 vezes para revelar o modo desenvolvedor">—</strong>
+    </div>
+
+    <div class="app-update-current-line">
+      <span>Armazenamento das preferências</span>
+      <strong>Neste aparelho</strong>
+    </div>
+  </section>
+</section>
+
+<!-- =========================================================
+     DETALHE: MODO DESENVOLVEDOR (oculto por padrão)
+     ========================================================= -->
+<section class="view settings-detail-screen" id="settingsDeveloper" hidden>
+  <div data-tpl-header></div>
+
+  <section class="settings-detail-intro">
+    <div class="settings-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><use href="#ico-dev"/></svg></div>
+    <h1>Modo desenvolvedor</h1>
+    <p>Selecione qualquer elemento da tela e ajuste sua aparência visualmente. As alterações só ficam permanentes quando você salvar.</p>
+  </section>
+
+  <section class="card settings-card preferences-card developer-settings-card">
+    <h3>Inspeção visual</h3>
+    <p>Ative a inspeção e toque ou clique no elemento que deseja editar.</p>
+    <button class="primary" id="developerInspectStart" type="button">Iniciar inspeção</button>
+    <p class="weekly-report-note" id="developerInspectStatus" role="status" aria-live="polite">
+      A inspeção está desligada.
+    </p>
+  </section>
+</section>
+
+<!-- =========================================================
+     DETALHE: PLANILHA GOOGLE (CONEXÃO)
+     → este é o alvo de data-settings-open="connection"
+     ========================================================= -->
+<section class="view settings-connection-screen" id="settingsConnection" hidden>
   <div class="settings-detail-header settings-connection-header">
-   <button type="button" class="settings-back-button" id="settingsConnectionBack"><svg viewBox="0 0 24 24" fill="none"><path d="m15 18-6-6 6-6"/></svg> Configurações</button>
+    <button type="button" class="settings-back-button" id="settingsConnectionBack" data-settings-back>
+      <svg viewBox="0 0 24 24" fill="none"><use href="#ico-chevron-left"/></svg>
+      Configurações
+    </button>
   </div>
+
   <section class="settings-connection-intro">
-   <div class="settings-connection-icon" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3" width="17" height="18" rx="2.5"/><path d="M3.5 8h17M9 8v13M15 8v13M3.5 13.5h17"/></svg>
-   </div>
-   <h1>Planilha Google</h1>
-   <p>Conecte sua planilha para sincronizar seus lançamentos e manter seus dados financeiros atualizados.</p>
+    <div class="settings-connection-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect x="3.5" y="3" width="17" height="18" rx="2.5"/>
+        <path d="M3.5 8h17M9 8v13M15 8v13M3.5 13.5h17"/>
+      </svg>
+    </div>
+    <h1>Planilha Google</h1>
+    <p>Conecte sua planilha para sincronizar seus lançamentos e manter seus dados financeiros atualizados.</p>
   </section>
+
   <section class="card settings-card settings-connection-form">
-   <h3>Conexão</h3>
-   <label for="apiUrl">URL do Google Apps Script</label>
-   <div class="connection-input-row">
-    <input id="apiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="url">
-    <button class="primary" id="connectBtn" type="button">Salvar</button>
-   </div>
-   <div class="msg" id="connectionMessage"></div>
-   <div class="last-sync-line"><span>Última sincronização</span><strong id="lastSyncText">Ainda não sincronizado</strong></div>
+    <h3>Conexão</h3>
+
+    <label for="apiUrl">URL do Google Apps Script</label>
+    <div class="connection-input-row" role="group" aria-labelledby="apiUrl-label">
+      <input id="apiUrl" name="apiUrl" type="url"
+             placeholder="https://script.google.com/macros/s/.../exec"
+             autocomplete="url" required>
+      <button class="primary" id="connectBtn" type="button">Salvar</button>
+    </div>
+    <span id="apiUrl-label" hidden>URL do Google Apps Script</span>
+
+    <div class="msg" id="connectionMessage" role="status" aria-live="polite"></div>
+
+    <div class="last-sync-line">
+      <span>Última sincronização</span>
+      <strong id="lastSyncText">Ainda não sincronizado</strong>
+    </div>
   </section>
- </section>
+</section>
+
 </div>
+
+<!-- =========================================================
+     HIDRATAÇÃO DOS TEMPLATES + VERSÃO + MODO DEV
+     (pequeno — só o suficiente para o HTML não quebrar sozinho)
+     ========================================================= -->
+<script>
+(function () {
+  'use strict';
+
+  // 1) Injeta o cabeçalho de detalhe em todo <div data-tpl-header>
+  const tpl = document.getElementById('tpl-detail-header');
+  if (tpl) {
+    document.querySelectorAll('[data-tpl-header]').forEach((slot) => {
+      slot.appendChild(tpl.content.cloneNode(true));
+    });
+  }
+
+  // 2) Preenche todas as versões a partir de uma fonte única
+  const APP_VERSION = '2.9.31';
+  document.querySelectorAll('[data-app-version]').forEach((el) => {
+    el.textContent = 'v' + APP_VERSION;
+  });
+
+  // 3) Revela o modo desenvolvedor via ?dev=1 ou 7 cliques na versão
+  const devGroup = document.getElementById('devGroup');
+  const versionEls = document.querySelectorAll('[data-app-version]');
+  const revealDev = () => { if (devGroup) devGroup.hidden = false; };
+
+  if (new URLSearchParams(location.search).get('dev') === '1') revealDev();
+
+  let clicks = 0, clickTimer = null;
+  versionEls.forEach((el) => {
+    el.addEventListener('click', () => {
+      clicks++;
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => { clicks = 0; }, 800);
+      if (clicks >= 7) { revealDev(); clicks = 0; }
+    });
+  });
+})();
+</script>
