@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 
-<meta name="app-version" content="2.24.7">
+<meta name="app-version" content="2.24.8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -69,6 +69,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
 <main class="shell">
  <div class="banner" id="banner" hidden></div>
  <section class="view active" id="overview"></section>
+ <section class="view" id="geral" aria-label="Geral"></section>
  <section class="view" id="income"></section>
  <section class="view" id="transactions"></section>
  <div id="settingsProfile"></div>
@@ -176,6 +177,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    './overview-'+profile+'.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),
    'Não foi possível carregar as telas do perfil.'
   );
+  const geralHtml=profile==='desktop'?await fetchText('./geral-desktop.html?v='+encodeURIComponent(release.desktop||indexVersion),'Não foi possível carregar a tela Geral desktop.'):'';
   const overviewVersion=profileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
   const profileVersion=overviewVersion||declaredProfileVersion||indexVersion;
   window.__overviewVersion=profileVersion;
@@ -209,6 +211,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   const settingsTarget=document.getElementById('settingsProfile');
   const headerTarget=document.getElementById('appHeader');
   const [overview,income,transactions]=targets;
+  const geralTarget=document.getElementById('geral');
 
   let overviewFragment,incomeFragment,settingsFragment,transactionsFragment;
   if(profile==='mobile'){
@@ -240,12 +243,13 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
    }
   }
 
-  if(!navigationFragment||!headerFragment||!headerTarget||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&!paymentScannerFragment)||(profile==='desktop'&&paymentScannerFragment)||!settingsTarget||!transactions){
+  if(!navigationFragment||!headerFragment||!headerTarget||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='desktop'&&(!geralTarget||!geralHtml))||(profile==='mobile'&&!paymentScannerFragment)||(profile==='desktop'&&paymentScannerFragment)||!settingsTarget||!transactions){
    throw new Error('A estrutura das telas do perfil está incompleta.');
   }
 
   document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
   overview.innerHTML=overviewFragment.outerHTML;
+  if(profile==='desktop')geralTarget.innerHTML=geralHtml;
   if(profile==='mobile'){
    const localHeader=document.createElement('div');
    localHeader.innerHTML=headerFragment.innerHTML;
@@ -266,6 +270,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay{display:grid!im
   if(paymentScannerFragment)document.body.insertAdjacentHTML('beforeend',paymentScannerFragment.innerHTML);
 
   await loadStyle('./overview-'+profile+'.css?v='+verParam,'Não foi possível carregar o estilo do perfil.');
+  if(profile==='desktop')await loadStyle('./geral-desktop.css?v='+encodeURIComponent(release.desktop||indexVersion),'Não foi possível carregar os estilos da tela Geral desktop.');
 
   if(profile==='mobile'){
    await Promise.all([

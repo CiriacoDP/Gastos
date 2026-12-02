@@ -295,3 +295,18 @@
   box-shadow:inset 3px 0 0 var(--blue)!important;
  }
 }
+
+/* Sidebar Geral: composição lateral discreta baseada no HTML de referência.
+   Restrita ao perfil desktop; a navegação inferior mobile permanece inalterada. */
+@media(min-width:980px) and (hover:hover) and (pointer:fine){
+ .app-sidebar{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:0 18px 18px 0!important;box-shadow:8px 0 28px rgba(0,0,0,.12)!important;overflow:hidden!important}
+ .app-sidebar .desktop-nav-shape,.app-sidebar .desktop-nav-pill{display:none!important}
+ .app-sidebar .app-nav.prism-bar{top:92px!important;bottom:72px!important;gap:6px!important;padding:0 0 12px!important}
+ .app-sidebar .app-nav button.prism-tab[data-view]{height:48px!important;min-height:48px!important;flex-basis:48px!important;margin:0 12px!important;width:calc(100% - 24px)!important;padding:0 13px!important;border:1px solid transparent!important;border-radius:11px!important;color:var(--muted)!important;gap:12px!important;transition:background .16s,color .16s,border-color .16s!important}
+ .app-sidebar .app-nav button.prism-tab[data-view]:hover{background:rgba(110,140,170,.08)!important;color:var(--ink)!important}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"]{background:rgba(70,155,230,.12)!important;border-color:rgba(70,155,230,.22)!important;color:var(--ink)!important;font-weight:750!important;box-shadow:none!important}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .ico{opacity:1!important;color:#55b7ff}
+ .app-sidebar .app-nav button.prism-tab[data-view][aria-current="true"] .prism-label{transform:none!important}
+ .sidebar-brand{padding:12px 18px 0 20px!important}
+ .sidebar-footer{border-top:1px solid var(--line);padding-top:14px!important}
+}
