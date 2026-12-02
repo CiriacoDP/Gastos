@@ -106,24 +106,6 @@ function initAppUpdateChecker() {
   if (APP_PROFILE === 'mobile') window.initMobileAppUpdateBindings?.();
   else window.initDesktopAppUpdateBindings?.();
 
-  $('manualUpdateCheck')?.addEventListener('click', () => {
-    appUpdateDismissedVersion = '';
-    if (APP_PROFILE === 'mobile' && typeof isMobileUpdatesViewActive === 'function' && isMobileUpdatesViewActive()) {
-      const button = $('manualUpdateCheck');
-      if (button?.classList.contains('is-update-ready')) {
-        $('updateNowBtn')?.click();
-        return;
-      }
-      if (button?.classList.contains('is-update-found') && typeof downloadMobileUpdate === 'function') {
-        downloadMobileUpdate();
-        return;
-      }
-      if (button?.classList.contains('is-update-downloading') || button?.classList.contains('is-loading')) return;
-      if (typeof clearMobileInlineUpdate === 'function') clearMobileInlineUpdate();
-    }
-    checkForAppUpdate(true);
-  });
-
   $('updateNowBtn')?.addEventListener('click', async () => {
     if (!appUpdatePending) return;
     if (APP_PROFILE === 'mobile' && isMobileUpdatesViewActive() && !mobileUpdateStageReady) return;
