@@ -156,6 +156,7 @@ window.__onlineOnlyReady=(async()=>{
   const profileVersion=declaredProfileVersion||overviewVersion||indexVersion;
   window.__overviewVersion=profileVersion;
   const verParam=encodeURIComponent(profileVersion);
+  let loadStage='preparação dos módulos';
 
   let mobileScreens=null;
   if(profile==='mobile'){
@@ -175,6 +176,7 @@ window.__onlineOnlyReady=(async()=>{
    mobileScreens={updatesHtml,overviewHtml,incomeHtml,expensesHtml,settingsHtml,testHtml,personalizationHtml,weeklyReportHtml};
   }
 
+  loadStage='montagem dos fragmentos HTML';
   const profileTemplate=document.createElement('template');
   profileTemplate.innerHTML=profileHtml;
 
@@ -251,6 +253,7 @@ window.__onlineOnlyReady=(async()=>{
    });
   }
 
+  loadStage='validação das estruturas das telas';
   if(profile==='mobile'&&settingsFragment){
    const extraScreens=[
     [mobileScreens.updatesHtml,'#settingsUpdates','O módulo Atualizações mobile está incompleto.'],
@@ -271,6 +274,7 @@ window.__onlineOnlyReady=(async()=>{
    throw new Error('A estrutura das telas do perfil está incompleta.');
   }
 
+  loadStage='inserção da navegação e das telas';
   document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
   overview.innerHTML=overviewFragment.outerHTML;
   // Preserva o wrapper [data-header-profile] e seus metadados ao inserir o cabeçalho local.
@@ -308,6 +312,7 @@ window.__onlineOnlyReady=(async()=>{
   document.body.insertAdjacentHTML('beforeend',entryFragment.innerHTML);
   if(paymentScannerFragment)document.body.insertAdjacentHTML('beforeend',paymentScannerFragment.innerHTML);
 
+  loadStage='carregamento dos estilos';
   await loadStyle((profile==='desktop'?'./desktop/overview-desktop.css':'./mobile/overview-mobile.css')+'?v='+verParam,'Não foi possível carregar o estilo do perfil.');
   if(profile==='desktop'){
    await Promise.all([
@@ -336,6 +341,7 @@ window.__onlineOnlyReady=(async()=>{
    document.head.appendChild(testFont);
   }
 
+  loadStage='carregamento do núcleo e serviço de dados';
   for(const [src,errorMsg] of [
    ['./core.js?v='+styleVersion,'Não foi possível carregar o núcleo do aplicativo.'],
   ])await loadScript(src,errorMsg);
@@ -354,19 +360,21 @@ window.__onlineOnlyReady=(async()=>{
    ]);
   }
 
+  loadStage='inicialização da interface do perfil';
   const profileUiScript=profile==='mobile'?'./mobile/mobile-ui.js?v='+profileAssetVersion:'./desktop/desktop-ui.js?v='+profileAssetVersion;
   await loadScript(profileUiScript,'Não foi possível carregar a interface específica do perfil.');
   if(profile==='desktop')await loadScript('./desktop/screens/overview/inicio-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar os componentes da tela Início desktop.');
   if(profile==='desktop')await loadScript('./desktop/navigation/navegacao-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o menu lateral desktop.');
   if(profile==='mobile')await loadScript('./mobile/payment-scanner.js?v='+profileAssetVersion,'Não foi possível carregar o scanner de pagamentos mobile.');
 
+  loadStage='inicialização do aplicativo';
   const app=document.createElement('script');
   app.src='./app.js?v='+styleVersion;
   app.onerror=()=>setTargetsMessage('Não foi possível iniciar o aplicativo. Atualize a página.');
   document.body.appendChild(app);
  }catch(error){
-  console.error(error);
-  setTargetsMessage('Não foi possível carregar o aplicativo. Verifique sua conexão e atualize a página.');
+  console.error('[Gastos] Falha durante '+loadStage,error);
+  setTargetsMessage('Falha em '+loadStage+': '+(error?.message||String(error)));
  }
 })();
 </script>
