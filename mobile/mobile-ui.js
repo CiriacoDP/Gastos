@@ -2310,16 +2310,15 @@ if(window.__appProfile==='mobile'&&!window.__mobileFloatingMonthInitialized){
    subtree:true
   });
 
-  const headerHeight=Math.ceil(header.getBoundingClientRect().height);
-  const visibilityObserver=new IntersectionObserver(([entry])=>{
-   stickyShell.classList.toggle('show-floating',!entry.isIntersecting);
-  },{
-   root:null,
-   rootMargin:`-${headerHeight}px 0px 0px 0px`,
-   threshold:0
-  });
+  const updateFloatingState=()=>{
+   const headerBottom=header.getBoundingClientRect().bottom;
+   const monthTop=months.getBoundingClientRect().top;
+   stickyShell.classList.toggle('show-floating',monthTop<=headerBottom);
+  };
 
-  visibilityObserver.observe(months);
+  window.addEventListener('scroll',updateFloatingState,{passive:true});
+  window.addEventListener('resize',updateFloatingState);
+  updateFloatingState();
  }
 }
 
