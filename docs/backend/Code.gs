@@ -7,7 +7,7 @@
  */
 const DEFAULT_YEAR = 2026; // ano assumido para abas com só o nome do mês (ex.: "Novembro")
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-const HEADER = MONTHLY_HEADERS;
+const HEADER = ['Tipo', 'Descrição', 'Valor', 'Pago', 'Natureza', 'Categoria da despesa', 'Importante', 'ID da recorrência', 'Recorrência até', 'ID'];
 const KW = {
   cat: /^categoria(?: da despesa)?$/,
   important: /^importante$/,
