@@ -131,6 +131,7 @@ async function load() {
  const res = await dataServiceLoad(requestedMonth);
 
  if (!res.ok) {
+  document.body?.classList.toggle('is-offline', navigator.onLine === false);
   if (month !== requestedMonth) return false;
   entries = [];
   monthExists = false;
@@ -152,12 +153,14 @@ async function load() {
  monthExists = res.exists;
  entries = res.rows;
  if (res.offline) {
+  document.body?.classList.add('is-offline');
   setLastSyncLabel('Salvo neste aparelho', 'Aguardando conexão para sincronizar');
   coreFeedback.status('Offline · aguardando sincronização', false);
   coreFeedback.banner('Sem internet. Os lançamentos pendentes estão salvos neste aparelho e serão sincronizados quando a conexão voltar.');
   window.__uiBridge.notify('load');
   return true;
  }
+ document.body?.classList.remove('is-offline');
  const syncedAt = res.syncedAt || new Date();
  setLastSyncLabel(syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
  const shortMonth = monthShort(month);
