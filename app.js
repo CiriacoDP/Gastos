@@ -105,6 +105,7 @@ function normalizeEntry(x){
   categoria,
   categoriaDespesa,
   valor:Number(x.valor??x.Valor??x.value??0),
+  revision:Math.max(0,Number(x.revision??x.Revisao??x['Versão']??x.Versao??0)||0),
   pago:paid===true||paid===1||paid==='1'||
    String(paid).toLowerCase()==='true'||String(paid).toLowerCase()==='sim'
  };
@@ -118,29 +119,28 @@ const coreFeedback={
 
 async function load() {
  const requestedMonth = month;
- const url = api();
-
- if (!url) {
-  coreFeedback.status('Configure a conexão', false);
-  coreFeedback.banner('O app ainda não está ligado à planilha. Configure a conexão para carregar seus lançamentos.', true);
+ coreFeedback.status(navigator.onLine === false ? 'Offline · carregando dados salvos' : 'Carregando dados…', true);
+ const res = await dataServiceLoad(requestedMonth, cached => {
+  if (month !== requestedMonth || !cached) return;
+  entries = cached.rows;
+  monthExists = cached.exists;
   window.__uiBridge.notify('load');
-  return false;
- }
-
- coreFeedback.status('Atualizando…', true);
- const res = await dataServiceLoad(requestedMonth);
+ });
 
  if (!res.ok) {
+  document.body?.classList.toggle('is-offline', navigator.onLine === false);
   if (month !== requestedMonth) return false;
-  entries = [];
-  monthExists = false;
   const connectionError = res.error || 'A planilha não respondeu corretamente.';
   coreFeedback.status('Falha na conexão', false);
-   setLastSyncLabel('Falha ao sincronizar','Falha na conexão');
-  message('connectionMessage', 'Não foi possível conectar à planilha: ' + connectionError, true);
-  coreFeedback.banner('Falha ao consultar a planilha. Abra Configurações > Conexão e confira a URL e a implantação do Apps Script.', true);
+  setLastSyncLabel('Falha ao sincronizar','Falha na conexão');
+  if (!entries.length) {
+   monthExists = false;
+   message('connectionMessage', 'Não há dados salvos neste aparelho. Conecte-se à internet para carregar a planilha: ' + connectionError, true);
+   coreFeedback.banner('Sem conexão e sem dados locais disponíveis. Conecte-se à internet para carregar seus lançamentos.', true);
+  } else {
+   coreFeedback.banner('Não foi possível atualizar. Exibindo os últimos dados disponíveis neste aparelho.', true);
+  }
   window.__uiBridge.notify('load');
-  coreFeedback.toast('Falha ao conectar à planilha.', true);
   return false;
  }
 
@@ -151,8 +151,17 @@ async function load() {
  if (month !== requestedMonth) return true;
  monthExists = res.exists;
  entries = res.rows;
+ if (res.offline) {
+  document.body?.classList.add('is-offline');
+  setLastSyncLabel('Salvo neste aparelho', 'Aguardando conexão para sincronizar');
+  coreFeedback.status('Offline · aguardando sincronização', false);
+  coreFeedback.banner('Sem internet. Os lançamentos pendentes estão salvos neste aparelho e serão sincronizados quando a conexão voltar.');
+  window.__uiBridge.notify('load');
+  return true;
+ }
+ document.body?.classList.remove('is-offline');
  const syncedAt = res.syncedAt || new Date();
-  setLastSyncLabel(syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+ setLastSyncLabel(syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
  const shortMonth = monthShort(month);
  coreFeedback.status('Conectada · ' + entries.length + ' · ' + shortMonth.charAt(0).toUpperCase() + shortMonth.slice(1) + '/' + month.slice(0, 4), true);
  coreFeedback.banner('');
@@ -178,10 +187,13 @@ async function flushPaymentChanges() {
   coreFeedback.toast('Pagamentos alterados aguardando conexão com a planilha.', true);
   return false;
  }
+ if (res.queued) {
+  coreFeedback.toast('Sem internet. Alteração de pagamento salva no aparelho e será sincronizada.');
+ }
  const refreshed = res.needsReload ? await load() : true;
- if (!res.ok) {
+ if (!res.ok && !res.queued && !res.conflicts) {
   coreFeedback.toast('Não consegui salvar todos os pagamentos (' + res.sent + ' de ' + res.total + '). Vou tentar novamente.', true);
- } else if (refreshed && res.total > 0) {
+ } else if (refreshed && res.total > 0 && !res.queued && !res.conflicts) {
   coreFeedback.toast(res.total === 1 ? 'Pagamento atualizado' : res.total + ' pagamentos atualizados');
  }
  return !!res.ok && refreshed;
@@ -191,7 +203,7 @@ function applySavedEntriesLocally(items){
  items.forEach(item=>{
   const saved={...item};
   if(saved.id===undefined||saved.id===null||saved.id===''){
-   saved.id='local-pending-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+   saved.id=createEntryUuid();
   }
   const key=String(saved.id);
   locallySavedEntries.set(key,saved);
@@ -576,6 +588,7 @@ window.__uiBridge.register(window.__appProfile,{
 initAppUpdateChecker();
 window.__uiBridge.switchView('overview');
 window.__appInitialLoadReady=load().then(showPendingReminder);
+void initDataServiceOutbox();
 
 /* Utilitários compartilhados de versionamento da aplicação. */
 function compareAppVersions(a,b){

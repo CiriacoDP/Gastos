@@ -3,7 +3,375 @@ let writeInFlight = false;
 let pendingPaymentChanges = new Map();
 let paymentSyncTimer = null;
 let paymentSyncInFlight = false;
+let paymentQueueWritePromise = Promise.resolve();
 const locallySavedEntries = new Map();
+
+const OUTBOX_DB_NAME = 'meu-dinheiro-outbox-v1';
+const OUTBOX_DB_VERSION = 2;
+const OUTBOX_STORE_NAME = 'operations';
+const MONTH_CACHE_STORE_NAME = 'monthly-cache';
+let outboxDatabasePromise = null;
+let outboxSyncPromise = null;
+let outboxOfflineToastPending = false;
+
+function createEntryUuid() {
+ if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+ if (window.crypto?.getRandomValues) {
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map(value => value.toString(16).padStart(2, '0'));
+  return hex.slice(0, 4).join('') + '-' + hex.slice(4, 6).join('') + '-' +
+   hex.slice(6, 8).join('') + '-' + hex.slice(8, 10).join('') + '-' + hex.slice(10).join('');
+ }
+ throw new Error('Este navegador não oferece geração segura de identificadores.');
+}
+
+function openOutboxDatabase() {
+ if (!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB não está disponível neste navegador.'));
+ if (outboxDatabasePromise) return outboxDatabasePromise;
+ outboxDatabasePromise = new Promise((resolve, reject) => {
+  const request = indexedDB.open(OUTBOX_DB_NAME, OUTBOX_DB_VERSION);
+  request.onupgradeneeded = () => {
+   const db = request.result;
+   if (!db.objectStoreNames.contains(OUTBOX_STORE_NAME)) {
+    const store = db.createObjectStore(OUTBOX_STORE_NAME, { keyPath: 'operationId' });
+    store.createIndex('createdAt', 'createdAt', { unique: false });
+   }
+   if (!db.objectStoreNames.contains(MONTH_CACHE_STORE_NAME)) {
+    db.createObjectStore(MONTH_CACHE_STORE_NAME, { keyPath: 'month' });
+   }
+  };
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error || new Error('Não foi possível abrir a fila offline.'));
+  request.onblocked = () => reject(new Error('A fila offline está bloqueada por outra aba do aplicativo.'));
+ });
+ return outboxDatabasePromise;
+}
+
+async function readMonthlyCache(targetMonth) {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(MONTH_CACHE_STORE_NAME, 'readonly');
+  const request = tx.objectStore(MONTH_CACHE_STORE_NAME).get(String(targetMonth));
+  request.onsuccess = () => resolve(request.result || null);
+  request.onerror = () => reject(request.error || new Error('Não foi possível ler o cache local.'));
+ });
+}
+
+async function writeMonthlyCache(targetMonth, payload) {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(MONTH_CACHE_STORE_NAME, 'readwrite');
+  tx.objectStore(MONTH_CACHE_STORE_NAME).put({
+   month: String(targetMonth),
+   rows: Array.isArray(payload.rows) ? payload.rows : [],
+   exists: payload.exists !== false,
+   hasBudget: !!payload.hasBudget,
+   budget: payload.budget,
+   savedAt: Date.now()
+  });
+  tx.oncomplete = () => resolve(true);
+  tx.onerror = () => reject(tx.error || new Error('Não foi possível salvar o cache local.'));
+  tx.onabort = () => reject(tx.error || new Error('Gravação do cache local cancelada.'));
+ });
+}
+
+async function outboxTransaction(mode, action) {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(OUTBOX_STORE_NAME, mode);
+  const store = tx.objectStore(OUTBOX_STORE_NAME);
+  let result;
+  try { result = action(store); } catch (error) { reject(error); return; }
+  tx.oncomplete = () => resolve(result?.result);
+  tx.onerror = () => reject(tx.error || new Error('Falha ao atualizar a fila offline.'));
+  tx.onabort = () => reject(tx.error || new Error('Operação da fila offline cancelada.'));
+ });
+}
+
+async function putOutboxOperation(operation) {
+ await outboxTransaction('readwrite', store => store.put(operation));
+ return operation;
+}
+
+async function deleteOutboxOperation(operationId) {
+ await outboxTransaction('readwrite', store => store.delete(operationId));
+}
+
+async function getOutboxOperations() {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(OUTBOX_STORE_NAME, 'readonly');
+  const request = tx.objectStore(OUTBOX_STORE_NAME).getAll();
+  request.onsuccess = () => resolve((request.result || []).sort((a, b) => a.createdAt - b.createdAt));
+  request.onerror = () => reject(request.error || new Error('Não foi possível ler a fila offline.'));
+ });
+}
+
+function updateOfflineIndicator() {
+ document.body?.classList.toggle('is-offline', navigator.onLine === false);
+}
+
+function notifyOutboxToast(message, isError = false) {
+ if (typeof toast === 'function') toast(message, isError);
+}
+
+function notifyOutboxQueued(type) {
+ if (outboxOfflineToastPending) return;
+ outboxOfflineToastPending = true;
+ const message = type === 'payment'
+  ? 'Sem internet. Alteração de pagamento salva no aparelho e será sincronizada.'
+  : type === 'uploadDocument'
+   ? 'Sem internet. Anexo salvo no aparelho e será enviado após a sincronização do lançamento.'
+   : 'Sem internet. Lançamento salvo no aparelho. Sincronizaremos quando a conexão voltar.';
+ setTimeout(() => notifyOutboxToast(message), 180);
+}
+
+function isRetryableNetworkError(error) {
+ return navigator.onLine === false || error?.name === 'TypeError' ||
+  error?.retryable === true;
+}
+
+function operationIdFor(type, body) {
+ if (type === 'save') return 'save:' + String(body.id || body.uuid);
+ if (type === 'payment') return 'payment:' + String(body.id);
+ if (type === 'uploadDocument') return 'document:' + String(body.documentId);
+ return type + ':' + createEntryUuid();
+}
+
+async function enqueueOutbox(type, url, body, dependencyId) {
+ const id = operationIdFor(type, body);
+ // O IndexedDB preserva o payload por structured clone, inclusive strings Base64 de anexos futuros.
+ await putOutboxOperation({
+  operationId: id,
+  type,
+  url,
+  body,
+  dependencyId: dependencyId || '',
+  createdAt: Date.now(),
+  attempts: 0,
+  nextAttemptAt: 0,
+  lastError: ''
+ });
+ notifyOutboxQueued(type);
+ return id;
+}
+
+async function requestWithOutbox(url, body, type, dependencyId) {
+ try {
+  if (navigator.onLine === false) throw new TypeError('offline');
+  const response = await fetch(url, {
+   method: 'POST',
+   headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+   body: JSON.stringify(body)
+  });
+  if (!response.ok) {
+   const error = new Error('A planilha respondeu com erro HTTP ' + response.status + '.');
+   error.status = response.status;
+   error.retryable = response.status >= 500;
+   throw error;
+  }
+  const data = await response.json();
+  if (data?.ok === false || data?.success === false) {
+   throw new Error(data.error || data.message || 'A planilha recusou a operação.');
+  }
+  await deleteOutboxOperation(operationIdFor(type, body));
+  return { ok: true, queued: false, data };
+ } catch (error) {
+  if (!isRetryableNetworkError(error)) return { ok: false, queued: false, error };
+  try {
+   await enqueueOutbox(type, url, body, dependencyId);
+   return {
+    ok: true,
+    queued: true,
+    data: { ok: true, queued: true, id: body.id || body.uuid || body.documentId || '' }
+   };
+  } catch (storageError) {
+   return {
+    ok: false,
+    queued: false,
+    error: new Error('Não foi possível salvar a operação offline neste aparelho: ' + storageError.message)
+   };
+  }
+ }
+}
+
+async function hydrateOutboxState() {
+ const operations = await getOutboxOperations();
+ for (const operation of operations) {
+  if (operation.status === 'conflict') continue;
+  const unsafeLegacyPayment = operation.type === 'payment' &&
+   (operation.body.expectedPaid === undefined || operation.body.expectedRevision === undefined);
+  const unsafeLegacyEdit = operation.type === 'save' && operation.body.isCreate !== true &&
+   (!operation.body.expectedFingerprint || operation.body.expectedRevision === undefined);
+  if (unsafeLegacyPayment || unsafeLegacyEdit) {
+   operation.status = 'conflict';
+   operation.conflictAt = Date.now();
+   operation.conflictNotified = true;
+   operation.lastError = 'Operação antiga sem revisão de origem; isolada para evitar sobrescrita.';
+   await putOutboxOperation(operation);
+   continue;
+  }
+  if (operation.type === 'payment') {
+   pendingPaymentChanges.set(String(operation.body.id), {
+    pago: !!operation.body.pago,
+    expectedPaid: operation.body.expectedPaid,
+    expectedRevision: operation.body.expectedRevision
+   });
+  } else if (operation.type === 'save') {
+   const item = { ...operation.body };
+   delete item.action;
+   delete item.uuid;
+   delete item.expectedFingerprint;
+   delete item.expectedRevision;
+   delete item.isCreate;
+   if (item.id && item.mes) locallySavedEntries.set(String(item.id), item);
+  }
+ }
+ return operations;
+}
+
+async function syncOutbox() {
+ if (outboxSyncPromise) return outboxSyncPromise;
+ if (navigator.onLine === false) return { ok: false, sent: 0, reason: 'offline' };
+ outboxSyncPromise = (async () => {
+  let sent = 0;
+  let failure = null;
+  let conflicts = 0;
+  let hadConflict = false;
+  const operations = await getOutboxOperations();
+  const pendingIds = new Set(operations.map(operation => operation.operationId));
+  for (const operation of operations) {
+   if (operation.status === 'conflict') continue;
+   if (operation.nextAttemptAt && operation.nextAttemptAt > Date.now()) continue;
+   if (operation.dependencyId && pendingIds.has(operation.dependencyId)) continue;
+   try {
+    const response = await fetch(operation.url, {
+     method: 'POST',
+     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+     body: JSON.stringify(operation.body)
+    });
+    if (!response.ok) {
+     const error = new Error('HTTP ' + response.status);
+     error.retryable = response.status >= 500;
+     throw error;
+    }
+    const data = await response.json();
+    if (data?.conflict === true || data?.code === 'CONFLICT') {
+     const wasNotified = !!operation.conflictNotified;
+     hadConflict = true;
+     if (operation.type === 'save') {
+      locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
+     } else if (operation.type === 'payment') {
+      pendingPaymentChanges.delete(String(operation.body.id));
+     }
+     await putOutboxOperation({
+      ...operation,
+      status: 'conflict',
+      conflictAt: Date.now(),
+      conflictNotified: true,
+      lastError: data.error || 'Registro alterado por outra pessoa.'
+     });
+     pendingIds.add(operation.operationId);
+     conflicts++;
+     if (!wasNotified) {
+      notifyOutboxToast(
+       operation.type === 'payment'
+        ? 'Pagamento alterado por outra pessoa. Sua alteração offline não foi aplicada.'
+        : 'Lançamento alterado por outra pessoa. Sua edição offline não foi enviada.',
+       true
+      );
+     }
+     continue;
+    }
+    if (data?.ok === false || data?.success === false) {
+     throw new Error(data.error || data.message || 'A planilha recusou a operação.');
+    }
+    await deleteOutboxOperation(operation.operationId);
+    pendingIds.delete(operation.operationId);
+    if (operation.type === 'payment') pendingPaymentChanges.delete(String(operation.body.id));
+    if (operation.type === 'save') locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
+    sent++;
+   } catch (error) {
+    failure = error;
+    const attempts = Number(operation.attempts || 0) + 1;
+    await putOutboxOperation({
+     ...operation,
+     attempts,
+     lastError: error?.message || String(error),
+     nextAttemptAt: Date.now() + Math.min(15 * 60 * 1000, 1000 * Math.pow(2, Math.min(attempts, 9)))
+    });
+    break;
+   }
+  }
+  if ((sent || hadConflict) && typeof load === 'function' && api()) {
+   await load();
+  }
+  const remaining = await getOutboxOperations();
+  const activeRemaining = remaining.filter(operation => operation.status !== 'conflict');
+  const isolatedConflicts = remaining.filter(operation => operation.status === 'conflict');
+  if (failure) {
+   notifyOutboxToast('Não foi possível sincronizar alguns dados. Tentaremos novamente.', true);
+  } else if (sent > 0 && activeRemaining.length === 0 && isolatedConflicts.length === 0) {
+   outboxOfflineToastPending = false;
+   notifyOutboxToast('Dados sincronizados com sucesso!');
+  }
+  return {
+   ok: !failure && activeRemaining.length === 0 && isolatedConflicts.length === 0,
+   sent,
+   pending: activeRemaining.length,
+   conflicts: isolatedConflicts.length,
+   reason: failure ? 'retry_pending' : isolatedConflicts.length ? 'conflict' : activeRemaining.length ? 'pending' : 'synced',
+   error: failure?.message || ''
+  };
+ })().finally(() => { outboxSyncPromise = null; });
+ return outboxSyncPromise;
+}
+
+async function initDataServiceOutbox() {
+ try {
+  const operations = await hydrateOutboxState();
+  const conflicts = operations.filter(operation => operation.status === 'conflict').length;
+  if (conflicts) {
+   notifyOutboxToast(
+    conflicts + ' alteração(ões) offline não foram aplicadas por conflito. Confira os dados atuais na planilha antes de refazê-las.',
+    true
+   );
+  }
+  if (navigator.onLine !== false) await syncOutbox();
+ } catch (error) {
+  console.error('[Outbox] Não foi possível inicializar a fila:', error);
+ }
+}
+
+updateOfflineIndicator();
+window.addEventListener('online', async () => {
+ updateOfflineIndicator();
+ try {
+  const pending = await getOutboxOperations();
+  if (!pending.length) return;
+  notifyOutboxToast('Conexão restabelecida. Sincronizando dados...');
+  await syncOutbox();
+ } catch (error) {
+  console.error('[Outbox] Falha ao iniciar a sincronização:', error);
+  notifyOutboxToast('Não foi possível sincronizar alguns dados. Tentaremos novamente.', true);
+ }
+});
+window.addEventListener('offline', updateOfflineIndicator);
+window.addEventListener('pageshow', () => {
+ updateOfflineIndicator();
+ if (navigator.onLine !== false) void syncOutbox();
+});
+window.addEventListener('visibilitychange', () => {
+ updateOfflineIndicator();
+ if (!document.hidden && navigator.onLine !== false) void syncOutbox();
+});
+setInterval(() => {
+ if (navigator.onLine !== false) void syncOutbox();
+}, 30000);
+
 
 function api() {
  const inputVal = typeof $ === 'function' && $('apiUrl') ? $('apiUrl').value : '';
@@ -45,38 +413,82 @@ async function fetchMonthEntriesRaw(targetMonth, urlOverride) {
  }
 }
 
-async function dataServiceLoad(targetMonth) {
+async function dataServiceLoad(targetMonth, onCached) {
  const requestedMonth = targetMonth;
+ try { await hydrateOutboxState(); } catch (error) {
+  console.error('[Outbox] Falha ao restaurar operações pendentes:', error);
+ }
+ let cached = null;
+ try {
+  cached = await readMonthlyCache(requestedMonth);
+ } catch (error) {
+  console.error('[Cache] Não foi possível ler os dados locais:', error);
+ }
+
+ if (cached) {
+  const cachedRows = mergeLocallySavedEntries(
+   Array.isArray(cached.rows) ? cached.rows.slice() : [],
+   requestedMonth
+  );
+  applyPendingPaymentChanges(cachedRows);
+  const cachedResult = {
+   ok: true, offline: navigator.onLine === false, cached: true,
+   month: requestedMonth, rows: cachedRows, exists: cached.exists !== false,
+   hasBudget: !!cached.hasBudget, budget: cached.budget, syncedAt: cached.savedAt ? new Date(cached.savedAt) : null
+  };
+  if (typeof onCached === 'function') onCached(cachedResult);
+  if (navigator.onLine === false) return cachedResult;
+ }
+
  const url = api();
  if (!url) {
-  return { ok: false, reason: 'missing_url', month: requestedMonth, rows: [] };
+  if (cached) return { ...cached, offline: true };
+  return { ok: false, reason: 'missing_url', month: requestedMonth, rows: [], error: 'URL da planilha não configurada.' };
  }
  const result = await fetchMonthEntriesRaw(requestedMonth, url);
  if (!result.ok) {
+  if (result.code === 'NETWORK_ERROR') {
+   const memoryRows = cached?.rows?.slice() ||
+    (Array.isArray(entries) ? entries.filter(row => row.mes === requestedMonth) : []);
+   const offlineRows = mergeLocallySavedEntries(memoryRows, requestedMonth);
+   applyPendingPaymentChanges(offlineRows);
+   return {
+    ok: true, offline: true, cached: !!cached, month: requestedMonth, rows: offlineRows,
+    exists: cached ? cached.exists !== false : offlineRows.length > 0,
+    hasBudget: !!cached?.hasBudget, budget: cached?.budget,
+    syncedAt: cached?.savedAt ? new Date(cached.savedAt) : null,
+    error: result.error
+   };
+  }
+  if (cached) return { ...cached, offline: true, error: result.error };
   return { ok: false, reason: 'request_failed', month: requestedMonth, rows: [], error: result.error, status: result.status };
  }
  const d = result.raw;
  const hasBudget = !!(d && Object.prototype.hasOwnProperty.call(d, 'budget'));
  const budget = hasBudget ? Math.max(0, Number(d.budget) || 0) : undefined;
- const freshRows = result.rows.slice();
+ const freshRows = mergeLocallySavedEntries(result.rows.slice(), requestedMonth);
  applyPendingPaymentChanges(freshRows);
- clearLocallySavedEntries(requestedMonth);
- return {
-  ok: true,
-  month: requestedMonth,
-  rows: freshRows,
-  exists: d?.exists !== false,
-  hasBudget,
-  budget,
-  syncedAt: new Date()
+ const loaded = {
+  ok: true, month: requestedMonth, rows: freshRows,
+  exists: d?.exists !== false, hasBudget, budget, syncedAt: new Date()
  };
+ try {
+  await writeMonthlyCache(requestedMonth, loaded);
+ } catch (error) {
+  console.error('[Cache] Não foi possível persistir os dados da planilha:', error);
+ }
+ return loaded;
 }
 
 function applyPendingPaymentChanges(rows) {
  if (!Array.isArray(rows)) return;
- pendingPaymentChanges.forEach((pago, id) => {
+ pendingPaymentChanges.forEach((state, id) => {
   const item = rows.find(x => String(x.id) === String(id));
-  if (item) item.pago = pago;
+  if (!item) return;
+  item.pago = !!(state && typeof state === 'object' ? state.pago : state);
+  if (state && typeof state === 'object' && state.expectedRevision !== undefined) {
+   item.revision = Number(state.expectedRevision) + 1;
+  }
  });
 }
 
@@ -85,8 +497,12 @@ function mergeLocallySavedEntries(rows, targetMonth) {
  locallySavedEntries.forEach((item, key) => {
   if (item.mes !== targetMonth) return;
   const index = merged.findIndex(row => String(row.id) === String(item.id));
-  if (index >= 0) merged[index] = item;
-  else merged.push(item);
+  if (index >= 0) {
+   merged[index] = item;
+   locallySavedEntries.delete(key);
+  } else {
+   merged.push(item);
+  }
  });
  return merged;
 }
@@ -95,6 +511,44 @@ function clearLocallySavedEntries(targetMonth) {
  locallySavedEntries.forEach((item, key) => {
   if (item.mes === targetMonth) locallySavedEntries.delete(key);
  });
+}
+
+async function queuePaymentChange(id, pago, expectedPaid, expectedRevision) {
+ const key = String(id);
+ const previous = pendingPaymentChanges.get(key);
+ const expected = previous && typeof previous === 'object'
+  ? previous.expectedPaid
+  : expectedPaid;
+ const revision = previous && typeof previous === 'object'
+  ? previous.expectedRevision
+  : Math.max(0, Number(expectedRevision) || 0);
+ const state = { pago: !!pago, expectedPaid: expected, expectedRevision: revision };
+ pendingPaymentChanges.set(key, state);
+ const currentEntry = Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null;
+ if (currentEntry) currentEntry.revision = revision + 1;
+ const url = api();
+ if (url) {
+  try {
+   const dependency = locallySavedEntries.has(key) ? 'save:' + key : '';
+   paymentQueueWritePromise = paymentQueueWritePromise.then(() => enqueueOutbox('payment', url, {
+    action: 'togglePaid', id: key, pago: !!pago,
+    ...(expected !== undefined ? { expectedPaid: !!expected } : {}),
+    expectedRevision: revision
+   }, dependency));
+   await paymentQueueWritePromise;
+  } catch (error) {
+   paymentQueueWritePromise = Promise.resolve();
+   pendingPaymentChanges.delete(key);
+   const current = Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null;
+   if (current && expected !== undefined) {
+    current.pago = !!expected;
+    current.revision = revision;
+   }
+   if (typeof window.__uiBridge?.notify === 'function') window.__uiBridge.notify('load');
+   if (typeof toast === 'function') toast('Não foi possível guardar a alteração de pagamento neste aparelho.', true);
+  }
+ }
+ schedulePaymentSync();
 }
 
 function schedulePaymentSync() {
@@ -108,116 +562,110 @@ function schedulePaymentSync() {
 }
 
 async function runFlushPaymentChanges() {
- while (paymentSyncInFlight || writeInFlight) {
-  await new Promise(resolve => setTimeout(resolve, 50));
- }
- if (!pendingPaymentChanges.size) {
-  return { ok: true, reason: 'empty', sent: 0, total: 0, needsReload: false };
- }
- const url = api();
- if (!url) {
-  return { ok: false, reason: 'missing_url', sent: 0, total: pendingPaymentChanges.size, needsReload: false };
- }
-
- const batch = [...pendingPaymentChanges.entries()];
- batch.forEach(([id]) => pendingPaymentChanges.delete(id));
+ await paymentQueueWritePromise;
+ while (paymentSyncInFlight || writeInFlight) await new Promise(resolve => setTimeout(resolve, 50));
+ if (!pendingPaymentChanges.size) return { ok: true, reason: 'empty', sent: 0, total: 0, needsReload: false };
+ const total = pendingPaymentChanges.size;
  paymentSyncInFlight = true;
  writeInFlight = true;
- let sent = 0;
- let failure = null;
-
  try {
-  for (let i = 0; i < batch.length; i++) {
-   const [id, pago] = batch[i];
-   try {
-    const response = await fetch(url, {
-     method: 'POST',
-     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-     body: JSON.stringify({ action: 'togglePaid', id, pago })
-    });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const data = await response.json();
-    if (data?.ok === false || data?.success === false) {
-     throw new Error(data.error || data.message || 'Falha ao salvar');
-    }
-    sent++;
-   } catch (error) {
-    failure = error;
-    for (let j = i; j < batch.length; j++) {
-     const [pendingId, pendingValue] = batch[j];
-     if (!pendingPaymentChanges.has(pendingId)) {
-      pendingPaymentChanges.set(pendingId, pendingValue);
-     }
-    }
-    break;
-   }
-  }
-
+  // queuePaymentChange já persiste cada pagamento; a sincronização central
+  // é a única responsável por enviar e classificar conflitos.
+  const result = await syncOutbox();
+  const conflicts = result.conflicts || 0;
   return {
-   ok: !failure,
-   reason: failure ? 'partial_or_failed' : 'synced',
-   sent,
-   total: batch.length,
-   error: failure?.message || '',
-   needsReload: true
+   // A operação já está persistida na Outbox; falha de rede não deve bloquear
+   // outras ações locais. Um conflito real, porém, precisa ser resolvido.
+   ok: conflicts === 0,
+   reason: result.reason,
+   sent: result.sent || 0,
+   queued: result.reason === 'offline' || result.pending > 0 || !!result.error,
+   conflicts,
+   total,
+   error: result.error || '',
+   needsReload: false
   };
  } finally {
   paymentSyncInFlight = false;
   writeInFlight = false;
-  if (pendingPaymentChanges.size && !failure) schedulePaymentSync();
  }
 }
 
 async function dataServicePost(payload) {
  const url = api();
- if (!url) {
-  return { ok: false, reason: 'missing_url', error: 'Configure a conexão com a planilha primeiro.', data: null };
- }
+ if (!url) return { ok: false, reason: 'missing_url', error: 'Configure a conexão com a planilha primeiro.', data: null };
  writeInFlight = true;
  try {
-  const body = payload && payload.item ? { ...payload, ...payload.item } : payload;
-  const response = await fetch(url, {
-   method: 'POST',
-   headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-   body: JSON.stringify(body)
-  });
-  if (!response.ok) {
-   return { ok: false, reason: 'request_failed', error: 'A planilha respondeu com erro HTTP ' + response.status, data: null };
+  const item = payload?.item;
+  let isCreate = false;
+  if (payload?.action === 'save' && item) {
+   isCreate = !item.id;
+   if (!item.id) item.id = createEntryUuid();
+   item.uuid = item.id;
   }
-  const data = await response.json();
-  if (data?.ok === false || data?.success === false) {
-   return { ok: false, reason: 'request_failed', error: data.error || data.message || 'Falha ao salvar', data };
+  const body = item ? { ...payload, ...item, ...(item.uuid ? { uuid: item.uuid } : {}), ...(payload?.action === 'save' ? { isCreate } : {}) } : payload;
+  const type = body?.action === 'save' ? 'save' : body?.action === 'uploadDocument' ? 'uploadDocument' : '';
+  if (!type) {
+   const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+   });
+   if (!response.ok) return { ok: false, reason: 'request_failed', error: 'A planilha respondeu com erro HTTP ' + response.status, data: null };
+   const data = await response.json();
+   if (data?.ok === false || data?.success === false) return { ok: false, reason: 'request_failed', error: data.error || data.message || 'Falha ao salvar', data };
+   return { ok: true, reason: 'saved', error: '', data };
   }
-  return { ok: true, reason: 'saved', error: '', data };
- } catch (error) {
-  return { ok: false, reason: 'request_failed', error: error?.message || String(error), data: null };
+  const dependency = type === 'uploadDocument' && body.entryId ? 'save:' + body.entryId : '';
+  const result = await requestWithOutbox(url, body, type, dependency);
+  if (!result.ok) return { ok: false, reason: 'request_failed', error: result.error?.message || String(result.error), data: null };
+  if (type === 'save' && item) {
+   item.revision = Number(result.data?.revision ?? (result.queued ? 1 : item.revision)) || 0;
+  }
+  return { ok: true, reason: result.queued ? 'queued' : 'saved', queued: result.queued, error: '', data: result.data };
  } finally {
   writeInFlight = false;
  }
 }
 
-async function sendRawSave(item) {
+async function sendRawSave(item, expectedSnapshot) {
  const url = api();
- if (!url) {
-  throw new Error('URL da planilha não configurada.');
- }
- const payload = { action: 'save', item };
- const body = { ...payload, ...item };
- const response = await fetch(url, {
-  method: 'POST',
-  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-  body: JSON.stringify(body)
- });
- if (!response.ok) {
+ if (!url) throw new Error('URL da planilha não configurada.');
+ const isCreate = !item.id;
+ if (!item.id) item.id = createEntryUuid();
+ item.uuid = item.id;
+ const snapshot = expectedSnapshot || (
+  !isCreate && typeof editingSnapshot !== 'undefined' &&
+  String(editingSnapshot?.id) === String(item.id) ? editingSnapshot : null
+ );
+ const expectedFingerprint = snapshot && typeof entryFingerprint === 'function'
+  ? entryFingerprint(snapshot)
+  : undefined;
+ const expectedRevision = snapshot ? Math.max(0, Number(snapshot.revision) || 0) : undefined;
+ const body = {
+  action: 'save', ...item, uuid: item.id, isCreate,
+  ...(expectedFingerprint ? { expectedFingerprint } : {}),
+  ...(expectedRevision !== undefined ? { expectedRevision } : {})
+ };
+ const result = await requestWithOutbox(url, body, 'save');
+ if (!result.ok) {
   const label = typeof monthLabel === 'function' ? monthLabel(item.mes) : item.mes;
-  throw new Error('Erro HTTP ' + response.status + ' ao salvar ' + label + '.');
+  throw new Error(result.error?.message || ('Falha ao salvar ' + label + '.'));
  }
- const data = await response.json();
- if (data?.ok === false || data?.success === false) {
-  const label = typeof monthLabel === 'function' ? monthLabel(item.mes) : item.mes;
-  throw new Error(data.error || data.message || 'A planilha recusou um lançamento de ' + label + '.');
- }
- return data;
+ if (result.data?.id && result.data.id !== item.id) item.id = result.data.id;
+ item.revision = Number(result.data?.revision ?? (result.queued ? (isCreate ? 1 : expectedRevision + 1) : item.revision)) || 0;
+ return result.data;
+}
+
+async function sendRawDocumentUpload(payload) {
+ const url = api();
+ if (!url) throw new Error('URL da planilha não configurada.');
+ const body = { action: 'uploadDocument', ...payload };
+ body.documentId = body.documentId || createEntryUuid();
+ const dependency = body.entryId ? 'save:' + body.entryId : '';
+ const result = await requestWithOutbox(url, body, 'uploadDocument', dependency);
+ if (!result.ok) throw new Error(result.error?.message || 'Não foi possível enviar o anexo.');
+ return result.data;
 }
 
 async function sendRawDelete(id) {
@@ -268,7 +716,12 @@ async function fetchSeriesRange(startMonth, endMonth, seriesId) {
 async function fetchEntrySnapshot(targetMonth, entryId) {
  const res = await fetchMonthEntriesRaw(targetMonth);
  if (!res.ok) {
-  return { ok: false, reason: 'fetch_error', error: res.error || 'Não foi possível conferir o lançamento.', entry: null };
+  return {
+   ok: false,
+   reason: res.code === 'NETWORK_ERROR' ? 'network_error' : 'fetch_error',
+   error: res.error || 'Não foi possível conferir o lançamento.',
+   entry: null
+  };
  }
  const latest = res.rows.find(x => String(x.id) === String(entryId)) || null;
  if (!latest) {

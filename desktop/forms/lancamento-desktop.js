@@ -53,7 +53,7 @@ function openSheet(item,defaultType='Gasto'){
  editingId=item?item.id:null;
  pendingDelete=false;
  editingSnapshot=item?{
-  id:String(item.id),mes:item.mes,pessoa:item.pessoa,tipo:item.tipo,
+  id:String(item.id),revision:Number(item.revision)||0,mes:item.mes,pessoa:item.pessoa,tipo:item.tipo,
   categoria:item.categoria,categoriaDespesa:item.categoriaDespesa||decodeCategory(item.categoria).category||'',valor:Number(item.valor),pago:!!item.pago
  }:null;
  const c=item?decodeCategory(item.categoria):null;
@@ -152,6 +152,7 @@ async function validateEditingSnapshot() {
  if (!api()) return false;
  const snap = await fetchEntrySnapshot(editingSnapshot.mes, editingId);
  if (!snap.ok) {
+  if (snap.reason === 'network_error') return true;
   await appAlert('Não consegui verificar se este lançamento foi alterado por outra pessoa. Por segurança, nada foi gravado. Tente novamente.');
   return false;
  }
@@ -160,7 +161,8 @@ async function validateEditingSnapshot() {
   if (editingSnapshot.mes === month) await load();
   return false;
  }
- if (entryFingerprint(snap.entry) !== entryFingerprint(editingSnapshot)) {
+ if (entryFingerprint(snap.entry) !== entryFingerprint(editingSnapshot) ||
+     Number(snap.entry.revision || 0) !== Number(editingSnapshot.revision || 0)) {
   await appAlert('Outra pessoa alterou este lançamento enquanto você o editava. Suas alterações não foram gravadas para evitar sobrescrever os dados. A lista será atualizada.');
   if (editingSnapshot.mes === month) await load();
   return false;
@@ -316,7 +318,7 @@ $('entryForm').addEventListener('submit',async e=>{
     await sendRawDelete(futureItem.id);
     deleted++;
    }
-   await sendRawSave(item);
+   await sendRawSave(item, editingSnapshot);
    removeLocalSeriesEntries(wasSeriesId,item.mes);
    applySavedEntryLocally(item);
    toast(deleted
@@ -327,7 +329,7 @@ $('entryForm').addEventListener('submit',async e=>{
 
   if(wantsDeferred){
    setStatus('Salvando programação de parcelas…',true);
-   await sendRawSave(item);
+   await sendRawSave(item, editingSnapshot);
    applySavedEntryLocally(item);
    toast(editingId?'Programação de parcelas atualizada.':'Primeira parcela salva. O aplicativo perguntará antes de cadastrar cada mês seguinte.');
    return;
@@ -375,11 +377,11 @@ $('entryForm').addEventListener('submit',async e=>{
 
    // A opção mensal e o mês final já foram escolhidos no formulário; criar apenas as ocorrências ausentes sem popup.
 
-   if(editingId)await sendRawSave(item);
+   if(editingId)await sendRawSave(item, editingSnapshot);
    for(const existingItem of linkedFuture){
     const c=decodeCategory(existingItem.categoria);
     const category=encodeCategory(c.description,c.nature||'Fixa',existingItem.tipo,c.important,seriesId,seriesEnd,$('expenseCategory').value,c.paymentCode,c.paymentKind);
-    if(category!==existingItem.categoria||existingItem.categoriaDespesa!==$('expenseCategory').value)await sendRawSave({...existingItem,categoria:category,categoriaDespesa:$('expenseCategory').value});
+    if(category!==existingItem.categoria||existingItem.categoriaDespesa!==$('expenseCategory').value)await sendRawSave({...existingItem,categoria:category,categoriaDespesa:$('expenseCategory').value}, existingItem);
    }
 
    const localSeriesEntries=[];
@@ -412,7 +414,7 @@ $('entryForm').addEventListener('submit',async e=>{
   }
 
   if(editingId){
-   await sendRawSave(item);
+   await sendRawSave(item, editingSnapshot);
    applySavedEntryLocally(item);
    toast('Despesa salva');
   }else{

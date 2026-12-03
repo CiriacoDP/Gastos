@@ -76,3 +76,26 @@ html
  from{transform:translateY(100%);opacity:.82}
  to{transform:translateY(0);opacity:1}
 }
+
+/* Aviso persistente e discreto quando o aplicativo perde a conexão. */
+body.is-offline::before {
+  content: "Sem conexão · dados pendentes neste aparelho";
+  position: fixed;
+  z-index: 10000;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(28, 38, 51, 0.96);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}

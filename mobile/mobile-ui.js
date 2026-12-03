@@ -643,10 +643,10 @@ async function handleRowClick(e){
  const item=entries.find(x=>String(x.id)===row.dataset.id);
  if(!item)return;
  if(e.target.closest('.check')){
-  item.pago=!item.pago;
-  pendingPaymentChanges.set(String(item.id),item.pago);
+  const previousPaid=!!item.pago;
+  item.pago=!previousPaid;
+  void queuePaymentChange(String(item.id),item.pago,previousPaid,Number(item.revision)||0);
   render();
-  schedulePaymentSync();
  }else{
   if(pendingPaymentChanges.size){
    const synced=await flushPaymentChanges();
