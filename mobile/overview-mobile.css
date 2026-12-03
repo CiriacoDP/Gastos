@@ -1,13 +1,27 @@
 /* Perfil exclusivamente mobile. Nenhuma regra deste arquivo é aplicada ao desktop. */
 @media (max-width:979px), (hover:none) and (pointer:coarse){
 
-/* overview-version: 2.19.48 */
+/* overview-version: 2.19.49 */
 /* Estilos globais do perfil mobile: base, componentes e regras compartilhadas entre telas. */
+html,
 body
 {
- margin:0;background:var(--bg);color:var(--ink);
+ min-height:100%;
+ background-color:var(--bg)
+}
+
+body
+{
+ margin:0;
+ background:var(--bg);
+ color:var(--ink);
  font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
- -webkit-font-smoothing:antialiased;padding-bottom:40px
+ -webkit-font-smoothing:antialiased;
+ box-sizing:border-box;
+ min-height:100vh;
+ min-height:100dvh;
+ padding-top:env(safe-area-inset-top,0px);
+ padding-bottom:40px
 }
 
 .shell
@@ -3890,7 +3904,7 @@ body
 {margin-left:0!important;padding-left:0!important}
 
  body
-{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
+{width:100%!important;max-width:100%!important;overflow-x:clip!important}
 
  header.shell,
 main.shell
