@@ -151,8 +151,15 @@ async function load() {
  if (month !== requestedMonth) return true;
  monthExists = res.exists;
  entries = res.rows;
+ if (res.offline) {
+  setLastSyncLabel('Salvo neste aparelho', 'Aguardando conexão para sincronizar');
+  coreFeedback.status('Offline · aguardando sincronização', false);
+  coreFeedback.banner('Sem internet. Os lançamentos pendentes estão salvos neste aparelho e serão sincronizados quando a conexão voltar.');
+  window.__uiBridge.notify('load');
+  return true;
+ }
  const syncedAt = res.syncedAt || new Date();
-  setLastSyncLabel(syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+ setLastSyncLabel(syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
  const shortMonth = monthShort(month);
  coreFeedback.status('Conectada · ' + entries.length + ' · ' + shortMonth.charAt(0).toUpperCase() + shortMonth.slice(1) + '/' + month.slice(0, 4), true);
  coreFeedback.banner('');
@@ -178,6 +185,7 @@ async function flushPaymentChanges() {
   coreFeedback.toast('Pagamentos alterados aguardando conexão com a planilha.', true);
   return false;
  }
+ if (res.queued) coreFeedback.toast('Sem internet. Lançamento salvo no aparelho e será sincronizado.');
  const refreshed = res.needsReload ? await load() : true;
  if (!res.ok) {
   coreFeedback.toast('Não consegui salvar todos os pagamentos (' + res.sent + ' de ' + res.total + '). Vou tentar novamente.', true);
@@ -191,7 +199,7 @@ function applySavedEntriesLocally(items){
  items.forEach(item=>{
   const saved={...item};
   if(saved.id===undefined||saved.id===null||saved.id===''){
-   saved.id='local-pending-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+   saved.id=createEntryUuid();
   }
   const key=String(saved.id);
   locallySavedEntries.set(key,saved);
@@ -576,6 +584,7 @@ window.__uiBridge.register(window.__appProfile,{
 initAppUpdateChecker();
 window.__uiBridge.switchView('overview');
 window.__appInitialLoadReady=load().then(showPendingReminder);
+void initDataServiceOutbox();
 
 /* Utilitários compartilhados de versionamento da aplicação. */
 function compareAppVersions(a,b){
