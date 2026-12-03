@@ -1,7 +1,7 @@
 {
   "version": "2.24.23",
   "desktop": "2.16.34",
-  "mobile": "2.19.53",
+  "mobile": "2.19.54",
   "ready": true,
   "releasedAt": "2026-12-03",
   "notes": [
@@ -215,6 +215,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Corrige a rolagem do cabeçalho da Visão geral mobile: preserva dimensões e posição dos controles e oculta apenas a marca e o status quando o seletor de mês passa por baixo.",
       "Refina a navbar mobile no scroll: oculta marca e status, preserva os botões de privacidade/atualização e posiciona o mês no espaço livre.",
       "Implementa navbar mobile com cabeçalho sticky independente e título do mês com Fade-in via IntersectionObserver quando o seletor sai da tela.",
       "Corrige o cabeçalho sticky da Visão geral mobile: remove cabeçalho e título do fluxo durante a rolagem, sem espaço vazio, e mantém somente o mês centralizado no topo.",
