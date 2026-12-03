@@ -3,6 +3,7 @@ let writeInFlight = false;
 let pendingPaymentChanges = new Map();
 let paymentSyncTimer = null;
 let paymentSyncInFlight = false;
+let paymentQueueWritePromise = Promise.resolve();
 const locallySavedEntries = new Map();
 
 const OUTBOX_DB_NAME = 'meu-dinheiro-outbox-v1';
@@ -427,11 +428,13 @@ async function queuePaymentChange(id, pago, expectedPaid) {
  const url = api();
  if (url) {
   try {
-   await enqueueOutbox('payment', url, {
+   paymentQueueWritePromise = paymentQueueWritePromise.then(() => enqueueOutbox('payment', url, {
     action: 'togglePaid', id: key, pago: !!pago,
     ...(expected !== undefined ? { expectedPaid: !!expected } : {})
-   });
+   }));
+   await paymentQueueWritePromise;
   } catch (error) {
+   paymentQueueWritePromise = Promise.resolve();
    if (typeof toast === 'function') toast('Não foi possível guardar a alteração de pagamento neste aparelho.', true);
   }
  }
@@ -449,6 +452,7 @@ function schedulePaymentSync() {
 }
 
 async function runFlushPaymentChanges() {
+ await paymentQueueWritePromise;
  while (paymentSyncInFlight || writeInFlight) await new Promise(resolve => setTimeout(resolve, 50));
  if (!pendingPaymentChanges.size) return { ok: true, reason: 'empty', sent: 0, total: 0, needsReload: false };
  const total = pendingPaymentChanges.size;
