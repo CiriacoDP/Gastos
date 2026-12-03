@@ -13,12 +13,12 @@ Copie cada arquivo para o projeto vinculado à planilha, substituindo o conteúd
 
 ## O que mudou
 
-- A coluna mensal ID foi adicionada a MONTHLY_HEADERS.
+- As colunas mensais ID e Versão foram adicionadas a MONTHLY_HEADERS; a revisão é incrementada em cada gravação do aplicativo.
 - readSheet_ devolve o ID persistido; registros antigos sem ID continuam usando o formato legado linha@aba.
 - Novos lançamentos recebem UUID antes do envio e o backend grava esse UUID na coluna ID.
 - save_ reconhece reenvios de criação pelo mesmo UUID sem inserir uma segunda linha.
-- Edições existentes exigem expectedFingerprint, calculado a partir do registro lido pelo cliente. O backend compara a versão recebida com a linha atual dentro do ScriptLock; se outra pessoa editou ou removeu o lançamento, responde com conflict=true e não grava a versão antiga.
-- togglePaid_ exige expectedPaid. Se o estado atual já for igual ao desejado, trata o reenvio como idempotente; se o estado atual divergir tanto do estado esperado quanto do desejado, rejeita a operação como conflito.
+- Edições existentes exigem expectedFingerprint e expectedRevision. O backend compara o conteúdo e a revisão monotônica dentro do ScriptLock; isso detecta inclusive alterações que depois voltaram aos valores originais (caso ABA). Se outra pessoa editou ou removeu o lançamento, responde com conflict=true e não grava a versão antiga.
+- togglePaid_ exige expectedPaid e expectedRevision. Se o estado atual já for igual ao desejado, trata o reenvio como idempotente; caso contrário, exige a revisão original e rejeita operações obsoletas.
 - Clientes antigos que enviem edições ou pagamentos sem esses tokens recebem rejeição segura e precisam ser atualizados. Não remova essa exigência para recuperar compatibilidade, pois isso reabre a possibilidade de sobrescrita concorrente.
 - parseId_ aceita UUID e identificadores legados para edição, pagamento e exclusão.
 - organizarAbaMensal_ preserva IDs existentes e escreve a coluna ID.
@@ -32,7 +32,7 @@ O backend passa a rejeitar edições e alterações de pagamento de clientes que
 2. Prepare os arquivos no editor Apps Script, mas coordene a ativação com a publicação do frontend.
 3. Publique/atualize o frontend com a Outbox nos dois aparelhos e confirme que ambos carregaram a nova versão.
 4. Ative a nova versão da implantação do Web App.
-5. Teste criação, reenvio com o mesmo UUID, edição com expectedFingerprint, pagamento com expectedPaid, exclusão e upload repetido.
+5. Teste criação, reenvio com o mesmo UUID, edição com expectedFingerprint/expectedRevision, pagamento com expectedPaid/expectedRevision, exclusão e upload repetido.
 6. Se um aparelho continuar em uma versão antiga, ele poderá consultar e criar, mas edições e alterações de pagamento sem os tokens serão rejeitadas com segurança.
 
 ## Limite atual dos anexos
