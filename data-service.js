@@ -601,7 +601,12 @@ async function fetchSeriesRange(startMonth, endMonth, seriesId) {
 async function fetchEntrySnapshot(targetMonth, entryId) {
  const res = await fetchMonthEntriesRaw(targetMonth);
  if (!res.ok) {
-  return { ok: false, reason: 'fetch_error', error: res.error || 'Não foi possível conferir o lançamento.', entry: null };
+  return {
+   ok: false,
+   reason: res.code === 'NETWORK_ERROR' ? 'network_error' : 'fetch_error',
+   error: res.error || 'Não foi possível conferir o lançamento.',
+   entry: null
+  };
  }
  const latest = res.rows.find(x => String(x.id) === String(entryId)) || null;
  if (!latest) {
