@@ -59,3 +59,10 @@ body.privacy-mode [data-overview="desktop"] .money-val::after{content:"•••
 @media(max-width:1199px){.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-bottom-grid{grid-template-columns:1fr}.overview-category-layout{grid-template-columns:160px minmax(0,1fr);gap:18px}.overview-donut-wrap{width:150px;height:150px}}
 @media(max-width:720px){.overview-kpis{grid-template-columns:1fr 1fr}.overview-card{padding:16px}.overview-category-layout{grid-template-columns:1fr}.overview-category-list{grid-template-columns:1fr}.overview-card-heading{align-items:flex-start}.overview-chart-legend{gap:8px;font-size:9px}}
 @media(max-width:430px){.overview-kpis{grid-template-columns:1fr}.overview-kpi{padding:15px}.overview-card-heading{flex-wrap:wrap}}
+
+/* Ajuste visual do cabeçalho da tela Overview (desktop). */
+#overview > .overview-screen > header.sticky.top-0.z-30.border-b.border-line.bg-canvas\/85.backdrop-blur-md.px-4.sm\:px-6.py-3 {
+  translate: 0 -15.9062px;
+  border-width: 0;
+  border-radius: 20px;
+}
