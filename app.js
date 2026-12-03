@@ -12,7 +12,6 @@ function initAppServiceWorker(){
   try{
    const version=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
    appServiceWorkerRegistration=await navigator.serviceWorker.register('./sw.js?v='+encodeURIComponent(version),{scope:'./',updateViaCache:'none'});
-   await navigator.serviceWorker.ready;
    return appServiceWorkerRegistration;
   }catch(error){console.error('[App Shell] Falha ao registrar Service Worker:',error);return null;}
  })();
@@ -33,7 +32,12 @@ async function applyAppUpdateThroughServiceWorker(release){
   const worker=navigator.serviceWorker.controller||registration.active;
   if(await askServiceWorkerVersion(worker)!==version)throw new Error('A nova versão do Service Worker não foi ativada.');
  }
- const worker=navigator.serviceWorker.controller||registration.active;
+ let worker=navigator.serviceWorker.controller||registration.active;
+ const readyDeadline=Date.now()+20000;
+ while(!worker&&Date.now()<readyDeadline){
+  await new Promise(resolve=>setTimeout(resolve,200));
+  worker=navigator.serviceWorker.controller||registration.active;
+ }
  if(!worker)throw new Error('Nenhum Service Worker ativo controla o aplicativo.');
  return new Promise((resolve,reject)=>{
   const channel=new MessageChannel();
