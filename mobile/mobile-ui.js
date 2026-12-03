@@ -47,38 +47,7 @@ function syncMobileHeaderHeading(){
  const activeView=document.querySelector('.view.active');
  if(activeView?.id==='settingsUpdates')window.initMobileUpdatesHeader?.();
 }
-let mobileViewTransitionBusy=false;
-function isMobileViewTransitionBusy(){return mobileViewTransitionBusy;}
-function runMobileViewTransition({current,name,goingBack,previousScrollY,nextNavigationIndex,onNavigationPreselected,applyView}){
- const outgoing=document.getElementById(current),incoming=document.getElementById(name);
- if(!outgoing||!incoming||!outgoing.parentElement)return false;
- const parent=outgoing.parentElement,previousParentPosition=parent.style.position,outgoingOffset=outgoing.offsetTop;
- const previousIncomingStyle={position:incoming.style.position,top:incoming.style.top,left:incoming.style.left,width:incoming.style.width,zIndex:incoming.style.zIndex,display:incoming.style.display};
- const duration=350;
- parent.style.position='relative';
- incoming.style.animation='none';incoming.style.position='absolute';incoming.style.top=outgoingOffset+'px';incoming.style.left='0';incoming.style.width='100%';incoming.style.zIndex='2';incoming.style.display='block';
- outgoing.style.position='relative';outgoing.style.zIndex='1';
- const playSlide=(element,from,to)=>new Promise(resolve=>{
-  const animation=element.animate([{transform:from},{transform:to}],{duration,easing:'cubic-bezier(.42,0,.58,1)',fill:'forwards'});
-  animation.addEventListener('finish',()=>{animation.cancel();resolve();},{once:true});
-  animation.addEventListener('cancel',resolve,{once:true});
- });
- mobileViewTransitionBusy=true;
- if(nextNavigationIndex>=0){window.selectMobileNav(nextNavigationIndex,false);onNavigationPreselected?.();}
- Promise.all([playSlide(outgoing,'translateX(0)',goingBack?'translateX(100%)':'translateX(-100%)'),playSlide(incoming,goingBack?'translateX(-100%)':'translateX(100%)','translateX(0)')]).then(applyView).finally(()=>{
-  incoming.style.position=previousIncomingStyle.position;incoming.style.top=previousIncomingStyle.top;incoming.style.left=previousIncomingStyle.left;incoming.style.width=previousIncomingStyle.width;incoming.style.zIndex=previousIncomingStyle.zIndex;incoming.style.display=previousIncomingStyle.display;
-  outgoing.style.position='';outgoing.style.zIndex='';parent.style.position=previousParentPosition;mobileViewTransitionBusy=false;
-  if(name.startsWith('settings'))requestAnimationFrame(()=>{
-   const root=document.documentElement,previousBehavior=root.style.scrollBehavior;
-   root.style.scrollBehavior='auto';window.scrollTo(0,previousScrollY);
-   requestAnimationFrame(()=>{root.style.scrollBehavior=previousBehavior;});
-  });
- });
- return true;
-}
 window.syncMobileHeaderHeading=syncMobileHeaderHeading;
-window.isMobileViewTransitionBusy=isMobileViewTransitionBusy;
-window.runMobileViewTransition=runMobileViewTransition;
 window.syncQuickAdd=syncQuickAdd;
 window.toggleQuickAddMenu=toggleQuickAddMenu;
 const quickAddButton=$('quickAddButton'),quickAddMenu=$('quickAddMenu'),quickAddScrim=$('quickAddScrim');
@@ -719,9 +688,7 @@ function renderGoogleAccount(account){
 
 /* Navegação compartilhada e apresentação do formulário. */
 function switchView(name){
- if(window.isMobileViewTransitionBusy?.())return;
  const previousScrollY=window.scrollY;
- let mobileNavigationPreselected=false;
  const applyView=()=>{
   document.body.classList.toggle('settings-detail-open',name.startsWith('settings'));
   document.body.classList.toggle('settings-updates-open',name==='settingsUpdates');
@@ -737,25 +704,14 @@ function switchView(name){
   window.syncMobileHeaderHeading?.();
   const selected=name.startsWith('settings')?'connection':name;
   const selectedIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===selected);
-  if(!mobileNavigationPreselected&&selectedIndex>=0)window.selectMobileNav(selectedIndex,false);
+  if(selectedIndex>=0)window.selectMobileNav(selectedIndex,false);
   window.syncQuickAdd?.();
   if(!name.startsWith('settings'))window.scrollTo({top:0,behavior:'smooth'});
  };
  const current=document.querySelector('.view.active')?.id;
  if(current===name){window.syncMobileHeaderHeading?.();return;}
- const isSettingsView=id=>id==='connection'||id.startsWith('settings');
- const useMobileSlide=window.__overviewProfile==='mobile'&&current&&!document.documentElement.classList.contains('screen-reduce-motion');
- if(useMobileSlide){
-  const currentNavigationView=isSettingsView(current)?'connection':current;
-  const nextNavigationView=isSettingsView(name)?'connection':name;
-  const currentNavigationIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===currentNavigationView);
-  const nextNavigationIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===nextNavigationView);
-  const goingBack=(isSettingsView(current)&&isSettingsView(name))?name==='connection':currentNavigationIndex>=0&&nextNavigationIndex>=0&&nextNavigationIndex<currentNavigationIndex;
-  const transitioned=window.runMobileViewTransition?.({current,name,goingBack,previousScrollY,nextNavigationIndex,onNavigationPreselected:()=>{mobileNavigationPreselected=true;},applyView});
-  if(transitioned)return;
- }
  applyView();
- if(name.startsWith('settings')&&!useMobileSlide){
+ if(name.startsWith('settings')){
   requestAnimationFrame(()=>{
    const root=document.documentElement,previousBehavior=root.style.scrollBehavior;
    root.style.scrollBehavior='auto';window.scrollTo(0,previousScrollY);
