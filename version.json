@@ -1,10 +1,11 @@
 {
   "version": "2.24.23",
   "desktop": "2.16.34",
-  "mobile": "2.19.52",
+  "mobile": "2.19.53",
   "ready": true,
   "releasedAt": "2026-12-03",
   "notes": [
+    "Refina a navbar mobile no scroll: oculta marca e status, preserva os botões de privacidade/atualização e posiciona o mês no espaço livre.",
     "Implementa navbar mobile com cabeçalho sticky independente e título do mês com Fade-in via IntersectionObserver quando o seletor sai da tela.",
     "Corrige o cabeçalho sticky da Visão geral mobile: remove cabeçalho e título do fluxo durante a rolagem, sem espaço vazio, e mantém somente o mês centralizado no topo.",
     "Implementa cabeçalho Slide & Fade na Visão geral mobile: mantém a altura do contêiner fixo, oculta os elementos superiores com transição e centraliza o mês durante a rolagem.",
@@ -214,6 +215,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Refina a navbar mobile no scroll: oculta marca e status, preserva os botões de privacidade/atualização e posiciona o mês no espaço livre.",
       "Implementa navbar mobile com cabeçalho sticky independente e título do mês com Fade-in via IntersectionObserver quando o seletor sai da tela.",
       "Corrige o cabeçalho sticky da Visão geral mobile: remove cabeçalho e título do fluxo durante a rolagem, sem espaço vazio, e mantém somente o mês centralizado no topo.",
       "Implementa cabeçalho Slide & Fade na Visão geral mobile: mantém a altura do contêiner fixo, oculta os elementos superiores com transição e centraliza o mês durante a rolagem.",
