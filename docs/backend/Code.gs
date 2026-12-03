@@ -302,7 +302,10 @@ function save_(d) {
 
   // A comparação ocorre dentro do mesmo ScriptLock que protege a gravação.
   // Assim, uma edição offline antiga não sobrescreve uma edição mais recente.
-  if (d.expectedFingerprint !== undefined) {
+  if (requestedId && d.isCreate !== true) {
+    if (!d.expectedFingerprint) {
+      throwConflict_('A edição não contém a versão original do lançamento. Atualize o aplicativo antes de tentar novamente.');
+    }
     if (!ref) throwConflict_('Este lançamento foi removido ou não existe mais. Sua edição offline não foi enviada.');
     const current = readEntryForRef_(ref);
     if (!current || entryFingerprint_(current) !== String(d.expectedFingerprint)) {
@@ -335,12 +338,13 @@ function togglePaid_(d) {
   const current = readEntryForRef_(ref);
   if (!current) throwConflict_('Este lançamento foi removido. A alteração de pagamento não foi aplicada.');
   const desiredPaid = !!d.pago;
-  if (d.expectedPaid !== undefined) {
-    // Reenvio idempotente: se já está no estado desejado, não há nada a alterar.
-    if (current.pago === desiredPaid) return { ok: true, unchanged: true };
-    if (current.pago !== !!d.expectedPaid) {
-      throwConflict_('O pagamento deste lançamento foi alterado por outra pessoa. Sua alteração não foi aplicada.');
-    }
+  if (d.expectedPaid === undefined) {
+    throwConflict_('A alteração de pagamento não contém o estado original. Atualize o aplicativo antes de tentar novamente.');
+  }
+  // Reenvio idempotente: se já está no estado desejado, não há nada a alterar.
+  if (current.pago === desiredPaid) return { ok: true, unchanged: true };
+  if (current.pago !== !!d.expectedPaid) {
+    throwConflict_('O pagamento deste lançamento foi alterado por outra pessoa. Sua alteração não foi aplicada.');
   }
   if (h && ref.row - 1 > h.row) {
     const c = ensureCol_(sh, h, 'pago', 'Pago');
