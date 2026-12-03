@@ -38,7 +38,7 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.action === 'save') return json_(save_(d));
-    else if (d.action === 'togglePaid') togglePaid_(d);
+    else if (d.action === 'togglePaid') return json_(togglePaid_(d));
     else if (d.action === 'delete') remove_(d);
     else if (d.action === 'listDocuments') return json_(listDocuments_(d));
     else if (d.action === 'uploadDocument') return json_(uploadDocument_(d));
@@ -46,7 +46,12 @@ function doPost(e) {
     else throw new Error('Ação inválida');
     return json_({ ok: true });
   } catch (err) {
-    return json_({ ok: false, error: String(err.message || err) });
+    return json_({
+      ok: false,
+      conflict: err && err.code === 'CONFLICT',
+      code: err && err.code ? err.code : 'ERROR',
+      error: String(err.message || err)
+    });
   } finally {
     lock.releaseLock();
   }
@@ -215,6 +220,28 @@ function parseId_(id) {
   return null;
 }
 
+function throwConflict_(message) {
+  const error = new Error(message || 'Este lançamento foi alterado por outra pessoa.');
+  error.code = 'CONFLICT';
+  throw error;
+}
+
+function entryFingerprint_(item) {
+  return JSON.stringify([
+    String(item.id), item.mes, item.pessoa, item.tipo, item.categoria,
+    item.categoriaDespesa || '', Number(item.valor), !!item.pago
+  ]);
+}
+
+function readEntryForRef_(ref) {
+  if (!ref || !ref.sheet || !ref.row) return null;
+  const month = normMonth_(ref.sheet.getName());
+  if (!month) return null;
+  return readSheet_(ref.sheet, month).find(function (item) {
+    return String(item.id) === String(ref.id);
+  }) || null;
+}
+
 function ensureCol_(sh, h, key, title) {
   if (h.map[key] === undefined) {
     const c = sh.getLastColumn() + 1;
@@ -273,6 +300,16 @@ function save_(d) {
     return { ok: true, id: requestedId, uuid: requestedId, duplicate: true };
   }
 
+  // A comparação ocorre dentro do mesmo ScriptLock que protege a gravação.
+  // Assim, uma edição offline antiga não sobrescreve uma edição mais recente.
+  if (d.expectedFingerprint !== undefined) {
+    if (!ref) throwConflict_('Este lançamento foi removido ou não existe mais. Sua edição offline não foi enviada.');
+    const current = readEntryForRef_(ref);
+    if (!current || entryFingerprint_(current) !== String(d.expectedFingerprint)) {
+      throwConflict_('Lançamento alterado por outra pessoa. Sua edição offline não foi enviada.');
+    }
+  }
+
   if (d.importante !== undefined) meta.important = !!d.importante;
   if (d.recorrenciaId !== undefined) meta.seriesId = String(d.recorrenciaId || '').trim();
   if (d.recorrenciaAte !== undefined) meta.seriesEnd = String(d.recorrenciaAte || '').trim();
@@ -295,18 +332,29 @@ function togglePaid_(d) {
   const sh = ref.sheet;
   const vals = sh.getDataRange().getValues();
   const h = findHeader_(vals);
+  const current = readEntryForRef_(ref);
+  if (!current) throwConflict_('Este lançamento foi removido. A alteração de pagamento não foi aplicada.');
+  const desiredPaid = !!d.pago;
+  if (d.expectedPaid !== undefined) {
+    // Reenvio idempotente: se já está no estado desejado, não há nada a alterar.
+    if (current.pago === desiredPaid) return { ok: true, unchanged: true };
+    if (current.pago !== !!d.expectedPaid) {
+      throwConflict_('O pagamento deste lançamento foi alterado por outra pessoa. Sua alteração não foi aplicada.');
+    }
+  }
   if (h && ref.row - 1 > h.row) {
     const c = ensureCol_(sh, h, 'pago', 'Pago');
     const cell = sh.getRange(ref.row, c + 1);
-    cell.setValue(!!d.pago);
+    cell.setValue(desiredPaid);
     cell.insertCheckboxes();
-    return;
+    return { ok: true, updated: true };
   }
   // linha antiga: usa a coluna onde já existe marcação de pago; senão, a próxima coluna livre
   let col = -1;
   vals.some(function (row) { return row.some(function (x, i) { if (typeof x === 'boolean' || isPaid_(x)) { col = i; return true; } return false; }); });
   if (col < 0) col = sh.getLastColumn();
-  sh.getRange(ref.row, col + 1).setValue(!!d.pago);
+  sh.getRange(ref.row, col + 1).setValue(desiredPaid);
+  return { ok: true, updated: true };
 }
 
 function remove_(d) {
