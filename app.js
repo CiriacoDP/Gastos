@@ -5,7 +5,48 @@ let appServiceWorkerRegistration=null;
 let appServiceWorkerLastCheck=0;
 let appServiceWorkerRefreshTimer=null;
 
-function initAppServiceWorker(){appServiceWorkerPromise=Promise.resolve(null);return appServiceWorkerPromise;}
+function initAppServiceWorker(){
+ if(appServiceWorkerPromise)return appServiceWorkerPromise;
+ appServiceWorkerPromise=(async()=>{
+  if(!('serviceWorker' in navigator))return null;
+  try{
+   const version=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
+   appServiceWorkerRegistration=await navigator.serviceWorker.register('./sw.js?v='+encodeURIComponent(version),{scope:'./',updateViaCache:'none'});
+   await navigator.serviceWorker.ready;
+   return appServiceWorkerRegistration;
+  }catch(error){console.error('[App Shell] Falha ao registrar Service Worker:',error);return null;}
+ })();
+ return appServiceWorkerPromise;
+}
+async function applyAppUpdateThroughServiceWorker(release){
+ const registration=appServiceWorkerRegistration||await initAppServiceWorker();
+ if(!registration)throw new Error('Service Worker indisponível.');
+ await registration.update();
+ const version=String(release?.version||document.querySelector('meta[name="app-version"]')?.content||'');
+ if(release?.type==='shared'){
+  const deadline=Date.now()+30000;
+  while(Date.now()<deadline){
+   const worker=navigator.serviceWorker.controller||registration.active;
+   if(await askServiceWorkerVersion(worker)===version)break;
+   await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  const worker=navigator.serviceWorker.controller||registration.active;
+  if(await askServiceWorkerVersion(worker)!==version)throw new Error('A nova versão do Service Worker não foi ativada.');
+ }
+ const worker=navigator.serviceWorker.controller||registration.active;
+ if(!worker)throw new Error('Nenhum Service Worker ativo controla o aplicativo.');
+ return new Promise((resolve,reject)=>{
+  const channel=new MessageChannel();
+  const timer=setTimeout(()=>{channel.port1.close();reject(new Error('Tempo esgotado ao atualizar o App Shell.'));},60000);
+  channel.port1.onmessage=event=>{
+   clearTimeout(timer);channel.port1.close();
+   const result=event.data||{};
+   if(result.ok)resolve(true);else reject(new Error(result.error||'Falha ao atualizar os arquivos offline.'));
+  };
+  worker.postMessage({type:'APPLY_APP_UPDATE',version},[channel.port2]);
+ });
+}
+window.applyAppUpdateThroughServiceWorker=applyAppUpdateThroughServiceWorker;
 
 
 function askServiceWorkerVersion(worker){
@@ -585,6 +626,7 @@ window.__uiBridge.register(window.__appProfile,{
  },
  confirm:message=>appConfirm(message)
 });
+void initAppServiceWorker();
 initAppUpdateChecker();
 window.__uiBridge.switchView('overview');
 window.__appInitialLoadReady=load().then(showPendingReminder);
