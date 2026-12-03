@@ -435,6 +435,10 @@ async function queuePaymentChange(id, pago, expectedPaid) {
    await paymentQueueWritePromise;
   } catch (error) {
    paymentQueueWritePromise = Promise.resolve();
+   pendingPaymentChanges.delete(key);
+   const current = Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null;
+   if (current && expected !== undefined) current.pago = !!expected;
+   if (typeof window.__uiBridge?.notify === 'function') window.__uiBridge.notify('load');
    if (typeof toast === 'function') toast('Não foi possível guardar a alteração de pagamento neste aparelho.', true);
   }
  }
