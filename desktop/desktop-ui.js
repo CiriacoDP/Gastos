@@ -1200,13 +1200,17 @@ function initAppUpdateChecker() {
     }
 
     try {
+      await window.applyAppUpdateThroughServiceWorker(appUpdatePending);
       const target = new URL(window.location.href);
       target.searchParams.set('_app_update', Date.now().toString());
       target.searchParams.set('target', appUpdatePending.version);
       target.searchParams.set('updateType', appUpdatePending.type);
       window.location.replace(target.toString());
-    } catch (_) {
-      window.location.reload();
+    } catch (error) {
+      console.error('[App Update] Falha ao atualizar o App Shell:', error);
+      if (nowBtn) { nowBtn.disabled = false; nowBtn.textContent = 'Tentar novamente'; }
+      if (laterBtn) laterBtn.disabled = false;
+      toast('Não foi possível preparar a atualização offline: ' + String(error?.message || error).slice(0,180), true);
     }
   });
 
