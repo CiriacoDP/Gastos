@@ -1422,10 +1422,36 @@ body.privacy-mode .category-breakdown
   margin-top:18px;
 }
 
-.overview-mobile .months
-{
+@media(max-width:979px),(hover:none) and (pointer:coarse){
+
+ .overview-mobile .months
+ {
+  position:sticky;
+  top:env(safe-area-inset-top,0px);
+  z-index:100;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
   width:100%;
   min-width:0;
+  min-height:54px;
+  box-sizing:border-box;
+  margin:0 0 14px;
+  padding:7px 10px;
+  border:1px solid var(--sep);
+  border-radius:0 0 15px 15px;
+  background:var(--bg);
+  box-shadow:0 7px 18px rgba(0,0,0,.14);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+ }
+
+ .overview-mobile .months b
+ {font-weight:700;font-size:15px}
+
+ .overview-mobile .months button
+ {flex:0 0 36px;width:36px;height:36px;border-radius:50%}
+
 }
 
 .overview-mobile .category-breakdown-content
