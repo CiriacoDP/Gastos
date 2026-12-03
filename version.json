@@ -1,10 +1,11 @@
 {
   "version": "2.24.23",
   "desktop": "2.16.34",
-  "mobile": "2.19.51",
+  "mobile": "2.19.52",
   "ready": true,
   "releasedAt": "2026-12-03",
   "notes": [
+    "Implementa navbar mobile com cabeçalho sticky independente e título do mês com Fade-in via IntersectionObserver quando o seletor sai da tela.",
     "Corrige o cabeçalho sticky da Visão geral mobile: remove cabeçalho e título do fluxo durante a rolagem, sem espaço vazio, e mantém somente o mês centralizado no topo.",
     "Implementa cabeçalho Slide & Fade na Visão geral mobile: mantém a altura do contêiner fixo, oculta os elementos superiores com transição e centraliza o mês durante a rolagem.",
     "Aplica safe area superior no perfil mobile, fundo consistente no html/body e seletor de mês sticky na Visão geral; remove overflow horizontal do body com clip para preservar a rolagem sticky no Safari.",
@@ -213,6 +214,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Implementa navbar mobile com cabeçalho sticky independente e título do mês com Fade-in via IntersectionObserver quando o seletor sai da tela.",
       "Corrige o cabeçalho sticky da Visão geral mobile: remove cabeçalho e título do fluxo durante a rolagem, sem espaço vazio, e mantém somente o mês centralizado no topo.",
       "Implementa cabeçalho Slide & Fade na Visão geral mobile: mantém a altura do contêiner fixo, oculta os elementos superiores com transição e centraliza o mês durante a rolagem.",
       "Aplica safe area superior e fundo consistente no html/body; mantém o mês fixo durante a rolagem da Visão geral sem JavaScript adicional.",
