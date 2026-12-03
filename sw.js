@@ -69,7 +69,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 })()));
 self.addEventListener('message',event=>{
  const message=event.data||{},port=event.ports?.[0];
- if(message.type==='GET_APP_VERSION'){port?.postMessage({version:APP_VERSION});return;}
+ if(message==='GET_APP_VERSION'||message.type==='GET_APP_VERSION'){port?.postMessage({version:APP_VERSION});return;}
  if(message.type==='APPLY_APP_UPDATE')event.waitUntil(refreshShell().then(()=>port?.postMessage({ok:true,version:message.version||APP_VERSION})).catch(error=>port?.postMessage({ok:false,error:String(error?.message||error)})));
 });
 self.addEventListener('fetch',event=>{
