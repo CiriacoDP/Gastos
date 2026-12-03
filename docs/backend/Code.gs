@@ -1,0 +1,312 @@
+/**
+ * Meu dinheiro: backend em Google Apps Script
+ * - Uma aba por mês (ex.: "Novembro 2026").
+ * - Lê a aba do mês pedido, interpreta as células e devolve os lançamentos.
+ * - Ao salvar em um mês que ainda não existe, cria a aba e começa a gravar nela.
+ * Cole este código em um script ligado à planilha (Extensões > Apps Script).
+ */
+const DEFAULT_YEAR = 2026; // ano assumido para abas com só o nome do mês (ex.: "Novembro")
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const HEADER = MONTHLY_HEADERS;
+const KW = {
+  cat: /^categoria(?: da despesa)?$/,
+  important: /^importante$/,
+  seriesId: /^(id da recorrencia|id recorrencia)$/,
+  seriesEnd: /^(recorrencia ate|fim da recorrencia)$/,
+  id: /^id$/,
+  tipo: /^(tipo|movimenta)/,
+  desc: /^(descri|nome|conta|categoria$|item)/,
+  valor: /^(valor|preco|r\$)/,
+  pago: /^(pago|paga|quitad|status)/,
+  nat: /^(natureza)/
+};
+
+function doGet(e) {
+  try {
+    const p = (e && e.parameter) || {};
+    const month = normMonth_(p.month) || currentMonth_();
+    const sh = findSheet_(month);
+    return json_({ ok: true, month: month, exists: !!sh, entries: sh ? readSheet_(sh, month) : [] });
+  } catch (err) {
+    return json_({ ok: false, error: String(err.message || err) });
+  }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const d = JSON.parse(e.postData.contents);
+    if (d.action === 'save') return json_(save_(d));
+    else if (d.action === 'togglePaid') togglePaid_(d);
+    else if (d.action === 'delete') remove_(d);
+    else if (d.action === 'listDocuments') return json_(listDocuments_(d));
+    else if (d.action === 'uploadDocument') return json_(uploadDocument_(d));
+    else if (d.action === 'deleteDocument') return json_(deleteDocument_(d));
+    else throw new Error('Ação inválida');
+    return json_({ ok: true });
+  } catch (err) {
+    return json_({ ok: false, error: String(err.message || err) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------- utilidades ---------- */
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function pad_(n) { return ('0' + n).slice(-2); }
+function currentMonth_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM'); }
+function strip_(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
+
+function normMonth_(v) {
+  const s = strip_(v);
+  if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{1,2})/);
+  if (m) return m[1] + '-' + pad_(m[2]);
+  m = s.match(/^(\d{1,2})\/(\d{4})$/);
+  if (m) return m[2] + '-' + pad_(m[1]);
+  const i = MESES.findIndex(function (n) { const k = strip_(n); return s.indexOf(k) === 0 || s.indexOf(k.slice(0, 3)) === 0; });
+  if (i >= 0) { const y = (s.match(/\d{4}/) || [DEFAULT_YEAR])[0]; return y + '-' + pad_(i + 1); }
+  return null;
+}
+
+function num_(v) {
+  if (typeof v === 'number') return v;
+  if (v == null || v === '' || typeof v === 'boolean' || v instanceof Date) return NaN;
+  let s = String(v).replace(/R\$|\s/g, '');
+  if (!/^-?[\d.,]+$/.test(s)) return NaN;
+  if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+  return parseFloat(s);
+}
+
+function isPaid_(v) { return v === true || /^(pago|paga|sim|ok|x|✓|✔|quitado|quitada|recebido|recebida)$/.test(strip_(v)); }
+
+function sectionType_(v) {
+  const s = strip_(v);
+  if (/^(entrada|receita|renda|salario|ganho)/.test(s)) return 'Entrada';
+  if (/^divida/.test(s)) return 'Dívida';
+  if (/^(despesa|gasto|saida)/.test(s)) return 'Gasto';
+  return null;
+}
+
+/* ---------- abas dos meses ---------- */
+function findSheet_(month) {
+  return ss_().getSheets().filter(function (s) { return normMonth_(s.getName()) === month; })[0] || null;
+}
+
+function monthName_(month) {
+  const p = month.split('-');
+  const n = MESES[+p[1] - 1];
+  return n.charAt(0).toUpperCase() + n.slice(1) + ' ' + p[0];
+}
+
+function createSheet_(month) {
+  const sh = ss_().insertSheet(monthName_(month));
+  sh.getRange(1, 1, 1, HEADER.length).setValues([HEADER]).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  sh.getRange('C2:C').setNumberFormat('R$ #,##0.00');
+  sh.getRange('D2:D').insertCheckboxes();
+  return sh;
+}
+
+/* ---------- interpretação das células ---------- */
+function findHeader_(vals) {
+  for (let r = 0; r < vals.length; r++) {
+    const map = {};
+    vals[r].forEach(function (c, i) {
+      if (typeof c !== 'string' || !c.trim()) return;
+      const s = strip_(c);
+      for (const k in KW) { if (map[k] === undefined && KW[k].test(s)) { map[k] = i; break; } }
+    });
+    if (map.desc !== undefined && map.valor !== undefined) return { row: r, map: map };
+  }
+  return null;
+}
+
+// Linha sem cabeçalho: descrição = primeiro texto; valor = último número
+function legacyCols_(row) {
+  let di = -1, vi = -1;
+  row.forEach(function (c, i) {
+    if (c === '' || c == null || isPaid_(c)) return;
+    if (!isNaN(num_(c))) { vi = i; return; }
+    if (di < 0 && typeof c === 'string') di = i;
+  });
+  return { di: di, vi: vi };
+}
+
+function entry_(id, month, tipo, nat, desc, v, paid, meta) {
+  meta = meta || {};
+  let encoded = (tipo === 'Entrada' || !nat) ? desc : '[' + nat + '] ' + desc;
+  if (meta.category) encoded += ' [!CAT:' + meta.category + '!]';
+  if (meta.important) encoded += ' [!IMPORTANTE!]';
+  if (meta.seriesId) encoded += ' [!SERIE:' + meta.seriesId + ':' + (meta.seriesEnd || '') + '!]';
+  return {
+    id: id, mes: month, pessoa: '', tipo: tipo,
+    categoria: encoded,
+    categoriaDespesa: meta.category || '',
+    importante: !!meta.important,
+    recorrenciaId: meta.seriesId || '',
+    recorrenciaAte: meta.seriesEnd || '',
+    valor: Math.abs(v), pago: !!paid
+  };
+}
+
+function readSheet_(sh, month) {
+  const vals = sh.getDataRange().getValues();
+  const h = findHeader_(vals);
+  const out = [];
+  let section = 'Gasto';
+  vals.forEach(function (row, r) {
+    if (h && r === h.row) return;
+    const id = h && h.map.id !== undefined && String(row[h.map.id] || '').trim()
+      ? String(row[h.map.id]).trim()
+      : (r + 1) + '@' + sh.getName();
+    if (h && r > h.row) {
+      const m = h.map;
+      const desc = String(row[m.desc] == null ? '' : row[m.desc]).trim();
+      const v = num_(row[m.valor]);
+      if (!desc || isNaN(v) || /^(total|saldo|sobra)/.test(strip_(desc))) return;
+      const tipo = m.tipo !== undefined ? (sectionType_(row[m.tipo]) || 'Gasto') : 'Gasto';
+      const nt = m.nat !== undefined ? strip_(row[m.nat]) : '';
+      const nat = /^fixa/.test(nt) ? 'Fixa' : (/^variav/.test(nt) ? 'Variável' : '');
+      const meta = readExpenseMetadata_(row, m, desc);
+      out.push(entry_(id, month, tipo, nat, meta.description, v, m.pago !== undefined && isPaid_(row[m.pago]), meta));
+      return;
+    }
+    const c = legacyCols_(row);
+    if (c.di < 0) return;
+    const desc = String(row[c.di]).trim();
+    if (c.vi < 0) { const t = sectionType_(desc); if (t) section = t; return; }
+    if (/^(total|saldo|sobra|resumo)/.test(strip_(desc))) return;
+    out.push(entry_(id, month, section, '', desc, num_(row[c.vi]), row.some(function (x) { return isPaid_(x); })));
+  });
+  return out;
+}
+
+/* ---------- gravação ---------- */
+function findEntryById_(id) {
+  const target = String(id || '').trim();
+  if (!target) return null;
+  for (const sh of ss_().getSheets()) {
+    const values = sh.getDataRange().getValues();
+    const header = findHeader_(values);
+    if (!header || header.map.id === undefined) continue;
+    for (let r = header.row + 1; r < values.length; r++) {
+      if (String(values[r][header.map.id] || '').trim() === target) {
+        return { sheet: sh, row: r + 1, id: target };
+      }
+    }
+  }
+  return null;
+}
+
+function parseId_(id) {
+  const value = String(id || '').trim();
+  const legacy = value.match(/^(\d+)@(.+)$/);
+  if (legacy) {
+    const sh = ss_().getSheetByName(legacy[2]);
+    return sh ? { sheet: sh, row: +legacy[1], id: value, legacy: true } : null;
+  }
+  return findEntryById_(value);
+}
+
+function ensureCol_(sh, h, key, title) {
+  if (h.map[key] === undefined) {
+    const c = sh.getLastColumn() + 1;
+    sh.getRange(h.row + 1, c).setValue(title).setFontWeight('bold');
+    h.map[key] = c - 1;
+  }
+  return h.map[key];
+}
+
+function writeRow_(sh, row, tipo, nat, text, val, paid, meta, entryId) {
+  let vals = sh.getDataRange().getValues();
+  let h = findHeader_(vals);
+  if (row && (!h || row - 1 < h.row)) {
+    const c = legacyCols_(vals[row - 1]);
+    if (c.di >= 0) sh.getRange(row, c.di + 1).setValue(text);
+    if (c.vi >= 0) sh.getRange(row, c.vi + 1).setValue(val);
+    return;
+  }
+  if (!h || h.row > 0) {
+    // Padroniza abas antigas com cabeçalho no fim ou sem cabeçalho.
+    organizarAbaMensal_(sh);
+    vals = sh.getDataRange().getValues();
+    h = findHeader_(vals);
+  }
+  const m = h.map;
+  ensureCol_(sh, h, 'tipo', 'Tipo');
+  if (nat) ensureCol_(sh, h, 'nat', 'Natureza');
+  if (paid) ensureCol_(sh, h, 'pago', 'Pago');
+  ensureExpenseMetadataColumns_(sh, h);
+  ensureCol_(sh, h, 'id', 'ID');
+  const r = row || sh.getLastRow() + 1;
+  const set = function (k, v) { if (m[k] !== undefined) sh.getRange(r, m[k] + 1).setValue(v); };
+  set('tipo', tipo); set('desc', text); set('valor', val); set('pago', !!paid); set('nat', nat);
+  set('id', entryId || (row ? String(sh.getRange(row, m.id + 1).getValue() || '') : Utilities.getUuid()));
+  writeExpenseMetadata_(sh, r, h, meta || {});
+  sh.getRange(r, m.valor + 1).setNumberFormat('R$ #,##0.00');
+  if (m.pago !== undefined) sh.getRange(r, m.pago + 1).insertCheckboxes();
+}
+
+function save_(d) {
+  const month = normMonth_(d.mes);
+  if (!month) throw new Error('Mês inválido');
+  const raw = String(d.categoria || '').trim();
+  const meta = parseExpenseMetadata_(raw, d.categoriaDespesa);
+  const nat = meta.nature;
+  const text = meta.description;
+  const val = Number(d.valor);
+  if (!text || !(val > 0)) throw new Error('Preencha a descrição e um valor maior que zero');
+
+  const requestedId = String(d.uuid || d.id || '').trim();
+  const ref = parseId_(requestedId);
+  const entryId = requestedId || Utilities.getUuid();
+  // Reenvio da mesma operação: o ScriptLock do doPost protege consulta e gravação.
+  if (requestedId && !ref && !/^\d+@.+$/.test(requestedId)) {
+    const duplicate = findEntryById_(requestedId);
+    if (duplicate) return { ok: true, id: requestedId, uuid: requestedId, duplicate: true };
+  }
+
+  if (d.importante !== undefined) meta.important = !!d.importante;
+  if (d.recorrenciaId !== undefined) meta.seriesId = String(d.recorrenciaId || '').trim();
+  if (d.recorrenciaAte !== undefined) meta.seriesEnd = String(d.recorrenciaAte || '').trim();
+
+  if (ref) {
+    if (normMonth_(ref.sheet.getName()) === month) {
+      writeRow_(ref.sheet, ref.row, d.tipo, nat, text, val, d.pago, meta, entryId);
+      return { ok: true, id: entryId, uuid: entryId, updated: true };
+    }
+    ref.sheet.deleteRow(ref.row);
+  }
+  const sh = findSheet_(month) || createSheet_(month);
+  writeRow_(sh, null, d.tipo, nat, text, val, !!d.pago, meta, entryId);
+  return { ok: true, id: entryId, uuid: entryId, created: true };
+}
+
+function togglePaid_(d) {
+  const ref = parseId_(d.id);
+  if (!ref) throw new Error('Lançamento não encontrado');
+  const sh = ref.sheet;
+  const vals = sh.getDataRange().getValues();
+  const h = findHeader_(vals);
+  if (h && ref.row - 1 > h.row) {
+    const c = ensureCol_(sh, h, 'pago', 'Pago');
+    const cell = sh.getRange(ref.row, c + 1);
+    cell.setValue(!!d.pago);
+    cell.insertCheckboxes();
+    return;
+  }
+  // linha antiga: usa a coluna onde já existe marcação de pago; senão, a próxima coluna livre
+  let col = -1;
+  vals.some(function (row) { return row.some(function (x, i) { if (typeof x === 'boolean' || isPaid_(x)) { col = i; return true; } return false; }); });
+  if (col < 0) col = sh.getLastColumn();
+  sh.getRange(ref.row, col + 1).setValue(!!d.pago);
+}
+
+function remove_(d) {
+  const ref = parseId_(d.id);
+  if (!ref) throw new Error('Lançamento não encontrado');
+  ref.sheet.deleteRow(ref.row);
+}
