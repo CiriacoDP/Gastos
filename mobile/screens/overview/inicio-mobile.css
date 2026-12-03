@@ -1390,10 +1390,10 @@ body.privacy-mode .category-breakdown
  #overview
 {position:relative!important}
 
- #overview .overview-sticky-shell>.view-heading
+ #overview>.view-heading
 {display:flex!important;align-items:flex-end!important;justify-content:space-between!important;min-height:54px!important;margin:26px 0 22px!important;padding-right:340px!important}
 
- #overview .overview-sticky-shell>.months
+ #overview>.months
 {position:absolute!important;top:0!important;right:0!important;width:auto!important;min-width:280px!important;margin:26px 0 22px!important}
 
 }
@@ -2076,7 +2076,7 @@ body.privacy-mode .category-breakdown
 /* Correção mobile 2.19.9: remove posicionamentos absolutos conflitantes da Visão geral. */
 @media (max-width:979px), (hover:none) and (pointer:coarse){
 
- #overview .overview-sticky-shell>.view-heading
+ #overview>.view-heading
 {
   box-sizing:border-box!important;
   display:flex!important;
@@ -2093,26 +2093,26 @@ body.privacy-mode .category-breakdown
   translate:none!important;
  }
 
- #overview .overview-sticky-shell>.view-heading>div
+ #overview>.view-heading>div
 {
   flex:1 1 100%!important;
   min-width:0!important;
  }
 
- #overview .overview-sticky-shell>.view-heading h2
+ #overview>.view-heading h2
 {
   margin:0!important;
   font-size:clamp(22px,6vw,28px)!important;
   line-height:1.15!important;
  }
 
- #overview .overview-sticky-shell>.view-heading p
+ #overview>.view-heading p
 {
   margin:4px 0 0!important;
   line-height:1.35!important;
  }
 
- #overview .overview-sticky-shell>.months
+ #overview>.months
 {
   position:static!important;
   inset:auto!important;
@@ -2199,7 +2199,7 @@ body.privacy-mode .category-breakdown
 
 }
 
-/* Cabeçalho sticky compacto — Visão geral mobile. */
+/* Cabeçalho fixo e título do mês por IntersectionObserver — mobile. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
  #overview .overview-sticky-shell{
   position:sticky;
@@ -2213,64 +2213,40 @@ body.privacy-mode .category-breakdown
   backdrop-filter:blur(18px);
  }
 
- #overview .overview-sticky-shell>.months{
-  position:relative!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  width:100%!important;
-  min-height:54px;
-  margin:0 0 16px!important;
-  padding:7px 12px!important;
-  border-radius:15px;
-  background:var(--card);
-  transition:min-height .2s ease,padding .2s ease,border-radius .2s ease;
+ #overview .overview-sticky-shell>[data-header-profile]{
+  position:relative;
  }
 
- #overview .overview-sticky-shell>.months b{
-  position:static;
+ #overview #floatingMonthText{
+  position:absolute;
+  top:50%;
+  left:50%;
+  z-index:5;
   display:block;
-  width:100%;
-  max-width:100%;
+  width:max-content;
+  max-width:42%;
   overflow:hidden;
+  color:var(--ink);
+  font-size:14px;
+  font-weight:750;
+  line-height:1.2;
   text-align:center;
   text-overflow:ellipsis;
   white-space:nowrap;
-  transform:none;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:translate(-50%,-40%);
+  transition:opacity .28s ease,transform .28s ease,visibility .28s ease;
  }
 
- #overview .overview-sticky-shell>.months button{
-  flex:0 0 36px;
+ #overview .overview-sticky-shell.show-floating #floatingMonthText{
   opacity:1;
-  transform:none;
-  transition:opacity .18s ease;
- }
-
- #overview .overview-sticky-shell.is-scrolled>[data-header-profile],
- #overview .overview-sticky-shell.is-scrolled>.view-heading{
-  display:none!important;
- }
-
- #overview .overview-sticky-shell.is-scrolled>.months{
-  min-height:44px;
-  margin-bottom:12px!important;
-  padding:4px 12px!important;
-  border-radius:0 0 14px 14px;
- }
-
- #overview .overview-sticky-shell.is-scrolled>.months button{
-  display:none!important;
- }
-
- #overview .overview-sticky-shell.is-scrolled>.months b{
-  font-size:15px;
-  font-weight:750;
+  visibility:visible;
+  transform:translate(-50%,-50%);
  }
 }
 
 @media(prefers-reduced-motion:reduce){
- #overview .overview-sticky-shell>.months{
-  transition:none!important;
- }
+ #overview #floatingMonthText{transition:none!important}
 }
-
