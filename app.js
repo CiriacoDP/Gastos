@@ -188,11 +188,13 @@ async function flushPaymentChanges() {
   coreFeedback.toast('Pagamentos alterados aguardando conexão com a planilha.', true);
   return false;
  }
- if (res.queued) coreFeedback.toast('Sem internet. Lançamento salvo no aparelho e será sincronizado.');
+ if (res.queued) {
+  coreFeedback.toast('Sem internet. Alteração de pagamento salva no aparelho e será sincronizada.');
+ }
  const refreshed = res.needsReload ? await load() : true;
- if (!res.ok) {
+ if (!res.ok && !res.queued && !res.conflicts) {
   coreFeedback.toast('Não consegui salvar todos os pagamentos (' + res.sent + ' de ' + res.total + '). Vou tentar novamente.', true);
- } else if (refreshed && res.total > 0) {
+ } else if (refreshed && res.total > 0 && !res.queued && !res.conflicts) {
   coreFeedback.toast(res.total === 1 ? 'Pagamento atualizado' : res.total + ' pagamentos atualizados');
  }
  return !!res.ok && refreshed;
