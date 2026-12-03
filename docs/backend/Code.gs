@@ -203,12 +203,16 @@ function findEntryById_(id) {
 
 function parseId_(id) {
   const value = String(id || '').trim();
+  if (!value) return null;
+  // Primeiro procura a coluna ID, inclusive quando ela contém um identificador legado.
+  const persisted = findEntryById_(value);
+  if (persisted) return persisted;
   const legacy = value.match(/^(\d+)@(.+)$/);
   if (legacy) {
     const sh = ss_().getSheetByName(legacy[2]);
     return sh ? { sheet: sh, row: +legacy[1], id: value, legacy: true } : null;
   }
-  return findEntryById_(value);
+  return null;
 }
 
 function ensureCol_(sh, h, key, title) {
