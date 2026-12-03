@@ -282,7 +282,14 @@ async function syncOutbox() {
 
 async function initDataServiceOutbox() {
  try {
-  await hydrateOutboxState();
+  const operations = await hydrateOutboxState();
+  const conflicts = operations.filter(operation => operation.status === 'conflict').length;
+  if (conflicts) {
+   notifyOutboxToast(
+    conflicts + ' alteração(ões) offline não foram aplicadas por conflito. Confira os dados atuais na planilha antes de refazê-las.',
+    true
+   );
+  }
   if (navigator.onLine !== false) await syncOutbox();
  } catch (error) {
   console.error('[Outbox] Não foi possível inicializar a fila:', error);
