@@ -1,10 +1,11 @@
 {
-  "version": "2.24.23",
+  "version": "2.24.24",
   "desktop": "2.16.34",
-  "mobile": "2.19.54",
+  "mobile": "2.19.55",
   "ready": true,
   "releasedAt": "2026-12-03",
   "notes": [
+    "Implementa inicialização Offline-First: restaura a Outbox, carrega os lançamentos do cache mensal IndexedDB antes da rede e persiste as respostas bem-sucedidas da planilha.",
     "Refina a navbar mobile no scroll: oculta marca e status, preserva os botões de privacidade/atualização e posiciona o mês no espaço livre.",
     "Implementa navbar mobile com cabeçalho sticky independente e título do mês com Fade-in via IntersectionObserver quando o seletor sai da tela.",
     "Corrige o cabeçalho sticky da Visão geral mobile: remove cabeçalho e título do fluxo durante a rolagem, sem espaço vazio, e mantém somente o mês centralizado no topo.",
@@ -125,6 +126,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Implementa inicialização Offline-First: restaura a Outbox, carrega os lançamentos do cache mensal IndexedDB antes da rede e persiste as respostas bem-sucedidas da planilha.",
       "Remove declaração duplicada de privacyMode em app.js; o estado já pertence a core.js.",
       "Declara e inicializa explicitamente o estado de privacidade antes de registrar o uso da tela.",
       "Diferencia a confirmação da gravação na planilha da falha ao atualizar a lista; não informa que o lançamento falhou quando a API já confirmou a gravação.",
@@ -215,6 +217,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Implementa inicialização Offline-First: restaura a Outbox, carrega os lançamentos do cache mensal IndexedDB antes da rede e persiste as respostas bem-sucedidas da planilha.",
       "Corrige a rolagem do cabeçalho da Visão geral mobile: preserva dimensões e posição dos controles e oculta apenas a marca e o status quando o seletor de mês passa por baixo.",
       "Refina a navbar mobile no scroll: oculta marca e status, preserva os botões de privacidade/atualização e posiciona o mês no espaço livre.",
       "Implementa navbar mobile com cabeçalho sticky independente e título do mês com Fade-in via IntersectionObserver quando o seletor sai da tela.",
