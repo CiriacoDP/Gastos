@@ -458,12 +458,15 @@ async function runFlushPaymentChanges() {
   // queuePaymentChange já persiste cada pagamento; a sincronização central
   // é a única responsável por enviar e classificar conflitos.
   const result = await syncOutbox();
+  const conflicts = result.conflicts || 0;
   return {
-   ok: result.ok,
+   // A operação já está persistida na Outbox; falha de rede não deve bloquear
+   // outras ações locais. Um conflito real, porém, precisa ser resolvido.
+   ok: conflicts === 0,
    reason: result.reason,
    sent: result.sent || 0,
-   queued: result.reason === 'offline' || result.pending > 0,
-   conflicts: result.conflicts || 0,
+   queued: result.reason === 'offline' || result.pending > 0 || !!result.error,
+   conflicts,
    total,
    error: result.error || '',
    needsReload: false
