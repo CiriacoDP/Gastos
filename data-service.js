@@ -451,41 +451,26 @@ function schedulePaymentSync() {
 async function runFlushPaymentChanges() {
  while (paymentSyncInFlight || writeInFlight) await new Promise(resolve => setTimeout(resolve, 50));
  if (!pendingPaymentChanges.size) return { ok: true, reason: 'empty', sent: 0, total: 0, needsReload: false };
- const url = api();
- if (!url) return { ok: false, reason: 'missing_url', sent: 0, total: pendingPaymentChanges.size, needsReload: false };
- const batch = [...pendingPaymentChanges.entries()];
- batch.forEach(([id]) => pendingPaymentChanges.delete(id));
+ const total = pendingPaymentChanges.size;
  paymentSyncInFlight = true;
  writeInFlight = true;
- let sent = 0, queued = 0, failure = null;
  try {
-  for (let i = 0; i < batch.length; i++) {
-   const [id, state] = batch[i];
-   const pago = !!(state && typeof state === 'object' ? state.pago : state);
-   const expectedPaid = state && typeof state === 'object' ? state.expectedPaid : undefined;
-   const body = {
-    action: 'togglePaid', id, pago,
-    ...(expectedPaid !== undefined ? { expectedPaid: !!expectedPaid } : {})
-   };
-   const result = await requestWithOutbox(url, body, 'payment');
-   if (result.ok && result.queued) { queued++; continue; }
-   if (result.ok) { sent++; continue; }
-   failure = result.error;
-   for (let j = i; j < batch.length; j++) {
-    const [pendingId, pendingValue] = batch[j];
-    pendingPaymentChanges.set(pendingId, pendingValue);
-   }
-   break;
-  }
+  // queuePaymentChange já persiste cada pagamento; a sincronização central
+  // é a única responsável por enviar e classificar conflitos.
+  const result = await syncOutbox();
   return {
-   ok: !failure, reason: failure ? 'partial_or_failed' : queued ? 'queued' : 'synced',
-   sent, queued, total: batch.length, error: failure?.message || '',
-   needsReload: sent > 0
+   ok: result.ok,
+   reason: result.reason,
+   sent: result.sent || 0,
+   queued: result.reason === 'offline' || result.pending > 0,
+   conflicts: result.conflicts || 0,
+   total,
+   error: result.error || '',
+   needsReload: false
   };
  } finally {
   paymentSyncInFlight = false;
   writeInFlight = false;
-  if (pendingPaymentChanges.size && !failure) schedulePaymentSync();
  }
 }
 
