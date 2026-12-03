@@ -1,10 +1,11 @@
 {
-  "version": "2.24.24",
+  "version": "2.24.25",
   "desktop": "2.16.34",
-  "mobile": "2.19.58",
+  "mobile": "2.19.59",
   "ready": true,
   "releasedAt": "2026-12-03",
   "notes": [
+    "Padroniza as margens laterais das telas mobile e remove a animação de troca que provocava deslocamento e pulinho na navegação.",
     "Ajusta o cabeçalho da Visão geral mobile para ocupar a largura disponível, removendo o fundo do contêiner externo e preservando o comportamento sticky.",
     "Remove qualquer aparência de contêiner externo do grupo de status mobile, mantendo as duas pílulas independentes.",
     "Refina as duas pílulas de status no cabeçalho mobile: altura e espaçamento uniformes, bordas sutis, conexão destacada e data alinhada à direita.",
@@ -220,6 +221,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Padroniza as margens laterais das telas mobile e remove a animação de troca que provocava deslocamento e pulinho na navegação.",
       "Ajusta o cabeçalho da Visão geral mobile para ocupar a largura disponível, removendo o fundo do contêiner externo e preservando o comportamento sticky.",
       "Remove qualquer aparência de contêiner externo do grupo de status mobile, mantendo as duas pílulas independentes.",
       "Refina as duas pílulas de status no cabeçalho mobile: altura e espaçamento uniformes, bordas sutis, conexão destacada e data alinhada à direita.",
