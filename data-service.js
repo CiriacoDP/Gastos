@@ -76,14 +76,15 @@ async function getOutboxOperations() {
  });
 }
 
-function notifyOutboxQueued() {
+function notifyOutboxQueued(type) {
  if (outboxOfflineToastPending) return;
  outboxOfflineToastPending = true;
- setTimeout(() => {
-  if (typeof toast === 'function') {
-   toast('Sem internet. Lançamento salvo no aparelho e será sincronizado.');
-  }
- }, 180);
+ const message = type === 'payment'
+  ? 'Sem internet. Alteração de pagamento salva no aparelho e será sincronizada.'
+  : type === 'uploadDocument'
+   ? 'Sem internet. Anexo salvo no aparelho e será enviado após a sincronização do lançamento.'
+   : 'Sem internet. Lançamento salvo no aparelho e será sincronizado.';
+ setTimeout(() => { if (typeof toast === 'function') toast(message); }, 180);
 }
 
 function isRetryableNetworkError(error) {
@@ -111,7 +112,7 @@ async function enqueueOutbox(type, url, body, dependencyId) {
   nextAttemptAt: 0,
   lastError: ''
  });
- notifyOutboxQueued();
+ notifyOutboxQueued(type);
  return id;
 }
 
@@ -418,8 +419,19 @@ async function dataServicePost(payload) {
   }
   const body = item ? { ...payload, ...item, ...(item.uuid ? { uuid: item.uuid } : {}), ...(payload?.action === 'save' ? { isCreate } : {}) } : payload;
   const type = body?.action === 'save' ? 'save' : body?.action === 'uploadDocument' ? 'uploadDocument' : '';
+  if (!type) {
+   const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+   });
+   if (!response.ok) return { ok: false, reason: 'request_failed', error: 'A planilha respondeu com erro HTTP ' + response.status, data: null };
+   const data = await response.json();
+   if (data?.ok === false || data?.success === false) return { ok: false, reason: 'request_failed', error: data.error || data.message || 'Falha ao salvar', data };
+   return { ok: true, reason: 'saved', error: '', data };
+  }
   const dependency = type === 'uploadDocument' && body.entryId ? 'save:' + body.entryId : '';
-  const result = type ? await requestWithOutbox(url, body, type, dependency) : await requestWithOutbox(url, body, 'generic');
+  const result = await requestWithOutbox(url, body, type, dependency);
   if (!result.ok) return { ok: false, reason: 'request_failed', error: result.error?.message || String(result.error), data: null };
   return { ok: true, reason: result.queued ? 'queued' : 'saved', queued: result.queued, error: '', data: result.data };
  } finally {
