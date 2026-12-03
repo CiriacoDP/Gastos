@@ -415,6 +415,9 @@ async function fetchMonthEntriesRaw(targetMonth, urlOverride) {
 
 async function dataServiceLoad(targetMonth, onCached) {
  const requestedMonth = targetMonth;
+ try { await hydrateOutboxState(); } catch (error) {
+  console.error('[Outbox] Falha ao restaurar operações pendentes:', error);
+ }
  let cached = null;
  try {
   cached = await readMonthlyCache(requestedMonth);
@@ -441,9 +444,6 @@ async function dataServiceLoad(targetMonth, onCached) {
  if (!url) {
   if (cached) return { ...cached, offline: true };
   return { ok: false, reason: 'missing_url', month: requestedMonth, rows: [], error: 'URL da planilha não configurada.' };
- }
- try { await hydrateOutboxState(); } catch (error) {
-  console.error('[Outbox] Falha ao restaurar operações pendentes:', error);
  }
  const result = await fetchMonthEntriesRaw(requestedMonth, url);
  if (!result.ok) {
