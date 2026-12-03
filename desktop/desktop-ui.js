@@ -482,7 +482,6 @@ async function handleRowClick(e){
   item.pago=!previousPaid;
   void queuePaymentChange(String(item.id),item.pago,previousPaid);
   render();
-  schedulePaymentSync();
  }else{
   if(pendingPaymentChanges.size){
    const synced=await flushPaymentChanges();
