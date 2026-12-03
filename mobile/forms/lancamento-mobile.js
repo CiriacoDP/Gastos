@@ -53,7 +53,7 @@ function openSheet(item,defaultType='Gasto'){
  editingId=item?item.id:null;
  pendingDelete=false;
  editingSnapshot=item?{
-  id:String(item.id),mes:item.mes,pessoa:item.pessoa,tipo:item.tipo,
+  id:String(item.id),revision:Number(item.revision)||0,mes:item.mes,pessoa:item.pessoa,tipo:item.tipo,
   categoria:item.categoria,categoriaDespesa:item.categoriaDespesa||decodeCategory(item.categoria).category||'',valor:Number(item.valor),pago:!!item.pago
  }:null;
  const c=item?decodeCategory(item.categoria):null;
@@ -161,7 +161,8 @@ async function validateEditingSnapshot() {
   if (editingSnapshot.mes === month) await load();
   return false;
  }
- if (entryFingerprint(snap.entry) !== entryFingerprint(editingSnapshot)) {
+ if (entryFingerprint(snap.entry) !== entryFingerprint(editingSnapshot) ||
+     Number(snap.entry.revision || 0) !== Number(editingSnapshot.revision || 0)) {
   await appAlert('Outra pessoa alterou este lançamento enquanto você o editava. Suas alterações não foram gravadas para evitar sobrescrever os dados. A lista será atualizada.');
   if (editingSnapshot.mes === month) await load();
   return false;
