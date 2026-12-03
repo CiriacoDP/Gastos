@@ -16,7 +16,7 @@ Copie cada arquivo para o projeto vinculado à planilha, substituindo o conteúd
 - A coluna mensal ID foi adicionada a MONTHLY_HEADERS.
 - readSheet_ devolve o ID persistido; registros antigos sem ID continuam usando o formato legado linha@aba.
 - Novos lançamentos recebem UUID antes do envio e o backend grava esse UUID na coluna ID.
-- save_ verifica o UUID antes de inserir. O ScriptLock já existente em doPost protege a seção crítica contra requisições concorrentes do mesmo projeto.
+- save_ reconhece reenvios de criação pelo mesmo UUID sem inserir uma segunda linha. O ScriptLock já existente em doPost protege a consulta e a gravação contra requisições concorrentes do mesmo projeto; edições continuam atualizando o registro.
 - parseId_ aceita UUID e identificadores legados para edição, pagamento e exclusão.
 - organizarAbaMensal_ preserva IDs existentes e escreve a coluna ID.
 - uploadDocument_ aceita documentId estável e devolve o documento já registrado quando o mesmo upload é repetido.
