@@ -190,6 +190,7 @@ async function syncOutbox() {
   let sent = 0;
   let failure = null;
   let conflicts = 0;
+  let hadConflict = false;
   const operations = await getOutboxOperations();
   const pendingIds = new Set(operations.map(operation => operation.operationId));
   for (const operation of operations) {
@@ -210,6 +211,12 @@ async function syncOutbox() {
     const data = await response.json();
     if (data?.conflict === true || data?.code === 'CONFLICT') {
      const wasNotified = !!operation.conflictNotified;
+     hadConflict = true;
+     if (operation.type === 'save') {
+      locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
+     } else if (operation.type === 'payment') {
+      pendingPaymentChanges.delete(String(operation.body.id));
+     }
      await putOutboxOperation({
       ...operation,
       status: 'conflict',
@@ -248,7 +255,7 @@ async function syncOutbox() {
     break;
    }
   }
-  if (sent && typeof load === 'function' && api()) {
+  if ((sent || hadConflict) && typeof load === 'function' && api()) {
    await load();
   }
   const remaining = await getOutboxOperations();
