@@ -76,6 +76,14 @@ async function getOutboxOperations() {
  });
 }
 
+function updateOfflineIndicator() {
+ document.body?.classList.toggle('is-offline', navigator.onLine === false);
+}
+
+function notifyOutboxToast(message, isError = false) {
+ if (typeof toast === 'function') toast(message, isError);
+}
+
 function notifyOutboxQueued(type) {
  if (outboxOfflineToastPending) return;
  outboxOfflineToastPending = true;
@@ -83,8 +91,8 @@ function notifyOutboxQueued(type) {
   ? 'Sem internet. Alteração de pagamento salva no aparelho e será sincronizada.'
   : type === 'uploadDocument'
    ? 'Sem internet. Anexo salvo no aparelho e será enviado após a sincronização do lançamento.'
-   : 'Sem internet. Lançamento salvo no aparelho e será sincronizado.';
- setTimeout(() => { if (typeof toast === 'function') toast(message); }, 180);
+   : 'Sem internet. Lançamento salvo no aparelho. Sincronizaremos quando a conexão voltar.';
+ setTimeout(() => notifyOutboxToast(message), 180);
 }
 
 function isRetryableNetworkError(error) {
@@ -101,6 +109,7 @@ function operationIdFor(type, body) {
 
 async function enqueueOutbox(type, url, body, dependencyId) {
  const id = operationIdFor(type, body);
+ // O IndexedDB preserva o payload por structured clone, inclusive strings Base64 de anexos futuros.
  await putOutboxOperation({
   operationId: id,
   type,
@@ -215,8 +224,20 @@ async function syncOutbox() {
   if (sent && typeof load === 'function' && api()) {
    await load();
   }
-  if (!failure && sent) outboxOfflineToastPending = false;
-  return { ok: !failure, sent, reason: failure ? 'retry_pending' : 'synced', error: failure?.message || '' };
+  const remaining = await getOutboxOperations();
+  if (failure) {
+   notifyOutboxToast('Não foi possível sincronizar alguns dados. Tentaremos novamente.', true);
+  } else if (sent > 0 && remaining.length === 0) {
+   outboxOfflineToastPending = false;
+   notifyOutboxToast('Dados sincronizados com sucesso!');
+  }
+  return {
+   ok: !failure && remaining.length === 0,
+   sent,
+   pending: remaining.length,
+   reason: failure ? 'retry_pending' : remaining.length ? 'pending' : 'synced',
+   error: failure?.message || ''
+  };
  })().finally(() => { outboxSyncPromise = null; });
  return outboxSyncPromise;
 }
@@ -230,14 +251,26 @@ async function initDataServiceOutbox() {
  }
 }
 
-window.addEventListener('online', () => {
- outboxOfflineToastPending = false;
- void syncOutbox();
+updateOfflineIndicator();
+window.addEventListener('online', async () => {
+ updateOfflineIndicator();
+ try {
+  const pending = await getOutboxOperations();
+  if (!pending.length) return;
+  notifyOutboxToast('Conexão restabelecida. Sincronizando dados...');
+  await syncOutbox();
+ } catch (error) {
+  console.error('[Outbox] Falha ao iniciar a sincronização:', error);
+  notifyOutboxToast('Não foi possível sincronizar alguns dados. Tentaremos novamente.', true);
+ }
 });
+window.addEventListener('offline', updateOfflineIndicator);
 window.addEventListener('pageshow', () => {
+ updateOfflineIndicator();
  if (navigator.onLine !== false) void syncOutbox();
 });
 window.addEventListener('visibilitychange', () => {
+ updateOfflineIndicator();
  if (!document.hidden && navigator.onLine !== false) void syncOutbox();
 });
 setInterval(() => {
