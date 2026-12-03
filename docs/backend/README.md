@@ -24,13 +24,16 @@ Copie cada arquivo para o projeto vinculado à planilha, substituindo o conteúd
 - organizarAbaMensal_ preserva IDs existentes e escreve a coluna ID.
 - uploadDocument_ aceita documentId estável e devolve o documento já registrado quando o mesmo upload é repetido.
 
-## Implantação segura
+## Implantação segura — corte coordenado
+
+O backend passa a rejeitar edições e alterações de pagamento de clientes que não enviem `expectedFingerprint` e `expectedPaid`. Portanto, não publique o backend estrito com antecedência: os dois aparelhos precisam receber a versão nova do frontend no mesmo corte.
 
 1. Faça backup da planilha e do projeto Apps Script.
-2. Atualize os arquivos no editor Apps Script.
-3. Salve e crie uma nova versão da implantação do Web App.
-4. Teste criação, reenvio com o mesmo UUID, edição com expectedFingerprint, pagamento com expectedPaid, exclusão e upload repetido.
-5. Somente depois habilite a versão do frontend com Outbox.
+2. Prepare os arquivos no editor Apps Script, mas coordene a ativação com a publicação do frontend.
+3. Publique/atualize o frontend com a Outbox nos dois aparelhos e confirme que ambos carregaram a nova versão.
+4. Ative a nova versão da implantação do Web App.
+5. Teste criação, reenvio com o mesmo UUID, edição com expectedFingerprint, pagamento com expectedPaid, exclusão e upload repetido.
+6. Se um aparelho continuar em uma versão antiga, ele poderá consultar e criar, mas edições e alterações de pagamento sem os tokens serão rejeitadas com segurança.
 
 ## Limite atual dos anexos
 
