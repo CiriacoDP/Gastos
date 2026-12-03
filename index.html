@@ -282,7 +282,13 @@ window.__onlineOnlyReady=(async()=>{
   // Preserva o wrapper [data-header-profile] e seus metadados ao inserir o cabeçalho local.
   // O wrapper é consultado pelo verificador de atualizações e não pode ser descartado.
   const localHeader=headerFragment.cloneNode(true);
-  overview.firstElementChild.prepend(localHeader);
+  if(profile==='mobile'){
+   const stickyShell=overview.querySelector('.overview-sticky-shell');
+   if(!stickyShell)throw new Error('Wrapper do cabeçalho mobile não encontrado.');
+   stickyShell.prepend(localHeader);
+  }else{
+   overview.firstElementChild.prepend(localHeader);
+  }
   income.innerHTML=incomeFragment.innerHTML;
 
   const profileTransactions=transactionsFragment.querySelector('#transactions');
