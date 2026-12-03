@@ -2286,6 +2286,26 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
  }
 }
 
+/* Cabeçalho Slide & Fade da Visão geral — somente no perfil mobile. */
+if(window.__appProfile==='mobile'&&!window.__mobileOverviewHeaderScrollBound){
+ window.__mobileOverviewHeaderScrollBound=true;
+ const stickyShell=document.querySelector('#overview .overview-sticky-shell');
+ if(stickyShell){
+  let scrollFrame=0;
+  const updateOverviewHeader=()=>{
+   const scrollTop=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;
+   stickyShell.classList.toggle('is-scrolled',scrollTop>50);
+   scrollFrame=0;
+  };
+  const onOverviewScroll=()=>{
+   if(scrollFrame)return;
+   scrollFrame=requestAnimationFrame(updateOverviewHeader);
+  };
+  window.addEventListener('scroll',onOverviewScroll,{passive:true});
+  updateOverviewHeader();
+ }
+}
+
 /* Controle de zoom por gestos — somente no perfil mobile. */
 if (window.__appProfile === 'mobile' && !window.__mobileZoomGesturesBlocked) {
   window.__mobileZoomGesturesBlocked = true;
