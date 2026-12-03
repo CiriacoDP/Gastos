@@ -368,7 +368,9 @@ function togglePaid_(d) {
     h = findHeader_(vals);
   }
   const paidColumn = ensureCol_(sh, h, 'pago', 'Pago');
+  const idColumn = ensureCol_(sh, h, 'id', 'ID');
   const revisionColumn = ensureCol_(sh, h, 'revision', 'Versão');
+  sh.getRange(ref.row, idColumn + 1).setValue(String(ref.id));
   const paidCell = sh.getRange(ref.row, paidColumn + 1);
   paidCell.setValue(desiredPaid);
   paidCell.insertCheckboxes();
