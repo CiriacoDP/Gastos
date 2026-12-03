@@ -167,8 +167,20 @@ async function requestWithOutbox(url, body, type, dependencyId) {
 
 async function hydrateOutboxState() {
  const operations = await getOutboxOperations();
- operations.forEach(operation => {
-  if (operation.status === 'conflict') return;
+ for (const operation of operations) {
+  if (operation.status === 'conflict') continue;
+  const unsafeLegacyPayment = operation.type === 'payment' &&
+   (operation.body.expectedPaid === undefined || operation.body.expectedRevision === undefined);
+  const unsafeLegacyEdit = operation.type === 'save' && operation.body.isCreate !== true &&
+   (!operation.body.expectedFingerprint || operation.body.expectedRevision === undefined);
+  if (unsafeLegacyPayment || unsafeLegacyEdit) {
+   operation.status = 'conflict';
+   operation.conflictAt = Date.now();
+   operation.conflictNotified = true;
+   operation.lastError = 'Operação antiga sem revisão de origem; isolada para evitar sobrescrita.';
+   await putOutboxOperation(operation);
+   continue;
+  }
   if (operation.type === 'payment') {
    pendingPaymentChanges.set(String(operation.body.id), {
     pago: !!operation.body.pago,
@@ -184,7 +196,7 @@ async function hydrateOutboxState() {
    delete item.isCreate;
    if (item.id && item.mes) locallySavedEntries.set(String(item.id), item);
   }
- });
+ }
  return operations;
 }
 
