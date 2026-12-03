@@ -7,7 +7,9 @@ let paymentQueueWritePromise = Promise.resolve();
 const locallySavedEntries = new Map();
 
 const OUTBOX_DB_NAME = 'meu-dinheiro-outbox-v1';
+const OUTBOX_DB_VERSION = 2;
 const OUTBOX_STORE_NAME = 'operations';
+const MONTH_CACHE_STORE_NAME = 'monthly-cache';
 let outboxDatabasePromise = null;
 let outboxSyncPromise = null;
 let outboxOfflineToastPending = false;
@@ -30,12 +32,15 @@ function openOutboxDatabase() {
  if (!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB não está disponível neste navegador.'));
  if (outboxDatabasePromise) return outboxDatabasePromise;
  outboxDatabasePromise = new Promise((resolve, reject) => {
-  const request = indexedDB.open(OUTBOX_DB_NAME, 1);
+  const request = indexedDB.open(OUTBOX_DB_NAME, OUTBOX_DB_VERSION);
   request.onupgradeneeded = () => {
    const db = request.result;
    if (!db.objectStoreNames.contains(OUTBOX_STORE_NAME)) {
     const store = db.createObjectStore(OUTBOX_STORE_NAME, { keyPath: 'operationId' });
     store.createIndex('createdAt', 'createdAt', { unique: false });
+   }
+   if (!db.objectStoreNames.contains(MONTH_CACHE_STORE_NAME)) {
+    db.createObjectStore(MONTH_CACHE_STORE_NAME, { keyPath: 'month' });
    }
   };
   request.onsuccess = () => resolve(request.result);
@@ -43,6 +48,34 @@ function openOutboxDatabase() {
   request.onblocked = () => reject(new Error('A fila offline está bloqueada por outra aba do aplicativo.'));
  });
  return outboxDatabasePromise;
+}
+
+async function readMonthlyCache(targetMonth) {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(MONTH_CACHE_STORE_NAME, 'readonly');
+  const request = tx.objectStore(MONTH_CACHE_STORE_NAME).get(String(targetMonth));
+  request.onsuccess = () => resolve(request.result || null);
+  request.onerror = () => reject(request.error || new Error('Não foi possível ler o cache local.'));
+ });
+}
+
+async function writeMonthlyCache(targetMonth, payload) {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(MONTH_CACHE_STORE_NAME, 'readwrite');
+  tx.objectStore(MONTH_CACHE_STORE_NAME).put({
+   month: String(targetMonth),
+   rows: Array.isArray(payload.rows) ? payload.rows : [],
+   exists: payload.exists !== false,
+   hasBudget: !!payload.hasBudget,
+   budget: payload.budget,
+   savedAt: Date.now()
+  });
+  tx.oncomplete = () => resolve(true);
+  tx.onerror = () => reject(tx.error || new Error('Não foi possível salvar o cache local.'));
+  tx.onabort = () => reject(tx.error || new Error('Gravação do cache local cancelada.'));
+ });
 }
 
 async function outboxTransaction(mode, action) {
@@ -380,25 +413,54 @@ async function fetchMonthEntriesRaw(targetMonth, urlOverride) {
  }
 }
 
-async function dataServiceLoad(targetMonth) {
+async function dataServiceLoad(targetMonth, onCached) {
  const requestedMonth = targetMonth;
+ let cached = null;
+ try {
+  cached = await readMonthlyCache(requestedMonth);
+ } catch (error) {
+  console.error('[Cache] Não foi possível ler os dados locais:', error);
+ }
+
+ if (cached) {
+  const cachedRows = mergeLocallySavedEntries(
+   Array.isArray(cached.rows) ? cached.rows.slice() : [],
+   requestedMonth
+  );
+  applyPendingPaymentChanges(cachedRows);
+  const cachedResult = {
+   ok: true, offline: navigator.onLine === false, cached: true,
+   month: requestedMonth, rows: cachedRows, exists: cached.exists !== false,
+   hasBudget: !!cached.hasBudget, budget: cached.budget, syncedAt: cached.savedAt ? new Date(cached.savedAt) : null
+  };
+  if (typeof onCached === 'function') onCached(cachedResult);
+  if (navigator.onLine === false) return cachedResult;
+ }
+
  const url = api();
- if (!url) return { ok: false, reason: 'missing_url', month: requestedMonth, rows: [] };
+ if (!url) {
+  if (cached) return { ...cached, offline: true };
+  return { ok: false, reason: 'missing_url', month: requestedMonth, rows: [], error: 'URL da planilha não configurada.' };
+ }
  try { await hydrateOutboxState(); } catch (error) {
   console.error('[Outbox] Falha ao restaurar operações pendentes:', error);
  }
  const result = await fetchMonthEntriesRaw(requestedMonth, url);
  if (!result.ok) {
   if (result.code === 'NETWORK_ERROR') {
-   const memoryRows = Array.isArray(entries) ? entries.filter(row => row.mes === requestedMonth) : [];
+   const memoryRows = cached?.rows?.slice() ||
+    (Array.isArray(entries) ? entries.filter(row => row.mes === requestedMonth) : []);
    const offlineRows = mergeLocallySavedEntries(memoryRows, requestedMonth);
    applyPendingPaymentChanges(offlineRows);
    return {
-    ok: true, offline: true, month: requestedMonth, rows: offlineRows,
-    exists: offlineRows.length > 0, hasBudget: false, syncedAt: null,
+    ok: true, offline: true, cached: !!cached, month: requestedMonth, rows: offlineRows,
+    exists: cached ? cached.exists !== false : offlineRows.length > 0,
+    hasBudget: !!cached?.hasBudget, budget: cached?.budget,
+    syncedAt: cached?.savedAt ? new Date(cached.savedAt) : null,
     error: result.error
    };
   }
+  if (cached) return { ...cached, offline: true, error: result.error };
   return { ok: false, reason: 'request_failed', month: requestedMonth, rows: [], error: result.error, status: result.status };
  }
  const d = result.raw;
@@ -406,10 +468,16 @@ async function dataServiceLoad(targetMonth) {
  const budget = hasBudget ? Math.max(0, Number(d.budget) || 0) : undefined;
  const freshRows = mergeLocallySavedEntries(result.rows.slice(), requestedMonth);
  applyPendingPaymentChanges(freshRows);
- return {
+ const loaded = {
   ok: true, month: requestedMonth, rows: freshRows,
   exists: d?.exists !== false, hasBudget, budget, syncedAt: new Date()
  };
+ try {
+  await writeMonthlyCache(requestedMonth, loaded);
+ } catch (error) {
+  console.error('[Cache] Não foi possível persistir os dados da planilha:', error);
+ }
+ return loaded;
 }
 
 function applyPendingPaymentChanges(rows) {
