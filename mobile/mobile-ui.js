@@ -645,7 +645,7 @@ async function handleRowClick(e){
  if(e.target.closest('.check')){
   const previousPaid=!!item.pago;
   item.pago=!previousPaid;
-  void queuePaymentChange(String(item.id),item.pago,previousPaid);
+  void queuePaymentChange(String(item.id),item.pago,previousPaid,Number(item.revision)||0);
   render();
  }else{
   if(pendingPaymentChanges.size){
