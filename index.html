@@ -5,22 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 
-<meta name="app-version" content="2.24.25">
+<meta name="app-version" content="2.24.26">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<script>
-window.__onlineOnlyReady=(async()=>{
- try{
-  const controlled=!!navigator.serviceWorker?.controller;
-  const regs='serviceWorker' in navigator?await navigator.serviceWorker.getRegistrations():[];
-  await Promise.all(regs.map(reg=>reg.unregister()));
-  if('caches' in window){const keys=await caches.keys();await Promise.all(keys.map(key=>caches.delete(key)));}
-  if(controlled){const guard='gastos_online_only_reload_2_18_13';if(!sessionStorage.getItem(guard)){sessionStorage.setItem(guard,'1');location.reload();return false;}sessionStorage.removeItem(guard);}
-  return true;
- }catch(error){console.error('[Diagnóstico inicial] Falha ao limpar Service Worker/cache:',error);return false;}
-})();
-</script>
+<script>window.__onlineOnlyReady=Promise.resolve(true);</script>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro">
@@ -64,7 +53,7 @@ window.__onlineOnlyReady=(async()=>{
  const setTargetsMessage=(msg)=>targets.forEach(el=>{if(el)el.textContent=msg;});
 
  if(!onlineReady){
-  setTargetsMessage('Não foi possível limpar os dados offline antigos. Feche e abra o aplicativo novamente com conexão à internet.');
+  setTargetsMessage('Não foi possível iniciar o aplicativo. Verifique a conexão e tente novamente.');
   return;
  }
 
