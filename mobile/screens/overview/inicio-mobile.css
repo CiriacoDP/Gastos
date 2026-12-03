@@ -1696,36 +1696,215 @@ body.privacy-mode .category-breakdown
 
 
 
-/* Ajustes visuais mobile: cabeçalho local exclusivo da Visão geral. */
-#overview>.overview-layout.overview-mobile>.view-heading:nth-of-type(1)
-{translate:-5px 9.5px;height:60px}
-
-#overview .overview-mobile>[data-header-profile]
-{
- box-sizing:border-box;
- margin:0 0 16px;
- padding:0 0 14px;
- border-bottom:1px solid var(--sep);
-}
-
-#overview .overview-mobile>[data-header-profile]>.bar
-{
- min-height:60px;
- height:auto;
- translate:-2.5px 11.5px;
-}
-
-
-/* Cada tela mantém seu próprio cabeçalho; o container compartilhado não participa do perfil mobile. */
+/* Cabeçalho da Visão geral mobile: composição compacta e segura para iPhone. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
 
- #overview .overview-mobile>[data-header-profile]>.bar
-{translate:none!important}
+ #overview .overview-mobile>[data-header-profile]{
+  position:relative;
+  isolation:isolate;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  margin:0 0 18px;
+  padding:12px 12px 14px;
+  border:1px solid rgba(150,180,215,.16);
+  border-radius:18px;
+  background:linear-gradient(145deg,rgba(20,31,46,.96),rgba(12,20,31,.94));
+  box-shadow:0 12px 28px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.045);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+ }
+
+ #overview .overview-mobile>[data-header-profile]>.bar{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) auto;
+  grid-template-rows:auto auto;
+  align-items:center;
+  column-gap:9px;
+  row-gap:5px;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  height:auto;
+  margin:0;
+  padding:0;
+  translate:none;
+  transform:none;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .brand{
+  display:contents;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .brand-mark{
+  grid-column:1;
+  grid-row:1 / 3;
+  align-self:center;
+  width:42px;
+  height:42px;
+  min-width:42px;
+  margin:0;
+  border-radius:13px;
+  overflow:hidden;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .brand>div:last-child{
+  display:contents;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .brand-name{
+  grid-column:2;
+  grid-row:1;
+  display:flex;
+  align-items:center;
+  min-width:0;
+  margin:0;
+  color:var(--ink);
+  font-size:15px;
+  line-height:1.2;
+  font-weight:750;
+  letter-spacing:-.25px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .mobile-app-version{
+  flex:0 0 auto;
+  margin-left:6px;
+  color:var(--mut);
+  font-size:9px;
+  font-weight:650;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .status{
+  grid-column:2;
+  grid-row:2;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:4px;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  color:var(--mut);
+  font-size:10px;
+  line-height:1.2;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .status-pill{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:21px;
+  margin:0;
+  padding:3px 8px;
+  border:1px solid var(--sep);
+  border-radius:999px;
+  background:rgba(255,255,255,.035);
+  white-space:nowrap;
+  overflow:hidden;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .status-pill span{
+  display:block;
+  flex:1 1 auto;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .status-pill i{
+  display:block;
+  flex:0 0 6px;
+  width:6px;
+  height:6px;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .status-sync-pill svg{
+  display:block;
+  flex:0 0 12px;
+  width:12px;
+  height:12px;
+  margin:0;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .header-actions{
+  grid-column:3;
+  grid-row:1 / 3;
+  display:flex;
+  align-items:center;
+  align-self:center;
+  justify-content:flex-end;
+  gap:7px;
+  min-width:0;
+  margin:0;
+  padding:0;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .header-actions .icon{
+  display:grid;
+  place-items:center;
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
+  margin:0;
+  padding:0;
+  border:1px solid var(--sep);
+  border-radius:12px;
+  background:rgba(255,255,255,.045);
+  color:var(--ink);
+  font-size:19px;
+  line-height:1;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .privacy-toggle svg{
+  width:19px;
+  height:19px;
+ }
+
+ #overview .overview-mobile>[data-header-profile] .status.syncing .status-sync-pill svg{
+  animation:status-sync-spin .85s linear infinite;
+  transform-origin:50% 50%;
+ }
 
 }
 
+@media(max-width:360px){
+ #overview .overview-mobile>[data-header-profile]{
+  padding:10px 9px 12px;
+ }
+ #overview .overview-mobile>[data-header-profile]>.bar{
+  grid-template-columns:38px minmax(0,1fr) auto;
+  column-gap:7px;
+ }
+ #overview .overview-mobile>[data-header-profile] .brand-mark{
+  width:38px;
+  height:38px;
+  min-width:38px;
+ }
+ #overview .overview-mobile>[data-header-profile] .header-actions{
+  gap:5px;
+ }
+ #overview .overview-mobile>[data-header-profile] .header-actions .icon{
+  flex-basis:34px;
+  width:34px;
+  height:34px;
+  border-radius:11px;
+ }
+}
 
- 
 /* Visão geral mobile — cards alinhados, legíveis e consistentes. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
 
