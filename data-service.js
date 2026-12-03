@@ -461,11 +461,12 @@ async function queuePaymentChange(id, pago, expectedPaid, expectedRevision) {
  const url = api();
  if (url) {
   try {
+   const dependency = locallySavedEntries.has(key) ? 'save:' + key : '';
    paymentQueueWritePromise = paymentQueueWritePromise.then(() => enqueueOutbox('payment', url, {
     action: 'togglePaid', id: key, pago: !!pago,
     ...(expected !== undefined ? { expectedPaid: !!expected } : {}),
     expectedRevision: revision
-   }));
+   }, dependency));
    await paymentQueueWritePromise;
   } catch (error) {
    paymentQueueWritePromise = Promise.resolve();
