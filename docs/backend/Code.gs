@@ -263,10 +263,10 @@ function save_(d) {
   const requestedId = String(d.uuid || d.id || '').trim();
   const ref = parseId_(requestedId);
   const entryId = requestedId || Utilities.getUuid();
-  // Reenvio da mesma operação: o ScriptLock do doPost protege consulta e gravação.
-  if (requestedId && !ref && !/^\d+@.+$/.test(requestedId)) {
-    const duplicate = findEntryById_(requestedId);
-    if (duplicate) return { ok: true, id: requestedId, uuid: requestedId, duplicate: true };
+  // Criação repetida com o mesmo UUID é reconhecida como concluída, sem inserir outra linha.
+  // Edições enviam isCreate=false e continuam atualizando o registro existente.
+  if (d.isCreate === true && requestedId && ref) {
+    return { ok: true, id: requestedId, uuid: requestedId, duplicate: true };
   }
 
   if (d.importante !== undefined) meta.important = !!d.importante;
