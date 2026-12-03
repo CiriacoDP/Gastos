@@ -2269,18 +2269,18 @@ body.privacy-mode .category-breakdown
  }
 
  #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-mark,
- #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-name{
-  display:none!important;
- }
-
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-name,
  #overview .overview-sticky-shell.show-floating [data-header-profile] .status{
-  display:none!important;
+  position:absolute;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(-5px);
  }
 
  #overview .overview-sticky-shell.show-floating [data-header-profile] .bar{
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
-  grid-template-rows:auto;
+  grid-template-rows:38px;
   min-height:38px;
  }
 
