@@ -8,13 +8,15 @@ Executar primeiro em uma cópia da planilha e em uma implantação de teste do A
 2. Reenviar exatamente o mesmo corpo.
    - Esperado: a segunda resposta informa `duplicate: true`.
    - Esperado: continua existindo uma única linha com aquele UUID.
-3. Editar o mesmo lançamento com `isCreate: false`.
+3. Editar o mesmo lançamento com `isCreate: false` e `expectedFingerprint` correspondente à versão lida.
    - Esperado: a linha existente é atualizada, sem criar outra.
-4. Alternar pagamento, editar e excluir usando o UUID.
-5. Ler o mês e confirmar que o objeto devolve o UUID da coluna `ID`.
-6. Ler e editar registros antigos que ainda usam `linha@aba`.
-7. Organizar uma aba mensal e confirmar que a coluna `ID` é mantida.
-8. Enviar duas requisições simultâneas com o mesmo UUID de criação.
+4. Repetir a edição com fingerprint antigo depois de uma alteração concorrente.
+   - Esperado: `conflict=true`; nenhum campo é sobrescrito.
+5. Alternar pagamento usando UUID, `pago` e `expectedPaid`.
+6. Ler o mês e confirmar que o objeto devolve o UUID da coluna `ID`.
+7. Ler registros antigos que ainda usam `linha@aba`; editar e pagar somente com os tokens esperados derivados da leitura atual.
+8. Organizar uma aba mensal e confirmar que a coluna `ID` é mantida.
+9. Enviar duas requisições simultâneas com o mesmo UUID de criação.
    - Esperado: uma única linha.
 9. Em dois dispositivos, carregar o mesmo lançamento. No dispositivo A, ficar offline e editar; no dispositivo B, editar e salvar online; depois reconectar A.
    - Esperado: A recebe `conflict=true`; a edição de B permanece intacta; a Outbox de A isola a operação com `status=conflict` e exibe o aviso de conflito.
