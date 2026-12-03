@@ -382,7 +382,6 @@ async function runFlushPaymentChanges() {
    for (let j = i; j < batch.length; j++) {
     const [pendingId, pendingValue] = batch[j];
     pendingPaymentChanges.set(pendingId, pendingValue);
-    await enqueueOutbox('payment', url, { action: 'togglePaid', id: pendingId, pago: pendingValue });
    }
    break;
   }
