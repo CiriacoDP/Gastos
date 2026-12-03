@@ -479,7 +479,7 @@ async function handleRowClick(e){
  if(!item)return;
  if(e.target.closest('.check')){
   item.pago=!item.pago;
-  pendingPaymentChanges.set(String(item.id),item.pago);
+  void queuePaymentChange(String(item.id),item.pago);
   render();
   schedulePaymentSync();
  }else{
