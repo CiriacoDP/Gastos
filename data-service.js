@@ -167,8 +167,12 @@ async function requestWithOutbox(url, body, type, dependencyId) {
 async function hydrateOutboxState() {
  const operations = await getOutboxOperations();
  operations.forEach(operation => {
+  if (operation.status === 'conflict') return;
   if (operation.type === 'payment') {
-   pendingPaymentChanges.set(String(operation.body.id), !!operation.body.pago);
+   pendingPaymentChanges.set(String(operation.body.id), {
+    pago: !!operation.body.pago,
+    expectedPaid: operation.body.expectedPaid
+   });
   } else if (operation.type === 'save') {
    const item = { ...operation.body };
    delete item.action;
@@ -185,9 +189,11 @@ async function syncOutbox() {
  outboxSyncPromise = (async () => {
   let sent = 0;
   let failure = null;
+  let conflicts = 0;
   const operations = await getOutboxOperations();
   const pendingIds = new Set(operations.map(operation => operation.operationId));
   for (const operation of operations) {
+   if (operation.status === 'conflict') continue;
    if (operation.nextAttemptAt && operation.nextAttemptAt > Date.now()) continue;
    if (operation.dependencyId && pendingIds.has(operation.dependencyId)) continue;
    try {
@@ -202,6 +208,27 @@ async function syncOutbox() {
      throw error;
     }
     const data = await response.json();
+    if (data?.conflict === true || data?.code === 'CONFLICT') {
+     const wasNotified = !!operation.conflictNotified;
+     await putOutboxOperation({
+      ...operation,
+      status: 'conflict',
+      conflictAt: Date.now(),
+      conflictNotified: true,
+      lastError: data.error || 'Registro alterado por outra pessoa.'
+     });
+     pendingIds.add(operation.operationId);
+     conflicts++;
+     if (!wasNotified) {
+      notifyOutboxToast(
+       operation.type === 'payment'
+        ? 'Pagamento alterado por outra pessoa. Sua alteração offline não foi aplicada.'
+        : 'Lançamento alterado por outra pessoa. Sua edição offline não foi enviada.',
+       true
+      );
+     }
+     continue;
+    }
     if (data?.ok === false || data?.success === false) {
      throw new Error(data.error || data.message || 'A planilha recusou a operação.');
     }
@@ -225,17 +252,20 @@ async function syncOutbox() {
    await load();
   }
   const remaining = await getOutboxOperations();
+  const activeRemaining = remaining.filter(operation => operation.status !== 'conflict');
+  const isolatedConflicts = remaining.filter(operation => operation.status === 'conflict');
   if (failure) {
    notifyOutboxToast('Não foi possível sincronizar alguns dados. Tentaremos novamente.', true);
-  } else if (sent > 0 && remaining.length === 0) {
+  } else if (sent > 0 && activeRemaining.length === 0 && isolatedConflicts.length === 0) {
    outboxOfflineToastPending = false;
    notifyOutboxToast('Dados sincronizados com sucesso!');
   }
   return {
-   ok: !failure && remaining.length === 0,
+   ok: !failure && activeRemaining.length === 0 && isolatedConflicts.length === 0,
    sent,
-   pending: remaining.length,
-   reason: failure ? 'retry_pending' : remaining.length ? 'pending' : 'synced',
+   pending: activeRemaining.length,
+   conflicts: isolatedConflicts.length,
+   reason: failure ? 'retry_pending' : isolatedConflicts.length ? 'conflict' : activeRemaining.length ? 'pending' : 'synced',
    error: failure?.message || ''
   };
  })().finally(() => { outboxSyncPromise = null; });
@@ -352,9 +382,9 @@ async function dataServiceLoad(targetMonth) {
 
 function applyPendingPaymentChanges(rows) {
  if (!Array.isArray(rows)) return;
- pendingPaymentChanges.forEach((pago, id) => {
+ pendingPaymentChanges.forEach((state, id) => {
   const item = rows.find(x => String(x.id) === String(id));
-  if (item) item.pago = pago;
+  if (item) item.pago = !!(state && typeof state === 'object' ? state.pago : state);
  });
 }
 
@@ -379,12 +409,21 @@ function clearLocallySavedEntries(targetMonth) {
  });
 }
 
-async function queuePaymentChange(id, pago) {
- pendingPaymentChanges.set(String(id), !!pago);
+async function queuePaymentChange(id, pago, expectedPaid) {
+ const key = String(id);
+ const previous = pendingPaymentChanges.get(key);
+ const expected = previous && typeof previous === 'object'
+  ? previous.expectedPaid
+  : expectedPaid;
+ const state = { pago: !!pago, expectedPaid: expected };
+ pendingPaymentChanges.set(key, state);
  const url = api();
  if (url) {
   try {
-   await enqueueOutbox('payment', url, { action: 'togglePaid', id: String(id), pago: !!pago });
+   await enqueueOutbox('payment', url, {
+    action: 'togglePaid', id: key, pago: !!pago,
+    ...(expected !== undefined ? { expectedPaid: !!expected } : {})
+   });
   } catch (error) {
    if (typeof toast === 'function') toast('Não foi possível guardar a alteração de pagamento neste aparelho.', true);
   }
@@ -414,8 +453,13 @@ async function runFlushPaymentChanges() {
  let sent = 0, queued = 0, failure = null;
  try {
   for (let i = 0; i < batch.length; i++) {
-   const [id, pago] = batch[i];
-   const body = { action: 'togglePaid', id, pago };
+   const [id, state] = batch[i];
+   const pago = !!(state && typeof state === 'object' ? state.pago : state);
+   const expectedPaid = state && typeof state === 'object' ? state.expectedPaid : undefined;
+   const body = {
+    action: 'togglePaid', id, pago,
+    ...(expectedPaid !== undefined ? { expectedPaid: !!expectedPaid } : {})
+   };
    const result = await requestWithOutbox(url, body, 'payment');
    if (result.ok && result.queued) { queued++; continue; }
    if (result.ok) { sent++; continue; }
@@ -472,13 +516,23 @@ async function dataServicePost(payload) {
  }
 }
 
-async function sendRawSave(item) {
+async function sendRawSave(item, expectedSnapshot) {
  const url = api();
  if (!url) throw new Error('URL da planilha não configurada.');
  const isCreate = !item.id;
  if (!item.id) item.id = createEntryUuid();
  item.uuid = item.id;
- const body = { action: 'save', ...item, uuid: item.id, isCreate };
+ const snapshot = expectedSnapshot || (
+  !isCreate && typeof editingSnapshot !== 'undefined' &&
+  String(editingSnapshot?.id) === String(item.id) ? editingSnapshot : null
+ );
+ const expectedFingerprint = snapshot && typeof entryFingerprint === 'function'
+  ? entryFingerprint(snapshot)
+  : undefined;
+ const body = {
+  action: 'save', ...item, uuid: item.id, isCreate,
+  ...(expectedFingerprint ? { expectedFingerprint } : {})
+ };
  const result = await requestWithOutbox(url, body, 'save');
  if (!result.ok) {
   const label = typeof monthLabel === 'function' ? monthLabel(item.mes) : item.mes;
