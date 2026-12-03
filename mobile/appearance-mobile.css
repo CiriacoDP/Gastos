@@ -126,3 +126,10 @@ button {
   from { transform: translateY(100%); opacity: 0.82; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+/* Bloqueia zoom por gestos apenas no perfil mobile. */
+@media (max-width:979px), (hover:none) and (pointer:coarse) {
+  html, body {
+    touch-action: pan-x pan-y;
+  }
+}
