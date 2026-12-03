@@ -331,7 +331,7 @@ function save_(d) {
 
 function togglePaid_(d) {
   const ref = parseId_(d.id);
-  if (!ref) throw new Error('Lançamento não encontrado');
+  if (!ref) throwConflict_('Este lançamento foi removido. A alteração de pagamento não foi aplicada.');
   const sh = ref.sheet;
   const vals = sh.getDataRange().getValues();
   const h = findHeader_(vals);
