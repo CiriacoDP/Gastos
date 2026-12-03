@@ -2250,3 +2250,67 @@ body.privacy-mode .category-breakdown
 @media(prefers-reduced-motion:reduce){
  #overview #floatingMonthText{transition:none!important}
 }
+
+/* Estado compacto da navbar: preserva ações e exibe somente o mês. */
+@media(max-width:979px),(hover:none) and (pointer:coarse){
+ #overview .overview-sticky-shell.show-floating>[data-header-profile]{
+  margin-bottom:0;
+  padding-top:8px;
+  padding-bottom:8px;
+ }
+
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-mark,
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-name,
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .status{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .2s ease,visibility .2s ease;
+ }
+
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-mark,
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-name{
+  display:none!important;
+ }
+
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .status{
+  display:none!important;
+ }
+
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .bar{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto;
+  min-height:38px;
+ }
+
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .header-actions{
+  grid-column:2;
+  grid-row:1;
+  justify-content:flex-end;
+  opacity:1;
+  visibility:visible;
+ }
+
+ #overview .overview-sticky-shell.show-floating #floatingMonthText{
+  left:12px;
+  right:calc(12px + 38px + 7px + 38px + 10px);
+  width:auto;
+  max-width:none;
+  text-align:center;
+  transform:translateY(-40%);
+ }
+
+ #overview .overview-sticky-shell.show-floating #floatingMonthText{
+  transform:translateY(-50%);
+ }
+}
+
+@media(prefers-reduced-motion:reduce){
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-mark,
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-name,
+ #overview .overview-sticky-shell.show-floating [data-header-profile] .status{
+  transition:none!important;
+ }
+}
+
