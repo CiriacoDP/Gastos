@@ -2286,23 +2286,40 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
  }
 }
 
-/* Cabeçalho Slide & Fade da Visão geral — somente no perfil mobile. */
-if(window.__appProfile==='mobile'&&!window.__mobileOverviewHeaderScrollBound){
- window.__mobileOverviewHeaderScrollBound=true;
+/* Navbar iOS: exibe o mês no cabeçalho quando o seletor sai por baixo dele. */
+if(window.__appProfile==='mobile'&&!window.__mobileFloatingMonthInitialized){
+ window.__mobileFloatingMonthInitialized=true;
+
  const stickyShell=document.querySelector('#overview .overview-sticky-shell');
- if(stickyShell){
-  let scrollFrame=0;
-  const updateOverviewHeader=()=>{
-   const scrollTop=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;
-   stickyShell.classList.toggle('is-scrolled',scrollTop>50);
-   scrollFrame=0;
+ const header=stickyShell?.querySelector('[data-header-profile]');
+ const months=document.querySelector('#overview .months');
+ const monthLabel=months?.querySelector('.monthLabel');
+ const floatingText=header?.querySelector('#floatingMonthText');
+
+ if(stickyShell&&header&&months&&monthLabel&&floatingText){
+  const updateMonthText=()=>{
+   floatingText.textContent=monthLabel.textContent.trim();
   };
-  const onOverviewScroll=()=>{
-   if(scrollFrame)return;
-   scrollFrame=requestAnimationFrame(updateOverviewHeader);
-  };
-  window.addEventListener('scroll',onOverviewScroll,{passive:true});
-  updateOverviewHeader();
+
+  updateMonthText();
+
+  const monthObserver=new MutationObserver(updateMonthText);
+  monthObserver.observe(monthLabel,{
+   childList:true,
+   characterData:true,
+   subtree:true
+  });
+
+  const headerHeight=Math.ceil(header.getBoundingClientRect().height);
+  const visibilityObserver=new IntersectionObserver(([entry])=>{
+   stickyShell.classList.toggle('show-floating',!entry.isIntersecting);
+  },{
+   root:null,
+   rootMargin:`-${headerHeight}px 0px 0px 0px`,
+   threshold:0
+  });
+
+  visibilityObserver.observe(months);
  }
 }
 
