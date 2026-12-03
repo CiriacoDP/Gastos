@@ -7,13 +7,14 @@
  */
 const DEFAULT_YEAR = 2026; // ano assumido para abas com só o nome do mês (ex.: "Novembro")
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-const HEADER = ['Tipo', 'Descrição', 'Valor', 'Pago', 'Natureza', 'Categoria da despesa', 'Importante', 'ID da recorrência', 'Recorrência até', 'ID'];
+const HEADER = ['Tipo', 'Descrição', 'Valor', 'Pago', 'Natureza', 'Categoria da despesa', 'Importante', 'ID da recorrência', 'Recorrência até', 'ID', 'Versão'];
 const KW = {
   cat: /^categoria(?: da despesa)?$/,
   important: /^importante$/,
   seriesId: /^(id da recorrencia|id recorrencia)$/,
   seriesEnd: /^(recorrencia ate|fim da recorrencia)$/,
   id: /^id$/,
+  revision: /^versao$/,
   tipo: /^(tipo|movimenta)/,
   desc: /^(descri|nome|conta|categoria$|item)/,
   valor: /^(valor|preco|r\$)/,
@@ -140,7 +141,7 @@ function legacyCols_(row) {
   return { di: di, vi: vi };
 }
 
-function entry_(id, month, tipo, nat, desc, v, paid, meta) {
+function entry_(id, month, tipo, nat, desc, v, paid, meta, revision) {
   meta = meta || {};
   let encoded = (tipo === 'Entrada' || !nat) ? desc : '[' + nat + '] ' + desc;
   if (meta.category) encoded += ' [!CAT:' + meta.category + '!]';
@@ -153,7 +154,8 @@ function entry_(id, month, tipo, nat, desc, v, paid, meta) {
     importante: !!meta.important,
     recorrenciaId: meta.seriesId || '',
     recorrenciaAte: meta.seriesEnd || '',
-    valor: Math.abs(v), pago: !!paid
+    valor: Math.abs(v), pago: !!paid,
+    revision: Math.max(0, Number(revision) || 0)
   };
 }
 
@@ -176,7 +178,7 @@ function readSheet_(sh, month) {
       const nt = m.nat !== undefined ? strip_(row[m.nat]) : '';
       const nat = /^fixa/.test(nt) ? 'Fixa' : (/^variav/.test(nt) ? 'Variável' : '');
       const meta = readExpenseMetadata_(row, m, desc);
-      out.push(entry_(id, month, tipo, nat, meta.description, v, m.pago !== undefined && isPaid_(row[m.pago]), meta));
+      out.push(entry_(id, month, tipo, nat, meta.description, v, m.pago !== undefined && isPaid_(row[m.pago]), meta, m.revision !== undefined ? row[m.revision] : 0));
       return;
     }
     const c = legacyCols_(row);
@@ -184,7 +186,7 @@ function readSheet_(sh, month) {
     const desc = String(row[c.di]).trim();
     if (c.vi < 0) { const t = sectionType_(desc); if (t) section = t; return; }
     if (/^(total|saldo|sobra|resumo)/.test(strip_(desc))) return;
-    out.push(entry_(id, month, section, '', desc, num_(row[c.vi]), row.some(function (x) { return isPaid_(x); })));
+    out.push(entry_(id, month, section, '', desc, num_(row[c.vi]), row.some(function (x) { return isPaid_(x); }), {}, 0));
   });
   return out;
 }
@@ -251,7 +253,7 @@ function ensureCol_(sh, h, key, title) {
   return h.map[key];
 }
 
-function writeRow_(sh, row, tipo, nat, text, val, paid, meta, entryId) {
+function writeRow_(sh, row, tipo, nat, text, val, paid, meta, entryId, revision) {
   let vals = sh.getDataRange().getValues();
   let h = findHeader_(vals);
   if (row && (!h || row - 1 < h.row)) {
@@ -272,10 +274,12 @@ function writeRow_(sh, row, tipo, nat, text, val, paid, meta, entryId) {
   if (paid) ensureCol_(sh, h, 'pago', 'Pago');
   ensureExpenseMetadataColumns_(sh, h);
   ensureCol_(sh, h, 'id', 'ID');
+  ensureCol_(sh, h, 'revision', 'Versão');
   const r = row || sh.getLastRow() + 1;
   const set = function (k, v) { if (m[k] !== undefined) sh.getRange(r, m[k] + 1).setValue(v); };
   set('tipo', tipo); set('desc', text); set('valor', val); set('pago', !!paid); set('nat', nat);
   set('id', entryId || (row ? String(sh.getRange(row, m.id + 1).getValue() || '') : Utilities.getUuid()));
+  set('revision', Math.max(1, Number(revision) || 1));
   writeExpenseMetadata_(sh, r, h, meta || {});
   sh.getRange(r, m.valor + 1).setNumberFormat('R$ #,##0.00');
   if (m.pago !== undefined) sh.getRange(r, m.pago + 1).insertCheckboxes();
@@ -303,12 +307,14 @@ function save_(d) {
   // A comparação ocorre dentro do mesmo ScriptLock que protege a gravação.
   // Assim, uma edição offline antiga não sobrescreve uma edição mais recente.
   if (requestedId && d.isCreate !== true) {
-    if (!d.expectedFingerprint) {
+    if (!d.expectedFingerprint || d.expectedRevision === undefined || d.expectedRevision === null || d.expectedRevision === '') {
       throwConflict_('A edição não contém a versão original do lançamento. Atualize o aplicativo antes de tentar novamente.');
     }
     if (!ref) throwConflict_('Este lançamento foi removido ou não existe mais. Sua edição offline não foi enviada.');
     const current = readEntryForRef_(ref);
-    if (!current || entryFingerprint_(current) !== String(d.expectedFingerprint)) {
+    if (!current ||
+        entryFingerprint_(current) !== String(d.expectedFingerprint) ||
+        Number(current.revision || 0) !== Number(d.expectedRevision)) {
       throwConflict_('Lançamento alterado por outra pessoa. Sua edição offline não foi enviada.');
     }
   }
@@ -318,15 +324,20 @@ function save_(d) {
   if (d.recorrenciaAte !== undefined) meta.seriesEnd = String(d.recorrenciaAte || '').trim();
 
   if (ref) {
+    const current = readEntryForRef_(ref);
+    const nextRevision = Math.max(0, Number(current && current.revision) || 0) + 1;
     if (normMonth_(ref.sheet.getName()) === month) {
-      writeRow_(ref.sheet, ref.row, d.tipo, nat, text, val, d.pago, meta, entryId);
-      return { ok: true, id: entryId, uuid: entryId, updated: true };
+      writeRow_(ref.sheet, ref.row, d.tipo, nat, text, val, d.pago, meta, entryId, nextRevision);
+      return { ok: true, id: entryId, uuid: entryId, revision: nextRevision, updated: true };
     }
     ref.sheet.deleteRow(ref.row);
+    const sh = findSheet_(month) || createSheet_(month);
+    writeRow_(sh, null, d.tipo, nat, text, val, !!d.pago, meta, entryId, nextRevision);
+    return { ok: true, id: entryId, uuid: entryId, revision: nextRevision, created: true };
   }
   const sh = findSheet_(month) || createSheet_(month);
-  writeRow_(sh, null, d.tipo, nat, text, val, !!d.pago, meta, entryId);
-  return { ok: true, id: entryId, uuid: entryId, created: true };
+  writeRow_(sh, null, d.tipo, nat, text, val, !!d.pago, meta, entryId, 1);
+  return { ok: true, id: entryId, uuid: entryId, revision: 1, created: true };
 }
 
 function togglePaid_(d) {
@@ -338,27 +349,30 @@ function togglePaid_(d) {
   const current = readEntryForRef_(ref);
   if (!current) throwConflict_('Este lançamento foi removido. A alteração de pagamento não foi aplicada.');
   const desiredPaid = !!d.pago;
-  if (d.expectedPaid === undefined) {
-    throwConflict_('A alteração de pagamento não contém o estado original. Atualize o aplicativo antes de tentar novamente.');
+  if (d.expectedPaid === undefined || d.expectedRevision === undefined || d.expectedRevision === null || d.expectedRevision === '') {
+    throwConflict_('A alteração de pagamento não contém a versão original. Atualize o aplicativo antes de tentar novamente.');
   }
   // Reenvio idempotente: se já está no estado desejado, não há nada a alterar.
-  if (current.pago === desiredPaid) return { ok: true, unchanged: true };
-  if (current.pago !== !!d.expectedPaid) {
+  if (current.pago === desiredPaid) return { ok: true, unchanged: true, revision: current.revision };
+  if (Number(current.revision || 0) !== Number(d.expectedRevision) || current.pago !== !!d.expectedPaid) {
     throwConflict_('O pagamento deste lançamento foi alterado por outra pessoa. Sua alteração não foi aplicada.');
   }
-  if (h && ref.row - 1 > h.row) {
-    const c = ensureCol_(sh, h, 'pago', 'Pago');
-    const cell = sh.getRange(ref.row, c + 1);
-    cell.setValue(desiredPaid);
-    cell.insertCheckboxes();
-    return { ok: true, updated: true };
+  if (!h || h.row > 0) {
+    organizarAbaMensal_(sh);
+    ref = parseId_(d.id);
+    if (!ref) throwConflict_('Este lançamento não pôde ser localizado após a organização da aba.');
+    vals = sh.getDataRange().getValues();
+    h = findHeader_(vals);
   }
-  // linha antiga: usa a coluna onde já existe marcação de pago; senão, a próxima coluna livre
-  let col = -1;
-  vals.some(function (row) { return row.some(function (x, i) { if (typeof x === 'boolean' || isPaid_(x)) { col = i; return true; } return false; }); });
-  if (col < 0) col = sh.getLastColumn();
-  sh.getRange(ref.row, col + 1).setValue(desiredPaid);
-  return { ok: true, updated: true };
+  const paidColumn = ensureCol_(sh, h, 'pago', 'Pago');
+  const revisionColumn = ensureCol_(sh, h, 'revision', 'Versão');
+  const paidCell = sh.getRange(ref.row, paidColumn + 1);
+  paidCell.setValue(desiredPaid);
+  paidCell.insertCheckboxes();
+  const nextRevision = Number(current.revision || 0) + 1;
+  sh.getRange(ref.row, revisionColumn + 1).setValue(nextRevision);
+  return { ok: true, updated: true, revision: nextRevision };
+
 }
 
 function remove_(d) {
