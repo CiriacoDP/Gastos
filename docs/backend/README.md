@@ -21,12 +21,12 @@ Copie cada arquivo para o projeto vinculado à planilha, substituindo o conteúd
 - togglePaid_ exige expectedPaid e expectedRevision. Se o estado atual já for igual ao desejado, trata o reenvio como idempotente; caso contrário, exige a revisão original e rejeita operações obsoletas.
 - Clientes antigos que enviem edições ou pagamentos sem esses tokens recebem rejeição segura e precisam ser atualizados. Não remova essa exigência para recuperar compatibilidade, pois isso reabre a possibilidade de sobrescrita concorrente.
 - parseId_ aceita UUID e identificadores legados para edição, pagamento e exclusão.
-- organizarAbaMensal_ preserva IDs existentes e escreve a coluna ID.
+- organizarAbaMensal_ preserva IDs existentes e revisões e escreve as colunas ID e Versão.
 - uploadDocument_ aceita documentId estável e devolve o documento já registrado quando o mesmo upload é repetido.
 
 ## Implantação segura — corte coordenado
 
-O backend passa a rejeitar edições e alterações de pagamento de clientes que não enviem `expectedFingerprint` e `expectedPaid`. Portanto, não publique o backend estrito com antecedência: os dois aparelhos precisam receber a versão nova do frontend no mesmo corte.
+O backend passa a rejeitar edições e alterações de pagamento de clientes que não enviem `expectedFingerprint`, `expectedRevision`, `expectedPaid` e a revisão esperada correspondente. Portanto, não publique o backend estrito com antecedência: os dois aparelhos precisam receber a versão nova do frontend no mesmo corte.
 
 1. Faça backup da planilha e do projeto Apps Script.
 2. Prepare os arquivos no editor Apps Script, mas coordene a ativação com a publicação do frontend.
