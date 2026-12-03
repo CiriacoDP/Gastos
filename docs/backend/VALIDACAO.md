@@ -18,13 +18,13 @@ Executar primeiro em uma cópia da planilha e em uma implantação de teste do A
 8. Organizar uma aba mensal e confirmar que a coluna `ID` é mantida.
 9. Enviar duas requisições simultâneas com o mesmo UUID de criação.
    - Esperado: uma única linha.
-9. Em dois dispositivos, carregar o mesmo lançamento. No dispositivo A, ficar offline e editar; no dispositivo B, editar e salvar online; depois reconectar A.
+10. Em dois dispositivos, carregar o mesmo lançamento. No dispositivo A, ficar offline e editar; no dispositivo B, editar e salvar online; depois reconectar A.
    - Esperado: A recebe `conflict=true`; a edição de B permanece intacta; a Outbox de A isola a operação com `status=conflict` e exibe o aviso de conflito.
-10. Repetir a edição offline sem que B altere o registro.
+11. Repetir a edição offline sem que B altere o registro.
    - Esperado: a edição de A é aceita ao reconectar.
-11. Em dois dispositivos, marcar o mesmo lançamento como pago (`pago=true`).
+12. Em dois dispositivos, marcar o mesmo lançamento como pago (`pago=true`).
    - Esperado: o segundo envio é idempotente e não gera conflito.
-12. Em dois dispositivos, alterar o pagamento para estados opostos antes da sincronização.
+13. Em dois dispositivos, alterar o pagamento para estados opostos antes da sincronização.
    - Esperado: o envio com `expectedPaid` desatualizado recebe `conflict=true` e não altera a planilha.
 
 ## Frontend
