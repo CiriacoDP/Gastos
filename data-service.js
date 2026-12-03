@@ -172,12 +172,16 @@ async function hydrateOutboxState() {
   if (operation.type === 'payment') {
    pendingPaymentChanges.set(String(operation.body.id), {
     pago: !!operation.body.pago,
-    expectedPaid: operation.body.expectedPaid
+    expectedPaid: operation.body.expectedPaid,
+    expectedRevision: operation.body.expectedRevision
    });
   } else if (operation.type === 'save') {
    const item = { ...operation.body };
    delete item.action;
    delete item.uuid;
+   delete item.expectedFingerprint;
+   delete item.expectedRevision;
+   delete item.isCreate;
    if (item.id && item.mes) locallySavedEntries.set(String(item.id), item);
   }
  });
@@ -243,6 +247,7 @@ async function syncOutbox() {
     await deleteOutboxOperation(operation.operationId);
     pendingIds.delete(operation.operationId);
     if (operation.type === 'payment') pendingPaymentChanges.delete(String(operation.body.id));
+    if (operation.type === 'save') locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
     sent++;
    } catch (error) {
     failure = error;
@@ -399,7 +404,11 @@ function applyPendingPaymentChanges(rows) {
  if (!Array.isArray(rows)) return;
  pendingPaymentChanges.forEach((state, id) => {
   const item = rows.find(x => String(x.id) === String(id));
-  if (item) item.pago = !!(state && typeof state === 'object' ? state.pago : state);
+  if (!item) return;
+  item.pago = !!(state && typeof state === 'object' ? state.pago : state);
+  if (state && typeof state === 'object' && state.expectedRevision !== undefined) {
+   item.revision = Number(state.expectedRevision) + 1;
+  }
  });
 }
 
@@ -424,27 +433,36 @@ function clearLocallySavedEntries(targetMonth) {
  });
 }
 
-async function queuePaymentChange(id, pago, expectedPaid) {
+async function queuePaymentChange(id, pago, expectedPaid, expectedRevision) {
  const key = String(id);
  const previous = pendingPaymentChanges.get(key);
  const expected = previous && typeof previous === 'object'
   ? previous.expectedPaid
   : expectedPaid;
- const state = { pago: !!pago, expectedPaid: expected };
+ const revision = previous && typeof previous === 'object'
+  ? previous.expectedRevision
+  : Math.max(0, Number(expectedRevision) || 0);
+ const state = { pago: !!pago, expectedPaid: expected, expectedRevision: revision };
  pendingPaymentChanges.set(key, state);
+ const currentEntry = Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null;
+ if (currentEntry) currentEntry.revision = revision + 1;
  const url = api();
  if (url) {
   try {
    paymentQueueWritePromise = paymentQueueWritePromise.then(() => enqueueOutbox('payment', url, {
     action: 'togglePaid', id: key, pago: !!pago,
-    ...(expected !== undefined ? { expectedPaid: !!expected } : {})
+    ...(expected !== undefined ? { expectedPaid: !!expected } : {}),
+    expectedRevision: revision
    }));
    await paymentQueueWritePromise;
   } catch (error) {
    paymentQueueWritePromise = Promise.resolve();
    pendingPaymentChanges.delete(key);
    const current = Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null;
-   if (current && expected !== undefined) current.pago = !!expected;
+   if (current && expected !== undefined) {
+    current.pago = !!expected;
+    current.revision = revision;
+   }
    if (typeof window.__uiBridge?.notify === 'function') window.__uiBridge.notify('load');
    if (typeof toast === 'function') toast('Não foi possível guardar a alteração de pagamento neste aparelho.', true);
   }
@@ -520,6 +538,9 @@ async function dataServicePost(payload) {
   const dependency = type === 'uploadDocument' && body.entryId ? 'save:' + body.entryId : '';
   const result = await requestWithOutbox(url, body, type, dependency);
   if (!result.ok) return { ok: false, reason: 'request_failed', error: result.error?.message || String(result.error), data: null };
+  if (type === 'save' && item) {
+   item.revision = Number(result.data?.revision ?? (result.queued ? 1 : item.revision)) || 0;
+  }
   return { ok: true, reason: result.queued ? 'queued' : 'saved', queued: result.queued, error: '', data: result.data };
  } finally {
   writeInFlight = false;
@@ -539,9 +560,11 @@ async function sendRawSave(item, expectedSnapshot) {
  const expectedFingerprint = snapshot && typeof entryFingerprint === 'function'
   ? entryFingerprint(snapshot)
   : undefined;
+ const expectedRevision = snapshot ? Math.max(0, Number(snapshot.revision) || 0) : undefined;
  const body = {
   action: 'save', ...item, uuid: item.id, isCreate,
-  ...(expectedFingerprint ? { expectedFingerprint } : {})
+  ...(expectedFingerprint ? { expectedFingerprint } : {}),
+  ...(expectedRevision !== undefined ? { expectedRevision } : {})
  };
  const result = await requestWithOutbox(url, body, 'save');
  if (!result.ok) {
@@ -549,6 +572,7 @@ async function sendRawSave(item, expectedSnapshot) {
   throw new Error(result.error?.message || ('Falha ao salvar ' + label + '.'));
  }
  if (result.data?.id && result.data.id !== item.id) item.id = result.data.id;
+ item.revision = Number(result.data?.revision ?? (result.queued ? (isCreate ? 1 : expectedRevision + 1) : item.revision)) || 0;
  return result.data;
 }
 
