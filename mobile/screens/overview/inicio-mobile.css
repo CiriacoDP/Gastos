@@ -1728,10 +1728,8 @@ body.privacy-mode .category-breakdown
  #overview .overview-sticky-shell>[data-header-profile]{
   position:relative;
   isolation:isolate;
-  display:block;
   box-sizing:border-box;
   width:100%;
-  max-width:none;
   min-width:0;
   margin:0 0 18px;
   padding:12px 12px 14px;
@@ -2278,16 +2276,12 @@ body.privacy-mode .category-breakdown
   position:sticky;
   top:env(safe-area-inset-top,0px);
   z-index:120;
-  display:block;
-  box-sizing:border-box;
   width:100%;
-  max-width:none;
   min-width:0;
-  margin:0;
-  background:transparent;
+  background:var(--bg);
   isolation:isolate;
-  -webkit-backdrop-filter:none;
-  backdrop-filter:none;
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
  }
 
  #overview .overview-sticky-shell>[data-header-profile]{
