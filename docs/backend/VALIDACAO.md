@@ -32,6 +32,7 @@ Executar primeiro em uma cópia da planilha e em uma implantação de teste do A
 6. Alterar o estado de pagamento offline, fechar e reabrir o app.
    - Esperado: o estado pendente é restaurado e sincronizado.
 7. Simular erro HTTP 5xx e verificar que a operação permanece na fila com intervalo crescente entre tentativas.
+8. Confirmar que operações com status=conflict não são reenviadas automaticamente, não reaparecem como dados locais ativos e não são removidas do IndexedDB sem reconciliação.
 
 ## Anexos
 
