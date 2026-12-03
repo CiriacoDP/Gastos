@@ -2285,3 +2285,18 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
   appUpdateCheckRunning=false;
  }
 }
+
+/* Controle de zoom por gestos — somente no perfil mobile. */
+if (window.__appProfile === 'mobile' && !window.__mobileZoomGesturesBlocked) {
+  window.__mobileZoomGesturesBlocked = true;
+  document.addEventListener('touchmove', function(event) {
+    if (event.touches.length > 1) event.preventDefault();
+  }, { passive: false });
+
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', function(event) {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300) event.preventDefault();
+    lastTouchEnd = now;
+  }, false);
+}
