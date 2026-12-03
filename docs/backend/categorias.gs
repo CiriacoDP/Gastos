@@ -5,7 +5,7 @@
 
 const MONTHLY_HEADERS = [
   'Tipo', 'Descrição', 'Valor', 'Pago', 'Natureza',
-  'Categoria da despesa', 'Importante', 'ID da recorrência', 'Recorrência até', 'ID'
+  'Categoria da despesa', 'Importante', 'ID da recorrência', 'Recorrência até', 'ID', 'Versão'
 ];
 
 function parseExpenseMetadata_(raw, categoryValue, importantValue, seriesIdValue, seriesEndValue) {
@@ -95,6 +95,7 @@ function organizarAbaMensal_(sh) {
     let nature = '';
     let paid = false;
     let meta;
+    let revision = 0;
 
     if (header && r > header.row) {
       const map = header.map;
@@ -106,6 +107,7 @@ function organizarAbaMensal_(sh) {
         nature = /^fixa/.test(n) ? 'Fixa' : (/^variav/.test(n) ? 'Variável' : '');
       }
       paid = map.pago !== undefined && isPaid_(source[map.pago]);
+      revision = map.revision !== undefined ? Math.max(0, Number(source[map.revision]) || 0) : 0;
       meta = readExpenseMetadata_(source, map, desc);
     } else {
       const legacy = legacyCols_(source);
@@ -129,7 +131,8 @@ function organizarAbaMensal_(sh) {
       meta.category || '', !!meta.important, meta.seriesId || '', meta.seriesEnd || '',
       header && header.map.id !== undefined && String(source[header.map.id] || '').trim()
         ? String(source[header.map.id]).trim()
-        : (r + 1) + '@' + sh.getName()
+        : (r + 1) + '@' + sh.getName(),
+      revision
     ]);
   }
 
