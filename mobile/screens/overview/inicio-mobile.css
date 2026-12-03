@@ -1905,6 +1905,66 @@ body.privacy-mode .category-breakdown
   transform-origin:50% 50%;
  }
 
+ /* Duas pílulas de status com hierarquia e espaçamento consistentes. */
+ #overview .overview-sticky-shell>[data-header-profile] .status{
+  gap:6px;
+  font-size:11px;
+  line-height:1.25;
+ }
+
+ #overview .overview-sticky-shell>[data-header-profile] .status-pill{
+  min-height:32px;
+  padding:6px 12px;
+  gap:8px;
+  border:1px solid rgba(143,169,198,.22);
+  border-radius:999px;
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035));
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+ }
+
+ #overview .overview-sticky-shell>[data-header-profile] .status-pill:first-child{
+  justify-content:space-between;
+ }
+
+ #overview .overview-sticky-shell>[data-header-profile] .status-pill:first-child .status-separator{
+  display:none;
+ }
+
+ #overview .overview-sticky-shell>[data-header-profile] .status-pill:first-child #statusText{
+  flex:1 1 auto;
+ }
+
+ #overview .overview-sticky-shell>[data-header-profile] .status-pill:first-child #headerDateText{
+  flex:0 0 auto;
+  margin-left:auto;
+  color:var(--mut);
+  text-align:right;
+ }
+
+ #overview .overview-sticky-shell>[data-header-profile] .status-pill i{
+  flex-basis:8px;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  box-shadow:0 0 0 3px rgba(34,197,94,.12);
+ }
+
+ #overview .overview-sticky-shell>[data-header-profile] .status-sync-pill{
+  justify-content:flex-start;
+ }
+
+ #overview .overview-sticky-shell>[data-header-profile] .status-sync-pill span{
+  flex:1 1 auto;
+  color:var(--mut);
+ }
+
+ #overview .overview-sticky-shell>[data-header-profile] .status-sync-pill svg{
+  flex-basis:14px;
+  width:14px;
+  height:14px;
+  opacity:.85;
+ }
+
 }
 
 @media(max-width:360px){
