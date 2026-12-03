@@ -119,30 +119,28 @@ const coreFeedback={
 
 async function load() {
  const requestedMonth = month;
- const url = api();
-
- if (!url) {
-  coreFeedback.status('Configure a conexão', false);
-  coreFeedback.banner('O app ainda não está ligado à planilha. Configure a conexão para carregar seus lançamentos.', true);
+ coreFeedback.status(navigator.onLine === false ? 'Offline · carregando dados salvos' : 'Carregando dados…', true);
+ const res = await dataServiceLoad(requestedMonth, cached => {
+  if (month !== requestedMonth || !cached) return;
+  entries = cached.rows;
+  monthExists = cached.exists;
   window.__uiBridge.notify('load');
-  return false;
- }
-
- coreFeedback.status('Atualizando…', true);
- const res = await dataServiceLoad(requestedMonth);
+ });
 
  if (!res.ok) {
   document.body?.classList.toggle('is-offline', navigator.onLine === false);
   if (month !== requestedMonth) return false;
-  entries = [];
-  monthExists = false;
   const connectionError = res.error || 'A planilha não respondeu corretamente.';
   coreFeedback.status('Falha na conexão', false);
-   setLastSyncLabel('Falha ao sincronizar','Falha na conexão');
-  message('connectionMessage', 'Não foi possível conectar à planilha: ' + connectionError, true);
-  coreFeedback.banner('Falha ao consultar a planilha. Abra Configurações > Conexão e confira a URL e a implantação do Apps Script.', true);
+  setLastSyncLabel('Falha ao sincronizar','Falha na conexão');
+  if (!entries.length) {
+   monthExists = false;
+   message('connectionMessage', 'Não há dados salvos neste aparelho. Conecte-se à internet para carregar a planilha: ' + connectionError, true);
+   coreFeedback.banner('Sem conexão e sem dados locais disponíveis. Conecte-se à internet para carregar seus lançamentos.', true);
+  } else {
+   coreFeedback.banner('Não foi possível atualizar. Exibindo os últimos dados disponíveis neste aparelho.', true);
+  }
   window.__uiBridge.notify('load');
-  coreFeedback.toast('Falha ao conectar à planilha.', true);
   return false;
  }
 
