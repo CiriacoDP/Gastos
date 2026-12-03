@@ -197,6 +197,7 @@ async function syncOutbox() {
     }
     await deleteOutboxOperation(operation.operationId);
     pendingIds.delete(operation.operationId);
+    if (operation.type === 'payment') pendingPaymentChanges.delete(String(operation.body.id));
     sent++;
    } catch (error) {
     failure = error;
@@ -235,6 +236,12 @@ window.addEventListener('online', () => {
 window.addEventListener('pageshow', () => {
  if (navigator.onLine !== false) void syncOutbox();
 });
+window.addEventListener('visibilitychange', () => {
+ if (!document.hidden && navigator.onLine !== false) void syncOutbox();
+});
+setInterval(() => {
+ if (navigator.onLine !== false) void syncOutbox();
+}, 30000);
 
 
 function api() {
@@ -403,11 +410,13 @@ async function dataServicePost(payload) {
  writeInFlight = true;
  try {
   const item = payload?.item;
+  let isCreate = false;
   if (payload?.action === 'save' && item) {
+   isCreate = !item.id;
    if (!item.id) item.id = createEntryUuid();
    item.uuid = item.id;
   }
-  const body = item ? { ...payload, ...item, ...(item.uuid ? { uuid: item.uuid } : {}) } : payload;
+  const body = item ? { ...payload, ...item, ...(item.uuid ? { uuid: item.uuid } : {}), ...(payload?.action === 'save' ? { isCreate } : {}) } : payload;
   const type = body?.action === 'save' ? 'save' : body?.action === 'uploadDocument' ? 'uploadDocument' : '';
   const dependency = type === 'uploadDocument' && body.entryId ? 'save:' + body.entryId : '';
   const result = type ? await requestWithOutbox(url, body, type, dependency) : await requestWithOutbox(url, body, 'generic');
@@ -421,9 +430,10 @@ async function dataServicePost(payload) {
 async function sendRawSave(item) {
  const url = api();
  if (!url) throw new Error('URL da planilha não configurada.');
+ const isCreate = !item.id;
  if (!item.id) item.id = createEntryUuid();
  item.uuid = item.id;
- const body = { action: 'save', ...item, uuid: item.id };
+ const body = { action: 'save', ...item, uuid: item.id, isCreate };
  const result = await requestWithOutbox(url, body, 'save');
  if (!result.ok) {
   const label = typeof monthLabel === 'function' ? monthLabel(item.mes) : item.mes;
