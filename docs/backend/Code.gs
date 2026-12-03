@@ -256,17 +256,20 @@ function ensureCol_(sh, h, key, title) {
 function writeRow_(sh, row, tipo, nat, text, val, paid, meta, entryId, revision) {
   let vals = sh.getDataRange().getValues();
   let h = findHeader_(vals);
+  let targetRow = row;
   if (row && (!h || row - 1 < h.row)) {
-    const c = legacyCols_(vals[row - 1]);
-    if (c.di >= 0) sh.getRange(row, c.di + 1).setValue(text);
-    if (c.vi >= 0) sh.getRange(row, c.vi + 1).setValue(val);
-    return;
-  }
-  if (!h || h.row > 0) {
-    // Padroniza abas antigas com cabeçalho no fim ou sem cabeçalho.
     organizarAbaMensal_(sh);
     vals = sh.getDataRange().getValues();
     h = findHeader_(vals);
+    const relocated = entryId ? findEntryById_(entryId) : null;
+    targetRow = relocated ? relocated.row : null;
+  } else if (!h || h.row > 0) {
+    // Padroniza abas antigas com cabeçalho no fim.
+    organizarAbaMensal_(sh);
+    vals = sh.getDataRange().getValues();
+    h = findHeader_(vals);
+    const relocated = row && entryId ? findEntryById_(entryId) : null;
+    if (relocated) targetRow = relocated.row;
   }
   const m = h.map;
   ensureCol_(sh, h, 'tipo', 'Tipo');
@@ -275,7 +278,7 @@ function writeRow_(sh, row, tipo, nat, text, val, paid, meta, entryId, revision)
   ensureExpenseMetadataColumns_(sh, h);
   ensureCol_(sh, h, 'id', 'ID');
   ensureCol_(sh, h, 'revision', 'Versão');
-  const r = row || sh.getLastRow() + 1;
+  const r = targetRow || sh.getLastRow() + 1;
   const set = function (k, v) { if (m[k] !== undefined) sh.getRange(r, m[k] + 1).setValue(v); };
   set('tipo', tipo); set('desc', text); set('valor', val); set('pago', !!paid); set('nat', nat);
   set('id', entryId || (row ? String(sh.getRange(row, m.id + 1).getValue() || '') : Utilities.getUuid()));
@@ -341,11 +344,11 @@ function save_(d) {
 }
 
 function togglePaid_(d) {
-  const ref = parseId_(d.id);
+  let ref = parseId_(d.id);
   if (!ref) throwConflict_('Este lançamento foi removido. A alteração de pagamento não foi aplicada.');
   const sh = ref.sheet;
-  const vals = sh.getDataRange().getValues();
-  const h = findHeader_(vals);
+  let vals = sh.getDataRange().getValues();
+  let h = findHeader_(vals);
   const current = readEntryForRef_(ref);
   if (!current) throwConflict_('Este lançamento foi removido. A alteração de pagamento não foi aplicada.');
   const desiredPaid = !!d.pago;
