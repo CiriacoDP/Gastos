@@ -151,6 +151,7 @@ function normalizeEntry(x){
   categoriaDespesa,
   valor:Number(x.valor??x.Valor??x.value??0),
   revision:Math.max(0,Number(x.revision??x.Revisao??x['Versão']??x.Versao??0)||0),
+  pagoEm:String(x.pagoEm??x.PagoEm??x['Pago em']??x.paidAt??''),
   pago:paid===true||paid===1||paid==='1'||
    String(paid).toLowerCase()==='true'||String(paid).toLowerCase()==='sim'
  };
