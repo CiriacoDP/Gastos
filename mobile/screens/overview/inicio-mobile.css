@@ -2185,8 +2185,8 @@ body.privacy-mode .category-breakdown
 
  #overview>.months
 {
-  position:static!important;
-  inset:auto!important;
+  position:static;
+  inset:auto;
   display:grid!important;
   width:100%!important;
   min-width:0!important;
@@ -2270,7 +2270,7 @@ body.privacy-mode .category-breakdown
 
 }
 
-/* Cabeçalho fixo e título do mês por IntersectionObserver — mobile. */
+/* Cabeçalho compacto da Home mobile: alternância entre status e seletor mensal original. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
  #overview .overview-sticky-shell{
   position:sticky;
@@ -2286,56 +2286,89 @@ body.privacy-mode .category-breakdown
 
  #overview .overview-sticky-shell>[data-header-profile]{
   position:relative;
+  box-sizing:border-box;
+  width:calc(100% - 48px);
+  min-width:0;
+  min-height:52px;
+  margin:0 24px 18px;
+  transition:background-color .3s ease-out,box-shadow .3s ease-out;
+ }
+
+ #overview .overview-sticky-shell>[data-header-profile] .status,
+ #overview .overview-sticky-shell>[data-header-profile] .brand-mark,
+ #overview .overview-sticky-shell>[data-header-profile] .brand-name,
+ #overview .overview-sticky-shell>[data-header-profile] .header-actions,
+ #overview .overview-sticky-shell .months{
+  transition:opacity .3s ease-out,transform .3s ease-out;
+ }
+
+ #overview .overview-sticky-shell .months{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  min-height:52px;
+  opacity:0;
+  pointer-events:none;
+  transform:translateY(8px);
+ }
+
+ #overview .overview-sticky-shell .months button{
+  pointer-events:auto;
+ }
+
+ #overview .overview-sticky-shell.show-floating>[data-header-profile]{
+  background:#0e151f;
+  box-shadow:0 12px 28px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.045);
+ }
+
+ #overview .overview-sticky-shell.show-floating>[data-header-profile] .status,
+ #overview .overview-sticky-shell.show-floating>[data-header-profile] .brand-mark,
+ #overview .overview-sticky-shell.show-floating>[data-header-profile] .brand-name,
+ #overview .overview-sticky-shell.show-floating>[data-header-profile] .header-actions{
+  opacity:0;
+  pointer-events:none;
+  transform:translateY(-8px);
+ }
+
+ #overview .overview-sticky-shell.show-floating .months{
+  position:absolute;
+  top:0;
+  left:24px;
+  right:24px;
+  z-index:6;
+  display:flex;
+  align-items:center;
+  min-height:52px;
+  margin:0;
+  padding:0 2px;
+  opacity:1;
+  pointer-events:auto;
+  transform:translateY(0);
+ }
+
+ #overview .overview-sticky-shell.show-floating .months button{
+  pointer-events:auto;
  }
 
  #overview #floatingMonthText{
   position:absolute;
-  top:50%;
-  left:50%;
-  z-index:5;
-  display:block;
-  width:max-content;
-  max-width:42%;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
   overflow:hidden;
-  color:var(--ink);
-  font-size:14px;
-  font-weight:750;
-  line-height:1.2;
-  text-align:center;
-  text-overflow:ellipsis;
+  clip:rect(0,0,0,0);
   white-space:nowrap;
-  opacity:0;
-  visibility:hidden;
-  pointer-events:none;
-  transform:translate(-50%,-40%);
-  transition:opacity .28s ease,transform .28s ease,visibility .28s ease;
- }
-
- #overview .overview-sticky-shell.show-floating #floatingMonthText{
-  opacity:1;
-  visibility:visible;
-  transform:translate(-50%,-50%);
+  border:0;
  }
 }
 
 @media(prefers-reduced-motion:reduce){
- #overview #floatingMonthText{transition:none!important}
-}
-
-/* Cabeçalho estático: somente os elementos internos alternam visibilidade. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
- #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-mark,
- #overview .overview-sticky-shell.show-floating [data-header-profile] .brand-name,
- #overview .overview-sticky-shell.show-floating [data-header-profile] .status{
-  opacity:0;
-  visibility:hidden;
-  pointer-events:none;
- }
-
- #overview .overview-sticky-shell [data-header-profile] .brand-mark,
- #overview .overview-sticky-shell [data-header-profile] .brand-name,
- #overview .overview-sticky-shell [data-header-profile] .status{
-  transition:opacity .2s ease,visibility .2s ease;
+ #overview .overview-sticky-shell>[data-header-profile] .status,
+ #overview .overview-sticky-shell>[data-header-profile] .brand-mark,
+ #overview .overview-sticky-shell>[data-header-profile] .brand-name,
+ #overview .overview-sticky-shell>[data-header-profile] .header-actions,
+ #overview .overview-sticky-shell .months{
+  transition:none;
  }
 }
-
