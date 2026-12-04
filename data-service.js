@@ -35,7 +35,7 @@ function openOutboxDatabase() {
  if (outboxDatabasePromise) return outboxDatabasePromise;
  outboxDatabasePromise = new Promise((resolve, reject) => {
   const request = indexedDB.open(OUTBOX_DB_NAME, OUTBOX_DB_VERSION);
-  request.onupgradeneeded = () => {
+  request.onupgradeneeded = event => {
    const db = request.result;
    if (!db.objectStoreNames.contains(OUTBOX_STORE_NAME)) {
     const store = db.createObjectStore(OUTBOX_STORE_NAME, { keyPath: 'operationId' });
@@ -49,7 +49,7 @@ function openOutboxDatabase() {
     store.createIndex('month', 'mes', { unique: false });
    }
    // Migra os caches mensais existentes sem sobrescrever registros locais mais recentes.
-   if (request.oldVersion < 4 && db.objectStoreNames.contains(MONTH_CACHE_STORE_NAME)) {
+   if (event.oldVersion < 4 && db.objectStoreNames.contains(MONTH_CACHE_STORE_NAME)) {
     const cacheStore = request.transaction.objectStore(MONTH_CACHE_STORE_NAME);
     const localStore = request.transaction.objectStore(LOCAL_ENTRY_STORE_NAME);
     const cacheRequest = cacheStore.openCursor();
