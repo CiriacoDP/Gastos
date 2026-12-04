@@ -205,15 +205,21 @@ async function enqueueOutbox(type, url, body, dependencyId) {
 }
 
 async function requestWithOutbox(url, body, type, dependencyId) {
- // Novos lançamentos são persistidos primeiro e enviados em segundo plano.
- if (type === 'save' && body?.isCreate === true) {
+ // Criações e edições são registradas localmente antes de qualquer envio remoto.
+ if (type === 'save') {
   try {
    const operationId = operationIdFor(type, body);
    await putOutboxOperation({
     operationId, type, url, body, dependencyId: dependencyId || '',
     createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
    });
-   if (body.id && body.mes) await putLocalEntry(body);
+   if (body.id && body.mes) {
+    const localItem = { ...body };
+    ['action', 'uuid', 'expectedFingerprint', 'expectedRevision', 'isCreate'].forEach(key => delete localItem[key]);
+    localItem.revision = Number(body.expectedRevision ?? body.revision ?? 0) + (body.isCreate ? 0 : 1);
+    await putLocalEntry(localItem);
+    locallySavedEntries.set(String(localItem.id), localItem);
+   }
    if (navigator.onLine === false) notifyOutboxQueued(type);
    else void syncOutbox();
    return { ok: true, queued: true, data: { ok: true, queued: true, id: body.id || body.uuid || '' } };
@@ -506,6 +512,16 @@ async function dataServiceLoad(targetMonth, onCached) {
    Array.isArray(cached.rows) ? cached.rows.slice() : [],
    requestedMonth
   );
+  try {
+   const localRows = await readLocalMonthEntries(requestedMonth);
+   localRows.forEach(localItem => {
+    const index = cachedRows.findIndex(row => String(row.id) === String(localItem.id));
+    if (index >= 0) cachedRows[index] = localItem;
+    else cachedRows.push(localItem);
+   });
+  } catch (error) {
+   console.error('[IndexedDB] Não foi possível priorizar a base local:', error);
+  }
   applyPendingPaymentChanges(cachedRows);
   const cachedResult = {
    ok: true, offline: navigator.onLine === false, cached: true,
@@ -612,10 +628,14 @@ async function queuePaymentChange(id, pago, expectedPaid, expectedRevision, pago
  pendingPaymentChanges.set(key, state);
  const currentEntry = Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null;
  if (currentEntry) {
-  currentEntry.pago = !!pago;
-  currentEntry.pagoEm = state.pagoEm;
-  currentEntry.revision = revision + 1;
-  void putLocalEntry(currentEntry).catch(error => console.error('[IndexedDB] Falha ao persistir pagamento local:', error));
+  const localPaymentEntry = { ...currentEntry, pago: !!pago, pagoEm: state.pagoEm, revision: revision + 1 };
+  try {
+   await putLocalEntry(localPaymentEntry);
+   Object.assign(currentEntry, localPaymentEntry);
+  } catch (error) {
+   pendingPaymentChanges.delete(key);
+   throw new Error('Não foi possível salvar o pagamento neste aparelho: ' + error.message);
+  }
  }
  const url = api();
  if (url) {
