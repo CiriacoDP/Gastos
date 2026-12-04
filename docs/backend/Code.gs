@@ -15,6 +15,7 @@ const KW = {
   seriesEnd: /^(recorrencia ate|fim da recorrencia)$/,
   id: /^id$/,
   revision: /^versao$/,
+  paidAt: /^(pago em|data de pagamento|quitado em)$/,
   tipo: /^(tipo|movimenta)/,
   desc: /^(descri|nome|conta|categoria$|item)/,
   valor: /^(valor|preco|r\$)/,
@@ -155,6 +156,7 @@ function entry_(id, month, tipo, nat, desc, v, paid, meta, revision) {
     recorrenciaId: meta.seriesId || '',
     recorrenciaAte: meta.seriesEnd || '',
     valor: Math.abs(v), pago: !!paid,
+    pagoEm: meta.paidAt instanceof Date ? meta.paidAt.toISOString() : String(meta.paidAt || ''),
     revision: Math.max(0, Number(revision) || 0)
   };
 }
@@ -178,6 +180,7 @@ function readSheet_(sh, month) {
       const nt = m.nat !== undefined ? strip_(row[m.nat]) : '';
       const nat = /^fixa/.test(nt) ? 'Fixa' : (/^variav/.test(nt) ? 'Variável' : '');
       const meta = readExpenseMetadata_(row, m, desc);
+      meta.paidAt = m.paidAt !== undefined ? row[m.paidAt] : '';
       out.push(entry_(id, month, tipo, nat, meta.description, v, m.pago !== undefined && isPaid_(row[m.pago]), meta, m.revision !== undefined ? row[m.revision] : 0));
       return;
     }
@@ -370,10 +373,12 @@ function togglePaid_(d) {
   const paidColumn = ensureCol_(sh, h, 'pago', 'Pago');
   const idColumn = ensureCol_(sh, h, 'id', 'ID');
   const revisionColumn = ensureCol_(sh, h, 'revision', 'Versão');
+  const paidAtColumn = ensureCol_(sh, h, 'paidAt', 'Pago em');
   sh.getRange(ref.row, idColumn + 1).setValue(String(ref.id));
   const paidCell = sh.getRange(ref.row, paidColumn + 1);
   paidCell.setValue(desiredPaid);
   paidCell.insertCheckboxes();
+  sh.getRange(ref.row, paidAtColumn + 1).setValue(desiredPaid ? (d.pagoEm || new Date().toISOString()) : '');
   const nextRevision = Number(current.revision || 0) + 1;
   sh.getRange(ref.row, revisionColumn + 1).setValue(nextRevision);
   return { ok: true, updated: true, revision: nextRevision };
