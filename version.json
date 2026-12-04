@@ -1,10 +1,11 @@
 {
-  "version": "2.24.28",
-  "desktop": "2.16.35",
-  "mobile": "2.19.64",
+  "version": "2.24.29",
+  "desktop": "2.16.36",
+  "mobile": "2.19.65",
   "ready": true,
   "releasedAt": "2026-12-04",
   "notes": [
+    "Isola os perfis por largura: CSS Mobile até 979px e CSS Desktop a partir de 980px, sem regras cruzadas entre os arquivos.",
     "Corrige o botão flutuante do inspetor mobile para encerrar o modo de seleção e liberar a navegação entre telas.",
     "Restaura inspetor visual independente no Mobile, com botão flutuante, seleção por toque e painel de ajustes próprio, sem alterar o inspetor Desktop.",
     "Reduz a altura das pílulas de conexão e sincronização no cabeçalho da Visão geral mobile, mantendo textos e ícones alinhados à esquerda.",
