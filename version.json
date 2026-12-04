@@ -1,10 +1,11 @@
 {
   "version": "2.24.29",
   "desktop": "2.16.36",
-  "mobile": "2.19.72",
+  "mobile": "2.19.73",
   "ready": true,
   "releasedAt": "2026-12-04",
   "notes": [
+    "Arredonda os contêineres dos botões de privacidade e atualização no cabeçalho mobile, mantendo dimensões circulares de 40px.",
     "Corrige a transição do cabeçalho sticky da Visão geral mobile: aguarda o seletor inline quase desaparecer atrás do cabeçalho e recalcula o estado visual ao retornar à tela.",
     "Expande o cabeçalho sticky da Visão geral mobile até as bordas da viewport, compensando a margem do contêiner pai e preservando 24px de respiro interno.",
     "Refina o cabeçalho sticky da Visão geral mobile: alterna as camadas inicial e compacta com transição de 300ms, preserva os controles originais do seletor de mês e aplica gatilho único de rolagem a 12px.",
@@ -235,6 +236,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Arredonda os contêineres dos botões de privacidade e atualização no cabeçalho mobile, mantendo dimensões circulares de 40px.",
       "Corrige a transição do cabeçalho sticky da Visão geral mobile: aguarda o seletor inline quase desaparecer atrás do cabeçalho e recalcula o estado visual ao retornar à tela.",
       "Expande o cabeçalho sticky da Visão geral mobile até as bordas da viewport, compensando a margem do contêiner pai e preservando 24px de respiro interno.",
       "Elimina regras conflitantes do cabeçalho da Visão geral mobile e mantém uma única geometria: margem lateral de 24px e altura mínima de 52px, sem !important.",
