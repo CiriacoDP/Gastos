@@ -383,7 +383,6 @@ async function syncOutboxUnlocked() {
   let hadConflict = false;
   const operations = await getOutboxOperations();
   const pendingIds = new Set(operations.map(operation => operation.operationId));
-  let permanentFailures = 0;
   for (const operation of operations) {
    if (operation.status === 'conflict' || operation.status === 'failed') continue;
    if (operation.nextAttemptAt && operation.nextAttemptAt > Date.now()) continue;
@@ -467,7 +466,6 @@ async function syncOutboxUnlocked() {
 
     // Recusas permanentes ficam preservadas para revisão, mas não entram
     // novamente no ciclo automático de sincronização.
-    permanentFailures++;
     await putOutboxOperation({
      ...operation,
      status: 'failed',
