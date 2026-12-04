@@ -2323,7 +2323,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
  }
 }
 
-/* Navbar iOS: exibe o mês no cabeçalho quando o seletor sai por baixo dele. */
+/* Cabeçalho compacto da Home mobile: mantém o seletor mensal original e seus controles. */
 if(window.__appProfile==='mobile'&&!window.__mobileFloatingMonthInitialized){
  window.__mobileFloatingMonthInitialized=true;
 
@@ -2347,14 +2347,22 @@ if(window.__appProfile==='mobile'&&!window.__mobileFloatingMonthInitialized){
    subtree:true
   });
 
+  let monthsDocumentTop=months.getBoundingClientRect().top+window.scrollY;
+
   const updateFloatingState=()=>{
+   const selectorTop=monthsDocumentTop-window.scrollY;
    const headerBottom=header.getBoundingClientRect().bottom;
-   const monthTop=months.getBoundingClientRect().top;
-   stickyShell.classList.toggle('show-floating',monthTop<=headerBottom);
+   stickyShell.classList.toggle('show-floating',selectorTop<=headerBottom+12);
+  };
+
+  const updateAfterResize=()=>{
+   stickyShell.classList.remove('show-floating');
+   monthsDocumentTop=months.getBoundingClientRect().top+window.scrollY;
+   updateFloatingState();
   };
 
   window.addEventListener('scroll',updateFloatingState,{passive:true});
-  window.addEventListener('resize',updateFloatingState);
+  window.addEventListener('resize',updateAfterResize);
   updateFloatingState();
  }
 }
