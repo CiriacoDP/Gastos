@@ -1254,6 +1254,30 @@ function setDisplayedVersionRows() {
   });
 }
 
+async function loadMainBranchUpdatedAt() {
+  const target = $('settingsMainUpdatedAt');
+  if (!target || target.dataset.loaded === 'true') return;
+  target.dataset.loaded = 'true';
+  target.textContent = 'Consultando GitHub…';
+  try {
+    const response = await fetch('https://api.github.com/repos/CiriacoDP/Gastos/commits/main', {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store'
+    });
+    if (!response.ok) throw new Error('GitHub indisponível');
+    const commit = await response.json();
+    const committedAt = commit?.commit?.committer?.date || commit?.commit?.author?.date;
+    const date = committedAt ? new Date(committedAt) : null;
+    target.textContent = date && !Number.isNaN(date.getTime())
+      ? date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : 'Não disponível';
+    if (commit?.sha) target.title = 'Commit ' + commit.sha.slice(0, 7);
+  } catch (_) {
+    target.textContent = 'Não foi possível consultar';
+    target.dataset.loaded = 'false';
+  }
+}
+
 function initAppUpdateChecker() {
   appUpdateDismissedVersion = '';
   setDisplayedVersionRows();
