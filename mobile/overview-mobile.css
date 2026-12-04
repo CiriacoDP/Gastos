@@ -3379,16 +3379,16 @@ body
 }
 
 html[data-screen-font="small"]
-{font-size:calc(14px * var(--screen-font-scale, 1));--screen-font-scale:.875}
+{font-size:14px;--screen-font-scale:.875}
 
 html[data-screen-font="normal"]
-{font-size:calc(16px * var(--screen-font-scale, 1));--screen-font-scale:1}
+{font-size:16px;--screen-font-scale:1}
 
 html[data-screen-font="large"]
 {font-size:18px;--screen-font-scale:1.125}
 
 html[data-screen-font="xlarge"]
-{font-size:calc(20px * var(--screen-font-scale, 1));--screen-font-scale:1.25}
+{font-size:20px;--screen-font-scale:1.25}
 
 html[data-screen-density="compact"] button,
 html[data-screen-density="compact"] input,
