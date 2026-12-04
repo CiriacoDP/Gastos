@@ -1729,9 +1729,7 @@ body.privacy-mode .category-breakdown
   position:relative;
   isolation:isolate;
   box-sizing:border-box;
-  width:100%;
   min-width:0;
-  margin:0 0 18px;
   padding:12px 12px 14px;
   border:1px solid rgba(150,180,215,.16);
   border-radius:18px;
@@ -2290,7 +2288,8 @@ body.privacy-mode .category-breakdown
   width:calc(100% - 48px);
   min-width:0;
   min-height:52px;
-  margin:0 24px 18px;
+  margin-inline:24px;
+  margin-block-end:18px;
   transition:background-color .3s ease-out,box-shadow .3s ease-out;
  }
 
@@ -2310,10 +2309,6 @@ body.privacy-mode .category-breakdown
   opacity:0;
   pointer-events:none;
   transform:translateY(8px);
- }
-
- #overview .overview-sticky-shell .months button{
-  pointer-events:auto;
  }
 
  #overview .overview-sticky-shell.show-floating>[data-header-profile]{
