@@ -348,7 +348,7 @@ async function hydrateOutboxState() {
  return operations;
 }
 
-async function syncOutbox() {
+async function syncOutboxUnlocked() {
  if (outboxSyncPromise) return outboxSyncPromise;
  if (navigator.onLine === false) return { ok: false, sent: 0, reason: 'offline' };
  outboxSyncPromise = (async () => {
@@ -458,6 +458,21 @@ async function syncOutbox() {
    error: failure?.message || ''
   };
  })().finally(() => { outboxSyncPromise = null; });
+ return outboxSyncPromise;
+}
+
+
+async function syncOutbox() {
+ if (outboxSyncPromise) return outboxSyncPromise;
+ if (navigator.onLine === false) return { ok: false, sent: 0, reason: 'offline' };
+ if (!navigator.locks?.request) return syncOutboxUnlocked();
+ outboxSyncPromise = navigator.locks.request(
+  'gastos-offline-outbox-sync',
+  { mode: 'exclusive', ifAvailable: true },
+  lock => lock ? syncOutboxUnlocked() : ({
+   ok: true, sent: 0, reason: 'already_running'
+  })
+ ).finally(() => { outboxSyncPromise = null; });
  return outboxSyncPromise;
 }
 
