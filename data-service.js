@@ -349,9 +349,8 @@ async function hydrateOutboxState() {
 }
 
 async function syncOutboxUnlocked() {
- if (outboxSyncPromise) return outboxSyncPromise;
  if (navigator.onLine === false) return { ok: false, sent: 0, reason: 'offline' };
- outboxSyncPromise = (async () => {
+ return (async () => {
   let sent = 0;
   let failure = null;
   let conflicts = 0;
@@ -457,8 +456,7 @@ async function syncOutboxUnlocked() {
    reason: failure ? 'retry_pending' : isolatedConflicts.length ? 'conflict' : activeRemaining.length ? 'pending' : 'synced',
    error: failure?.message || ''
   };
- })().finally(() => { outboxSyncPromise = null; });
- return outboxSyncPromise;
+ })();
 }
 
 
