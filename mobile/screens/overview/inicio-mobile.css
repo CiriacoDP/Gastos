@@ -1754,6 +1754,7 @@ body.privacy-mode .category-breakdown
   padding:0;
   translate:none;
   transform:none;
+  background:linear-gradient(145deg,rgba(20,31,46,.96),rgba(12,20,31,.94));
  }
 
  #overview .overview-sticky-shell>[data-header-profile] .brand{
