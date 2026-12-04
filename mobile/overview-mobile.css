@@ -5129,3 +5129,30 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay
 
 }
 
+
+
+/* Inspetor visual do perfil mobile — isolado do editor desktop. */
+#mobileVisualInspectorToggle{
+ position:fixed;z-index:2147483003;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));min-height:44px;padding:0 16px;
+ border:1px solid rgba(255,255,255,.2);border-radius:999px;background:var(--blue);color:#fff;
+ box-shadow:0 8px 26px rgba(0,0,0,.3);font:inherit;font-size:13px;font-weight:700;
+}
+#mobileVisualInspectorToggle[hidden],#mobileVisualInspectorPanel[hidden]{display:none!important}
+#mobileVisualInspectorPanel{
+ position:fixed;z-index:2147483002;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));
+ max-height:65dvh;overflow:auto;padding:14px;border:1px solid var(--sep);border-radius:18px;
+ background:var(--card);color:var(--ink);box-shadow:0 16px 48px rgba(0,0,0,.4);
+}
+.mvi-head,.mvi-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mvi-head{margin-bottom:10px;font-size:15px}
+.mvi-head button,.mvi-actions button{min-height:36px;padding:7px 11px;border:1px solid var(--sep);border-radius:9px;background:var(--fill);color:var(--ink);font:inherit}
+.mvi-head button{width:36px;font-size:22px}
+.mvi-target{margin-bottom:12px;padding:9px;border-radius:9px;background:var(--fill);font-size:11px;overflow-wrap:anywhere}
+.mvi-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mvi-fields label{display:grid;gap:4px;color:var(--mut);font-size:11px}
+.mvi-fields input{box-sizing:border-box;width:100%;min-width:0;height:36px;padding:6px 8px;border:1px solid var(--sep);border-radius:8px;background:var(--fill);color:var(--ink);font:inherit;font-size:13px}
+.mvi-actions{margin-top:12px}
+.mvi-actions [data-mvi-save]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.mvi-note{min-height:15px;margin:9px 0 0;color:var(--mut);font-size:11px}
+body.mobile-visual-inspection-active{cursor:crosshair}
+body.mobile-visual-inspection-active *{touch-action:manipulation}
