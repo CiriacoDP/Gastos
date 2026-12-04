@@ -890,10 +890,10 @@ body
 {padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 
 header.shell
-{width:calc(100% - 32px);margin:0 auto}
+{width:calc(100% - 48px);max-width:none;margin:0 auto;box-sizing:border-box}
 
 header .bar
-{justify-content:space-between}
+{justify-content:space-between;min-height:52px;align-items:center}
 
 header .brand
 {display:flex}
@@ -2243,7 +2243,7 @@ header .brand .status>.status-sync-pill svg
 
 header .bar
 {
- display:flex!important;align-items:center!important;justify-content:space-between!important;
+ display:flex!important;justify-content:space-between!important;
 }
 
 header .brand
@@ -2278,7 +2278,7 @@ header .header-actions .icon
 
 @media(max-width:979px){
 header .bar
-{align-items:flex-start!important;gap:10px!important}
+{gap:10px!important}
 
 header .brand
 {align-items:center!important;flex:1 1 0!important;min-width:0!important}
@@ -3300,12 +3300,6 @@ body.settings-detail-open
  body
 {padding-left:0!important;padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
 
- header.shell
-{width:calc(100% - 48px)!important;max-width:none!important;margin:0 auto!important;box-sizing:border-box!important}
-
- header .bar
-{justify-content:space-between!important;min-height:52px!important;align-items:center!important}
-
  header .brand
 {display:flex!important;align-items:center!important;gap:10px!important}
 
@@ -3349,8 +3343,7 @@ body
  body
 {width:100%!important;max-width:100%!important;overflow-x:clip!important}
 
- header.shell,
-main.shell
+ main.shell
 {margin-left:auto!important;margin-right:auto!important}
 
 
@@ -3365,9 +3358,6 @@ body
 
  body
 {padding-left:0!important;padding-right:0!important}
-
- header.shell
-{width:calc(100% - 48px)!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important}
 
 main.shell
 {width:calc(100% - 32px)!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important}
@@ -3776,7 +3766,6 @@ html.screen-reduce-motion *::after
   display:grid!important;
   grid-template-columns:50px minmax(0,1fr) auto!important;
   grid-template-rows:repeat(2,minmax(19px,auto))!important;
-  align-items:center!important;
   column-gap:12px!important;
   row-gap:4px!important;
   justify-content:initial!important;
@@ -3858,10 +3847,10 @@ html.screen-reduce-motion *::after
 
  header.shell
 {
-  position:sticky!important;
-  top:env(safe-area-inset-top,0px)!important;
-  z-index:11!important;
-  padding-top:0!important;
+  position:sticky;
+  top:env(safe-area-inset-top,0px);
+  z-index:11;
+  padding-top:0;
  }
 
 
@@ -4581,15 +4570,3 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay
 body.mobile-visual-inspection-active{cursor:crosshair}
 body.mobile-visual-inspection-active *{touch-action:manipulation}
 
-/* Geometria do cabeçalho inicial alinhada à barra iOS das telas secundárias. */
-@media(max-width:979px){
- header.shell{
-  width:calc(100% - 48px)!important;max-width:none!important;
-  margin-left:auto!important;margin-right:auto!important;
-  padding-left:0!important;padding-right:0!important;box-sizing:border-box!important;
- }
- header .bar{min-height:52px!important;align-items:center!important}
- header .brand-mark{align-self:center!important;margin:0!important}
- header .brand .status{align-self:center!important;margin:0!important}
- header .header-actions{align-self:center!important;margin:0!important}
-}
