@@ -1725,8 +1725,10 @@ body.privacy-mode .category-breakdown
 /* Cabeçalho Home mobile: edge-to-edge, conteúdo interno alinhado em 24px. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
  #overview .overview-sticky-shell{
-  position:sticky;top:env(safe-area-inset-top,0px);z-index:120;
-  width:100%;min-width:0;margin:0;padding:0;background:#0b111b;isolation:isolate;
+  position:sticky;top:env(safe-area-inset-top,0px);left:0;z-index:120;
+  box-sizing:border-box;width:100vw;max-width:none;min-width:0;
+  margin:0 0 0 calc(50% - 50vw);padding:0;
+  background:#0b111b;isolation:isolate;
   -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
  }
  #overview .overview-sticky-shell>[data-header-profile]{
