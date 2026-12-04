@@ -1279,6 +1279,7 @@ async function loadMainBranchUpdatedAt() {
 }
 
 function initAppUpdateChecker() {
+  loadMainBranchUpdatedAt();
   appUpdateDismissedVersion = '';
   setDisplayedVersionRows();
   const updatedAt = document.querySelector('[data-header-profile]')?.dataset.appUpdatedAt;
