@@ -2102,6 +2102,7 @@ function showAppUpdate(release){
  }
  if(APP_PROFILE==='mobile'){
   if(isMobileUpdatesViewActive())showMobileInlineUpdate(release);
+  $('updateOverlay').hidden=false;
   return;
  }
  showDesktopUpdateNotice();
