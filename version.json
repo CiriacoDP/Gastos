@@ -1,10 +1,11 @@
 {
-  "version": "2.24.34",
+  "version": "2.24.35",
   "desktop": "2.16.36",
   "mobile": "2.19.74",
   "ready": true,
   "releasedAt": "2026-12-04",
   "notes": [
+    "Grava Outbox e base local na mesma transação IndexedDB para edições, pagamentos e exclusões; restaura o estado anterior quando uma operação entra em conflito.",
     "Migra os registros dos caches mensais antigos para a base normalizada do IndexedDB sem sobrescrever registros locais existentes.",
     "Prioriza o IndexedDB na leitura mensal e registra edições e pagamentos localmente antes da sincronização remota.",
     "Cria uma base normalizada de lançamentos no IndexedDB, reaproveita os dados locais mesmo sem cache mensal e persiste as confirmações de sincronização.",
