@@ -387,6 +387,8 @@ function togglePaid_(d) {
 
 function remove_(d) {
   const ref = parseId_(d.id);
-  if (!ref) throw new Error('Lançamento não encontrado');
+  // Exclusão idempotente: reenvios da Outbox não falham se a linha já foi removida.
+  if (!ref) return { ok: true, deleted: false };
   ref.sheet.deleteRow(ref.row);
+  return { ok: true, deleted: true };
 }
