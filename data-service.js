@@ -846,12 +846,12 @@ async function sendRawDelete(id) {
  const hasPendingCreate = locallySavedEntries.has(key) || existing.some(operation =>
   operation.type === 'save' && String(operation.body.id || operation.body.uuid) === key
  );
+ const previousItem = Array.isArray(entries)
+  ? entries.find(item => String(item.id) === key)
+  : null;
  locallyDeletedEntries.add(key);
  if (Array.isArray(entries)) entries = entries.filter(item => String(item.id) !== key);
  try {
-  const previousItem = Array.isArray(entries)
-   ? entries.find(item => String(item.id) === key)
-   : null;
   await commitLocalOperation({
    operationId,
    type: 'delete',
@@ -865,7 +865,6 @@ async function sendRawDelete(id) {
   locallyDeletedEntries.delete(key);
   throw new Error('Não foi possível registrar a exclusão neste aparelho: ' + error.message);
  }
- try { await deleteLocalEntry(key); } catch (error) { console.error('[IndexedDB] Falha ao remover lançamento local:', error); }
  if (typeof window.__uiBridge?.notify === 'function') window.__uiBridge.notify('load');
  if (navigator.onLine === false) notifyOutboxQueued('delete');
  else void syncOutbox();
