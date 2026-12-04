@@ -24,12 +24,12 @@
  #settingsUpdates .update-ios-header .settings-back-button{
   position:relative;z-index:1;display:inline-flex;align-items:center;gap:3px;
   min-height:44px;padding:0;background:transparent;color:var(--blue);
-  font-size:16px!important;font-weight:500!important;
+  font-size:calc(16px * var(--screen-font-scale, 1))!important;font-weight:500!important;
  }
  #settingsUpdates .update-ios-header .settings-back-button svg{width:20px;height:20px}
  #settingsUpdates .update-compact-title{
   position:absolute;left:50%;top:50%;margin:0;
-  color:var(--ink);font-size:17px;font-weight:650;letter-spacing:-.25px;
+  color:var(--ink);font-size:calc(17px * var(--screen-font-scale, 1));font-weight:650;letter-spacing:-.25px;
   opacity:0;visibility:hidden;pointer-events:none;white-space:nowrap;
   transform:translate(-50%,6px);transition:opacity .14s linear,transform .14s linear;
  }
@@ -46,12 +46,12 @@
  }
  #settingsUpdates .settings-detail-intro .settings-detail-icon{display:none!important}
  #settingsUpdates #settingsUpdatesLargeTitle{
-  margin:0 0 8px!important;color:var(--ink);font-size:36px!important;
+  margin:0 0 8px!important;color:var(--ink);font-size:calc(36px * var(--screen-font-scale, 1))!important;
   line-height:1.08;font-weight:750;letter-spacing:-1.1px;
   will-change:opacity,transform;transition:opacity .1s linear,transform .1s linear;
  }
  #settingsUpdates .settings-detail-intro p{
-  max-width:36ch;margin:0!important;color:var(--mut);font-size:16px;line-height:1.45;
+  max-width:36ch;margin:0!important;color:var(--mut);font-size:calc(16px * var(--screen-font-scale, 1));line-height:1.45;
  }
  #settingsUpdates .model-update-card{margin:0 0 12px!important}
 }
