@@ -62,14 +62,17 @@ function monthLabel(m){
 }
 
 let pendingDeferredCheckMonth='';
-function shiftMonth(d){
+async function shiftMonth(d){
  const [y,mo]=month.split('-').map(Number);
  const dt=new Date(y,mo-1+d,1);
  month=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}`;
  pendingDeferredCheckMonth=month;
  saveCurrentMonth();
+ const targetMonth=month;
  entries=[];
-  load();
+ await load();
+ if(month!==targetMonth)return;
+ document.dispatchEvent(new CustomEvent('monthchange',{detail:{month}}));
 }
 
 /* Utilitários financeiros puros compartilhados pelos perfis. */
