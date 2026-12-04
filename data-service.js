@@ -518,7 +518,12 @@ async function dataServiceLoad(targetMonth, onCached) {
 
  const url = api();
  if (!url) {
-  if (cached) return { ...cached, offline: true };
+  if (cached) return {
+   ok: true, offline: true, cached: true, month: requestedMonth,
+   rows: mergeLocallySavedEntries(Array.isArray(cached.rows) ? cached.rows.slice() : [], requestedMonth),
+   exists: cached.exists !== false, hasBudget: !!cached.hasBudget, budget: cached.budget,
+   syncedAt: cached.savedAt ? new Date(cached.savedAt) : null
+  };
   return { ok: false, reason: 'missing_url', month: requestedMonth, rows: [], error: 'URL da planilha não configurada.' };
  }
  const result = await fetchMonthEntriesRaw(requestedMonth, url);
@@ -536,7 +541,12 @@ async function dataServiceLoad(targetMonth, onCached) {
     error: result.error
    };
   }
-  if (cached) return { ...cached, offline: true, error: result.error };
+  if (cached) return {
+   ok: true, offline: true, cached: true, month: requestedMonth,
+   rows: mergeLocallySavedEntries(Array.isArray(cached.rows) ? cached.rows.slice() : [], requestedMonth),
+   exists: cached.exists !== false, hasBudget: !!cached.hasBudget, budget: cached.budget,
+   syncedAt: cached.savedAt ? new Date(cached.savedAt) : null, error: result.error
+  };
   return { ok: false, reason: 'request_failed', month: requestedMonth, rows: [], error: result.error, status: result.status };
  }
  const d = result.raw;
