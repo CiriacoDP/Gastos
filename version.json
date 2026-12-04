@@ -1,10 +1,11 @@
 {
-  "version": "2.24.26",
+  "version": "2.24.27",
   "desktop": "2.16.34",
-  "mobile": "2.19.59",
+  "mobile": "2.19.60",
   "ready": true,
-  "releasedAt": "2026-12-03",
+  "releasedAt": "2026-12-04",
   "notes": [
+    "Exibe na tela Atualizações mobile a data e hora do commit mais recente da branch main, consultadas diretamente no GitHub.",
     "Migra o Service Worker para App Shell de produção com cache versionado, atualização sob confirmação e preservação dos dados locais.",
     "Padroniza as margens laterais das telas mobile e remove a animação de troca que provocava deslocamento e pulinho na navegação.",
     "Ajusta o cabeçalho da Visão geral mobile para ocupar a largura disponível, removendo o fundo do contêiner externo e preservando o comportamento sticky.",
