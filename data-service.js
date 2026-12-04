@@ -293,7 +293,8 @@ async function syncOutbox() {
      }
      continue;
     }
-    if (data?.ok === false || data?.success === false) {
+    const alreadyDeleted = operation.type === 'delete' && /não encontrado|not found/i.test(String(data?.error || data?.message || ''));
+    if ((data?.ok === false || data?.success === false) && !alreadyDeleted) {
      throw new Error(data.error || data.message || 'A planilha recusou a operação.');
     }
     await deleteOutboxOperation(operation.operationId);
@@ -504,7 +505,7 @@ function applyPendingPaymentChanges(rows) {
 function mergeLocallySavedEntries(rows, targetMonth) {
  const merged = rows.filter(row => !locallyDeletedEntries.has(String(row.id)));
  locallySavedEntries.forEach((item, key) => {
-  if (item.mes !== targetMonth) return;
+  if (locallyDeletedEntries.has(String(key)) || item.mes !== targetMonth) return;
   const index = merged.findIndex(row => String(row.id) === String(item.id));
   if (index >= 0) {
    merged[index] = item;
