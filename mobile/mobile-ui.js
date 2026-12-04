@@ -1001,7 +1001,42 @@ function categoryIconMarkup(category,isIncome=false){
 
 
 /* Inicialização dos eventos de tela, formulário, filtros e conexão. */
+
+/* Inspetor visual exclusivo do perfil mobile: seleção por toque e painel inferior. */
+function initMobileVisualDeveloperMode(){
+ if(window.__mobileVisualInspectorInitialized)return;
+ window.__mobileVisualInspectorInitialized=true;
+ const start=document.getElementById('developerInspectStart');
+ const status=document.getElementById('developerInspectStatus');
+ if(!start||!status)return;
+ const storageKey='gastos.mobile.visual-inspector.v1';
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem(storageKey)||'{}')||{};}catch(_){}
+ let active=false,selected=null;
+ const style=document.createElement('style');style.id='mobileVisualInspectorSaved';document.head.appendChild(style);
+ const renderSaved=()=>{style.textContent=Object.entries(saved).map(([selector,props])=>selector+'{'+Object.entries(props).map(([key,value])=>key+':'+value+'!important').join(';')+'}').join('\n');};
+ renderSaved();
+ const floating=document.createElement('button');
+ floating.id='mobileVisualInspectorToggle';floating.type='button';floating.textContent='Inspecionar';
+ floating.setAttribute('aria-label','Desativar inspeção visual');floating.hidden=true;document.body.appendChild(floating);
+ const panel=document.createElement('section');panel.id='mobileVisualInspectorPanel';panel.hidden=true;
+ panel.innerHTML='<div class="mvi-head"><strong>Inspeção visual</strong><button type="button" data-mvi-close aria-label="Fechar inspeção">×</button></div><div class="mvi-target" data-mvi-target>Toque em um elemento da tela</div><div class="mvi-fields"><label>Largura (px)<input data-prop="width" type="number" min="0"></label><label>Altura (px)<input data-prop="height" type="number" min="0"></label><label>Padding (px)<input data-prop="padding" type="text" placeholder="ex.: 12px"></label><label>Arredondamento (px)<input data-prop="border-radius" type="number" min="0"></label><label>Espaçamento (px)<input data-prop="gap" type="number" min="0"></label><label>Fonte (px)<input data-prop="font-size" type="number" min="0"></label></div><div class="mvi-actions"><button type="button" data-mvi-reset>Limpar seleção</button><button type="button" data-mvi-save>Salvar alterações</button></div><p class="mvi-note" aria-live="polite"></p>';
+ document.body.appendChild(panel);
+ const target=panel.querySelector('[data-mvi-target]'),note=panel.querySelector('.mvi-note');
+ const selectorFor=el=>{if(el.id)return '#'+CSS.escape(el.id);const parts=[];let node=el;while(node&&node.nodeType===1&&node!==document.body){let part=node.tagName.toLowerCase();if(node.classList.length)part+='.'+[...node.classList].filter(x=>!x.startsWith('mvi-')).slice(0,2).map(CSS.escape).join('.');const siblings=node.parentElement?[...node.parentElement.children].filter(x=>x.tagName===node.tagName):[];if(siblings.length>1)part+=':nth-of-type('+(siblings.indexOf(node)+1)+')';parts.unshift(part);node=node.parentElement;if(node?.id){parts.unshift('#'+CSS.escape(node.id));break;}}return parts.join('>');};
+ const showElement=el=>{selected=el;const selector=selectorFor(el),computed=getComputedStyle(el);target.textContent=selector;panel.querySelectorAll('[data-prop]').forEach(input=>{const prop=input.dataset.prop;const value=saved[selector]?.[prop]||computed.getPropertyValue(prop);input.value=prop==='padding'?value.replace(/\s*!important$/,''):parseFloat(value)||'';});panel.hidden=false;};
+ const stop=()=>{active=false;floating.hidden=true;panel.hidden=true;document.body.classList.remove('mobile-visual-inspection-active');start.textContent='Iniciar inspeção';status.textContent='A inspeção está desligada.';selected=null;};
+ start.addEventListener('click',()=>{active=!active;floating.hidden=!active;panel.hidden=true;document.body.classList.toggle('mobile-visual-inspection-active',active);start.textContent=active?'Encerrar inspeção':'Iniciar inspeção';floating.textContent=active?'Encerrar inspeção':'Inspecionar';status.textContent=active?'Inspeção ativa. Toque no elemento que deseja editar.':'A inspeção está desligada.';});
+ floating.addEventListener('click',stop);
+ panel.querySelector('[data-mvi-close]').addEventListener('click',()=>{panel.hidden=true;});
+ panel.querySelector('[data-mvi-reset]').addEventListener('click',()=>{selected=null;panel.hidden=true;note.textContent='Seleção limpa. Toque em outro elemento.';});
+ panel.querySelector('[data-mvi-save]').addEventListener('click',()=>{if(!selected)return;const selector=selectorFor(selected),props={};panel.querySelectorAll('[data-prop]').forEach(input=>{if(input.value.trim())props[input.dataset.prop]=input.dataset.prop==='padding'?input.value.trim():input.value.trim()+'px';});saved[selector]=props;localStorage.setItem(storageKey,JSON.stringify(saved));renderSaved();note.textContent='Alterações salvas neste aparelho.';});
+ panel.querySelectorAll('[data-prop]').forEach(input=>input.addEventListener('input',()=>{if(!selected)return;const prop=input.dataset.prop;selected.style.setProperty(prop,prop==='padding'?input.value:input.value+'px');}));
+ document.addEventListener('click',event=>{if(!active||panel.contains(event.target)||floating.contains(event.target)||start.contains(event.target))return;const el=event.target.closest('body *');if(!el||el===document.body||el.closest('#mobileVisualInspectorPanel,#mobileVisualInspectorToggle'))return;event.preventDefault();event.stopPropagation();showElement(el);},{capture:true});
+}
+
 window.initProfileUIBindings=function(){
+initMobileVisualDeveloperMode();
 initMobileEntryFormBindings();
 document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsOpen)));
 document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
