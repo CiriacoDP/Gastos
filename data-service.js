@@ -5,6 +5,7 @@ let paymentSyncTimer = null;
 let paymentSyncInFlight = false;
 let paymentQueueWritePromise = Promise.resolve();
 const locallySavedEntries = new Map();
+const locallyDeletedEntries = new Set();
 
 const OUTBOX_DB_NAME = 'meu-dinheiro-outbox-v1';
 const OUTBOX_DB_VERSION = 2;
@@ -125,6 +126,8 @@ function notifyOutboxQueued(type) {
   ? 'Sem internet. Alteração de pagamento salva no aparelho e será sincronizada.'
   : type === 'uploadDocument'
    ? 'Sem internet. Anexo salvo no aparelho e será enviado após a sincronização do lançamento.'
+   : type === 'delete'
+   ? 'Exclusão salva neste aparelho. Será sincronizada quando a conexão voltar.'
    : 'Sem internet. Lançamento salvo no aparelho. Sincronizaremos quando a conexão voltar.';
  setTimeout(() => notifyOutboxToast(message), 180);
 }
@@ -138,6 +141,7 @@ function operationIdFor(type, body) {
  if (type === 'save') return 'save:' + String(body.id || body.uuid);
  if (type === 'payment') return 'payment:' + String(body.id);
  if (type === 'uploadDocument') return 'document:' + String(body.documentId);
+ if (type === 'delete') return 'delete:' + String(body.id);
  return type + ':' + createEntryUuid();
 }
 
@@ -221,6 +225,8 @@ async function hydrateOutboxState() {
     expectedRevision: operation.body.expectedRevision,
     pagoEm: String(operation.body.pagoEm || '')
    });
+  } else if (operation.type === 'delete') {
+   locallyDeletedEntries.add(String(operation.body.id));
   } else if (operation.type === 'save') {
    const item = { ...operation.body };
    delete item.action;
@@ -294,6 +300,7 @@ async function syncOutbox() {
     pendingIds.delete(operation.operationId);
     if (operation.type === 'payment') pendingPaymentChanges.delete(String(operation.body.id));
     if (operation.type === 'save') locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
+    if (operation.type === 'delete') locallyDeletedEntries.delete(String(operation.body.id));
     sent++;
    } catch (error) {
     failure = error;
@@ -495,7 +502,7 @@ function applyPendingPaymentChanges(rows) {
 }
 
 function mergeLocallySavedEntries(rows, targetMonth) {
- const merged = rows.slice();
+ const merged = rows.filter(row => !locallyDeletedEntries.has(String(row.id)));
  locallySavedEntries.forEach((item, key) => {
   if (item.mes !== targetMonth) return;
   const index = merged.findIndex(row => String(row.id) === String(item.id));
@@ -672,22 +679,34 @@ async function sendRawDocumentUpload(payload) {
 
 async function sendRawDelete(id) {
  const url = api();
- if (!url) {
-  throw new Error('URL da planilha não configurada.');
+ if (!url) throw new Error('URL da planilha não configurada.');
+ const key = String(id);
+ const operationId = operationIdFor('delete', { id: key });
+ const existing = await getOutboxOperations();
+ const hasPendingCreate = locallySavedEntries.has(key) || existing.some(operation =>
+  operation.type === 'save' && String(operation.body.id || operation.body.uuid) === key
+ );
+ locallyDeletedEntries.add(key);
+ try {
+  await putOutboxOperation({
+   operationId,
+   type: 'delete',
+   url,
+   body: { action: 'delete', id: key },
+   dependencyId: hasPendingCreate ? 'save:' + key : '',
+   createdAt: Date.now(),
+   attempts: 0,
+   nextAttemptAt: 0,
+   lastError: ''
+  });
+ } catch (error) {
+  locallyDeletedEntries.delete(key);
+  throw new Error('Não foi possível registrar a exclusão neste aparelho: ' + error.message);
  }
- const response = await fetch(url, {
-  method: 'POST',
-  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-  body: JSON.stringify({ action: 'delete', id })
- });
- if (!response.ok) {
-  throw new Error('Erro HTTP ' + response.status + ' ao excluir uma ocorrência mensal.');
- }
- const data = await response.json();
- if (data?.ok === false || data?.success === false) {
-  throw new Error(data.error || data.message || 'A planilha recusou a exclusão.');
- }
- return data;
+ if (typeof window.__uiBridge?.notify === 'function') window.__uiBridge.notify('load');
+ if (navigator.onLine === false) notifyOutboxQueued('delete');
+ else void syncOutbox();
+ return { ok: true, queued: true, id: key };
 }
 
 async function fetchMonthRange(startMonth, endMonth) {
