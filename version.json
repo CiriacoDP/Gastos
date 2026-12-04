@@ -1,10 +1,11 @@
 {
-  "version": "2.24.33",
+  "version": "2.24.34",
   "desktop": "2.16.36",
   "mobile": "2.19.74",
   "ready": true,
   "releasedAt": "2026-12-04",
   "notes": [
+    "Migra os registros dos caches mensais antigos para a base normalizada do IndexedDB sem sobrescrever registros locais existentes.",
     "Prioriza o IndexedDB na leitura mensal e registra edições e pagamentos localmente antes da sincronização remota.",
     "Cria uma base normalizada de lançamentos no IndexedDB, reaproveita os dados locais mesmo sem cache mensal e persiste as confirmações de sincronização.",
     "Exibe novos lançamentos e aplica exclusões imediatamente na lista; sincroniza ambas as operações em segundo plano pela Outbox, com reenvio seguro.",
