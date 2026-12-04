@@ -1,7 +1,7 @@
 /* Perfil exclusivamente mobile. Nenhuma regra deste arquivo é aplicada ao desktop. */
 @media (max-width:979px){
 
-/* overview-version: 2.19.67 */
+/* overview-version: 2.19.68 */
 /* Estilos globais do perfil mobile: base, componentes e regras compartilhadas entre telas. */
 html,
 body
@@ -3301,10 +3301,10 @@ body.settings-detail-open
 {padding-left:0!important;padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
 
  header.shell
-{width:calc(100% - 32px)!important;margin:0 auto!important}
+{width:calc(100% - 48px)!important;max-width:none!important;margin:0 auto!important;box-sizing:border-box!important}
 
  header .bar
-{justify-content:space-between!important;min-height:40px!important}
+{justify-content:space-between!important;min-height:52px!important;align-items:center!important}
 
  header .brand
 {display:flex!important;align-items:center!important;gap:10px!important}
@@ -3366,7 +3366,9 @@ body
  body
 {padding-left:0!important;padding-right:0!important}
 
- header.shell,
+ header.shell
+{width:calc(100% - 48px)!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important}
+
 main.shell
 {width:calc(100% - 32px)!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important}
 
