@@ -28,7 +28,7 @@
 
 <script>
 (function(){
- const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
+ const mobile=window.matchMedia('(max-width:979px)').matches;
  const handoff=new URLSearchParams(location.search).has('_app_update');
  if(mobile&&handoff){
   document.documentElement.dataset.appUpdateHandoff='true';
@@ -58,7 +58,7 @@
  }
 
  const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
- const mobileQuery=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)');
+ const mobileQuery=window.matchMedia('(max-width:979px)');
  const profile=mobileQuery.matches?'mobile':'desktop';
  window.__appProfile=profile;
  window.__overviewProfile=profile;
