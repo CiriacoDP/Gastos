@@ -218,7 +218,8 @@ async function hydrateOutboxState() {
    pendingPaymentChanges.set(String(operation.body.id), {
     pago: !!operation.body.pago,
     expectedPaid: operation.body.expectedPaid,
-    expectedRevision: operation.body.expectedRevision
+    expectedRevision: operation.body.expectedRevision,
+    pagoEm: String(operation.body.pagoEm || '')
    });
   } else if (operation.type === 'save') {
    const item = { ...operation.body };
@@ -486,6 +487,7 @@ function applyPendingPaymentChanges(rows) {
   const item = rows.find(x => String(x.id) === String(id));
   if (!item) return;
   item.pago = !!(state && typeof state === 'object' ? state.pago : state);
+  if (state && typeof state === 'object') item.pagoEm = item.pago ? String(state.pagoEm || item.pagoEm || '') : '';
   if (state && typeof state === 'object' && state.expectedRevision !== undefined) {
    item.revision = Number(state.expectedRevision) + 1;
   }
@@ -513,7 +515,7 @@ function clearLocallySavedEntries(targetMonth) {
  });
 }
 
-async function queuePaymentChange(id, pago, expectedPaid, expectedRevision) {
+async function queuePaymentChange(id, pago, expectedPaid, expectedRevision, pagoEm) {
  const key = String(id);
  const previous = pendingPaymentChanges.get(key);
  const expected = previous && typeof previous === 'object'
@@ -522,7 +524,7 @@ async function queuePaymentChange(id, pago, expectedPaid, expectedRevision) {
  const revision = previous && typeof previous === 'object'
   ? previous.expectedRevision
   : Math.max(0, Number(expectedRevision) || 0);
- const state = { pago: !!pago, expectedPaid: expected, expectedRevision: revision };
+ const state = { pago: !!pago, expectedPaid: expected, expectedRevision: revision, pagoEm: pago ? String(pagoEm || new Date().toISOString()) : '' };
  pendingPaymentChanges.set(key, state);
  const currentEntry = Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null;
  if (currentEntry) currentEntry.revision = revision + 1;
@@ -531,7 +533,7 @@ async function queuePaymentChange(id, pago, expectedPaid, expectedRevision) {
   try {
    const dependency = locallySavedEntries.has(key) ? 'save:' + key : '';
    paymentQueueWritePromise = paymentQueueWritePromise.then(() => enqueueOutbox('payment', url, {
-    action: 'togglePaid', id: key, pago: !!pago,
+    action: 'togglePaid', id: key, pago: !!pago, pagoEm: state.pagoEm,
     ...(expected !== undefined ? { expectedPaid: !!expected } : {}),
     expectedRevision: revision
    }, dependency));
