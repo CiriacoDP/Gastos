@@ -1,10 +1,11 @@
 {
   "version": "2.24.28",
   "desktop": "2.16.35",
-  "mobile": "2.19.61",
+  "mobile": "2.19.62",
   "ready": true,
   "releasedAt": "2026-12-04",
   "notes": [
+    "Reduz a altura das pílulas de conexão e sincronização no cabeçalho da Visão geral mobile, mantendo textos e ícones alinhados à esquerda.",
     "Registra a data e hora da quitação na planilha e ordena as contas pagas da mais recente para a mais antiga, mantendo as pendentes acima, no Mobile e Desktop.",
     "Exibe na tela Atualizações mobile a data e hora do commit mais recente da branch main, consultadas diretamente no GitHub.",
     "Migra o Service Worker para App Shell de produção com cache versionado, atualização sob confirmação e preservação dos dados locais.",
