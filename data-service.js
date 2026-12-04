@@ -160,6 +160,24 @@ async function putOutboxOperation(operation) {
  return operation;
 }
 
+async function commitLocalOperation(operation, localEntry, deleteEntryId) {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction([OUTBOX_STORE_NAME, LOCAL_ENTRY_STORE_NAME], 'readwrite');
+  tx.objectStore(OUTBOX_STORE_NAME).put(operation);
+  const entriesStore = tx.objectStore(LOCAL_ENTRY_STORE_NAME);
+  if (localEntry?.id && localEntry?.mes) {
+   entriesStore.put({ ...localEntry, id: String(localEntry.id), mes: String(localEntry.mes) });
+  }
+  if (deleteEntryId !== undefined && deleteEntryId !== null) {
+   entriesStore.delete(String(deleteEntryId));
+  }
+  tx.oncomplete = () => resolve(true);
+  tx.onerror = () => reject(tx.error || new Error('Não foi possível confirmar a operação local.'));
+  tx.onabort = () => reject(tx.error || new Error('Operação local cancelada.'));
+ });
+}
+
 async function deleteOutboxOperation(operationId) {
  await outboxTransaction('readwrite', store => store.delete(operationId));
 }
@@ -231,17 +249,22 @@ async function requestWithOutbox(url, body, type, dependencyId) {
  if (type === 'save') {
   try {
    const operationId = operationIdFor(type, body);
-   await putOutboxOperation({
+   const previousItem = Array.isArray(entries)
+    ? entries.find(item => String(item.id) === String(body.id || body.uuid))
+    : null;
+   const operation = {
     operationId, type, url, body, dependencyId: dependencyId || '',
+    previousItem: previousItem ? { ...previousItem } : null,
     createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
-   });
+   };
+   let localItem = null;
    if (body.id && body.mes) {
-    const localItem = { ...body };
+    localItem = { ...body };
     ['action', 'uuid', 'expectedFingerprint', 'expectedRevision', 'isCreate'].forEach(key => delete localItem[key]);
     localItem.revision = Number(body.expectedRevision ?? body.revision ?? 0) + (body.isCreate ? 0 : 1);
-    await putLocalEntry(localItem);
-    locallySavedEntries.set(String(localItem.id), localItem);
    }
+   await commitLocalOperation(operation, localItem); 
+   if (localItem) locallySavedEntries.set(String(localItem.id), localItem);
    if (navigator.onLine === false) notifyOutboxQueued(type);
    else void syncOutbox();
    return { ok: true, queued: true, data: { ok: true, queued: true, id: body.id || body.uuid || '' } };
@@ -358,6 +381,12 @@ async function syncOutbox() {
       locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
      } else if (operation.type === 'payment') {
       pendingPaymentChanges.delete(String(operation.body.id));
+     }
+     try {
+      if (operation.previousItem) await putLocalEntry(operation.previousItem);
+      else if (operation.type === 'save' && operation.body.isCreate) await deleteLocalEntry(operation.body.id || operation.body.uuid);
+     } catch (restoreError) {
+      console.error('[IndexedDB] Falha ao restaurar estado anterior após conflito:', restoreError);
      }
      await putOutboxOperation({
       ...operation,
@@ -663,11 +692,18 @@ async function queuePaymentChange(id, pago, expectedPaid, expectedRevision, pago
  if (url) {
   try {
    const dependency = locallySavedEntries.has(key) ? 'save:' + key : '';
-   paymentQueueWritePromise = paymentQueueWritePromise.then(() => enqueueOutbox('payment', url, {
-    action: 'togglePaid', id: key, pago: !!pago, pagoEm: state.pagoEm,
-    ...(expected !== undefined ? { expectedPaid: !!expected } : {}),
-    expectedRevision: revision
-   }, dependency));
+   const paymentBody = {
+   action: 'togglePaid', id: key, pago: !!pago, pagoEm: state.pagoEm,
+   ...(expected !== undefined ? { expectedPaid: !!expected } : {}),
+   expectedRevision: revision
+  };
+  const previousItem = currentEntry ? { ...currentEntry, pago: !!expected, revision } : null;
+  const paymentOperation = {
+   operationId: operationIdFor('payment', paymentBody), type: 'payment', url,
+   body: paymentBody, dependencyId: dependency,
+   previousItem, createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
+  };
+  paymentQueueWritePromise = paymentQueueWritePromise.then(() => commitLocalOperation(paymentOperation, currentEntry));
    await paymentQueueWritePromise;
   } catch (error) {
    paymentQueueWritePromise = Promise.resolve();
@@ -814,17 +850,18 @@ async function sendRawDelete(id) {
  locallyDeletedEntries.add(key);
  if (Array.isArray(entries)) entries = entries.filter(item => String(item.id) !== key);
  try {
-  await putOutboxOperation({
+  const previousItem = Array.isArray(entries)
+   ? entries.find(item => String(item.id) === key)
+   : null;
+  await commitLocalOperation({
    operationId,
    type: 'delete',
    url,
    body: { action: 'delete', id: key },
    dependencyId: hasPendingCreate ? 'save:' + key : '',
-   createdAt: Date.now(),
-   attempts: 0,
-   nextAttemptAt: 0,
-   lastError: ''
-  });
+   previousItem: previousItem ? { ...previousItem } : null,
+   createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
+  }, null, key);
  } catch (error) {
   locallyDeletedEntries.delete(key);
   throw new Error('Não foi possível registrar a exclusão neste aparelho: ' + error.message);
