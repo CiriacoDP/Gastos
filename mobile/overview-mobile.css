@@ -1,7 +1,7 @@
 /* Perfil exclusivamente mobile. Nenhuma regra deste arquivo é aplicada ao desktop. */
 @media (max-width:979px){
 
-/* overview-version: 2.19.68 */
+/* overview-version: 2.19.69 */
 /* Estilos globais do perfil mobile: base, componentes e regras compartilhadas entre telas. */
 html,
 body
@@ -28,7 +28,7 @@ body
 {width:min(100% - 32px,1100px);margin:auto}
 
 .bar
-{display:flex;justify-content:space-between;align-items:center;min-height:40px}
+{display:flex;justify-content:space-between;align-items:center}
 
 .brand
 {display:flex;align-items:center;gap:10px}
