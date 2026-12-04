@@ -3,7 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#f2f2f7" id="appThemeColor">
+<style>
+html,body{margin:0;min-height:100%;background:#f2f2f7;color:#17191d}
+@media(prefers-color-scheme:dark){html,body{background:#000;color:#fff}}
+html[data-theme="dark"],html[data-theme="dark"] body{background:#000;color:#fff}
+html[data-theme="light"],html[data-theme="light"] body{background:#f2f2f7;color:#17191d}
+#appStartup{position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;background:#f2f2f7;color:#17191d;font:600 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:opacity .16s ease}
+@media(prefers-color-scheme:dark){#appStartup{background:#000;color:#fff}}
+html[data-theme="dark"] #appStartup{background:#000;color:#fff}
+html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
+#appStartup[hidden]{display:none}
+#appStartup .startup-mark{width:46px;height:46px;border-radius:14px;object-fit:cover}
+#appStartup .startup-spinner{width:20px;height:20px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:startupSpin .7s linear infinite;opacity:.65}
+@keyframes startupSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#appStartup .startup-spinner{animation:none}}
+</style>
 
 <meta name="app-version" content="2.24.29">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -37,6 +52,11 @@
 })();
 </script>
 
+<div id="appStartup" role="status" aria-live="polite">
+ <img class="startup-mark" src="./assets/app-icon.png" alt="">
+ <span>Preparando seu aplicativo…</span>
+ <span class="startup-spinner" aria-hidden="true"></span>
+</div>
 <main class="shell">
  <section class="view active" id="overview"></section>
  <section class="view" id="income"></section>
@@ -382,7 +402,8 @@
   loadStage='inicialização do aplicativo';
   const app=document.createElement('script');
   app.src='./app.js?v='+styleVersion;
-  app.onerror=()=>setTargetsMessage('Não foi possível iniciar o aplicativo. Atualize a página.');
+  app.onerror=()=>{setTargetsMessage('Não foi possível iniciar o aplicativo. Atualize a página.');const startup=document.getElementById('appStartup');if(startup){startup.querySelector('span').textContent='Não foi possível iniciar. Atualize a página.';startup.querySelector('.startup-spinner')?.remove();}};
+  app.onload=()=>{const startup=document.getElementById('appStartup');if(startup){startup.hidden=true;startup.remove();}};
   document.body.appendChild(app);
  }catch(error){
   console.error('[Gastos] Falha durante '+loadStage,error);
