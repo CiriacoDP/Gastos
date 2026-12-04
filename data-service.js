@@ -463,7 +463,10 @@ async function syncOutboxUnlocked() {
 async function syncOutbox() {
  if (outboxSyncPromise) return outboxSyncPromise;
  if (navigator.onLine === false) return { ok: false, sent: 0, reason: 'offline' };
- if (!navigator.locks?.request) return syncOutboxUnlocked();
+ if (!navigator.locks?.request) {
+  outboxSyncPromise = syncOutboxUnlocked().finally(() => { outboxSyncPromise = null; });
+  return outboxSyncPromise;
+ }
  outboxSyncPromise = navigator.locks.request(
   'gastos-offline-outbox-sync',
   { mode: 'exclusive', ifAvailable: true },
