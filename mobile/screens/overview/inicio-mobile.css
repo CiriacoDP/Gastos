@@ -1722,273 +1722,101 @@ body.privacy-mode .category-breakdown
 
 
 
-/* Cabeçalho da Visão geral mobile: composição compacta e segura para iPhone. */
+/* Cabeçalho Home mobile: edge-to-edge, conteúdo interno alinhado em 24px. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
-
+ #overview .overview-sticky-shell{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:120;
+  width:100%;min-width:0;margin:0;padding:0;background:#0b111b;isolation:isolate;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+ }
  #overview .overview-sticky-shell>[data-header-profile]{
-  position:relative;
-  isolation:isolate;
-  box-sizing:border-box;
-  min-width:0;
-  padding:12px 12px 14px;
-  border:1px solid rgba(150,180,215,.16);
-  border-radius:18px;
-  background:linear-gradient(145deg,rgba(20,31,46,.96),rgba(12,20,31,.94));
-  box-shadow:0 12px 28px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.045);
-  -webkit-backdrop-filter:blur(18px);
-  backdrop-filter:blur(18px);
+  position:relative;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:12px 24px;
+  border:0;border-bottom:1px solid rgba(255,255,255,.07);border-radius:0;
+  background:linear-gradient(180deg,#101a28 0%,#0b111b 100%);box-shadow:none;isolation:isolate;
  }
-
  #overview .overview-sticky-shell>[data-header-profile]>.bar{
-  display:grid;
-  grid-template-columns:42px minmax(0,1fr) auto;
-  grid-template-rows:auto auto;
-  align-items:center;
-  column-gap:9px;
-  row-gap:5px;
-  width:100%;
-  min-width:0;
-  min-height:0;
-  height:auto;
-  margin:0;
-  padding:0;
-  translate:none;
-  transform:none;
-  background:linear-gradient(145deg,rgba(20,31,46,.96),rgba(12,20,31,.94));
+  display:block;position:relative;width:100%;min-width:0;min-height:58px;height:auto;
+  margin:0;padding:0;background:transparent;transform:none;translate:none;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .brand{
-  display:contents;
+ #overview .overview-sticky-shell .header-dynamic-slot{
+  position:relative;width:100%;min-width:0;min-height:58px;overflow:hidden;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .brand-mark{
-  grid-column:1;
-  grid-row:1 / 3;
-  align-self:center;
-  width:42px;
-  height:42px;
-  min-width:42px;
-  margin:0;
-  border-radius:13px;
-  overflow:hidden;
+ #overview .overview-sticky-shell .header-layer-a,
+ #overview .overview-sticky-shell .header-layer-b{
+  position:absolute;inset:0;display:flex;align-items:center;min-width:0;
+  transition:opacity .3s ease-out,transform .3s ease-out;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .brand>div:last-child{
-  display:contents;
+ #overview .overview-sticky-shell .header-layer-a{
+  justify-content:space-between;gap:12px;opacity:1;transform:translateY(0);pointer-events:auto;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .brand-name{
-  grid-column:2;
-  grid-row:1;
-  display:flex;
-  align-items:center;
-  min-width:0;
-  margin:0;
-  color:var(--ink);
-  font-size:15px;
-  line-height:1.2;
-  font-weight:750;
-  letter-spacing:-.25px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
+ #overview .overview-sticky-shell .brand{
+  display:flex;align-items:center;flex:1 1 auto;gap:10px;min-width:0;margin:0;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .mobile-app-version{
-  flex:0 0 auto;
-  margin-left:6px;
-  color:var(--mut);
-  font-size:9px;
-  font-weight:650;
+ #overview .overview-sticky-shell .brand-mark{
+  flex:0 0 38px;width:38px;height:38px;min-width:38px;margin:0;border-radius:12px;overflow:hidden;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status{
-  grid-column:2;
-  grid-row:2;
-  display:flex;
-  flex-direction:column;
-  align-items:stretch;
-  gap:4px;
-  width:100%;
-  min-width:0;
-  max-width:100%;
-  margin:0;
-  padding:0;
-  overflow:hidden;
-  color:var(--mut);
-  font-size:10px;
-  line-height:1.2;
+ #overview .overview-sticky-shell .brand-copy{
+  display:flex;flex-direction:column;flex:1 1 auto;gap:6px;min-width:0;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-pill{
-  display:flex;
-  align-items:center;
-  gap:6px;
-  box-sizing:border-box;
-  width:100%;
-  min-width:0;
-  min-height:26px;
-  margin:0;
-  padding:4px 10px;
-  border:1px solid var(--sep);
-  border-radius:999px;
-  background:rgba(255,255,255,.035);
-  white-space:nowrap;
-  overflow:hidden;
+ #overview .overview-sticky-shell .brand-name{
+  display:flex;align-items:center;min-width:0;margin:0;color:var(--ink);
+  font-size:14px;line-height:1.15;font-weight:750;letter-spacing:-.2px;white-space:nowrap;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-pill span{
-  display:block;
-  flex:1 1 auto;
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+ #overview .overview-sticky-shell .mobile-app-version{
+  flex:0 0 auto;margin-left:5px;color:var(--mut);font-size:9px;font-weight:650;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-pill i{
-  display:block;
-  flex:0 0 6px;
-  width:6px;
-  height:6px;
+ #overview .overview-sticky-shell .status{
+  display:flex;min-width:0;max-width:100%;margin:0;padding:0;color:var(--mut);font-size:10px;line-height:1.2;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-sync-pill svg{
-  display:block;
-  flex:0 0 12px;
-  width:12px;
-  height:12px;
-  margin:0;
-  stroke:currentColor;
-  stroke-width:1.8;
-  stroke-linecap:round;
-  stroke-linejoin:round;
+ #overview .overview-sticky-shell .status-pill{
+  display:flex;align-items:center;gap:7px;box-sizing:border-box;width:auto;max-width:100%;min-width:0;
+  min-height:25px;margin:0;padding:4px 9px;border:1px solid rgba(143,169,198,.2);
+  border-radius:999px;background:rgba(255,255,255,.045);white-space:nowrap;overflow:hidden;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .header-actions{
-  grid-column:3;
-  grid-row:1 / 3;
-  display:flex;
-  align-items:center;
-  align-self:center;
-  justify-content:flex-end;
-  gap:7px;
-  min-width:0;
-  margin:0;
-  padding:0;
+ #overview .overview-sticky-shell .status-pill span{
+  display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .header-actions .icon{
-  display:grid;
-  place-items:center;
-  flex:0 0 38px;
-  width:38px;
-  height:38px;
-  margin:0;
-  padding:0;
-  border:1px solid var(--sep);
-  border-radius:12px;
-  background:rgba(255,255,255,.045);
-  color:var(--ink);
-  font-size:19px;
-  line-height:1;
+ #overview .overview-sticky-shell .status-pill i{
+  display:block;flex:0 0 7px;width:7px;height:7px;border-radius:50%;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .privacy-toggle svg{
-  width:19px;
-  height:19px;
+ #overview .overview-sticky-shell .status-separator{display:none}
+ #overview .overview-sticky-shell #headerDateText{color:var(--mut);font-variant-numeric:tabular-nums}
+ #overview .overview-sticky-shell .status-sync-source{display:none}
+ #overview .overview-sticky-shell .header-actions{
+  display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:6px;min-width:0;margin:0;padding:0;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status.syncing .status-sync-pill svg{
-  animation:status-sync-spin .85s linear infinite;
-  transform-origin:50% 50%;
+ #overview .overview-sticky-shell .header-actions .icon{
+  display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;margin:0;padding:0;
+  border:1px solid rgba(143,169,198,.2);border-radius:11px;background:rgba(255,255,255,.045);
+  color:var(--ink);font-size:19px;line-height:1;
  }
-
- /* Duas pílulas de status com hierarquia e espaçamento consistentes. */
- #overview .overview-sticky-shell>[data-header-profile] .status{
-  gap:6px;
-  font-size:11px;
-  line-height:1.25;
+ #overview .overview-sticky-shell .privacy-toggle svg{width:18px;height:18px}
+ #overview .overview-sticky-shell .header-layer-b{
+  justify-content:space-between;gap:12px;padding:0;opacity:0;transform:translateY(1rem);pointer-events:none;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-pill{
-  min-height:32px;
-  padding:6px 12px;
-  gap:8px;
-  border:1px solid rgba(143,169,198,.22);
-  border-radius:999px;
-  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035));
-  box-shadow:inset 0 1px rgba(255,255,255,.035);
+ #overview .overview-sticky-shell .floating-month-label{
+  flex:1 1 auto;min-width:0;color:var(--ink);font-size:15px;font-weight:700;line-height:1.2;
+  text-align:center;white-space:nowrap;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-pill:first-child{
-  justify-content:space-between;
+ #overview .overview-sticky-shell .floating-month-prev,
+ #overview .overview-sticky-shell .floating-month-next{
+  display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;margin:0;padding:0;
+  border:1px solid rgba(143,169,198,.2);border-radius:12px;background:rgba(255,255,255,.055);
+  color:var(--ink);font-size:25px;line-height:1;cursor:pointer;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-pill:first-child .status-separator{
-  display:none;
+ #overview .overview-sticky-shell.show-floating>[data-header-profile]{
+  background:#0d1521;box-shadow:0 10px 26px rgba(0,0,0,.24);
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-pill:first-child #statusText{
-  flex:1 1 auto;
+ #overview .overview-sticky-shell.show-floating .header-layer-a{
+  opacity:0;transform:translateY(-1rem);pointer-events:none;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-pill:first-child #headerDateText{
-  flex:0 0 auto;
-  margin-left:auto;
-  color:var(--mut);
-  text-align:right;
+ #overview .overview-sticky-shell.show-floating .header-layer-b{
+  opacity:1;transform:translateY(0);pointer-events:auto;
  }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-pill i{
-  flex-basis:8px;
-  width:8px;
-  height:8px;
-  border-radius:50%;
-  box-shadow:0 0 0 3px rgba(34,197,94,.12);
- }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-sync-pill{
-  justify-content:flex-start;
- }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-sync-pill span{
-  flex:1 1 auto;
-  color:var(--mut);
- }
-
- #overview .overview-sticky-shell>[data-header-profile] .status-sync-pill svg{
-  flex-basis:14px;
-  width:14px;
-  height:14px;
-  opacity:.85;
- }
-
-
 }
-
-@media(max-width:360px){
- #overview .overview-sticky-shell>[data-header-profile]{
-  padding:10px 9px 12px;
- }
- #overview .overview-sticky-shell>[data-header-profile]>.bar{
-  grid-template-columns:38px minmax(0,1fr) auto;
-  column-gap:7px;
- }
- #overview .overview-sticky-shell>[data-header-profile] .brand-mark{
-  width:38px;
-  height:38px;
-  min-width:38px;
- }
- #overview .overview-sticky-shell>[data-header-profile] .header-actions{
-  gap:5px;
- }
- #overview .overview-sticky-shell>[data-header-profile] .header-actions .icon{
-  flex-basis:34px;
-  width:34px;
-  height:34px;
-  border-radius:11px;
- }
+@media(prefers-reduced-motion:reduce){
+ #overview .overview-sticky-shell .header-layer-a,
+ #overview .overview-sticky-shell .header-layer-b{transition:none}
 }
 
 /* Visão geral mobile — cards alinhados, legíveis e consistentes. */
@@ -2248,102 +2076,4 @@ body.privacy-mode .category-breakdown
 
 }
 
-/* Cabeçalho compacto da Home mobile: alternância entre status e seletor mensal original. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
- #overview .overview-sticky-shell{
-  position:sticky;
-  top:env(safe-area-inset-top,0px);
-  z-index:120;
-  width:100%;
-  min-width:0;
-  background:var(--bg);
-  isolation:isolate;
-  -webkit-backdrop-filter:blur(18px);
-  backdrop-filter:blur(18px);
- }
 
- #overview .overview-sticky-shell>[data-header-profile]{
-  position:relative;
-  box-sizing:border-box;
-  width:calc(100% - 48px);
-  min-width:0;
-  min-height:52px;
-  margin-inline:24px;
-  margin-block-end:18px;
-  transition:background-color .3s ease-out,box-shadow .3s ease-out;
- }
-
- #overview .overview-sticky-shell>[data-header-profile] .status,
- #overview .overview-sticky-shell>[data-header-profile] .brand-mark,
- #overview .overview-sticky-shell>[data-header-profile] .brand-name,
- #overview .overview-sticky-shell>[data-header-profile] .header-actions,
- #overview .overview-sticky-shell .months{
-  transition:opacity .3s ease-out,transform .3s ease-out;
- }
-
- #overview .overview-sticky-shell .months{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  min-height:52px;
-  opacity:1;
-  pointer-events:auto;
-  transform:translateY(0);
- }
-
- #overview .overview-sticky-shell.show-floating>[data-header-profile]{
-  background:#0e151f;
-  box-shadow:0 12px 28px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.045);
- }
-
- #overview .overview-sticky-shell.show-floating>[data-header-profile] .status,
- #overview .overview-sticky-shell.show-floating>[data-header-profile] .brand-mark,
- #overview .overview-sticky-shell.show-floating>[data-header-profile] .brand-name,
- #overview .overview-sticky-shell.show-floating>[data-header-profile] .header-actions{
-  opacity:0;
-  pointer-events:none;
-  transform:translateY(-8px);
- }
-
- #overview .overview-sticky-shell.show-floating .months{
-  position:absolute;
-  top:0;
-  left:24px;
-  right:24px;
-  z-index:6;
-  display:flex;
-  align-items:center;
-  min-height:52px;
-  margin:0;
-  padding:0 2px;
-  opacity:1;
-  pointer-events:auto;
-  transform:translateY(0);
- }
-
- #overview .overview-sticky-shell.show-floating .months button{
-  pointer-events:auto;
- }
-
- #overview #floatingMonthText{
-  position:absolute;
-  width:1px;
-  height:1px;
-  padding:0;
-  margin:-1px;
-  overflow:hidden;
-  clip:rect(0,0,0,0);
-  white-space:nowrap;
-  border:0;
- }
-}
-
-@media(prefers-reduced-motion:reduce){
- #overview .overview-sticky-shell>[data-header-profile] .status,
- #overview .overview-sticky-shell>[data-header-profile] .brand-mark,
- #overview .overview-sticky-shell>[data-header-profile] .brand-name,
- #overview .overview-sticky-shell>[data-header-profile] .header-actions,
- #overview .overview-sticky-shell .months{
-  transition:none;
- }
-}
