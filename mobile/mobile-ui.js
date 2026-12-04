@@ -1610,7 +1610,7 @@ window.isEntrySheetOpen=()=>!$('overlay').hidden;
 function setStatus(t,ok){
  const syncing=/atualizando|sincronizando/i.test(t);
  $('statusText').textContent=ok?'Conectada':t;
- $('headerDateText').textContent=new Date().toLocaleDateString('pt-BR');
+ $('headerDateText').textContent=new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
  $('status').className='status'+(ok?'':' off')+(syncing?' syncing':'');
  if(syncing)$('headerLastSyncText').textContent='Sincronizando...';
  if($('sidebarStatusText'))$('sidebarStatusText').textContent=t;
@@ -2323,46 +2323,40 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
  }
 }
 
-/* Cabeçalho compacto da Home mobile: mantém o seletor mensal original e seus controles. */
+/* Cabeçalho dinâmico da Home mobile: alterna as camadas sem mover o seletor inline. */
 if(window.__appProfile==='mobile'&&!window.__mobileFloatingMonthInitialized){
  window.__mobileFloatingMonthInitialized=true;
-
  const stickyShell=document.querySelector('#overview .overview-sticky-shell');
  const header=stickyShell?.querySelector('[data-header-profile]');
- const months=document.querySelector('#overview .months');
- const monthLabel=months?.querySelector('.monthLabel');
- const floatingText=header?.querySelector('#floatingMonthText');
-
- if(stickyShell&&header&&months&&monthLabel&&floatingText){
-  const updateMonthText=()=>{
-   floatingText.textContent=monthLabel.textContent.trim();
+ const inlineMonths=document.querySelector('#overview > .months');
+ const inlineLabel=inlineMonths?.querySelector('.monthLabel');
+ const layerB=header?.querySelector('.header-layer-b');
+ const layerBLabel=layerB?.querySelector('.floating-month-label');
+ const prevButton=layerB?.querySelector('.floating-month-prev');
+ const nextButton=layerB?.querySelector('.floating-month-next');
+ if(stickyShell&&header&&inlineMonths&&inlineLabel&&layerB&&layerBLabel){
+  const syncLayerBLabel=selectedMonth=>{
+   const currentText=inlineLabel.textContent.trim();
+   layerBLabel.textContent=currentText||(selectedMonth&&typeof monthLabel==='function'?monthLabel(selectedMonth):'');
   };
-
-  updateMonthText();
-
-  const monthObserver=new MutationObserver(updateMonthText);
-  monthObserver.observe(monthLabel,{
-   childList:true,
-   characterData:true,
-   subtree:true
-  });
-
-  let monthsDocumentTop=months.getBoundingClientRect().top+window.scrollY;
-
+  syncLayerBLabel();
+  document.addEventListener('monthchange',event=>syncLayerBLabel(event.detail?.month));
+  prevButton?.addEventListener('click',()=>shiftMonth(-1));
+  nextButton?.addEventListener('click',()=>shiftMonth(1));
+  let framePending=false;
   const updateFloatingState=()=>{
-   const selectorTop=monthsDocumentTop-window.scrollY;
+   const monthsTop=inlineMonths.getBoundingClientRect().top;
    const headerBottom=header.getBoundingClientRect().bottom;
-   stickyShell.classList.toggle('show-floating',selectorTop<=headerBottom+12);
+   stickyShell.classList.toggle('show-floating',monthsTop<=headerBottom+1);
+   framePending=false;
   };
-
-  const updateAfterResize=()=>{
-   stickyShell.classList.remove('show-floating');
-   monthsDocumentTop=months.getBoundingClientRect().top+window.scrollY;
-   updateFloatingState();
+  const scheduleFloatingState=()=>{
+   if(framePending)return;
+   framePending=true;
+   window.requestAnimationFrame(updateFloatingState);
   };
-
-  window.addEventListener('scroll',updateFloatingState,{passive:true});
-  window.addEventListener('resize',updateAfterResize);
+  window.addEventListener('scroll',scheduleFloatingState,{passive:true});
+  window.addEventListener('resize',scheduleFloatingState,{passive:true});
   updateFloatingState();
  }
 }
