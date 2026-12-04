@@ -238,8 +238,10 @@ function notifyOutboxQueued(type) {
 }
 
 function isRetryableNetworkError(error) {
+ const status = Number(error?.status || 0);
  return navigator.onLine === false || error?.name === 'TypeError' ||
-  error?.retryable === true;
+  error?.retryable === true || status === 408 || status === 425 ||
+  status === 429 || status >= 500;
 }
 
 function operationIdFor(type, body) {
@@ -381,8 +383,9 @@ async function syncOutboxUnlocked() {
   let hadConflict = false;
   const operations = await getOutboxOperations();
   const pendingIds = new Set(operations.map(operation => operation.operationId));
+  let permanentFailures = 0;
   for (const operation of operations) {
-   if (operation.status === 'conflict') continue;
+   if (operation.status === 'conflict' || operation.status === 'failed') continue;
    if (operation.nextAttemptAt && operation.nextAttemptAt > Date.now()) continue;
    if (operation.dependencyId && pendingIds.has(operation.dependencyId)) continue;
    try {
@@ -393,6 +396,7 @@ async function syncOutboxUnlocked() {
     });
     if (!response.ok) {
      const error = new Error('HTTP ' + response.status);
+     error.status = response.status;
      error.retryable = response.status >= 500;
      throw error;
     }
@@ -449,35 +453,59 @@ async function syncOutboxUnlocked() {
     }
     sent++;
    } catch (error) {
-    failure = error;
-    const attempts = Number(operation.attempts || 0) + 1;
+    if (isRetryableNetworkError(error)) {
+     failure = error;
+     const attempts = Number(operation.attempts || 0) + 1;
+     await putOutboxOperation({
+      ...operation,
+      attempts,
+      lastError: error?.message || String(error),
+      nextAttemptAt: Date.now() + Math.min(15 * 60 * 1000, 1000 * Math.pow(2, Math.min(attempts, 9)))
+     });
+     break;
+    }
+
+    // Recusas permanentes ficam preservadas para revisão, mas não entram
+    // novamente no ciclo automático de sincronização.
+    permanentFailures++;
     await putOutboxOperation({
      ...operation,
-     attempts,
+     status: 'failed',
+     failedAt: Date.now(),
+     failureCode: error?.status || error?.code || 'PERMANENT_REJECTION',
+     failureNotified: true,
      lastError: error?.message || String(error),
-     nextAttemptAt: Date.now() + Math.min(15 * 60 * 1000, 1000 * Math.pow(2, Math.min(attempts, 9)))
+     nextAttemptAt: 0
     });
-    break;
+    notifyOutboxToast(
+     'Uma operação offline foi recusada pela planilha e ficou preservada para revisão: ' +
+      (error?.message || 'erro permanente.'),
+     true
+    );
    }
   }
   if ((sent || hadConflict) && typeof load === 'function' && api()) {
    await load();
   }
   const remaining = await getOutboxOperations();
-  const activeRemaining = remaining.filter(operation => operation.status !== 'conflict');
+  const activeRemaining = remaining.filter(operation =>
+   operation.status !== 'conflict' && operation.status !== 'failed'
+  );
   const isolatedConflicts = remaining.filter(operation => operation.status === 'conflict');
+  const failedOperations = remaining.filter(operation => operation.status === 'failed');
   if (failure) {
    notifyOutboxToast('Não foi possível sincronizar alguns dados. Tentaremos novamente.', true);
-  } else if (sent > 0 && activeRemaining.length === 0 && isolatedConflicts.length === 0) {
+  } else if (sent > 0 && activeRemaining.length === 0 && isolatedConflicts.length === 0 && failedOperations.length === 0) {
    outboxOfflineToastPending = false;
    notifyOutboxToast('Dados sincronizados com sucesso!');
   }
   return {
-   ok: !failure && activeRemaining.length === 0 && isolatedConflicts.length === 0,
+   ok: !failure && activeRemaining.length === 0 && isolatedConflicts.length === 0 && failedOperations.length === 0,
    sent,
    pending: activeRemaining.length,
    conflicts: isolatedConflicts.length,
-   reason: failure ? 'retry_pending' : isolatedConflicts.length ? 'conflict' : activeRemaining.length ? 'pending' : 'synced',
+   failed: failedOperations.length,
+   reason: failure ? 'retry_pending' : failedOperations.length ? 'failed' : isolatedConflicts.length ? 'conflict' : activeRemaining.length ? 'pending' : 'synced',
    error: failure?.message || ''
   };
  })();
@@ -505,9 +533,16 @@ async function initDataServiceOutbox() {
  try {
   const operations = await hydrateOutboxState();
   const conflicts = operations.filter(operation => operation.status === 'conflict').length;
+  const failed = operations.filter(operation => operation.status === 'failed').length;
   if (conflicts) {
    notifyOutboxToast(
     conflicts + ' alteração(ões) offline não foram aplicadas por conflito. Confira os dados atuais na planilha antes de refazê-las.',
+    true
+   );
+  }
+  if (failed) {
+   notifyOutboxToast(
+    failed + ' operação(ões) offline foram recusadas e permanecem preservadas para revisão.',
     true
    );
   }
