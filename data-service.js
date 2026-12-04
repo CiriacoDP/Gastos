@@ -8,7 +8,7 @@ const locallySavedEntries = new Map();
 const locallyDeletedEntries = new Set();
 
 const OUTBOX_DB_NAME = 'meu-dinheiro-outbox-v1';
-const OUTBOX_DB_VERSION = 3;
+const OUTBOX_DB_VERSION = 4;
 const OUTBOX_STORE_NAME = 'operations';
 const MONTH_CACHE_STORE_NAME = 'monthly-cache';
 const LOCAL_ENTRY_STORE_NAME = 'entries';
@@ -47,6 +47,28 @@ function openOutboxDatabase() {
    if (!db.objectStoreNames.contains(LOCAL_ENTRY_STORE_NAME)) {
     const store = db.createObjectStore(LOCAL_ENTRY_STORE_NAME, { keyPath: 'id' });
     store.createIndex('month', 'mes', { unique: false });
+   }
+   // Migra os caches mensais existentes sem sobrescrever registros locais mais recentes.
+   if (request.oldVersion < 4 && db.objectStoreNames.contains(MONTH_CACHE_STORE_NAME)) {
+    const cacheStore = request.transaction.objectStore(MONTH_CACHE_STORE_NAME);
+    const localStore = request.transaction.objectStore(LOCAL_ENTRY_STORE_NAME);
+    const cacheRequest = cacheStore.openCursor();
+    cacheRequest.onsuccess = () => {
+     const cursor = cacheRequest.result;
+     if (!cursor) return;
+     const rows = Array.isArray(cursor.value?.rows) ? cursor.value.rows : [];
+     rows.forEach(item => {
+      if (!item?.id || !item?.mes) return;
+      const id = String(item.id);
+      const existingRequest = localStore.get(id);
+      existingRequest.onsuccess = () => {
+       if (!existingRequest.result) {
+        localStore.put({ ...item, id, mes: String(item.mes) });
+       }
+      };
+     });
+     cursor.continue();
+    };
    }
   };
   request.onsuccess = () => resolve(request.result);
