@@ -1,0 +1,2384 @@
+(function mountProfileUI(){
+ const shell=document.querySelector('.shell');
+ if(shell&&!document.getElementById('banner'))shell.insertAdjacentHTML('afterbegin','<div class="banner" id="banner" hidden></div>');
+ if(!document.getElementById('updateOverlay'))document.body.insertAdjacentHTML('beforeend',"<div class=\"update-overlay\" id=\"updateOverlay\" hidden>\n <section class=\"update-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"updateTitle\" aria-describedby=\"updateDescription\">\n  <div class=\"update-card-top\">\n   <span class=\"update-status-pill\"><i></i> Nova versão disponível</span>\n   <span class=\"update-version-mark\" aria-hidden=\"true\">\n    <svg viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n   </span>\n  </div>\n  <div class=\"update-card-copy\">\n   <h2 id=\"updateTitle\">Tem novidade no Meu dinheiro!</h2>\n   <p id=\"updateDescription\">Uma nova versão está pronta para instalação.</p>\n  </div>\n  <div class=\"update-version-comparison\">\n   <div><small>Versão atual</small><strong id=\"updateCurrentVersion\">v2.9.31</strong></div>\n   <span aria-hidden=\"true\">→</span>\n   <div><small>Nova versão</small><strong id=\"updateNewVersion\">v2.9.31</strong></div>\n  </div>\n  <div class=\"update-release-notes\" id=\"updateReleaseNotes\" aria-label=\"Novidades desta versão\"></div>\n  <button class=\"primary update-now-button\" id=\"updateNowBtn\" type=\"button\">Atualizar agora</button>\n  <button class=\"update-later-button\" id=\"updateLaterBtn\" type=\"button\">Depois</button>\n  <small class=\"update-data-note\">Seus lançamentos e configurações serão preservados.</small>\n </section>\n <small class=\"update-action-feedback\" id=\"updateActionFeedback\" aria-live=\"polite\" hidden>Preparando a atualização…</small>\n</div>\n\n<div class=\"toast\" id=\"toast\" role=\"status\"></div>\n\n<div class=\"app-dialog-overlay\" id=\"appDialogOverlay\" hidden>\n <section class=\"app-dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"appDialogTitle\" aria-describedby=\"appDialogMessage\">\n  <h2 id=\"appDialogTitle\">Aviso</h2>\n  <p id=\"appDialogMessage\"></p>\n  <div class=\"app-dialog-actions\" id=\"appDialogActions\"></div>\n </section>\n</div>\n\n");
+})();
+
+/* Estrutura da instalação mobile: criada uma única vez e reutilizada
+   pelo fluxo real, pelo handoff de atualização e pelo teste visual. */
+function ensureMobileUpdateInstallOverlay(){
+ let overlay=document.getElementById('mobileUpdateInstallOverlay');
+ if(!overlay){
+  overlay=document.createElement('div');
+  overlay.id='mobileUpdateInstallOverlay';
+  overlay.className='mobile-update-install-overlay';
+  overlay.hidden=true;
+  overlay.setAttribute('aria-hidden','true');
+  overlay.innerHTML='<div class="mobile-update-install-track"><span></span></div>';
+  document.body.appendChild(overlay);
+ }
+ let track=overlay.querySelector('.mobile-update-install-track');
+ if(!track){
+  track=document.createElement('div');
+  track.className='mobile-update-install-track';
+  overlay.appendChild(track);
+ }
+ let fill=track.querySelector('span');
+ if(!fill){
+  fill=document.createElement('span');
+  track.appendChild(fill);
+ }
+ if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
+ return {overlay,track,fill};
+}
+
+/* Interface completa e independente do perfil mobile. */
+(function showMobileUpdateHandoff(){
+ const {overlay,fill}=ensureMobileUpdateInstallOverlay();
+ if(document.documentElement.dataset.appUpdateHandoff!=='true')return;
+ overlay.hidden=false;
+ overlay.classList.add('is-visible');
+ fill.style.width='100%';
+})();
+
+
+function syncMobileHeaderHeading(){
+ if(window.__overviewProfile!=='mobile')return;
+ const activeView=document.querySelector('.view.active');
+ if(activeView?.id==='settingsUpdates')window.initMobileUpdatesHeader?.();
+}
+window.syncMobileHeaderHeading=syncMobileHeaderHeading;
+window.syncQuickAdd=syncQuickAdd;
+window.toggleQuickAddMenu=toggleQuickAddMenu;
+const quickAddButton=$('quickAddButton'),quickAddMenu=$('quickAddMenu'),quickAddScrim=$('quickAddScrim');
+function toggleQuickAddMenu(open){
+ if(!quickAddButton||!quickAddMenu||!quickAddScrim)return;
+ open=open??!quickAddMenu.classList.contains('open');
+ quickAddMenu.classList.toggle('open',open);quickAddScrim.classList.toggle('open',open);quickAddMenu.inert=!open;quickAddButton.setAttribute('aria-expanded',String(open));
+}
+function syncQuickAdd(){
+ if(!quickAddButton)return;
+ const show=document.querySelector('.view.active')?.id==='overview';
+ quickAddButton.disabled=!show;if(!show)toggleQuickAddMenu(false);
+}
+if(quickAddButton)quickAddButton.addEventListener('click',()=>toggleQuickAddMenu());
+if(quickAddScrim)quickAddScrim.addEventListener('click',()=>toggleQuickAddMenu(false));
+if(quickAddMenu)quickAddMenu.addEventListener('click',event=>{
+ const option=event.target.closest('.quick-add-option');if(!option)return;
+ const action=option.dataset.action;toggleQuickAddMenu(false);
+ if(action==='expense')openSheet(null,'Gasto');
+ else if(action==='income')openSheet(null,'Entrada');
+ else if(action==='search'){switchView('transactions');requestAnimationFrame(()=>{setTransactionSearchOpen(true);$('listSearch').focus();});}
+ else if(action==='pdf')exportMonthPdf();
+});
+document.addEventListener('click',event=>{
+ if(quickAddMenu&&!quickAddMenu.hidden&&!event.target.closest('#mobileNavigation'))toggleQuickAddMenu(false);
+});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')toggleQuickAddMenu(false);});
+syncQuickAdd();
+
+
+/* Implementação própria da interface mobile: formulários, telas, eventos e apresentação. */
+/* privacidade */
+function syncPrivacyHistoryTitles() {
+  document.querySelectorAll('#monthlyHistory .history-month, #mobile-monthlyHistory .history-month').forEach((el) => {
+    if (privacyMode) {
+      if (el.hasAttribute('title')) {
+        el.dataset.privacyTitle = el.getAttribute('title');
+        el.removeAttribute('title');
+      }
+    } else if (el.dataset.privacyTitle) {
+      el.setAttribute('title', el.dataset.privacyTitle);
+      delete el.dataset.privacyTitle;
+    }
+  });
+}
+
+function setPrivacyMode(hidden, persist = true) {
+  privacyMode = !!hidden;
+  document.body.classList.toggle('privacy-mode', privacyMode);
+  const button = $('privacyToggle');
+  if (button) {
+    button.classList.toggle('active', privacyMode);
+    button.setAttribute('aria-pressed', String(privacyMode));
+    button.setAttribute('aria-label', privacyMode ? 'Mostrar saldos e gastos' : 'Ocultar saldos e gastos');
+    button.title = privacyMode ? 'Mostrar saldos e gastos' : 'Ocultar saldos e gastos';
+  }
+  syncPrivacyHistoryTitles();
+  if (persist) {
+    try {
+      localStorage.setItem(PRIVACY_STORAGE_KEY, privacyMode ? '1' : '0');
+    } catch (_) {}
+  }
+}
+
+
+
+/* relatório semanal visual */
+function renderWeeklyReportSettings() {
+  if (!weeklyReportSettings) return;
+  if ($('weeklyReportEmail')) $('weeklyReportEmail').value = weeklyReportSettings.email || '';
+  if ($('weeklyReportDay')) $('weeklyReportDay').value = String(weeklyReportSettings.day ?? '0');
+  if ($('weeklyReportTime')) $('weeklyReportTime').value = weeklyReportSettings.time || '20:00';
+  if ($('weeklyReportPeriod')) $('weeklyReportPeriod').value = weeklyReportSettings.period || 'previous_week';
+  if ($('weeklyReportEnabled')) $('weeklyReportEnabled').checked = weeklyReportSettings.enabled === true;
+  if ($('weeklyReportStatus')) {
+    $('weeklyReportStatus').textContent = weeklyReportSettings.enabled ? 'Preferência local salva' : 'Desativada neste aparelho';
+  }
+  if ($('weeklyReportConnection')) {
+    $('weeklyReportConnection').textContent = 'Serviço de e-mail não conectado';
+  }
+  if ($('weeklyReportService')) $('weeklyReportService').textContent = 'Aguardando integração';
+  if ($('weeklyReportInstallId')) {
+    $('weeklyReportInstallId').textContent = weeklyReportSettings.installationId || 'Ainda não cadastrado';
+  }
+  if ($('weeklyReportTimezone')) $('weeklyReportTimezone').textContent = weeklyReportSettings.timezone || 'Fuso local';
+  if ($('weeklyReportUpdatedAt')) {
+    $('weeklyReportUpdatedAt').textContent = formatWeeklyReportDate(weeklyReportSettings.updatedAt);
+  }
+  if ($('weeklyReportLastSent')) {
+    $('weeklyReportLastSent').textContent = formatWeeklyReportDate(weeklyReportSettings.lastSentAt, 'Ainda não enviado');
+  }
+
+  const history = $('weeklyReportHistory');
+  if (!history) return;
+  history.replaceChildren();
+  if (!weeklyReportSettings.history.length) {
+    const empty = document.createElement('p');
+    empty.className = 'weekly-report-note';
+    empty.textContent = 'Nenhuma atividade registrada.';
+    history.appendChild(empty);
+  } else {
+    weeklyReportSettings.history.slice(0, 10).forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'weekly-report-history-item';
+      const label = document.createElement('span');
+      label.textContent = item.label || 'Configuração atualizada';
+      const date = document.createElement('time');
+      date.textContent = formatWeeklyReportDate(item.at);
+      row.append(label, date);
+      history.appendChild(row);
+    });
+  }
+}
+
+
+/* aparência e acessibilidade */
+function applyScreenSettings() {
+  const r = document.documentElement;
+  r.dataset.screenFont = appSettings.screenFont || 'normal';
+  r.dataset.screenDensity = appSettings.screenDensity || 'normal';
+  r.classList.toggle('screen-bold', !!appSettings.screenBold);
+  r.classList.toggle('screen-high-contrast', !!appSettings.screenContrast);
+  r.classList.toggle('screen-reduce-motion', !!appSettings.screenReduceMotion);
+}
+
+function applyAppearance() {
+  const root = document.documentElement;
+  root.dataset.theme = appSettings.appearance === 'system' ? 'system' : appSettings.appearance;
+  const manualLight = document.getElementById('manualLightTheme');
+  if (manualLight) manualLight.disabled = appSettings.appearance !== 'light';
+  root.style.colorScheme = appSettings.appearance === 'system' ? '' : appSettings.appearance;
+}
+
+
+
+/* lembrete visual */
+function showPendingReminder(){
+ if(!appSettings.pendingReminder)return;
+ const totals=calculateMonthlyTotals(entries.filter(x=>x.mes===month));
+ const {expenses,incomes,pendingExpenses,pendingIncomes}=totals;
+ if(!pendingExpenses.length&&!pendingIncomes.length)return;
+
+ const totalPending=totals.pendingExpenseTotal;
+ const totalToReceive=totals.pendingIncomeTotal;
+ const paidExpenses=totals.paidExpenseTotal;
+ const receivedIncome=totals.receivedIncomeTotal;
+ const totalIncome=totals.incomeTotal;
+ const totalExpenses=totals.expenseTotal;
+ const balance=totals.balance;
+ const el=$('toast');
+ el.replaceChildren();
+ el.className='toast summary-toast show';
+ el.setAttribute('aria-label','Resumo financeiro do mês');
+
+ const heading=document.createElement('div');
+ heading.className='summary-toast-heading';
+ const title=document.createElement('strong');
+ title.textContent='Resumo do mês';
+ const period=document.createElement('span');
+ period.textContent=monthLabel(month);
+ heading.append(title,period);
+
+ const main=document.createElement('div');
+ main.className='summary-toast-total';
+ const mainLabel=document.createElement('span');
+ mainLabel.textContent='Total pendente';
+ const mainValue=document.createElement('strong');
+ mainValue.textContent=money(totalPending);
+ main.append(mainLabel,mainValue);
+
+ const grid=document.createElement('div');
+ grid.className='summary-toast-grid';
+ const addMetric=(label,value,detail,tone)=>{
+  const item=document.createElement('div');
+  item.className='summary-toast-metric '+tone;
+  const name=document.createElement('span');name.textContent=label;
+  const amount=document.createElement('strong');amount.textContent=value;
+  const note=document.createElement('small');note.textContent=detail;
+  item.append(name,amount,note);grid.append(item);
+ };
+ addMetric('A pagar',money(totalPending),pendingExpenses.length+' despesas','pending');
+ addMetric('A receber',money(totalToReceive),pendingIncomes.length+' entradas','incoming');
+ addMetric('Já pago',money(paidExpenses),'Despesas quitadas','paid');
+ addMetric('Recebido',money(receivedIncome),'Entradas recebidas','received');
+
+ const footer=document.createElement('div');
+ footer.className='summary-toast-balance';
+ const balanceLabel=document.createElement('span');balanceLabel.textContent='Saldo do mês';
+ const balanceValue=document.createElement('strong');balanceValue.textContent=money(balance);
+ if(balance<0)balanceValue.classList.add('negative');
+ footer.append(balanceLabel,balanceValue);
+
+ const dismiss=document.createElement('button');
+ dismiss.type='button';dismiss.className='summary-toast-close';
+ dismiss.setAttribute('aria-label','Dispensar resumo');dismiss.textContent='×';
+ dismiss.addEventListener('click',()=>{clearTimeout(summaryToastTimer);el.classList.remove('show');setTimeout(()=>{el.className='toast';},280);});
+ el.append(dismiss,heading,main,grid,footer);
+ clearTimeout(summaryToastTimer);
+ let summaryRemaining=8500;
+ let summaryStartedAt=Date.now();
+ let summaryTouchX=0,summaryTouchY=0,summaryHolding=false;
+ const scheduleSummaryDismiss=()=>{
+  clearTimeout(summaryToastTimer);
+  summaryStartedAt=Date.now();
+  summaryToastTimer=setTimeout(()=>dismissSummaryToast(),summaryRemaining);
+ };
+ const dismissSummaryToast=(direction='')=>{
+  clearTimeout(summaryToastTimer);
+  el.classList.remove('swipe-left','swipe-right');
+  if(direction)el.classList.add(direction==='left'?'swipe-left':'swipe-right');
+  else el.classList.remove('show');
+  setTimeout(()=>{el.className='toast';},280);
+ };
+ scheduleSummaryDismiss();
+
+ // Pressionar e segurar pausa o desaparecimento para permitir a leitura.
+ el.ontouchstart=event=>{
+  const touch=event.changedTouches[0];
+  summaryTouchX=touch.clientX;summaryTouchY=touch.clientY;
+  summaryHolding=true;
+  summaryRemaining=Math.max(0,summaryRemaining-(Date.now()-summaryStartedAt));
+  clearTimeout(summaryToastTimer);
+ };
+ el.ontouchend=event=>{
+  const touch=event.changedTouches[0];
+  const dx=touch.clientX-summaryTouchX,dy=touch.clientY-summaryTouchY;
+  summaryHolding=false;
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.15){
+   dismissSummaryToast(dx<0?'left':'right');
+   return;
+  }
+  scheduleSummaryDismiss();
+ };
+ el.ontouchcancel=()=>{
+  if(summaryHolding){summaryHolding=false;scheduleSummaryDismiss();}
+ };
+}
+
+
+
+/* banner */
+function showBanner(t,cfg){
+ const b=$('banner');
+ b.hidden=!t;
+ b.innerHTML=safe(t)+(cfg?'<button type="button" id="cfgBtn">Configurar conexão</button>':'');
+}
+
+$('banner').addEventListener('click',e=>{
+ if(e.target.id==='cfgBtn'){
+  switchView('connection');
+  $('apiUrl').focus();
+ }
+});
+
+
+
+/* render entradas */
+function renderIncomeView(monthEntries){
+ const all=monthEntries.filter(x=>x.tipo==='Entrada');
+ const visibleRows=visibleIncome(all).slice().reverse().sort((a,b)=>{
+  const ai=decodeCategory(a.categoria).important?1:0;
+  const bi=decodeCategory(b.categoria).important?1:0;
+  return bi-ai;
+ });
+ $('incomeMonthTotal').textContent=money(sum(all));
+ $('incomeMonthCount').textContent=all.length+' '+(all.length===1?'lançamento':'lançamentos');
+ $('incomeReceivedTotal').textContent=money(sum(all.filter(x=>x.pago)));
+ $('incomePendingTotal').textContent=money(sum(all.filter(x=>!x.pago)));
+ const expenses=monthEntries.filter(x=>x.tipo!=='Entrada');
+ const availableAfterPaid=sum(all.filter(x=>x.pago))-sum(expenses.filter(x=>x.pago));
+ $('incomeForecastAvailable').textContent=money(availableAfterPaid);
+ $('incomeVisibleCount').textContent=visibleRows.length;
+ $('incomeVisibleLabel').textContent=$('incomeSearch').value.trim()?'resultados encontrados':'entradas exibidas';
+ $('incomeVisibleTotal').textContent=money(sum(visibleRows));
+
+ if(!visibleRows.length){
+  let message;
+  if(!api())message='Configure a conexão com a planilha para carregar as entradas.';
+  else if(!all.length)message=monthExists?'Nenhuma entrada cadastrada neste mês.':'Este mês ainda não existe na planilha.';
+  else message='Nenhuma entrada corresponde à busca ou ao filtro selecionado.';
+  $('incomeList').innerHTML='<li class="empty">'+safe(message)+'<small>Use “Nova entrada” para cadastrar um recebimento.</small></li>';
+  return;
+ }
+ $('incomeList').innerHTML=visibleRows.map(x=>{
+  const c=decodeCategory(x.categoria);
+  const important=c.important;
+  const sub='Entrada · '+(x.pago?'recebida':'a receber');
+  return `<li class="row${x.pago?' done':''}${important?' important':''}" data-id="${safe(x.id)}">
+   <button type="button" class="check${x.pago?' on':''}" aria-label="${x.pago?'Marcar como pendente':'Marcar como recebida'}"></button>
+   <div class="main">
+    <div class="t">${safe(c.description||'Sem descrição')}${important?'<span class="important-star" title="Importante">★</span>':''}</div>
+    <div class="s">${safe(sub)}</div>
+   </div>
+   <span class="desktop-status">${x.pago?'Recebida':'A receber'}</span>
+   <div class="amt pos">+ ${money(x.valor)}</div>
+  </li>`;
+ }).join('');
+}
+
+
+
+/* renderização compartilhada */
+function renderCategoryBreakdown(expenses){
+ const totals=new Map();
+ expenses.forEach(item=>{
+  const info=decodeCategory(item.categoria);
+  const category=info.category||inferExpenseCategory(info.description)||'Sem categoria';
+  totals.set(category,(totals.get(category)||0)+Math.max(0,Number(item.valor)||0));
+ });
+ const rows=[...totals.entries()].filter(([,value])=>value>0).sort((a,b)=>b[1]-a[1]);
+ const total=rows.reduce((sum,row)=>sum+row[1],0);
+ $('categoryDonutTotal').textContent=money(total);
+ $('categoryBreakdownCount').textContent=rows.length+' '+(rows.length===1?'categoria':'categorias');
+ if(!rows.length||!total){
+  $('categoryDonut').style.background='conic-gradient(#34465b 0deg 360deg)';
+  $('categoryLegend').innerHTML='<div class="category-breakdown-empty">Nenhuma despesa neste mês.</div>';
+  return;
+ }
+ const palette=['#55b7ff','#5ce0ad','#f6bd60','#b69cff','#ff8c9b','#55d6d0','#f08b4e','#8ca4bd','#e4d36b','#d58acb','#80c78a','#7c91f5','#d6a47a','#a7b0bd'];
+ let cursor=0;
+ const segments=rows.map(([category,value],index)=>{
+  const start=cursor;
+  cursor+=value/total*360;
+  return {category,value,start,end:cursor,color:palette[index%palette.length],percent:value/total*100};
+ });
+ $('categoryDonut').style.background='conic-gradient('+segments.map(x=>x.color+' '+x.start.toFixed(2)+'deg '+x.end.toFixed(2)+'deg').join(',')+')';
+ $('categoryDonut').setAttribute('aria-label','Despesas por categoria: '+segments.map(x=>x.category+' '+x.percent.toFixed(1).replace('.',',')+' por cento').join('; '));
+ $('categoryLegend').innerHTML=segments.map(item=>'<div class="category-legend-item"><div class="category-legend-main"><i class="category-legend-dot" style="background:'+item.color+'"></i><span class="category-legend-name" title="'+safe(item.category)+'">'+safe(EXPENSE_CATEGORY_META[item.category]?.label||item.category)+'</span></div><strong class="category-legend-value">'+money(item.value)+'<span class="category-legend-percent">'+item.percent.toFixed(0)+'%</span></strong><div class="category-legend-track" aria-hidden="true"><span class="category-legend-fill" style="width:'+item.percent.toFixed(2)+'%;background:'+item.color+'"></span></div></div>').join('');
+}
+
+function renderAnalytics(monthEntries){
+ $('analyticsMonthLabel').textContent=monthLabel(month);
+ const expenses=monthEntries.filter(x=>x.tipo!=='Entrada');
+ const incomes=monthEntries.filter(x=>x.tipo==='Entrada');
+ const expenseTotal=sum(expenses);
+ renderCategoryBreakdown(expenses);
+ const incomeTotal=sum(incomes);
+ const paid=expenses.filter(x=>x.pago);
+ const pending=expenses.filter(x=>!x.pago);
+ const paidTotal=sum(paid);
+ const pendingTotal=sum(pending);
+ const pct=expenseTotal>0?Math.round(paidTotal/expenseTotal*100):0;
+ const importantCount=monthEntries.filter(x=>decodeCategory(x.categoria).important).length;
+ const receivedIncome=sum(incomes.filter(x=>x.pago));
+ const availableAfterPaid=receivedIncome-paidTotal;
+ const projectedBalance=incomeTotal-expenseTotal;
+ $('forecastAvailable').textContent=money(availableAfterPaid);
+ $('forecastPending').textContent=money(pendingTotal);
+ $('forecastFinal').textContent=money(projectedBalance);
+ $('forecastFinal').className=projectedBalance<0?'negative-value':'positive-value';
+
+ const budget=getMonthlyBudget(month);
+ if(document.activeElement!==$('budgetInput'))$('budgetInput').value=budget>0?budget:'';
+ const budgetPct=budget>0?expenseTotal/budget*100:0;
+ $('budgetProgress').style.width=Math.min(100,budgetPct)+'%';
+ $('budgetProgress').className=budgetPct>100?'over-budget':'';
+ if(budget>0){
+  const remaining=budget-expenseTotal;
+  $('budgetFeedback').textContent=remaining>=0
+   ?'Restam '+money(remaining)+' da sua meta ('+Math.min(100,Math.round(budgetPct))+'% utilizado).'
+   :'Você ultrapassou a meta em '+money(Math.abs(remaining))+'.';
+  $('budgetFeedback').className='budget-feedback '+(remaining>=0?'within-budget':'over-budget-text');
+ }else{
+  $('budgetFeedback').textContent='Defina uma meta para acompanhar seus gastos.';
+  $('budgetFeedback').className='budget-feedback';
+ }
+
+ const previousKey=monthOffset(month,-1);
+ const previousRows=analyticsHistory.get(previousKey);
+ $('previousMonthName').textContent=monthShort(previousKey).toUpperCase()+' '+previousKey.slice(0,4);
+ $('currentMonthExpense').textContent=money(expenseTotal);
+ if(Array.isArray(previousRows)){
+  const previousExpense=sum(previousRows.filter(x=>x.tipo!=='Entrada'));
+  $('previousMonthExpense').textContent=money(previousExpense);
+  if(previousExpense>0){
+   const change=(expenseTotal-previousExpense)/previousExpense*100;
+   const rounded=Math.abs(change).toFixed(1).replace('.',',');
+   $('expenseChange').textContent=(change>0?'+':'')+rounded+'%';
+   $('expenseChange').className=change>0?'change-up':(change<0?'change-down':'change-neutral');
+   $('expenseChangeLabel').textContent=change>0?'Despesas aumentaram':(change<0?'Despesas diminuíram':'Despesas sem alteração');
+   $('previousMonthNote').textContent=change>0?'Você gastou mais que no mês anterior.':(change<0?'Você gastou menos que no mês anterior.':'Você gastou o mesmo que no mês anterior.');
+  }else{
+   $('expenseChange').textContent='—';
+   $('expenseChange').className='change-neutral';
+   $('expenseChangeLabel').textContent='Sem base de comparação';
+   $('previousMonthNote').textContent=expenseTotal>0?'Não houve despesas no mês anterior.':'Nenhuma despesa nos dois meses.';
+  }
+ }else{
+  $('previousMonthExpense').textContent='Indisponível';
+  $('expenseChange').textContent='—';
+  $('expenseChange').className='change-neutral';
+  $('expenseChangeLabel').textContent='Histórico não carregado';
+  $('previousMonthNote').textContent='Não foi possível consultar o mês anterior.';
+ }
+
+ const top=expenses.slice().sort((a,b)=>Number(b.valor||0)-Number(a.valor||0)).slice(0,5);
+ const maxTop=top.length?Math.max(...top.map(x=>Number(x.valor||0))):0;
+ $('expenseRanking').innerHTML=top.length?top.map((item,index)=>{
+  const info=decodeCategory(item.categoria);
+  const width=maxTop?Number(item.valor||0)/maxTop*100:0;
+  return `<div class="ranking-item">
+   <div class="ranking-item-top"><span class="ranking-position">${index+1}</span><span class="ranking-name" title="${safe(info.description)}">${safe(info.description||'Sem descrição')}${info.important?' <b class="ranking-star">★</b>':''}</span><strong>${money(item.valor)}</strong></div>
+   <div class="ranking-track"><span style="width:${width.toFixed(1)}%"></span></div>
+  </div>`;
+ }).join(''):'<div class="analytics-empty">Nenhuma despesa neste mês.</div>';
+
+ $('paidPercent').textContent=pct+'%';
+ $('paidProgress').style.width=pct+'%';
+ $('paidAmount').textContent=money(paidTotal);
+ $('pendingAmount').textContent=money(pendingTotal);
+ $('compareIncome').textContent=money(incomeTotal);
+ $('compareExpense').textContent=money(expenseTotal);
+ const compareMax=Math.max(incomeTotal,expenseTotal,1);
+ $('compareIncomeBar').style.width=(incomeTotal/compareMax*100)+'%';
+ $('compareExpenseBar').style.width=(expenseTotal/compareMax*100)+'%';
+ $('indicatorExpenses').textContent=expenses.length;
+ $('indicatorPending').textContent=pending.length;
+ $('indicatorImportant').textContent=importantCount;
+ $('indicatorIncome').textContent=incomes.length;
+
+ const historyKeys=Array.from({length:6},(_,i)=>monthOffset(month,i-5));
+ const historyRows=historyKeys.map(key=>{
+  const rows=key===month?monthEntries:analyticsHistory.get(key);
+  const available=Array.isArray(rows);
+  return {key,available,income:available?sum(rows.filter(x=>x.tipo==='Entrada')):0,expense:available?sum(rows.filter(x=>x.tipo!=='Entrada')):0};
+ });
+ const maxHistory=Math.max(1,...historyRows.flatMap(x=>[x.income,x.expense]));
+ $('monthlyHistory').innerHTML=historyRows.map(item=>{
+  const ih=item.available?Math.max(item.income?4:0,item.income/maxHistory*100):0;
+  const eh=item.available?Math.max(item.expense?4:0,item.expense/maxHistory*100):0;
+  return `<div class="history-month${item.key===month?' current':''}" title="${monthLabel(item.key)} · Entradas: ${money(item.income)} · Despesas: ${money(item.expense)}">
+   <div class="history-bars"><span class="history-bar income" style="height:${ih.toFixed(1)}%"></span><span class="history-bar expense" style="height:${eh.toFixed(1)}%"></span></div>
+   <small>${safe(monthShort(item.key))}</small>
+  </div>`;
+ }).join('');
+ $('monthlyHistory').setAttribute('aria-label',historyRows.some(x=>!x.available)?'Histórico parcial; meses anteriores estão sendo carregados':'Evolução de entradas e despesas dos últimos seis meses');
+ syncPrivacyHistoryTitles();
+}
+
+function renderCategoryFilterOptions(expenses){
+ const available=new Set();
+ expenses.forEach(item=>{
+  const info=decodeCategory(item.categoria);
+  available.add(info.category||inferExpenseCategory(info.description)||'Sem categoria');
+ });
+ const order=Object.keys(EXPENSE_CATEGORY_META).filter(key=>available.has(key));
+ if(available.has('Sem categoria'))order.push('Sem categoria');
+ const button=(key,label)=>'<button type="button" class="advanced-filter-chip'+(selectedCategoryFilters.has(key)?' active':'')+'" data-category-filter="'+safe(key)+'" aria-pressed="'+selectedCategoryFilters.has(key)+'">'+safe(label)+'</button>';
+ $('categoryFilters').innerHTML=button('all','Todas as categorias')+order.map(key=>button(key,key==='Sem categoria'?key:(EXPENSE_CATEGORY_META[key]?.label||key))).join('');
+ $('categoryFilters').querySelector('[data-category-filter="all"]').classList.toggle('active',selectedCategoryFilters.size===0);
+}
+
+function render(){
+ document.querySelectorAll('.monthLabel').forEach(el=>el.textContent=monthLabel(month));
+
+ const me=entries.filter(x=>x.mes===month);
+ const totals=calculateMonthlyTotals(me);
+ const inc=totals.incomeTotal;
+ const outs=totals.expenses;
+ renderCategoryFilterOptions(outs);
+ const exp=totals.expenseTotal;
+ const due=totals.pendingExpenseTotal;
+ const balance=totals.balance;
+
+ $('balance').textContent=money(balance);
+ $('balance').className=balance<0?'neg':'';
+ $('balanceCaption').textContent=balance>0?'Você tem um saldo positivo neste mês':(balance<0?'As despesas superam as entradas neste mês':'Entradas e despesas estão equilibradas');
+ $('incomeTotal').textContent=money(inc);
+ $('expenseTotal').textContent=money(exp);
+ $('dueTotal').textContent=money(due);
+ const paidExpenses=totals.paidExpenseTotal;
+ const pendingExpenses=totals.pendingExpenseTotal;
+ const availableAfterPaid=totals.availableAfterPaid;
+ if($('expenseMonthTotal')){
+  $('expenseMonthTotal').textContent=money(exp);
+  $('expenseMonthCount').textContent=outs.length+' '+(outs.length===1?'lançamento':'lançamentos');
+  $('expensePaidTotal').textContent=money(paidExpenses);
+  $('expensePendingTotal').textContent=money(pendingExpenses);
+  $('expenseForecastAvailable').textContent=money(availableAfterPaid);
+ }
+
+ $('quickIncome').textContent=money(inc);
+ $('quickExpense').textContent=money(exp);
+ $('quickDue').textContent=money(due);
+ renderAnalytics(me);
+ if(APP_PROFILE==='desktop'){window.renderOriginalDesktopResult?.(me);window.renderGeralDesktop?.(me);window.renderDesktopDashboardExtras?.(me);}
+ renderIncomeView(me);
+
+ const list=visible(outs).slice().reverse().sort((a,b)=>{
+  const paidOrder=Number(!!a.pago)-Number(!!b.pago);
+  if(paidOrder)return paidOrder;
+  if(a.pago&&b.pago)return (Date.parse(b.pagoEm)||0)-(Date.parse(a.pagoEm)||0);
+  return 0;
+ });
+ $('visibleCount').textContent=list.length;
+ $('visibleCountLabel').textContent=$('listSearch').value.trim()?'resultados encontrados':'lançamentos exibidos';
+ const searching=!!$('listSearch').value.trim();
+ $('filters').hidden=searching;
+ document.querySelector('.filter-toolbar').hidden=searching;
+ if(searching){
+  $('advancedFilters').hidden=true;
+  $('filterToggle').setAttribute('aria-expanded','false');
+  $('filterChevron').textContent='⌄';
+ }
+ const importantCount=outs.filter(x=>decodeCategory(x.categoria).important).length;
+ const priorityBadge=$('priorityCount').parentElement;
+ priorityBadge.querySelector('span').hidden=searching;
+ $('priorityCount').textContent=searching?'Total: '+money(sum(list)):importantCount+' importantes';
+
+ if(!list.length){
+  const msg=!api()
+   ?'Configure a conexão com a planilha para carregar os lançamentos.'
+   :(monthExists?'Nenhum lançamento neste mês.':'Este mês ainda não existe na planilha.');
+  $('list').innerHTML=`<li class="empty">${safe(msg)}<small>Use o botão “Adicionar” para incluir um lançamento.</small></li>`;
+  return;
+ }
+
+ $('list').innerHTML=list.map(x=>{
+  const c=decodeCategory(x.categoria);
+  const inEntry=x.tipo==='Entrada';
+  const kind=inEntry?'Entrada':(x.tipo==='Dívida'?'Dívida':c.nature||'Despesa');
+  const monthly=c.seriesId?'Mensal':'';
+  const effectiveCategory=c.category||inferExpenseCategory(c.description);
+  const categoryLabel=effectiveCategory?(EXPENSE_CATEGORY_META[effectiveCategory]?.label||effectiveCategory):'';
+  const tags=[kind,...(monthly?[monthly]:[]),...(categoryLabel?[categoryLabel]:[])];
+  const sub=tags.join(' · ')+(x.pago?' · '+(inEntry?'recebida':'paga'):'');
+  const important=c.important;
+  return `<li class="row${x.pago?' done':''}${important?' important':''}" data-id="${safe(x.id)}">
+   <button type="button" class="check${x.pago?' on':''}" aria-label="${x.pago?'Marcar como pendente':(inEntry?'Marcar como recebida':'Marcar como paga')}"></button>
+   ${categoryIconMarkup(c.category||inferExpenseCategory(c.description),inEntry)}
+   <div class="main">
+    <div class="t">${safe(c.description||'Sem descrição')}${important?'<span class="important-star" title="Importante">★</span>':''}</div>
+    <div class="s">${safe(sub)}</div>
+   </div>
+   <span class="desktop-category">${safe(categoryLabel||'—')}</span>
+   <span class="desktop-nature">${safe(kind)}</span>
+   <span class="desktop-status ${x.pago?'is-paid':'is-pending'}">${x.pago?'Paga':'Pendente'}</span>
+   <div class="amt ${inEntry?'pos':''}">${inEntry?'+ ':''}${money(x.valor)}</div>
+  </li>`;
+ }).join('');
+}
+
+/* Navegação independente das subpáginas de Configurações */
+
+
+/* navegação e telas de ajustes */
+function showSettingsHome(){
+ $('settingsHome').hidden=false;
+ document.querySelectorAll('#connection .settings-subpage').forEach(page=>page.hidden=true);
+ window.syncQuickAdd?.();
+}
+function openSettingsPage(name){
+ const screens={connection:'settingsConnection',updates:'settingsUpdates',personalization:'settingsPersonalization',weeklyReport:'settingsWeeklyReport',googleAccount:'settingsGoogleAccount',data:'settingsData',about:'settingsAbout',developer:'settingsDeveloper',test:'settingsTest'};
+ if(screens[name])switchView(screens[name]);
+}
+
+
+
+/* interação das linhas */
+async function handleRowClick(e){
+ const row=e.target.closest('.row');
+ if(!row)return;
+ if(String(row.dataset.id).startsWith('local-pending-')){
+  toast('Aguardando a confirmação do identificador pela planilha.');
+  return;
+ }
+ const item=entries.find(x=>String(x.id)===row.dataset.id);
+ if(!item)return;
+ if(e.target.closest('.check')){
+  const previousPaid=!!item.pago;
+  item.pago=!previousPaid;
+  item.pagoEm=item.pago?new Date().toISOString():'';
+  void queuePaymentChange(String(item.id),item.pago,previousPaid,Number(item.revision)||0,item.pagoEm);
+  render();
+ }else{
+  if(pendingPaymentChanges.size){
+   const synced=await flushPaymentChanges();
+   if(!synced)return;
+  }
+  const freshItem=entries.find(x=>String(x.id)===row.dataset.id)||item;
+  openSheet(freshItem);
+ }
+}
+
+
+/* busca de despesas */
+function setTransactionSearchOpen(open){
+ const wrapper=$('transactionSearch');
+ const container=wrapper.closest('.transactions-month-search');
+ wrapper.classList.toggle('search-collapsed',!open);
+ container.classList.toggle('search-open',open);
+ container.querySelector('.months').hidden=open;
+ $('searchToggle').setAttribute('aria-label',open?'Focar busca':'Abrir busca');
+}
+
+
+/* busca de entradas */
+function setIncomeSearchOpen(open){
+ const wrap=$('incomeSearchWrap');
+ const container=wrap.closest('.income-month-search');
+ wrap.classList.toggle('search-collapsed',!open);
+ container.classList.toggle('search-open',open);
+ container.querySelector('.months').hidden=open;
+ $('incomeSearchToggle').setAttribute('aria-label',open?'Fechar busca':'Abrir busca');
+ $('incomeSearchToggle').innerHTML=open?'×':'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+ if(open)$('incomeSearch').focus();
+}
+
+
+/* estado visual dos filtros */
+function updateAdvancedFilterUI(){
+ const selected=[];
+ if(detailFilter==='fixed')selected.push('Fixas');
+ if(detailFilter==='variable')selected.push('Variáveis');
+ selectedCategoryFilters.forEach(key=>selected.push(EXPENSE_CATEGORY_META[key]?.label||key));
+ if(importantFilter)selected.push('Importantes');
+ if(amountFilter>0)selected.push('Até '+money(amountFilter));
+ const count=selected.length;
+ $('filterActiveCount').textContent=count;
+ $('filterActiveCount').hidden=!count;
+ $('filterSummary').textContent=count?selected.join(' · '):'Nenhum filtro adicional';
+ $('filterToggle').classList.toggle('has-active',count>0);
+ $('importantFilterOption').classList.toggle('active',importantFilter);
+ $('importantFilterOption').setAttribute('aria-pressed',String(importantFilter));
+ [...$('natureFilterOptions').querySelectorAll('[data-detail-filter]')].forEach(button=>button.classList.toggle('active',button.dataset.detailFilter===detailFilter));
+ [...$('amountFilterOptions').querySelectorAll('[data-amount-filter]')].forEach(button=>button.classList.toggle('active',Number(button.dataset.amountFilter)===amountFilter));
+}
+
+
+/* render conta Google */
+function renderGoogleAccount(account){
+ const current=$('googleAccountCurrent'),status=$('googleAccountStatus'),signout=$('googleAccountSignOut'),signIn=$('googleSignInButton');
+ if(!current||!status||!signout||!signIn)return;
+ if(account?.email){
+  current.hidden=false;$('googleAccountName').textContent=account.name||'Conta Google';$('googleAccountEmail').textContent=account.email;
+  const avatar=$('googleAccountAvatar');avatar.textContent=account.picture?'':'G';
+  if(account.picture){avatar.innerHTML='';const img=document.createElement('img');img.src=account.picture;img.alt='';avatar.appendChild(img)}
+  status.textContent='Conta identificada neste aparelho.';signout.hidden=false;signIn.hidden=true;
+ }else{
+  current.hidden=true;status.textContent='Nenhuma conta Google conectada neste aparelho.';signout.hidden=true;signIn.hidden=false;
+ }
+}
+
+
+/* Navegação compartilhada e apresentação do formulário. */
+function switchView(name){
+ const previousScrollY=window.scrollY;
+ const applyView=()=>{
+  document.body.classList.toggle('settings-detail-open',name.startsWith('settings'));
+  document.body.classList.toggle('settings-updates-open',name==='settingsUpdates');
+  document.body.classList.toggle('settings-test-open',name==='settingsTest');
+  document.body.classList.toggle('settings-section-open',name==='connection'||name.startsWith('settings'));
+  document.body.classList.toggle('expenses-screen-open',name==='transactions');
+  if(name==='connection')showSettingsHome();
+  if(name!=='transactions'){
+   const search=$('listSearch');
+   if(search){search.value='';$('clearSearch').hidden=true;if(!$('transactionSearch').classList.contains('search-collapsed'))setTransactionSearchOpen(false);}
+  }
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));
+  window.syncMobileHeaderHeading?.();
+  const selected=name.startsWith('settings')?'connection':name;
+  const selectedIndex=window.APP_NAV_TABS.findIndex(tab=>tab.view===selected);
+  if(selectedIndex>=0)window.selectMobileNav(selectedIndex,false);
+  window.syncQuickAdd?.();
+  if(!name.startsWith('settings'))window.scrollTo({top:0,behavior:'smooth'});
+ };
+ const current=document.querySelector('.view.active')?.id;
+ if(current===name){window.syncMobileHeaderHeading?.();return;}
+ applyView();
+ if(name.startsWith('settings')){
+  requestAnimationFrame(()=>{
+   const root=document.documentElement,previousBehavior=root.style.scrollBehavior;
+   root.style.scrollBehavior='auto';window.scrollTo(0,previousScrollY);
+   requestAnimationFrame(()=>{
+    root.style.scrollBehavior=previousBehavior;
+    window.syncMobileFloatingMonthState?.();
+   });
+  });
+ }
+ if(name==='overview'){
+  requestAnimationFrame(()=>requestAnimationFrame(()=>window.syncMobileFloatingMonthState?.()));
+ }
+}
+
+
+/* Preferências, acessibilidade, relatório semanal e conta Google. */
+const SETTINGS_STORAGE_KEY = 'gastos2026_preferences_v1';
+const DEFAULT_SETTINGS = { appearance: 'system', privacyStartup: false, pendingReminder: true };
+let appSettings = { ...DEFAULT_SETTINGS };
+
+const WEEKLY_REPORT_STORAGE_KEY = 'gastos2026_weekly_report_v1';
+let weeklyReportSettings=null;
+function persistWeeklyReportSettings(eventLabel) {
+  const email = ($('weeklyReportEmail')?.value || '').trim();
+  const enabled = $('weeklyReportEnabled')?.checked === true;
+  if (enabled && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if ($('weeklyReportEnabled')) $('weeklyReportEnabled').checked = false;
+    toast('Informe um e-mail válido antes de ativar o relatório.', true);
+    return false;
+  }
+
+  const previousEnabled = weeklyReportSettings?.enabled === true;
+  const nowIso = new Date().toISOString();
+  weeklyReportSettings = {
+    ...(weeklyReportSettings || weeklyReportDefaults()),
+    email,
+    enabled,
+    day: $('weeklyReportDay')?.value ?? '0',
+    time: $('weeklyReportTime')?.value || '20:00',
+    period: $('weeklyReportPeriod')?.value || 'previous_week',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
+    installationId: weeklyReportSettings?.installationId || createWeeklyReportInstallationId(),
+    createdAt: weeklyReportSettings?.createdAt || nowIso,
+    updatedAt: nowIso,
+    history: [...(weeklyReportSettings?.history || [])]
+  };
+
+  let activity = eventLabel || 'Configuração salva';
+  if (previousEnabled !== enabled) {
+    activity = enabled ? 'Ativação solicitada' : 'Relatório desativado';
+  }
+  weeklyReportSettings.history.unshift({ label: activity, at: nowIso });
+  weeklyReportSettings.history = weeklyReportSettings.history.slice(0, 10);
+
+  try {
+    localStorage.setItem(WEEKLY_REPORT_STORAGE_KEY, JSON.stringify(weeklyReportSettings));
+  } catch (_) {
+    toast('Não foi possível salvar a configuração neste aparelho.', true);
+    return false;
+  }
+
+  renderWeeklyReportSettings();
+  toast('Preferência salva neste aparelho. O envio remoto ainda não está conectado.', !enabled);
+  return true;
+}
+function initWeeklyReportSettings() {
+  readWeeklyReportSettings();
+  renderWeeklyReportSettings();
+  $('weeklyReportSave')?.addEventListener('click', () => persistWeeklyReportSettings('Configuração salva'));
+  $('weeklyReportEnabled')?.addEventListener('change', () => persistWeeklyReportSettings());
+  ['weeklyReportEmail', 'weeklyReportDay', 'weeklyReportTime', 'weeklyReportPeriod'].forEach((id) => {
+    $(id)?.addEventListener('change', () => persistWeeklyReportSettings('Preferências atualizadas'));
+  });
+  $('weeklyReportRemove')?.addEventListener('click', async () => {
+    if (!await appConfirm('Remover a configuração do relatório deste aparelho? O e-mail, a agenda, o identificador e o histórico local serão apagados.')) return;
+    try {
+      localStorage.removeItem(WEEKLY_REPORT_STORAGE_KEY);
+    } catch (_) {}
+    weeklyReportSettings = weeklyReportDefaults();
+    renderWeeklyReportSettings();
+    toast('Configuração removida deste aparelho.');
+  });
+}
+function initAppSettings() {
+  readAppSettings();
+  applyAppearance();
+  applyScreenSettings();
+
+  if ($('screenFontSetting')) $('screenFontSetting').value = appSettings.screenFont || 'normal';
+  if ($('screenDensitySetting')) $('screenDensitySetting').value = appSettings.screenDensity || 'normal';
+  if ($('screenBoldSetting')) $('screenBoldSetting').checked = !!appSettings.screenBold;
+  if ($('screenContrastSetting')) $('screenContrastSetting').checked = !!appSettings.screenContrast;
+  if ($('screenMotionSetting')) $('screenMotionSetting').checked = !!appSettings.screenReduceMotion;
+
+  $('screenFontSetting')?.addEventListener('change', () => {
+    appSettings.screenFont = $('screenFontSetting').value;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenDensitySetting')?.addEventListener('change', () => {
+    appSettings.screenDensity = $('screenDensitySetting').value;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenBoldSetting')?.addEventListener('change', () => {
+    appSettings.screenBold = $('screenBoldSetting').checked;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenContrastSetting')?.addEventListener('change', () => {
+    appSettings.screenContrast = $('screenContrastSetting').checked;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenMotionSetting')?.addEventListener('change', () => {
+    appSettings.screenReduceMotion = $('screenMotionSetting').checked;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+
+  if ($('appearanceSetting')) $('appearanceSetting').value = appSettings.appearance;
+  if ($('privacyStartupSetting')) $('privacyStartupSetting').checked = !!appSettings.privacyStartup;
+  if ($('pendingReminderSetting')) $('pendingReminderSetting').checked = appSettings.pendingReminder !== false;
+  if ($('aboutAppVersion')) $('aboutAppVersion').textContent = 'v' + APP_PROFILE_VERSION;
+
+  $('appearanceSetting')?.addEventListener('change', () => {
+    appSettings.appearance = $('appearanceSetting').value;
+    applyAppearance();
+    saveAppSettings();
+  });
+  $('privacyStartupSetting')?.addEventListener('change', () => {
+    appSettings.privacyStartup = $('privacyStartupSetting').checked;
+    setPrivacyMode(appSettings.privacyStartup);
+    saveAppSettings();
+  });
+  $('pendingReminderSetting')?.addEventListener('change', () => {
+    appSettings.pendingReminder = $('pendingReminderSetting').checked;
+    saveAppSettings();
+  });
+  $('exportCsvBtn')?.addEventListener('click', exportLoadedEntriesCsv);
+  $('exportMonthPdfBtn')?.addEventListener('click', exportMonthPdf);
+  $('backupJsonBtn')?.addEventListener('click', exportLoadedEntriesJson);
+}
+
+function initPrivacyMode(){
+ let saved=false;
+ try{saved=localStorage.getItem(PRIVACY_STORAGE_KEY)==='1'}catch(error){}
+ if(appSettings.privacyStartup)saved=true;
+ setPrivacyMode(saved,false);
+}
+
+$('privacyToggle').addEventListener('click',()=>setPrivacyMode(!privacyMode));
+
+
+const GOOGLE_OAUTH_CLIENT_ID='485834779228-hefgbjrm9ep37of97831c914rrdujj9d.apps.googleusercontent.com';
+const GOOGLE_ACCOUNT_STORAGE_KEY='gastos_google_account_v1';
+async function initGoogleAccount(){
+ const signIn=$('googleSignInButton');if(!signIn)return;
+ renderGoogleAccount(readGoogleAccount());
+ try{
+  await loadGoogleIdentityServices();
+  window.google.accounts.id.initialize({client_id:GOOGLE_OAUTH_CLIENT_ID,auto_select:false,callback:(response)=>{
+   try{
+    const encoded=response.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    const payload=JSON.parse(decodeURIComponent(escape(atob(encoded))));
+    const account={name:payload.name||'',email:payload.email||'',picture:payload.picture||''};
+    if(!account.email)throw new Error('O Google não retornou o e-mail da conta.');
+    localStorage.setItem(GOOGLE_ACCOUNT_STORAGE_KEY,JSON.stringify(account));renderGoogleAccount(account);
+   }catch(error){$('googleAccountStatus').textContent='Não foi possível ler os dados retornados pelo Google.';console.error('Falha ao processar o retorno do login Google:',error)}
+  }});
+  window.google.accounts.id.renderButton(signIn,{type:'standard',theme:'outline',size:'large',text:'signin_with',shape:'rectangular',logo_alignment:'left',width:280});
+ }catch(error){$('googleAccountStatus').textContent='Não foi possível carregar o login Google. Verifique sua conexão e tente novamente.';console.error(error)}
+ $('googleAccountSignOut')?.addEventListener('click',()=>{
+  try{localStorage.removeItem(GOOGLE_ACCOUNT_STORAGE_KEY)}catch(error){}
+  window.google?.accounts?.id?.disableAutoSelect();renderGoogleAccount(null);
+ });
+}
+
+
+/* Controles de voz, ícones e formatação da interface. */
+let activeVoiceRecognition=null;
+function startVoiceEntry(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){toast('O reconhecimento de voz não está disponível neste navegador. Use a digitação normalmente.',true);return;}
+ if(activeVoiceRecognition){try{activeVoiceRecognition.abort();}catch(error){}activeVoiceRecognition=null;}
+ const recognition=new SpeechRecognition();
+ activeVoiceRecognition=recognition;
+ recognition.lang='pt-BR';recognition.continuous=false;recognition.interimResults=true;
+ let finalTranscript='',receivedResult=false,recognitionCompleted=false;
+ toast('Ouvindo… diga o lançamento em uma frase. Não é necessário abrir o teclado.');
+ recognition.onresult=event=>{
+  if(recognitionCompleted)return;
+  let interim='';
+  for(let i=event.resultIndex;i<event.results.length;i++){
+   const part=String(event.results[i][0]?.transcript||'').trim();
+   if(event.results[i].isFinal)finalTranscript+=' '+part;else interim+=' '+part;
+  }
+  const transcript=(finalTranscript||interim).trim();
+  if(transcript)toast('Entendi: '+transcript.slice(0,90)+(transcript.length>90?'…':''));
+  if(finalTranscript.trim()){
+   recognitionCompleted=true;receivedResult=true;activeVoiceRecognition=null;
+   try{recognition.stop();}catch(error){}
+   fillEntryFromSpeech(finalTranscript.trim());
+  }
+ };
+ recognition.onerror=event=>{
+  activeVoiceRecognition=null;
+  const messages={'not-allowed':'Permita o acesso ao microfone nas configurações do navegador.','service-not-allowed':'O serviço de reconhecimento de voz não está disponível.','no-speech':'Não detectei fala. Tente novamente.','network':'Falha de conexão no serviço de reconhecimento de voz.'};
+  toast(messages[event.error]||'Não foi possível reconhecer a fala. Tente novamente.',true);
+ };
+ recognition.onend=()=>{if(activeVoiceRecognition===recognition)activeVoiceRecognition=null;if(!receivedResult&&!finalTranscript.trim())toast('Não consegui reconhecer a fala. Tente novamente.',true);};
+ try{recognition.start();}catch(error){activeVoiceRecognition=null;toast('Não foi possível iniciar o reconhecimento. Verifique a permissão do microfone.',true);}
+}
+function fillEntryFromSpeech(transcript){
+ const original=transcript.trim();
+ const normalized=original.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const income=/\b(recebi|recebimento|entrada|salario|ganhei|caiu na conta|me pagaram)\b/.test(normalized);
+ const paid=/\b(paguei|pago|paga|pagas|quitado|quitada|ja paguei)\b/.test(normalized);
+ const fixed=/\b(fixa|fixo|mensal|todo mes)\b/.test(normalized);
+ const variable=/\b(variavel|eventual|avulsa|avulso)\b/.test(normalized);
+ const amountMatch=normalized.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:reais?)?/);
+ const categoryMap=[['supermercado','Mercado'],['mercado','Mercado'],['alimentacao','Alimentacao'],['comida','Alimentacao'],['combustivel','Combustivel'],['gasolina','Combustivel'],['moradia','Moradia'],['aluguel','Moradia'],['saude','Saude'],['medico','Saude'],['transporte','Transporte'],['uber','Transporte'],['educacao','Educacao'],['escola','Educacao'],['lazer','Lazer'],['compras','Compras'],['streaming','Streaming'],['assinatura','Assinaturas'],['imposto','Impostos'],['servico','Servicos']];
+ const categoryMatch=income?null:categoryMap.find(([word])=>new RegExp('\\b'+word+'\\b').test(normalized));
+ const category=categoryMatch?categoryMatch[1]:'';
+ openSheet(null,income?'Entrada':'Gasto');
+ if(amountMatch)$('amount').value=formatAmountField(amountMatch[1]);
+ if(category){$('expenseCategory').value=category;categoryManuallySelected=true;}
+ if(!income){
+  $('paidOnCreate').checked=paid;
+  if(fixed)setNature('Fixa');else if(variable)setNature('Variável');
+  else if(['Mercado','Alimentacao','Combustivel','Compras','Lazer','Transporte'].includes(category))setNature('Variável');
+ }
+ let description=original
+  .replace(/^\s*(?:despesa|gasto|conta|entrada|recebi|recebimento|ganhei|paguei|pagamento)\s*(?:de|do|da)?\s*/i,'')
+  .replace(/(?:r\$\s*)?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*(?:reais?)?/i,'')
+  .replace(/\b(?:categoria|na categoria)\s+[\wÀ-ÿ ]+/i,'')
+  .replace(/\b(?:pago|paga|pagas|paguei|pagar|recebido|recebida|no pix|via pix|no credito|no debito|em dinheiro|no cartao|no cartão|cartao|cartão|ontem|hoje|fixa|fixo|variavel|variável|mensal)\b/ig,'')
+  .replace(/[,.]+/g,' ').replace(/\s+/g,' ').trim();
+ if(category){categoryMap.filter(([,value])=>value===category).forEach(([word])=>{description=description.replace(new RegExp('\\b'+word+'\\b','ig'),'').trim();});}
+ if(!description&&category)description=category;
+ if(description)$('description').value=description.slice(0,90);
+ if(!amountMatch)toast('Reconheci a descrição, mas não identifiquei o valor. Confira os campos.',true);
+ else toast('Lançamento interpretado. Confira os campos antes de salvar.');
+}
+
+document.querySelectorAll('#goTransactions, #mobile-goTransactions').forEach(button=>button.addEventListener('click',()=>switchView('transactions')));
+
+document.querySelectorAll('.new-entry').forEach(btn=>{
+ btn.addEventListener('click',()=>openSheet(null));
+});
+document.querySelectorAll('.new-income').forEach(btn=>{
+ btn.addEventListener('click',()=>openSheet(null,'Entrada'));
+});
+
+document.querySelectorAll('.prev').forEach(btn=>{
+ btn.addEventListener('click',()=>shiftMonth(-1));
+});
+document.querySelectorAll('.next').forEach(btn=>{
+ btn.addEventListener('click',()=>shiftMonth(1));
+});
+
+/* FORMULÁRIO */
+/* Classificação automática: prioriza descrições já cadastradas e depois palavras-chave. */
+
+const CATEGORY_ICON_SVG={
+ 'play-circle':'<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8Z"/>',
+ fuel:'<path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/><path d="M3 10h12M7 7h4M15 8h2l3 3v7a2 2 0 0 0 4 0v-6l-2-2"/><path d="M7 22v-5h4v5"/>',
+ 'shopping-cart':'<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
+ utensils:'<path d="M3 2v7a4 4 0 0 0 4 4h1V2M6 2v20M18 2v20M18 2a4 4 0 0 0-4 4v4h8V6a4 4 0 0 0-4-4Z"/>',
+ house:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"/>',
+ 'heart-pulse':'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/><path d="M3 12h4l2-3 3 6 2-3h7"/>',
+ 'car-front':'<path d="m5 17-1 3v2h16v-2l-1-3M5 17l2-8h10l2 8M5 17h14M7 13h.01M17 13h.01M8 21v1M16 21v1"/>',
+ 'graduation-cap':'<path d="m2 10 10-5 10 5-10 5-10-5Z"/><path d="M6 12v5c4 3 8 3 12 0v-5M22 10v6"/>',
+ ticket:'<path d="M2 9a3 3 0 0 0 0 6v4h20v-4a3 3 0 0 1 0-6V5H2v4Z"/><path d="M13 5v2m0 4v2m0 4v2"/>',
+ 'shopping-bag':'<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+ 'receipt-text':'<path d="M4 2v20l4-2 4 2 4-2 4 2V2l-4 2-4-2-4 2-4-2Z"/><path d="M8 9h8M8 13h8M8 17h4"/>',
+ smartphone:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',
+ landmark:'<path d="m3 10 9-7 9 7M4 10h16M5 10v9m5-9v9m4-9v9m5-9v9M3 21h18"/>',
+ package:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/>',
+ 'arrow-up-circle':'<circle cx="12" cy="12" r="10"/><path d="M12 16V8m-4 4 4-4 4 4"/>'
+};
+function categoryIconMarkup(category,isIncome=false){
+ const meta=isIncome?{icon:'arrow-up-circle',color:'income'}:(EXPENSE_CATEGORY_META[category]||EXPENSE_CATEGORY_META.Outros);
+ const path=CATEGORY_ICON_SVG[meta.icon]||CATEGORY_ICON_SVG.package;
+ return '<span class="category-icon cat-'+meta.color+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg></span>';
+}
+
+
+/* Inicialização dos eventos de tela, formulário, filtros e conexão. */
+
+/* Inspetor visual exclusivo do perfil mobile: seleção por toque e painel inferior. */
+function initMobileVisualDeveloperMode(){
+ if(window.__mobileVisualInspectorInitialized)return;
+ window.__mobileVisualInspectorInitialized=true;
+ const start=document.getElementById('developerInspectStart');
+ const status=document.getElementById('developerInspectStatus');
+ if(!start||!status)return;
+ const storageKey='gastos.mobile.visual-inspector.v1';
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem(storageKey)||'{}')||{};}catch(_){}
+ let active=false,selected=null;
+ const style=document.createElement('style');style.id='mobileVisualInspectorSaved';document.head.appendChild(style);
+ const renderSaved=()=>{style.textContent=Object.entries(saved).map(([selector,props])=>selector+'{'+Object.entries(props).map(([key,value])=>key+':'+value+'!important').join(';')+'}').join('\n');};
+ renderSaved();
+ const floating=document.createElement('button');
+ floating.id='mobileVisualInspectorToggle';floating.type='button';floating.textContent='Inspecionar';
+ floating.setAttribute('aria-label','Desativar inspeção visual');floating.hidden=true;document.body.appendChild(floating);
+ const panel=document.createElement('section');panel.id='mobileVisualInspectorPanel';panel.hidden=true;
+ panel.innerHTML='<div class="mvi-head"><strong>Inspeção visual</strong><button type="button" data-mvi-close aria-label="Fechar inspeção">×</button></div><div class="mvi-target" data-mvi-target>Toque em um elemento da tela</div><div class="mvi-fields"><label>Largura (px)<input data-prop="width" type="number" min="0"></label><label>Altura (px)<input data-prop="height" type="number" min="0"></label><label>Padding (px)<input data-prop="padding" type="text" placeholder="ex.: 12px"></label><label>Arredondamento (px)<input data-prop="border-radius" type="number" min="0"></label><label>Espaçamento (px)<input data-prop="gap" type="number" min="0"></label><label>Fonte (px)<input data-prop="font-size" type="number" min="0"></label></div><div class="mvi-actions"><button type="button" data-mvi-reset>Limpar seleção</button><button type="button" data-mvi-save>Salvar alterações</button></div><p class="mvi-note" aria-live="polite"></p>';
+ document.body.appendChild(panel);
+ const target=panel.querySelector('[data-mvi-target]'),note=panel.querySelector('.mvi-note');
+ const selectorFor=el=>{if(el.id)return '#'+CSS.escape(el.id);const parts=[];let node=el;while(node&&node.nodeType===1&&node!==document.body){let part=node.tagName.toLowerCase();if(node.classList.length)part+='.'+[...node.classList].filter(x=>!x.startsWith('mvi-')).slice(0,2).map(CSS.escape).join('.');const siblings=node.parentElement?[...node.parentElement.children].filter(x=>x.tagName===node.tagName):[];if(siblings.length>1)part+=':nth-of-type('+(siblings.indexOf(node)+1)+')';parts.unshift(part);node=node.parentElement;if(node?.id){parts.unshift('#'+CSS.escape(node.id));break;}}return parts.join('>');};
+ const showElement=el=>{selected=el;const selector=selectorFor(el),computed=getComputedStyle(el);target.textContent=selector;panel.querySelectorAll('[data-prop]').forEach(input=>{const prop=input.dataset.prop;const value=saved[selector]?.[prop]||computed.getPropertyValue(prop);input.value=prop==='padding'?value.replace(/\s*!important$/,''):parseFloat(value)||'';});panel.hidden=false;};
+ const stop=()=>{active=false;floating.hidden=true;panel.hidden=true;document.body.classList.remove('mobile-visual-inspection-active');start.textContent='Iniciar inspeção';status.textContent='A inspeção está desligada.';selected=null;};
+ start.addEventListener('click',()=>{active=!active;floating.hidden=!active;panel.hidden=true;document.body.classList.toggle('mobile-visual-inspection-active',active);start.textContent=active?'Encerrar inspeção':'Iniciar inspeção';floating.textContent=active?'Encerrar inspeção':'Inspecionar';status.textContent=active?'Inspeção ativa. Toque no elemento que deseja editar.':'A inspeção está desligada.';});
+ floating.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();stop();});
+ floating.addEventListener('touchend',event=>{if(!active)return;event.preventDefault();stop();},{passive:false});
+ panel.querySelector('[data-mvi-close]').addEventListener('click',()=>{panel.hidden=true;});
+ panel.querySelector('[data-mvi-reset]').addEventListener('click',()=>{selected=null;panel.hidden=true;note.textContent='Seleção limpa. Toque em outro elemento.';});
+ panel.querySelector('[data-mvi-save]').addEventListener('click',()=>{if(!selected)return;const selector=selectorFor(selected),props={};panel.querySelectorAll('[data-prop]').forEach(input=>{if(input.value.trim())props[input.dataset.prop]=input.dataset.prop==='padding'?input.value.trim():input.value.trim()+'px';});saved[selector]=props;localStorage.setItem(storageKey,JSON.stringify(saved));renderSaved();note.textContent='Alterações salvas neste aparelho.';});
+ panel.querySelectorAll('[data-prop]').forEach(input=>input.addEventListener('input',()=>{if(!selected)return;const prop=input.dataset.prop;selected.style.setProperty(prop,prop==='padding'?input.value:input.value+'px');}));
+ document.addEventListener('click',event=>{if(floating.contains(event.target)){if(active)stop();event.preventDefault();event.stopImmediatePropagation();return;}if(!active||panel.contains(event.target)||start.contains(event.target))return;const el=event.target.closest('body *');if(!el||el===document.body||el.closest('#mobileVisualInspectorPanel,#mobileVisualInspectorToggle'))return;event.preventDefault();event.stopPropagation();showElement(el);},{capture:true});
+}
+
+window.initProfileUIBindings=function(){
+initMobileVisualDeveloperMode();
+initMobileEntryFormBindings();
+document.querySelectorAll('[data-settings-open]').forEach(button=>button.addEventListener('click',()=>openSettingsPage(button.dataset.settingsOpen)));
+document.querySelectorAll('[data-settings-back]').forEach(button=>button.addEventListener('click',()=>switchView('connection')));
+document.getElementById('settingsConnectionBack').addEventListener('click',()=>switchView('connection'));
+
+
+$('copyPaymentBtn').addEventListener('click',async()=>{
+ const value=$('paymentCodeInput').value.trim();if(!value){toast('Esta conta ainda não tem código de pagamento.',true);return;}
+ try{
+  if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);
+  else{const field=$('paymentCodeInput');field.focus();field.select();if(!document.execCommand('copy'))throw new Error('Selecione e copie o código manualmente.');}
+  toast('Código copiado. Cole no aplicativo do banco.');
+ }catch(error){toast(error.message||'Não consegui copiar o código.',true);}
+});
+$('clearPaymentBtn').addEventListener('click',()=>{$('paymentCodeInput').value='';$('paymentCodeKind').textContent='';$('paymentCodeStatus').textContent='Código removido. Salve a conta para confirmar.';});
+$('paymentCodeInput').addEventListener('input',()=>{$('paymentCodeStatus').textContent=$('paymentCodeInput').value.trim()?'Código alterado. Salve a conta para guardar.':'Nenhum código salvo nesta conta.';});
+
+
+$('list').addEventListener('click',handleRowClick);
+$('incomeList').addEventListener('click',handleRowClick);
+
+$('searchToggle').addEventListener('click',()=>{
+ if($('transactionSearch').classList.contains('search-collapsed'))setTransactionSearchOpen(true);
+ $('listSearch').focus();
+});
+document.addEventListener('click',e=>{
+ const wrapper=$('transactionSearch');
+ if(!wrapper||wrapper.classList.contains('search-collapsed'))return;
+ if(wrapper.contains(e.target))return;
+ if(!$('listSearch').value.trim())setTransactionSearchOpen(false);
+});
+$('listSearch').addEventListener('input',()=>{
+ $('clearSearch').hidden=!$('listSearch').value;
+ render();
+});
+$('clearSearch').addEventListener('click',()=>{
+ $('listSearch').value='';
+ $('clearSearch').hidden=true;
+ render();
+ $('listSearch').focus();
+});
+$('incomeSearchToggle').addEventListener('click',()=>{
+ setIncomeSearchOpen($('incomeSearchWrap').classList.contains('search-collapsed'));
+});
+$('incomeSearch').addEventListener('keydown',e=>{if(e.key==='Escape')setIncomeSearchOpen(false)});
+$('incomeSearch').addEventListener('input',()=>{
+ $('clearIncomeSearch').hidden=!$('incomeSearch').value;
+ render();
+});
+$('clearIncomeSearch').addEventListener('click',()=>{
+ $('incomeSearch').value='';
+ $('clearIncomeSearch').hidden=true;
+ render();
+ $('incomeSearch').focus();
+});
+$('incomeFilters').addEventListener('click',e=>{
+ const button=e.target.closest('[data-income-filter]');
+ if(!button)return;
+ incomeFilter=button.dataset.incomeFilter;
+ [...$('incomeFilters').children].forEach(item=>item.classList.toggle('on',item===button));
+ render();
+});
+$('filterToggle').addEventListener('click',()=>{
+ const panel=$('advancedFilters');
+ const opening=panel.hidden;
+ panel.hidden=!opening;
+ $('filterToggle').setAttribute('aria-expanded',String(opening));
+ $('filterChevron').textContent=opening?'⌃':'⌄';
+});
+$('natureFilterOptions').addEventListener('click',e=>{
+ const button=e.target.closest('[data-detail-filter]');
+ if(!button)return;
+ detailFilter=button.dataset.detailFilter;
+ updateAdvancedFilterUI();
+ render();
+});
+$('amountFilterOptions').addEventListener('click',e=>{
+ const button=e.target.closest('[data-amount-filter]');
+ if(!button)return;
+ amountFilter=Number(button.dataset.amountFilter)||0;
+ updateAdvancedFilterUI();
+ render();
+});
+$('categoryFilters').addEventListener('click',e=>{
+ const button=e.target.closest('[data-category-filter]');
+ if(!button)return;
+ const key=button.dataset.categoryFilter;
+ if(key==='all')selectedCategoryFilters.clear();
+ else if(selectedCategoryFilters.has(key))selectedCategoryFilters.delete(key);
+ else selectedCategoryFilters.add(key);
+ render();
+ updateAdvancedFilterUI();
+});
+$('importantFilterOption').addEventListener('click',()=>{
+ importantFilter=!importantFilter;
+ updateAdvancedFilterUI();
+ render();
+});
+$('clearAdvancedFilters').addEventListener('click',()=>{
+ detailFilter='all';
+ amountFilter=0;
+ importantFilter=false;
+ selectedCategoryFilters.clear();
+ updateAdvancedFilterUI();
+ render();
+});
+updateAdvancedFilterUI();
+
+$('filters').addEventListener('click',e=>{
+ const b=e.target.closest('[data-filter]');
+ if(!b)return;
+
+ filter=b.dataset.filter;
+ [...$('filters').children].forEach(x=>x.classList.toggle('on',x===b));
+ render();
+});
+
+$('refreshBtn').addEventListener('click',async()=>{
+ if(pendingPaymentChanges.size&&!await flushPaymentChanges())return;
+ const button=$('refreshBtn');
+ button.classList.add('refreshing');
+ try{
+  await load();
+ }finally{
+  button.classList.remove('refreshing');
+ }
+});
+
+
+$('fMonth').addEventListener('change',()=>{
+ if(!$('repeatUntil').value||$('repeatUntil').value<$('fMonth').value){
+  $('repeatUntil').value=monthOffset($('fMonth').value,11);
+ }
+});
+$('repeatMonthly').addEventListener('change',()=>{
+ if($('repeatMonthly').checked){$('deferredInstallments').checked=false;$('installmentCountWrap').hidden=true;}
+ $('recurrenceUntilWrap').hidden=!$('repeatMonthly').checked;
+ $('monthlyRecurrenceNote').hidden=!$('repeatMonthly').checked;
+ $('installmentNote').hidden=true;
+ $('fMonthLabel').textContent='Mês';
+});
+$('deferredInstallments').addEventListener('change',()=>{
+ if($('deferredInstallments').checked){$('repeatMonthly').checked=false;$('recurrenceUntilWrap').hidden=true;}
+ $('installmentCountWrap').hidden=!$('deferredInstallments').checked;
+ $('installmentNote').hidden=!$('deferredInstallments').checked;
+ $('monthlyRecurrenceNote').hidden=true;
+ $('fMonthLabel').textContent=$('deferredInstallments').checked?'Mês da primeira parcela':'Mês';
+});
+
+
+document.querySelectorAll('#saveBudget, #mobile-saveBudget').forEach(button=>button.addEventListener('click',saveOverviewBudget));
+$('connectBtn').addEventListener('click',async()=>{
+ const url=$('apiUrl').value.trim();
+
+ if(!url){
+  message('connectionMessage','Cole a URL do Web App.',true);
+  return;
+ }
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec(?:[?#].*)?$/i.test(url)){
+  message('connectionMessage','A URL não parece ser um endereço válido do Google Apps Script publicado como Web App (/exec).',true);
+  return;
+ }
+
+ stored=url;
+ try{localStorage.setItem(STORAGE_KEY,url)}catch(e){}
+ message('connectionMessage','URL salva. Testando a conexão com a planilha…');
+ const connected=await load();
+ if(connected)message('connectionMessage','Conexão confirmada. Planilha sincronizada neste navegador.');
+ });
+
+
+};
+
+// Mantém a área segura e a barra do navegador alinhadas ao tema ativo.
+(function syncSystemThemeColor(){
+ const root=document.documentElement;
+ const meta=document.querySelector('meta[name="theme-color"]');
+ const mobile=window.__appProfile==='mobile';
+ const media=window.matchMedia('(prefers-color-scheme: dark)');
+ const update=()=>{
+  if(!meta)return;
+  const color=mobile
+   ?getComputedStyle(root).getPropertyValue('--bg').trim()||'#f2f2f7'
+   :(media.matches?'#090e14':'#f3f6fa');
+  meta.setAttribute('content',color);
+ };
+ update();
+ if(media.addEventListener)media.addEventListener('change',update);
+ else if(media.addListener)media.addListener(update);
+ if(mobile&&window.MutationObserver){
+  new MutationObserver(update).observe(root,{attributes:true,attributeFilter:['data-theme']});
+ }
+})();
+
+
+
+/* Mede a área real da janela e atualiza o perfil ao redimensionar/orientar. */
+(function syncViewportProfile(){
+ const root=document.documentElement;
+ const update=()=>{
+  const width=Math.round(window.innerWidth||root.clientWidth||0);
+  const height=Math.round(window.innerHeight||root.clientHeight||0);
+  const visualHeight=Math.round(window.visualViewport?.height||height);
+  const visualTop=Math.round(window.visualViewport?.offsetTop||0);
+  const ratio=height?width/height:1;
+  root.style.setProperty('--app-viewport-width',width+'px');
+  root.style.setProperty('--app-viewport-height',height+'px');
+  root.style.setProperty('--visual-viewport-height',visualHeight+'px');
+  root.style.setProperty('--visual-viewport-offset-top',visualTop+'px');
+  root.style.setProperty('--app-viewport-ratio',ratio.toFixed(3));
+  root.dataset.screenShape=ratio>=1.6?'wide':ratio>=1.25?'balanced':'tall';
+  root.dataset.screenClass=width>=1650?'large':width>=1100?'desktop':width>=700?'tablet':'mobile';
+ };
+ update();
+ window.addEventListener('resize',update,{passive:true});
+ window.addEventListener('orientationchange',update,{passive:true});
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',update,{passive:true});
+})();
+
+
+
+/* Apresentação e ações da atualização compartilhada. */
+function setDisplayedVersionRows() {
+  const updateVersion = $('manualUpdateCurrentVersion');
+  if (updateVersion) {
+    updateVersion.textContent =
+      'Versões instaladas · Shared v' +
+      APP_VERSION +
+      (APP_PROFILE === 'mobile' ? ' · Mobile v' + APP_PROFILE_VERSION : '');
+  }
+  const profileLabel = APP_PROFILE === 'mobile' ? 'Mobile' : 'Desktop';
+  const rows = [
+    { appId: 'settingsAppVersion', serviceId: 'settingsServiceVersion', appLabel: 'Versão do app (' + profileLabel + ')' },
+    { appId: 'aboutAppVersion', serviceId: 'aboutServiceVersion', appLabel: 'Versão do app (' + profileLabel + ')' }
+  ];
+  rows.forEach((item) => {
+    const appValue = $(item.appId);
+    if (!appValue) return;
+    const appRow = appValue.closest('.app-update-current-line');
+    if (!appRow) return;
+    const appLabel = appRow.querySelector('span');
+    if (appLabel) appLabel.textContent = item.appLabel;
+    appValue.textContent = 'v' + APP_PROFILE_VERSION;
+    let serviceValue = $(item.serviceId);
+    if (!serviceValue) {
+      const serviceRow = document.createElement('div');
+      serviceRow.className = 'app-update-current-line';
+      const label = document.createElement('span');
+      label.textContent = 'Versão do serviço (Shared)';
+      serviceValue = document.createElement('strong');
+      serviceValue.id = item.serviceId;
+      serviceRow.append(label, serviceValue);
+      appRow.insertAdjacentElement('afterend', serviceRow);
+    }
+    serviceValue.textContent = 'v' + APP_VERSION;
+  });
+}
+
+async function loadMainBranchUpdatedAt() {
+  const target = $('settingsMainUpdatedAt');
+  if (!target || target.dataset.loaded === 'true') return;
+  target.dataset.loaded = 'true';
+  target.textContent = 'Consultando GitHub…';
+  try {
+    const response = await fetch('https://api.github.com/repos/CiriacoDP/Gastos/commits/main', {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store'
+    });
+    if (!response.ok) throw new Error('GitHub indisponível');
+    const commit = await response.json();
+    const committedAt = commit?.commit?.committer?.date || commit?.commit?.author?.date;
+    const date = committedAt ? new Date(committedAt) : null;
+    target.textContent = date && !Number.isNaN(date.getTime())
+      ? date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : 'Não disponível';
+    if (commit?.sha) target.title = 'Commit ' + commit.sha.slice(0, 7);
+  } catch (_) {
+    target.textContent = 'Não foi possível consultar';
+    target.dataset.loaded = 'false';
+  }
+}
+
+function initAppUpdateChecker() {
+  loadMainBranchUpdatedAt();
+  appUpdateDismissedVersion = '';
+  setDisplayedVersionRows();
+  const updatedAt = document.querySelector('[data-header-profile]')?.dataset.appUpdatedAt;
+  const updatedTime = updatedAt ? new Date(updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const updateDate = updatedAt ? new Date(updatedAt) : null;
+  const updateDateLabel =
+    updateDate && !Number.isNaN(updateDate.getTime())
+      ? updateDate.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : 'Não disponível';
+
+  if ($('settingsAppUpdatedAt')) $('settingsAppUpdatedAt').textContent = updateDateLabel;
+  if ($('headerAppVersion')) $('headerAppVersion').textContent = updatedTime ? 'Atualizado às ' + updatedTime : '';
+  if ($('sidebarAppVersion')) $('sidebarAppVersion').textContent = updatedTime ? 'Atualizado às ' + updatedTime : '';
+
+  if (APP_PROFILE === 'mobile') window.initMobileAppUpdateBindings?.();
+  else window.initDesktopAppUpdateBindings?.();
+
+  $('updateNowBtn')?.addEventListener('click', async () => {
+    if (!appUpdatePending) return;
+    const mobileInstall = APP_PROFILE === 'mobile';
+    const nowBtn = $('updateNowBtn');
+    const laterBtn = $('updateLaterBtn');
+    if (nowBtn) {
+      nowBtn.disabled = true;
+      nowBtn.textContent = 'Atualizando…';
+    }
+    if (laterBtn) laterBtn.disabled = true;
+
+    if (mobileInstall && !(await window.prepareMobileAppUpdateInstall?.(appUpdatePending, nowBtn, laterBtn))) return;
+
+    $('updateOverlay')?.querySelector('.update-card')?.classList.add('is-updating');
+    const feedback = $('updateActionFeedback');
+    if (APP_PROFILE === 'mobile' && feedback) {
+      feedback.textContent = 'Preparando a atualização…';
+      feedback.hidden = false;
+    }
+
+    try {
+      await window.applyAppUpdateThroughServiceWorker(appUpdatePending);
+      const target = new URL(window.location.href);
+      target.searchParams.set('_app_update', Date.now().toString());
+      target.searchParams.set('target', appUpdatePending.version);
+      target.searchParams.set('updateType', appUpdatePending.type);
+      window.location.replace(target.toString());
+    } catch (error) {
+      console.error('[App Update] Falha ao atualizar o App Shell:', error);
+      if (nowBtn) { nowBtn.disabled = false; nowBtn.textContent = 'Tentar novamente'; }
+      if (laterBtn) laterBtn.disabled = false;
+      toast('Não foi possível preparar a atualização offline: ' + String(error?.message || error).slice(0,180), true);
+    }
+  });
+
+  $('updateLaterBtn')?.addEventListener('click', () => {
+    if (appUpdatePending) appUpdateDismissedVersion = appUpdatePending.key;
+    closeAppUpdate();
+  });
+
+}
+
+
+
+/* Exportação e composição dos relatórios para o usuário. */
+function downloadSettingsFile(content, type, filename) {
+  const blob = new Blob(['\ufeff' + content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function exportMonthPdf() {
+  const monthEntries = entries.filter((item) => item.mes === month);
+  const reportMonth = monthLabel(month);
+  const totalIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada'));
+  const totalExpenses = sum(monthEntries.filter((item) => item.tipo !== 'Entrada'));
+  const balance = totalIncome - totalExpenses;
+  const paidIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada' && item.pago));
+  const pendingIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada' && !item.pago));
+  const paidExpenses = sum(monthEntries.filter((item) => item.tipo !== 'Entrada' && item.pago));
+  const pendingExpenses = sum(monthEntries.filter((item) => item.tipo !== 'Entrada' && !item.pago));
+
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) {
+    toast('O navegador bloqueou o relatório. Permita pop-ups para este aplicativo e tente novamente.', true);
+    return;
+  }
+
+  const rows = monthEntries.slice().sort((a, b) => {
+    if (a.tipo !== b.tipo) return a.tipo === 'Entrada' ? 1 : -1;
+    return decodeCategory(a.categoria).description.localeCompare(decodeCategory(b.categoria).description, 'pt-BR');
+  });
+
+  const tableRows = rows
+    .map((item) => {
+      const info = decodeCategory(item.categoria);
+      const isIncome = item.tipo === 'Entrada';
+      const category = isIncome ? 'Entrada' : info.category || inferExpenseCategory(info.description) || 'Sem categoria';
+      const nature = isIncome ? '—' : info.nature || '—';
+      return (
+        '<tr><td><span class="type ' +
+        (isIncome ? 'income' : 'expense') +
+        '">' +
+        (isIncome ? 'Entrada' : 'Despesa') +
+        '</span></td>' +
+        '<td><strong>' +
+        safe(info.description || 'Sem descrição') +
+        (info.important ? ' ★' : '') +
+        '</strong></td>' +
+        '<td>' +
+        safe(category) +
+        (nature !== '—' ? '<small>' + safe(nature) + '</small>' : '') +
+        '<small>' +
+        safe(item.pessoa || '—') +
+        '</small></td>' +
+        '<td><span class="status ' +
+        (item.pago ? 'paid' : 'pending') +
+        '">' +
+        (item.pago ? (isIncome ? 'Recebida' : 'Paga') : isIncome ? 'A receber' : 'Pendente') +
+        '</span></td>' +
+        '<td class="amount ' +
+        (isIncome ? 'positive' : '') +
+        '">' +
+        (isIncome ? '+ ' : '− ') +
+        safe(money(item.valor)) +
+        '</td></tr>'
+      );
+    })
+    .join('');
+
+  const generatedAt = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const html =
+    '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meu Dinheiro · ' +
+    safe(reportMonth) +
+    '</title><style>' +
+    '*{box-sizing:border-box}html{background:#edf2f7}body{margin:0;background:#edf2f7;color:#172334;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.page{width:min(820px,calc(100% - 36px));margin:24px auto;padding:24px;background:#fff;border:1px solid #e1e8ef;border-radius:18px;box-shadow:0 12px 36px rgba(25,45,70,.08)}' +
+    '.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:14px;border-bottom:3px solid #2478bd}.brand{font-size:11px;font-weight:850;letter-spacing:2px;color:#2478bd;text-transform:uppercase}.title{margin:7px 0 4px;font-size:28px;line-height:1.15;letter-spacing:-.8px}.subtitle{margin:0;color:#6c7b8b;font-size:12px}.period{padding:10px 14px;border:1px solid #dce5ed;border-radius:11px;background:#f5f8fb;color:#526579;font-size:11px;font-weight:750;white-space:nowrap}' +
+    '.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0 10px}.metric{min-width:0;padding:11px 13px;border:1px solid #e2e9f0;border-radius:13px;background:#f8fafc}.metric span{display:block;color:#6b7a8a;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.metric strong{display:block;margin-top:4px;font-size:18px;line-height:1.2;overflow-wrap:anywhere}.metric.income strong{color:#16865f}.metric.expense strong{color:#c34c55}.metric.balance strong{color:' +
+    (balance >= 0 ? '#16865f' : '#c34c55') +
+    '}' +
+    '.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 16px}.detail{min-width:0;padding:8px 11px;border-radius:10px;background:#f1f5f8}.detail span{display:block;color:#758497;font-size:10px}.detail strong{display:block;margin-top:2px;font-size:12px;color:#263548}.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 7px}.section-title h2{margin:0;font-size:16px;letter-spacing:-.2px}.section-title span{color:#758497;font-size:11px}' +
+    'table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:9px}th{padding:6px 6px;background:#eef3f7;color:#53677d;text-align:left;font-size:9px;letter-spacing:.45px;text-transform:uppercase;border-bottom:1px solid #dce5ed}td{padding:5px 6px;border-bottom:1px solid #e8edf2;vertical-align:middle;overflow-wrap:anywhere}td strong{font-size:10px;font-weight:750}td small{display:block;margin-top:2px;color:#8290a0;font-size:8px}th:nth-child(1){width:12%}th:nth-child(2){width:31%}th:nth-child(3){width:25%}th:nth-child(4){width:15%}th:nth-child(5){width:17%}.type,.status{display:inline-block;padding:4px 7px;border-radius:6px;font-size:9px;font-weight:750;white-space:normal}.type.income{background:#e6f5ee;color:#16865f}.type.expense{background:#fff0ed;color:#b94c46}.status.paid{background:#eaf5ef;color:#16865f}.status.pending{background:#fff5df;color:#986b16}.amount{text-align:right;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:normal}.amount.positive{color:#16865f}.empty{padding:28px;text-align:center;color:#758497;background:#f8fafc;border:1px dashed #d5dee8;border-radius:10px}.footer{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding-top:8px;border-top:1px solid #e3e9ef;color:#8793a1;font-size:9px}' +
+    '.actions{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;gap:9px;padding:14px max(18px,calc((100% - 1120px)/2));background:rgba(237,242,247,.94);backdrop-filter:blur(12px)}.actions button{min-height:42px;padding:10px 17px;border:0;border-radius:10px;background:#176fc1;color:#fff;font-weight:750;font-size:12px;cursor:pointer}.actions .secondary{background:#e4ebf2;color:#34485d}' +
+    '@page{size:A4 portrait;margin:10mm}@media print{html,body{background:#fff}.page{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none}.actions{display:none}.metric,.detail,th,.period{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid;page-break-inside:avoid}.section-title{break-after:avoid}thead{display:table-header-group}}' +
+    '@media(max-width:650px){.page{width:100%;margin:0;padding:20px 14px;border:0;border-radius:0;box-shadow:none}.title{font-size:23px}.summary{gap:7px}.metric{padding:11px 9px}.metric span{font-size:9px}.metric strong{font-size:14px}.details{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:20px}.detail{padding:9px}.top{gap:9px}.period{padding:8px;font-size:9px}.section-title h2{font-size:14px}table{font-size:9px}th,td{padding:7px 4px}th{font-size:8px;letter-spacing:0}td strong{font-size:9px}.type,.status{padding:3px 4px;font-size:8px}.amount{font-size:9px}.actions{padding:10px 14px}.actions button{flex:1;padding:9px 8px;font-size:11px}}' +
+    '</style></head><body><div class="actions"><button class="secondary" id="closeReport" type="button">Fechar</button><button class="secondary" id="downloadReport" type="button">Baixar PDF</button><button id="printReport" type="button">Imprimir</button></div><main class="page">' +
+    '<header class="top"><div><div class="brand">Meu Dinheiro</div><h1 class="title">Relatório financeiro</h1><p class="subtitle">Resumo de movimentações e situação financeira do período</p></div><div class="period">' +
+    safe(reportMonth) +
+    '</div></header>' +
+    '<section class="summary"><div class="metric income"><span>Total de entradas</span><strong>' +
+    safe(money(totalIncome)) +
+    '</strong></div><div class="metric expense"><span>Total de despesas</span><strong>' +
+    safe(money(totalExpenses)) +
+    '</strong></div><div class="metric balance"><span>Saldo do mês</span><strong>' +
+    safe(money(balance)) +
+    '</strong></div></section>' +
+    '<section class="details"><div class="detail"><span>Entradas recebidas</span><strong>' +
+    safe(money(paidIncome)) +
+    '</strong></div><div class="detail"><span>Entradas a receber</span><strong>' +
+    safe(money(pendingIncome)) +
+    '</strong></div><div class="detail"><span>Despesas pagas</span><strong>' +
+    safe(money(paidExpenses)) +
+    '</strong></div><div class="detail"><span>Despesas pendentes</span><strong>' +
+    safe(money(pendingExpenses)) +
+    '</strong></div></section>' +
+    '<section><div class="section-title"><h2>Lançamentos do mês</h2><span>' +
+    rows.length +
+    ' ' +
+    (rows.length === 1 ? 'registro' : 'registros') +
+    '</span></div>' +
+    (rows.length
+      ? '<table><thead><tr><th>Tipo</th><th>Descrição</th><th>Categoria / pessoa</th><th>Status</th><th style="text-align:right">Valor</th></tr></thead><tbody>' +
+        tableRows +
+        '</tbody></table>'
+      : '<div class="empty">Nenhum lançamento cadastrado neste mês.</div>') +
+    '</section><footer class="footer"><span>Documento gerado pelo Meu Dinheiro</span><span>Gerado em ' +
+    safe(generatedAt) +
+    '</span></footer></main><script>' +
+    'document.getElementById("printReport").addEventListener("click",function(){if(typeof window.print==="function"){window.focus();window.print()}else{alert("A impressão não está disponível neste navegador. Abra o relatório no Safari e tente novamente.")}});' +
+    'document.getElementById("downloadReport").addEventListener("click",async function(){var button=this;button.disabled=true;button.textContent="Preparando PDF…";try{if(typeof html2pdf!=="function")throw new Error("A ferramenta de PDF não foi carregada. Verifique a conexão e tente novamente.");await html2pdf().set({margin:[8,8,8,8],filename:"meu-dinheiro-relatorio-' +
+    safe(reportMonth).replace(/[^a-zA-Z0-9]+/g, '-') +
+    '.pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(document.querySelector(".page")).save();}catch(error){alert(error.message||"Não foi possível baixar o PDF. Use a opção Imprimir.");}finally{button.disabled=false;button.textContent="Baixar PDF";}});' +
+    'document.getElementById("closeReport").addEventListener("click",function(){window.close()});' +
+    '<\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script></body></html>';
+
+  try {
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    try {
+      printWindow.focus();
+    } catch (_) {}
+    toast('Relatório preparado. Você pode baixar o PDF ou imprimir.');
+  } catch (_) {
+    printWindow.close();
+    toast('Não foi possível preparar o relatório em PDF.', true);
+  }
+}
+function exportLoadedEntriesCsv() {
+  if (!entries.length) {
+    toast('Não há lançamentos carregados para exportar.', true);
+    return;
+  }
+  const fields = ['id', 'mes', 'pessoa', 'tipo', 'categoria', 'categoriaDespesa', 'valor', 'pago'];
+  const quote = (value) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+  const csv = [
+    fields.join(';'),
+    ...entries.map((row) =>
+      fields
+        .map((key) =>
+          quote(
+            key === 'valor'
+              ? Number(row[key] || 0).toFixed(2).replace('.', ',')
+              : key === 'pago'
+                ? row[key]
+                  ? 'Sim'
+                  : 'Não'
+                : row[key]
+          )
+        )
+        .join(';')
+    )
+  ].join('\r\n');
+  downloadSettingsFile(csv, 'text/csv;charset=utf-8', 'meu-dinheiro-lancamentos.csv');
+  toast('Arquivo CSV preparado');
+}
+function exportLoadedEntriesJson() {
+  if (!entries.length) {
+    toast('Não há lançamentos carregados para salvar.', true);
+    return;
+  }
+  const data = {
+    app: 'Meu Dinheiro',
+    version: APP_VERSION,
+    exportedAt: new Date().toISOString(),
+    month,
+    entries
+  };
+  downloadSettingsFile(JSON.stringify(data, null, 2), 'application/json;charset=utf-8', 'meu-dinheiro-backup.json');
+  toast('Backup JSON preparado');
+}
+
+
+/* Estado de filtros e meta do painel, associados à interface. */
+let amountFilter = 0;
+function visible(list){
+ return filterEntriesByCriteria(list,{
+  query:$('listSearch')?.value||'',filter,detailFilter,importantFilter,amountFilter,
+  selectedCategoryFilters,decodeCategory,inferExpenseCategory,money,searchText
+ });
+}
+
+let incomeFilter='all';
+function visibleIncome(list){
+ return filterIncomeEntriesByCriteria(list,{
+  query:$('incomeSearch')?.value||'',filter:incomeFilter,decodeCategory,money,searchText
+ });
+}
+
+
+async function saveOverviewBudget(){
+ const target=Number($('budgetInput').value);
+ if(!(target>0)){
+  toast('Informe uma meta maior que zero.',true);
+  $('budgetInput').focus();
+  return;
+ }
+ if(!api()){
+  toast('Conecte o aplicativo à planilha para sincronizar a meta.',true);
+  return;
+ }
+ const saved=await post({action:'saveBudget',month,value:target},true);
+ if(!saved)return;
+ monthlyBudgets[month]=target;
+ renderAnalytics(entries.filter(x=>x.mes===month));
+ toast('Meta sincronizada com todos os dispositivos');
+}
+
+
+
+
+window.isEntrySheetOpen=()=>!$('overlay').hidden;
+
+
+/* Feedback e ponte de eventos exclusivos do mobile. */
+function setStatus(t,ok){
+ const syncing=/atualizando|sincronizando/i.test(t);
+ $('statusText').textContent=ok?'Conectada':t;
+ $('headerDateText').textContent=new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ $('status').className='status'+(ok?'':' off')+(syncing?' syncing':'');
+ if(syncing)$('headerLastSyncText').textContent='Sincronizando...';
+ if($('sidebarStatusText'))$('sidebarStatusText').textContent=t;
+ if($('sidebarStatusDot'))$('sidebarStatusDot').className='sidebar-status-dot'+(ok?'':' off');
+}
+
+function setLastSyncLabel(text,headerText=text){
+ if($('lastSyncText'))$('lastSyncText').textContent=text;
+ if($('headerLastSyncText'))$('headerLastSyncText').textContent=headerText;
+}
+
+function message(id,t,err=false){
+ if(!$(id))return;
+ $(id).textContent=t;
+ $(id).className='msg'+(err?' error':'');
+}
+
+let tt;
+let summaryToastTimer;
+function toast(t,err=false){
+ const el=$('toast');
+ el.replaceChildren();
+ const icon=document.createElement('span');
+ icon.className='toast-icon';
+ icon.setAttribute('aria-hidden','true');
+ const text=document.createElement('span');
+ text.className='toast-message';
+ text.textContent=t;
+ el.append(icon,text);
+ el.className='toast show'+(err?' err':'');
+ clearTimeout(tt);
+ tt=setTimeout(()=>{el.className='toast'},err?7000:3600);
+}
+
+
+let appDialogResolver=null;
+function showAppDialog(message,confirmMode=false){
+ const overlay=$('appDialogOverlay');
+ const title=$('appDialogTitle');
+ const content=$('appDialogMessage');
+ const actions=$('appDialogActions');
+ if(appDialogResolver)appDialogResolver(false);
+ title.textContent=confirmMode?'Confirmação':'Aviso';
+ content.textContent=String(message??'').replace(/\\n/g,'\n');
+ actions.replaceChildren();
+ return new Promise(resolve=>{
+  appDialogResolver=resolve;
+  const finish=value=>{
+   if(!appDialogResolver)return;
+   const done=appDialogResolver;
+   appDialogResolver=null;
+   overlay.classList.remove('open','pix-confirmation');
+   setTimeout(()=>{overlay.hidden=true},180);
+   done(value);
+  };
+  if(confirmMode){
+   const cancel=document.createElement('button');
+   cancel.type='button';cancel.className='app-dialog-cancel';cancel.textContent='Cancelar';
+   cancel.addEventListener('click',()=>finish(false));
+   actions.appendChild(cancel);
+  }
+  const accept=document.createElement('button');
+  accept.type='button';accept.className='app-dialog-accept';
+  accept.textContent=confirmMode?'OK':'Entendi';
+  accept.addEventListener('click',()=>finish(true));
+  actions.appendChild(accept);
+  overlay.hidden=false;
+  requestAnimationFrame(()=>overlay.classList.add('open'));
+  accept.focus();
+ });
+}
+function appAlert(message){return showAppDialog(message,false)}
+function appConfirm(message){return showAppDialog(message,true)}
+$('appDialogOverlay').addEventListener('click',event=>{
+ if(event.target===$('appDialogOverlay')){
+  const confirmMode=$('appDialogActions').children.length>1;
+  if(appDialogResolver){const done=appDialogResolver;appDialogResolver=null;$('appDialogOverlay').classList.remove('open');setTimeout(()=>$('appDialogOverlay').hidden=true,180);done(!confirmMode);}
+ }
+});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!$('appDialogOverlay').hidden&&appDialogResolver){
+  const confirmMode=$('appDialogActions').children.length>1;
+  const done=appDialogResolver;appDialogResolver=null;$('appDialogOverlay').classList.remove('open');setTimeout(()=>$('appDialogOverlay').hidden=true,180);done(!confirmMode);
+ }
+});
+
+
+/* Navegação exclusiva do perfil mobile. */
+/* Navegação local e exclusiva do perfil mobile. */
+(function(){
+ const root=document.getElementById('mobileNavigation');
+ if(!root)return;
+ const buttons=[...root.querySelectorAll('.app-nav button[data-view]')];
+ window.APP_NAV_TABS=buttons.map(button=>({key:button.dataset.view,view:button.dataset.view}));
+ function select(index){
+  const activeIndex=Number(index);
+  if(!Number.isInteger(activeIndex)||activeIndex<0||activeIndex>=buttons.length)return;
+  buttons.forEach((button,i)=>{
+   const active=i===activeIndex;
+   button.classList.toggle('active',active);
+   button.setAttribute('aria-current',active?'page':'false');
+  });
+ }
+ window.selectMobileNav=function(index){
+  select(index);
+ };
+ buttons.forEach(button=>{
+  button.addEventListener('click',()=>{
+   if(typeof window.switchView==='function')window.switchView(button.dataset.view);
+  });
+ });
+ select(0);
+})();
+
+/* Atualizações e notificações exclusivas do mobile. */
+let mobileUpdateSpinAnimation=null;
+let mobileUpdateFlowTestRunning=false;
+function startMobileUpdateSpin(){
+ if(APP_PROFILE!=='mobile')return;
+ const icon=document.getElementById('manualUpdateSyncIcon');
+ const button=document.getElementById('manualUpdateCheck');
+ if(!icon||!button||typeof icon.animate!=='function')return;
+ if(mobileUpdateSpinAnimation)mobileUpdateSpinAnimation.cancel();
+ mobileUpdateSpinAnimation=icon.animate(
+  [{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],
+  {duration:1100,easing:'cubic-bezier(0.45,0,0.55,1)'}
+ );
+ mobileUpdateSpinAnimation.onfinish=()=>{
+  if(!button.classList.contains('is-loading'))return;
+  mobileUpdateSpinAnimation=icon.animate(
+   [{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],
+   {duration:850,iterations:Infinity,easing:'linear'}
+  );
+ };
+}
+function stopMobileUpdateSpin(){
+ if(!mobileUpdateSpinAnimation)return;
+ const icon=document.getElementById('manualUpdateSyncIcon');
+ if(!icon)return;
+ const computed=getComputedStyle(icon).transform;
+ mobileUpdateSpinAnimation.cancel();
+ mobileUpdateSpinAnimation=icon.animate(
+  [{transform:computed==='none'?'rotate(0deg)':computed},{transform:'rotate(360deg)'}],
+  {duration:650,easing:'cubic-bezier(0.22,1,0.36,1)'}
+ );
+ mobileUpdateSpinAnimation.onfinish=()=>{icon.style.transform='';};
+ mobileUpdateSpinAnimation=null;
+}
+function setMobileUpdateButtonState(state){
+ if(APP_PROFILE!=='mobile')return;
+ const button=document.getElementById('manualUpdateCheck');
+ if(!button)return;
+ const stateClasses=['is-loading','is-done','is-outdated','is-update-found','is-update-downloading','is-update-ready','is-update-installing'];
+ const activeState=stateClasses.find(className=>button.classList.contains(className));
+ const requestedState=({
+  loading:'is-loading',done:'is-done',outdated:'is-outdated',
+  found:'is-update-found',downloading:'is-update-downloading',
+  ready:'is-update-ready',installing:'is-update-installing'
+ })[state]||'';
+ if((activeState||'')===requestedState)return;
+ const labelStack=button.querySelector('.mobile-update-label-stack');
+ const currentWidth=labelStack?labelStack.getBoundingClientRect().width:0;
+ if(labelStack&&currentWidth)labelStack.style.width=currentWidth+'px';
+ const phases=['found','downloading','ready','installing'];
+ button.classList.toggle('is-loading',state==='loading');
+ button.classList.toggle('is-done',state==='done');
+ button.classList.toggle('is-outdated',state==='outdated');
+ button.classList.toggle('is-update-phase',phases.includes(state));
+ button.classList.toggle('is-update-found',state==='found');
+ button.classList.toggle('is-update-downloading',state==='downloading');
+ button.classList.toggle('is-update-ready',state==='ready');
+ button.classList.toggle('is-update-installing',state==='installing');
+ button.disabled=state==='loading'||state==='downloading'||state==='installing';
+ const labels={loading:'Verificando atualizações',done:'Atualizado',outdated:'Não atualizado',found:'Validar arquivos',downloading:'Validando arquivos',ready:'Recarregar para aplicar',installing:'Recarregando…',idle:'Verificar atualizações'};
+ button.setAttribute('aria-label',labels[state]||labels.idle);
+ if(labelStack){
+  const ids={loading:'Loading',done:'Done',outdated:'Outdated',found:'Found',downloading:'Downloading',ready:'Ready',installing:'Installing',idle:'Idle'};
+  const activeLabel=document.getElementById('manualUpdateLabel'+(ids[state]||'Idle'));
+  if(activeLabel)labelStack.style.width=activeLabel.getBoundingClientRect().width+'px';
+ }
+ if(state==='loading')startMobileUpdateSpin();
+ if(state!=='loading')stopMobileUpdateSpin();
+}
+function setMobileUpdateFeedback(visible){
+ if(APP_PROFILE!=='mobile')return;
+ const feedback=document.getElementById('manualUpdateMessage');
+ if(feedback)feedback.classList.toggle('mobile-update-message-visible',!!visible);
+}
+
+function isMobileUpdatesViewActive(){
+ return APP_PROFILE==='mobile'&&document.querySelector('.view.active')?.id==='settingsUpdates';
+}
+const MOBILE_UPDATE_SHARED_FILES=[
+ 'index.html','app.js','core.js','sw.js','version.json','manifest.webmanifest','assets/app-icon.png'
+];
+const MOBILE_UPDATE_PROFILE_FILES=[
+ 'mobile/appearance-mobile.css',
+ 'mobile/mobile-navigation.css',
+ 'mobile/manual-light-theme.css',
+ 'mobile/overview-mobile.html',
+ 'mobile/overview-mobile.css',
+ 'mobile/mobile-ui.js',
+ 'mobile/payment-scanner.js',
+ 'mobile/screens/overview/inicio-mobile.html',
+ 'mobile/screens/overview/inicio-mobile.css',
+ 'mobile/screens/income/entradas-mobile.html',
+ 'mobile/screens/income/entradas-mobile.css',
+ 'mobile/screens/expenses/despesas-mobile.html',
+ 'mobile/screens/expenses/despesas-mobile.css',
+ 'mobile/screens/settings/configuracoes-mobile.html',
+ 'mobile/screens/settings/personalizacao-mobile.html',
+ 'mobile/screens/settings/personalizacao-mobile.css',
+ 'mobile/screens/settings/relatorio-semanal-mobile.html',
+ 'mobile/screens/settings/relatorio-semanal-mobile.css',
+ 'mobile/screens/updates/atualizacoes-mobile.html',
+ 'mobile/screens/updates/atualizacoes-mobile.css',
+ 'mobile/screens/updates/atualizacoes-mobile.js',
+ 'mobile/screens/test/teste-mobile.html',
+ 'mobile/screens/test/teste-mobile.css',
+ 'mobile/screens/test/teste-mobile.js'
+];
+let mobileInlineProgressTimer=null;
+let mobileUpdatesManualFlow=false;
+let mobileUpdateStageReady=false;
+let mobileUpdateValidatedKey='';
+function formatMobileUpdateBytes(bytes){
+ if(bytes<1024)return Math.round(bytes)+' B';
+ if(bytes<1048576)return (bytes/1024).toLocaleString('pt-BR',{maximumFractionDigits:1})+' KB';
+ return (bytes/1048576).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' MB';
+}
+function paintMobileUpdateProgress(percent,downloaded,total){
+ const pct=Math.max(0,Math.min(100,Math.round(percent)));
+ $('mobileUpdateInlineFill').style.width=pct+'%';
+ $('mobileUpdateInlinePercent').textContent=pct+'%';
+ const track=document.querySelector('#mobileUpdateInlineProgress .mobile-update-inline-track');
+ if(track)track.setAttribute('aria-valuenow',String(pct));
+ $('mobileUpdateInlineDownloaded').textContent=total>0
+  ?formatMobileUpdateBytes(downloaded)+' / '+formatMobileUpdateBytes(total)
+  :formatMobileUpdateBytes(downloaded)+' recebidos · total sendo calculado';
+}
+function validateMobileUpdateFiles(release,texts){
+ if(release.type==='profile'){
+  const html=texts.get('mobile/overview-'+APP_PROFILE+'.html')||'';
+  const css=texts.get('mobile/overview-'+APP_PROFILE+'.css')||'';
+  const htmlVersion=html.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
+  const cssVersion=css.match(/\/\*\s*overview-version:\s*([0-9.]+)\s*\*\//i)?.[1]||'';
+  if(htmlVersion!==release.version||cssVersion!==release.version)throw new Error('Os arquivos do perfil não correspondem à versão anunciada.');
+  return;
+ }
+ const indexHtml=texts.get('index.html')||'';
+ const worker=texts.get('sw.js')||'';
+ const versionText=texts.get('version.json')||'';
+ const indexVersion=indexHtml.match(/<meta[^>]*name=["']app-version["'][^>]*>/i)?.[0]?.match(/content=["']([^"']+)["']/i)?.[1]||'';
+ const workerVersion=worker.match(/const APP_VERSION\s*=\s*["']([^"']+)["']/)?.[1]||'';
+ const releaseData=JSON.parse(versionText);
+ if(indexVersion!==release.version||workerVersion!==release.version||releaseData.version!==release.version||releaseData.ready!==true)throw new Error('Os arquivos compartilhados não correspondem à versão anunciada.');
+ const mobileHtml=texts.get('mobile/overview-mobile.html')||'';
+ const mobileCss=texts.get('mobile/overview-mobile.css')||'';
+ const mobileHtmlVersion=mobileHtml.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
+ const mobileCssVersion=mobileCss.match(/\/\*\s*overview-version:\s*([0-9.]+)\s*\*\//i)?.[1]||'';
+ if(releaseData.mobile&&(mobileHtmlVersion!==releaseData.mobile||mobileCssVersion!==releaseData.mobile))throw new Error('Os arquivos do perfil mobile não correspondem à versão anunciada.');
+}
+async function downloadMobileUpdate(){
+ if(APP_PROFILE!=='mobile'||!appUpdatePending||!isMobileUpdatesViewActive())return;
+ const release=appUpdatePending;
+ const progress=$('mobileUpdateInlineProgress');
+ progress.hidden=false;
+ $('mobileUpdateInlineActions').hidden=true;
+ const progressTitle=document.querySelector('#mobileUpdateInlineProgress .mobile-update-inline-progress-title');
+ if(progressTitle)progressTitle.textContent='Verificando arquivos publicados';
+ $('mobileUpdateInlineStatus').textContent='Validando atualização · v'+release.version;
+ $('mobileUpdateInlineDescription').textContent='Conferindo os arquivos publicados no servidor. O aplicativo é atualizado online; nenhum pacote é instalado neste aparelho.';
+ $('mobileUpdateInlineDownloaded').textContent='Aguardando validação';
+ paintMobileUpdateProgress(0,0,0);
+ setMobileUpdateButtonState('downloading');
+ mobileUpdateStageReady=false;
+ mobileUpdateValidatedKey='';
+ try{
+  await installMobileUpdateNow(release);
+  if(!appUpdatePending||appUpdatePending.key!==release.key)return;
+  mobileUpdateValidatedKey=release.key;
+  mobileUpdateStageReady=true;
+  paintMobileUpdateProgress(100,0,0);
+  $('mobileUpdateInlineDownloaded').textContent='Arquivos publicados confirmados';
+  $('mobileUpdateInlineStatus').textContent='Atualização validada · v'+release.version;
+  $('mobileUpdateInlineDescription').textContent='Os arquivos correspondem à versão anunciada. Toque em Recarregar para aplicar a atualização online.';
+  setMobileUpdateButtonState('ready');
+ }catch(error){
+  mobileUpdateStageReady=false;
+  $('mobileUpdateInlineStatus').textContent='Não foi possível validar a atualização';
+  $('mobileUpdateInlineDescription').textContent=String(error?.message||error||'Falha ao consultar os arquivos.').slice(0,220);
+  $('mobileUpdateInlineDownloaded').textContent='Validação não concluída';
+  setMobileUpdateButtonState('found');
+ }
+}
+
+
+async function installMobileUpdateNow(release){
+ const files=release.type==='profile'
+  ? MOBILE_UPDATE_PROFILE_FILES.slice()
+  : [...MOBILE_UPDATE_SHARED_FILES,...MOBILE_UPDATE_PROFILE_FILES];
+ const base=new URL('./',document.baseURI),texts=new Map();
+ let completed=0;
+ for(let index=0;index<files.length;index+=4){
+  const batch=files.slice(index,index+4);
+  await Promise.all(batch.map(async path=>{
+   const url=new URL(path,base);url.searchParams.set('_update_install',release.version);
+   const response=await fetch(url.href,{cache:'no-store'});
+   if(!response.ok)throw new Error('Não foi possível consultar '+path+' no servidor.');
+   if(/\.(html|css|js|json|webmanifest)$/i.test(path))texts.set(path,await response.text());
+   completed++;
+  }));
+  if(typeof paintMobileUpdateProgress==='function'&&document.getElementById('mobileUpdateInlineProgress')){
+   paintMobileUpdateProgress(completed/files.length*100,0,0);
+   const label=document.getElementById('mobileUpdateInlineDownloaded');
+   if(label)label.textContent=completed+' de '+files.length+' arquivos verificados';
+  }
+ }
+ validateMobileUpdateFiles(release,texts);
+}
+
+function showMobileInlineUpdate(release){
+ const panel=$('mobileUpdateInline');
+ if(!panel)return;
+ appUpdatePending=release;
+ mobileUpdateStageReady=false;
+ mobileUpdateValidatedKey='';
+ $('updateCurrentVersion').textContent='v'+(release.type==='profile'?APP_PROFILE_VERSION:APP_VERSION);
+ $('updateNewVersion').textContent='v'+release.version;
+ const rawNotes=Array.isArray(release.notes)?release.notes:String(release.notes||'Melhorias e ajustes no aplicativo.');
+ const notes=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\r?\n|;/)).map(item=>String(item).trim()).filter(Boolean).slice(0,1);
+ const description=notes.length?notes.join(' · '):'Uma nova versão está disponível.';
+ $('mobileUpdateInlineDescription').textContent=description+' O download só começa após tocar em Iniciar download; a instalação depende de uma confirmação em Instalar agora.';
+ $('mobileUpdateInlineStatus').textContent=(release.type==='shared'?'Núcleo compartilhado':'Perfil mobile')+' · atualização encontrada · v'+release.version;
+ $('mobileUpdateInlineProgress').hidden=true;
+ $('mobileUpdateInlineActions').hidden=true;
+ $('mobileUpdateInlineFill').style.width='0%';
+ $('mobileUpdateInlinePercent').textContent='0%';
+ $('mobileUpdateInlineDownloaded').textContent='Aguardando início do download';
+ panel.hidden=false;
+ setMobileUpdateButtonState('found');
+}
+
+function waitMobileUpdateTest(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+async function runMobileUpdateFlowTest(){
+ if(APP_PROFILE!=='mobile'||!isMobileUpdatesViewActive()||mobileUpdateFlowTestRunning)return;
+ const button=$('manualUpdateCheck'),panel=$('mobileUpdateInline'),progress=$('mobileUpdateInlineProgress');
+ const {overlay,track,fill}=ensureMobileUpdateInstallOverlay();
+ if(!button||!panel||!progress){toast('Não foi possível iniciar o teste: elementos do card não encontrados.',true);return;}
+ mobileUpdateFlowTestRunning=true;
+ const originalPending=appUpdatePending,originalStage=mobileUpdateStageReady;
+ const originalPanelHidden=panel.hidden,originalPanelHtml=panel.innerHTML;
+ const originalButtonClass=button.className,originalButtonDisabled=button.disabled,originalButtonLabel=button.getAttribute('aria-label');
+ const originalOverlayHidden=overlay.hidden,originalOverlayVisible=overlay.classList.contains('is-visible');
+ const originalFillWidth=fill.style.width,originalTrackHidden=track.hidden,originalTrackComplete=track.classList.contains('is-complete');
+ const progressTitle=progress.querySelector('.mobile-update-inline-progress-title');
+ const originalProgressTitle=progressTitle?.textContent||'';
+ const checks=[];let completed=false;
+ const mark=(name,ok)=>checks.push((ok?'✓ ':'✕ ')+name);
+ const showStep=async(name,description,delay=1100)=>{
+  $('mobileUpdateInlineStatus').textContent=name;
+  $('mobileUpdateInlineDescription').textContent=description;
+  await waitMobileUpdateTest(delay);
+  mark(name,!!panel&&!panel.hidden);
+ };
+ try{
+  panel.hidden=false;
+  $('mobileUpdateInlineActions').hidden=true;
+  progress.hidden=true;
+  setMobileUpdateButtonState('loading');
+  await showStep('Verificando atualizações','Simulação de consulta. Nenhuma versão foi consultada ou instalada.');
+  $('mobileUpdateInlineStatus').textContent='Atualização encontrada · TESTE';
+  $('mobileUpdateInlineDescription').textContent='Etapa simulada: atualização fictícia detectada.';
+  setMobileUpdateButtonState('found');
+  await waitMobileUpdateTest(1100);mark('Atualização encontrada',button.classList.contains('is-update-found'));
+  progress.hidden=false;
+  $('mobileUpdateInlineProgress').querySelector('.mobile-update-inline-progress-title').textContent='Baixando atualização · TESTE';
+  setMobileUpdateButtonState('downloading');
+  for(let step=1;step<=6;step++){
+   paintMobileUpdateProgress(step/6*100,0,0);
+   $('mobileUpdateInlineDownloaded').textContent='Simulação de download · etapa '+step+' de 6';
+   await waitMobileUpdateTest(450);
+  }
+  mark('Baixando atualização',button.classList.contains('is-update-downloading'));
+  setMobileUpdateButtonState('ready');
+  $('mobileUpdateInlineStatus').textContent='Pronto para instalar · TESTE';
+  $('mobileUpdateInlineDescription').textContent='A etapa Instalar agora foi exibida, mas não será acionada.';
+  $('mobileUpdateInlineDownloaded').textContent='Download fictício concluído';
+  await waitMobileUpdateTest(1300);mark('Instalar agora',button.classList.contains('is-update-ready'));
+  setMobileUpdateButtonState('installing');
+  $('mobileUpdateInlineStatus').textContent='Instalando… · TESTE';
+  $('mobileUpdateInlineDescription').textContent='Tela de instalação em demonstração. Nenhum arquivo será baixado ou alterado.';
+  overlay.hidden=false;track.hidden=false;track.classList.remove('is-complete');fill.style.width='0%';
+  requestAnimationFrame(()=>overlay.classList.add('is-visible'));
+  await waitMobileUpdateTest(150);
+  fill.style.width='100%';
+  await waitMobileUpdateTest(2400);
+  mark('Tela de instalação',!overlay.hidden&&overlay.classList.contains('is-visible'));
+  overlay.classList.remove('is-visible');overlay.hidden=true;
+  setMobileUpdateButtonState('done');
+  $('mobileUpdateInlineStatus').textContent='Teste concluído · '+(checks.filter(x=>x.startsWith('✓')).length+1)+'/'+(checks.length+1)+' etapas aprovadas';
+  $('mobileUpdateInlineDescription').textContent=checks.join('  ·  ')+'  ·  ✓ Instalação real não executada.';
+  $('mobileUpdateInlineDownloaded').textContent='Teste visual concluído';
+  progress.hidden=true;
+  mark('Conclusão do teste',true);
+  completed=true;
+ }catch(error){
+  console.error('[App Update] Falha no teste visual:',error);
+  toast('Falha no teste visual: '+String(error?.message||error),true);
+ }finally{
+  overlay.classList.remove('is-visible');overlay.hidden=originalOverlayHidden;
+  if(originalOverlayVisible)overlay.classList.add('is-visible');
+  track.hidden=originalTrackHidden;track.classList.toggle('is-complete',originalTrackComplete);fill.style.width=originalFillWidth;
+  if(progressTitle)progressTitle.textContent=originalProgressTitle;
+  if(!completed){panel.innerHTML=originalPanelHtml;panel.hidden=originalPanelHidden;button.className=originalButtonClass;button.disabled=originalButtonDisabled;if(originalButtonLabel===null)button.removeAttribute('aria-label');else button.setAttribute('aria-label',originalButtonLabel);}
+  appUpdatePending=originalPending;mobileUpdateStageReady=originalStage;
+  mobileUpdateFlowTestRunning=false;
+ }
+}
+
+function clearMobileInlineUpdate(){
+ if(mobileInlineProgressTimer){clearInterval(mobileInlineProgressTimer);mobileInlineProgressTimer=null;}
+ $('mobileUpdateInline').hidden=true;
+ appUpdatePending=null;
+ mobileUpdateStageReady=false;
+ $('mobileUpdateInlineProgress').hidden=true;
+ $('mobileUpdateInlineActions').hidden=true;
+ setMobileUpdateButtonState('idle');
+}
+async function checkMobileUpdatesTab(){
+ if(appUpdateCheckRunning||mobileUpdatesManualFlow||!$('overlay').hidden)return;
+ mobileUpdatesManualFlow=true;
+ setMobileUpdateFeedback(false);
+ try{
+  // Uma única consulta identifica a versão; a validação dos arquivos é uma etapa separada.
+  await checkForAppUpdate(true,true);
+ }finally{
+  mobileUpdatesManualFlow=false;
+ }
+}
+
+
+window.initMobileAppUpdateBindings=function(){
+ const updateButton=$('manualUpdateCheck');
+ if(updateButton&&!updateButton.dataset.mobileUpdateBound){
+  updateButton.dataset.mobileUpdateBound='true';
+  updateButton.addEventListener('click',()=>{
+   const button=updateButton;
+   if(!button||button.disabled)return;
+   if(isMobileUpdatesViewActive()){
+    if(button.classList.contains('is-update-ready')){$('updateNowBtn')?.click();return;}
+    if(button.classList.contains('is-update-found')){downloadMobileUpdate();return;}
+    if(button.classList.contains('is-update-downloading')||button.classList.contains('is-loading')||button.classList.contains('is-update-installing'))return;
+    appUpdateDismissedVersion='';
+    checkMobileUpdatesTab();
+    return;
+   }
+   appUpdateDismissedVersion='';
+   checkForAppUpdate(true);
+  });
+ }
+ if(!window.__mobileAutomaticUpdateChecksStarted){
+  window.__mobileAutomaticUpdateChecksStarted=true;
+  const checkAutomatically=()=>{
+   if(!document.hidden)checkForAppUpdate();
+  };
+  setTimeout(checkAutomatically,1200);
+  window.__mobileAutomaticUpdateTimer=setInterval(checkAutomatically,2000);
+  document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden)checkAutomatically();
+  });
+  window.addEventListener('focus',checkAutomatically);
+ }
+ const flowTestButton=document.getElementById('mobileUpdateFlowTest');
+ if(flowTestButton&&!flowTestButton.dataset.mobileUpdateBound){
+  flowTestButton.dataset.mobileUpdateBound='true';
+  if(typeof runMobileUpdateFlowTest==='function')flowTestButton.addEventListener('click',runMobileUpdateFlowTest);
+ }
+ $('mobileUpdateInlineLater')?.addEventListener('click',()=>{
+  if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;
+  if(typeof clearMobileInlineUpdate==='function')clearMobileInlineUpdate();
+ });
+ const updateUrl=new URL(window.location.href);
+ const updateHandoff=updateUrl.searchParams.has('_app_update');
+ const finishMobileUpdateOverlay=()=>{
+  const overlay=document.getElementById('mobileUpdateInstallOverlay');
+  if(overlay){
+   overlay.classList.remove('is-visible');
+   setTimeout(()=>{
+    overlay.hidden=true;
+    overlay.querySelector('.mobile-update-install-track')?.classList.remove('is-complete');
+   },1250);
+  }
+  delete document.documentElement.dataset.appUpdateHandoff;
+ };
+ window.addEventListener('app-update-installed',finishMobileUpdateOverlay);
+ if(updateHandoff){
+  Promise.resolve(window.__appInitialLoadReady).then(()=>{
+   window.dispatchEvent(new Event('app-update-installed'));
+   clearAppUpdateHandoff();
+   toast('Atualização instalada e pronta.');
+  }).catch(()=>{
+   finishMobileUpdateOverlay();
+   clearAppUpdateHandoff();
+   toast('A versão abriu, mas não foi possível concluir o carregamento online.',true);
+  });
+ }else clearAppUpdateHandoff();
+};
+window.prepareMobileAppUpdateInstall=async function(pending,nowBtn,laterBtn){
+ setMobileUpdateButtonState('installing');
+ const {overlay,track,fill}=ensureMobileUpdateInstallOverlay();
+ try{
+  if(!overlay||!track||!fill)throw new Error('Tela de instalação indisponível.');
+  if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
+  track.hidden=false;track.classList.remove('is-complete');fill.style.width='0%';overlay.hidden=false;
+  requestAnimationFrame(()=>overlay.classList.add('is-visible'));
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  fill.style.width='40%';
+  if(mobileUpdateValidatedKey!==pending.key)await installMobileUpdateNow(pending);
+  fill.style.width='100%';track.classList.add('is-complete');track.hidden=true;
+  return true;
+ }catch(error){
+  if(overlay){overlay.classList.remove('is-visible');overlay.hidden=true;}
+  if(track)track.hidden=false;
+  if(nowBtn){nowBtn.disabled=false;nowBtn.textContent='Atualizar agora';}
+  if(laterBtn)laterBtn.disabled=false;
+  setMobileUpdateButtonState('ready');
+  console.error('[App Update] Falha ao preparar instalação:',error);
+  toast('Falha na instalação: '+String(error?.message||error||'Erro desconhecido').slice(0,220),true);
+  return false;
+ }
+};
+
+
+/* Gestão de versões e atualização da interface mobile. */
+const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
+const APP_PROFILE=window.__overviewProfile==='mobile'?'mobile':'desktop';
+const APP_PROFILE_VERSION=window.__overviewVersion||APP_VERSION;
+const APP_UPDATE_INTERVAL=APP_PROFILE==='desktop'?5*60*1000:20000;
+let appUpdateCheckRunning=false;
+let appUpdateDismissedVersion='';
+let appUpdatePending=null;
+
+function showAppUpdate(release){
+ if(!release||!$('overlay').hidden)return;
+ if(appUpdatePending&&appUpdatePending.key===release.key)return;
+ appUpdatePending=release;
+ const updateCard=$('updateOverlay').querySelector('.update-card');
+ updateCard?.classList.remove('is-updating');
+ const updateFeedback=$('updateActionFeedback');
+ if(updateFeedback)updateFeedback.hidden=true;
+ $('updateCurrentVersion').textContent='v'+(release.type==='profile'?APP_PROFILE_VERSION:APP_VERSION);
+ $('updateNewVersion').textContent='v'+release.version;
+ const notes=$('updateReleaseNotes');
+ notes.replaceChildren();
+ const rawNotes=Array.isArray(release.notes)?release.notes:String(release.notes||'Melhorias e ajustes no aplicativo.');
+ const noteItems=(Array.isArray(rawNotes)?rawNotes:rawNotes.split(/\\r?\\n|;/)).map(item=>String(item).trim()).filter(Boolean).slice(0,1);
+ if(noteItems.length>1){
+  const list=document.createElement('ul');
+  list.className='update-release-list';
+  noteItems.forEach(item=>{const li=document.createElement('li');li.textContent=item;list.appendChild(li)});
+  notes.appendChild(list);
+ }else{
+  notes.textContent=noteItems[0]||'Melhorias e ajustes no aplicativo.';
+ }
+ if(APP_PROFILE==='mobile'){
+  if(isMobileUpdatesViewActive())showMobileInlineUpdate(release);
+  $('updateOverlay').hidden=false;
+  return;
+ }
+ showDesktopUpdateNotice();
+}
+function closeAppUpdate(){
+ $('updateOverlay').hidden=true;
+ $('updateOverlay').querySelector('.update-card')?.classList.remove('is-updating');
+ const feedback=$('updateActionFeedback');
+ if(feedback)feedback.hidden=true;
+}
+
+
+async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
+ if(manual&&APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()&&!fromUpdatesTab)return checkMobileUpdatesTab();
+ if(appUpdateCheckRunning||!$('overlay').hidden){
+  if(manual)message('manualUpdateMessage','Já existe uma verificação em andamento.',true);
+  return;
+ }
+ appUpdateCheckRunning=true;
+ let alreadyLatest=false,updateAvailable=false;
+ const manualStartedAt=manual&&APP_PROFILE==='mobile'?Date.now():0;
+ const manualButton=manual?$('manualUpdateCheck'):null;
+ if(manualButton){
+  if(APP_PROFILE==='mobile'){
+   setMobileUpdateFeedback(false);
+   setMobileUpdateButtonState('loading');
+  }else{
+   manualButton.disabled=true;
+   manualButton.innerHTML='<span class="update-check-spinner" aria-hidden="true"></span> Verificando…';
+  }
+  message('manualUpdateMessage','Consultando as versões mais recentes…');
+ }
+ try{
+  const cacheKey=Date.now().toString();
+  const versionResponse=await fetch('./version.json?check='+cacheKey,{cache:'no-store'});
+  if(!versionResponse.ok){
+   if(manual)message('manualUpdateMessage','Não consegui consultar a versão. Verifique sua conexão e tente novamente.',true);
+   return;
+  }
+  const release=await versionResponse.json();
+  const profileVersion=release?.[APP_PROFILE];
+  if(!release||release.ready!==true||!validAppVersion(release.version)||!validAppVersion(profileVersion)){
+   if(manual)message('manualUpdateMessage','O arquivo de versões ainda não está pronto. Tente novamente em instantes.',true);
+   return;
+  }
+
+  const sharedOrder=compareAppVersions(release.version,APP_VERSION);
+  const profileOrder=compareAppVersions(profileVersion,APP_PROFILE_VERSION);
+  let update=null;
+  if(sharedOrder>0){
+   const htmlResponse=await fetch('./index.html?check='+cacheKey,{cache:'no-store'});
+   if(!htmlResponse.ok){
+    if(manual)message('manualUpdateMessage','A nova versão foi anunciada, mas a publicação ainda está terminando. Tente novamente em instantes.',true);
+    return;
+   }
+   const publishedHtml=await htmlResponse.text();
+   const versionMetaTag=publishedHtml.match(/<meta[^>]*name=["']app-version["'][^>]*>/i)?.[0]||'';
+   const publishedMeta=versionMetaTag.match(/content=["']([^"']+)["']/i);
+   if((publishedMeta?.[1]||'')!==release.version){
+    if(manual)message('manualUpdateMessage','A atualização ainda está sendo publicada. Aguarde um pouco e verifique novamente.',true);
+    return;
+   }
+
+   const workerResponse=await fetch('./sw.js?check='+cacheKey,{cache:'no-store'});
+   if(!workerResponse.ok){
+    if(manual)message('manualUpdateMessage','O arquivo de atualização ainda não está disponível. Tente novamente em instantes.',true);
+    return;
+   }
+   const workerSource=await workerResponse.text();
+   const workerVersionLine=workerSource.match(/const APP_VERSION[^;]*;/)?.[0]||'';
+   const workerVersionMatch=workerVersionLine.match(/["']([^"']+)["']/);
+   if(workerVersionMatch?.[1]!==release.version){
+    if(manual)message('manualUpdateMessage','A instalação da nova versão ainda está sendo preparada. Tente novamente em instantes.',true);
+    return;
+   }
+   update={type:'shared',version:release.version,notes:release.profileNotes?.shared||release.notes,key:'shared:'+release.version};
+  }else if(profileOrder>0){
+   const [htmlResponse,cssResponse]=await Promise.all([
+    fetch('./mobile/overview-'+APP_PROFILE+'.html?check='+cacheKey,{cache:'no-store'}),
+    fetch('./mobile/overview-'+APP_PROFILE+'.css?check='+cacheKey,{cache:'no-store'})
+   ]);
+   if(!htmlResponse.ok||!cssResponse.ok){
+    if(manual)message('manualUpdateMessage','A atualização do perfil ainda está sendo publicada. Tente novamente em instantes.',true);
+    return;
+   }
+   const [htmlText,cssText]=await Promise.all([htmlResponse.text(),cssResponse.text()]);
+   const htmlVersion=htmlText.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
+   const cssVersion=cssText.match(/\/\*\s*overview-version:\s*([0-9.]+)\s*\*\//i)?.[1]||'';
+   if(htmlVersion!==profileVersion||cssVersion!==profileVersion){
+    if(manual)message('manualUpdateMessage','Os arquivos do perfil ainda estão sendo publicados. Tente novamente em instantes.',true);
+    return;
+   }
+   update={type:'profile',version:profileVersion,notes:release.profileNotes?.[APP_PROFILE]||[],key:APP_PROFILE+':'+profileVersion};
+  }
+
+  if(!update){
+   if(manual){
+    if(sharedOrder<0||profileOrder<0)message('manualUpdateMessage','A publicação das versões ainda está sendo sincronizada. Tente novamente em instantes.',true);
+    else alreadyLatest=true;
+   }
+   return;
+  }
+  if(appUpdateDismissedVersion===update.key&&!manual)return;
+
+  if(!$('overlay').hidden||!$('updateOverlay').hidden)return;
+  appUpdateDismissedVersion='';
+  if(document.hidden){
+   await showBackgroundUpdateNotification(update);
+   return;
+  }
+  showAppUpdate(update);
+  if(manual&&APP_PROFILE==='mobile')updateAvailable=true;
+  if(manual)message('manualUpdateMessage','Nova versão v'+update.version+' pronta para instalar.');
+ }catch(error){
+  if(manual)message('manualUpdateMessage','Não foi possível verificar agora. Confira a conexão e tente novamente.',true);
+ }finally{
+  if(manualButton&&APP_PROFILE==='mobile'){
+   if(fromUpdatesTab){
+    if(!updateAvailable)setMobileUpdateButtonState('idle');
+   }else{
+    // Mantém o estado de carregamento por pelo menos 6 segundos.
+    const loadingRemaining=Math.max(0,6000-(Date.now()-manualStartedAt));
+    if(loadingRemaining)await new Promise(resolve=>setTimeout(resolve,loadingRemaining));
+    if(alreadyLatest){
+     setMobileUpdateButtonState('done');
+     await new Promise(resolve=>setTimeout(resolve,2400));
+     setMobileUpdateButtonState('idle');
+    }else if(updateAvailable){
+     setMobileUpdateButtonState('outdated');
+    }else{
+     setMobileUpdateButtonState('idle');
+    }
+    setMobileUpdateFeedback(false);
+    // Pequena pausa após a transição de retorno antes de aceitar outro toque.
+    await new Promise(resolve=>setTimeout(resolve,450));
+   }
+  }else if(manualButton){
+   manualButton.disabled=false;
+   manualButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg> Verificar atualizações';
+  }
+  appUpdateCheckRunning=false;
+ }
+}
+
+/* Cabeçalho dinâmico da Home mobile: alterna as camadas sem mover o seletor inline. */
+if(window.__appProfile==='mobile'&&!window.__mobileFloatingMonthInitialized){
+ window.__mobileFloatingMonthInitialized=true;
+ const stickyShell=document.querySelector('#overview .overview-sticky-shell');
+ const header=stickyShell?.querySelector('[data-header-profile]');
+ const inlineMonths=document.querySelector('#overview .overview-layout > .months');
+ const inlineLabel=inlineMonths?.querySelector('.monthLabel');
+ const layerB=header?.querySelector('.header-layer-b');
+ const layerBLabel=layerB?.querySelector('.floating-month-label');
+ const prevButton=layerB?.querySelector('.floating-month-prev');
+ const nextButton=layerB?.querySelector('.floating-month-next');
+ if(stickyShell&&header&&inlineMonths&&inlineLabel&&layerB&&layerBLabel){
+  const syncLayerBLabel=selectedMonth=>{
+   const currentText=inlineLabel.textContent.trim();
+   layerBLabel.textContent=currentText||(selectedMonth&&typeof monthLabel==='function'?monthLabel(selectedMonth):'');
+  };
+  syncLayerBLabel();
+  document.addEventListener('monthchange',event=>syncLayerBLabel(event.detail?.month));
+  prevButton?.addEventListener('click',()=>shiftMonth(-1));
+  nextButton?.addEventListener('click',()=>shiftMonth(1));
+  let framePending=false;
+  const updateFloatingState=()=>{
+   const monthsBottom=inlineMonths.getBoundingClientRect().bottom;
+   const headerBottom=header.getBoundingClientRect().bottom;
+   stickyShell.classList.toggle('show-floating',monthsBottom<=headerBottom+1);
+   framePending=false;
+  };
+  window.syncMobileFloatingMonthState=updateFloatingState;
+  const scheduleFloatingState=()=>{
+   if(framePending)return;
+   framePending=true;
+   window.requestAnimationFrame(updateFloatingState);
+  };
+  window.addEventListener('scroll',scheduleFloatingState,{passive:true});
+  window.addEventListener('resize',scheduleFloatingState,{passive:true});
+  updateFloatingState();
+ }
+}
+
+/* Controle de zoom por gestos — somente no perfil mobile. */
+if (window.__appProfile === 'mobile' && !window.__mobileZoomGesturesBlocked) {
+  window.__mobileZoomGesturesBlocked = true;
+  document.addEventListener('touchmove', function(event) {
+    if (event.touches.length > 1) event.preventDefault();
+  }, { passive: false });
+
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', function(event) {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300) event.preventDefault();
+    lastTouchEnd = now;
+  }, false);
+}

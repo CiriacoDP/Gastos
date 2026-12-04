@@ -1,0 +1,736 @@
+
+let googleIdentityScriptPromise=null;
+let appServiceWorkerPromise=null;
+let appServiceWorkerRegistration=null;
+let appServiceWorkerLastCheck=0;
+let appServiceWorkerRefreshTimer=null;
+
+function initAppServiceWorker(){
+ if(appServiceWorkerPromise)return appServiceWorkerPromise;
+ appServiceWorkerPromise=(async()=>{
+  if(!('serviceWorker' in navigator))return null;
+  try{
+   const version=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
+   appServiceWorkerRegistration=await navigator.serviceWorker.register('./sw.js?v='+encodeURIComponent(version),{scope:'./',updateViaCache:'none'});
+   return appServiceWorkerRegistration;
+  }catch(error){console.error('[App Shell] Falha ao registrar Service Worker:',error);return null;}
+ })();
+ return appServiceWorkerPromise;
+}
+async function applyAppUpdateThroughServiceWorker(release){
+ const registration=appServiceWorkerRegistration||await initAppServiceWorker();
+ if(!registration)throw new Error('Service Worker indisponível.');
+ await registration.update();
+ const version=String(release?.version||document.querySelector('meta[name="app-version"]')?.content||'');
+ if(release?.type==='shared'){
+  const deadline=Date.now()+30000;
+  while(Date.now()<deadline){
+   const worker=navigator.serviceWorker.controller||registration.active;
+   if(await askServiceWorkerVersion(worker)===version)break;
+   await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  const worker=navigator.serviceWorker.controller||registration.active;
+  if(await askServiceWorkerVersion(worker)!==version)throw new Error('A nova versão do Service Worker não foi ativada.');
+ }
+ let worker=navigator.serviceWorker.controller||registration.active;
+ const readyDeadline=Date.now()+20000;
+ while(!worker&&Date.now()<readyDeadline){
+  await new Promise(resolve=>setTimeout(resolve,200));
+  worker=navigator.serviceWorker.controller||registration.active;
+ }
+ if(!worker)throw new Error('Nenhum Service Worker ativo controla o aplicativo.');
+ return new Promise((resolve,reject)=>{
+  const channel=new MessageChannel();
+  const timer=setTimeout(()=>{channel.port1.close();reject(new Error('Tempo esgotado ao atualizar o App Shell.'));},60000);
+  channel.port1.onmessage=event=>{
+   clearTimeout(timer);channel.port1.close();
+   const result=event.data||{};
+   if(result.ok)resolve(true);else reject(new Error(result.error||'Falha ao atualizar os arquivos offline.'));
+  };
+  worker.postMessage({type:'APPLY_APP_UPDATE',version},[channel.port2]);
+ });
+}
+window.applyAppUpdateThroughServiceWorker=applyAppUpdateThroughServiceWorker;
+
+
+function askServiceWorkerVersion(worker){
+ return new Promise(resolve=>{
+  if(!worker||typeof MessageChannel==='undefined'){resolve('');return;}
+  let finished=false;
+  const channel=new MessageChannel();
+  const finish=value=>{
+   if(finished)return;
+   finished=true;
+   clearTimeout(timer);
+   try{channel.port1.close();channel.port2.close()}catch(error){}
+   resolve(value||'');
+  };
+  const timer=setTimeout(()=>finish(''),700);
+  channel.port1.onmessage=event=>finish(event.data?.version||'');
+  try{worker.postMessage('GET_APP_VERSION',[channel.port2])}
+  catch(error){finish('')}
+ });
+}
+
+async function waitForAppServiceWorker(registration,maxWait=20000){
+ if(!registration||!navigator.serviceWorker)return false;
+ // Força uma consulta ao script do Service Worker antes de aguardar a ativação.
+ try{await registration.update()}catch(error){}
+ const deadline=Date.now()+maxWait;
+ while(Date.now()<deadline){
+  const active=registration.active||navigator.serviceWorker.controller;
+  const activeVersion=await askServiceWorkerVersion(active);
+  if(activeVersion===APP_VERSION)return true;
+  await new Promise(resolve=>setTimeout(resolve,300));
+ }
+ return false;
+}
+
+function clearAppUpdateHandoff(){
+ try{
+  const currentUrl=new URL(window.location.href);
+  if(currentUrl.searchParams.has('_app_update')){
+   currentUrl.searchParams.delete('_app_update');
+   currentUrl.searchParams.delete('target');
+   window.history.replaceState(null,'',currentUrl.toString());
+  }
+ }catch(error){}
+}
+
+
+function extractEntries(data){
+ if(Array.isArray(data))return data;
+ const candidates=[
+  data?.entries,data?.data,data?.lancamentos,data?.movimentacoes,
+  data?.state?.entries,data?.result?.entries
+ ];
+ return candidates.find(Array.isArray)||null;
+}
+
+const MESES=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+function normMonth(v){
+ const s=String(v??'').trim();
+ if(/^\d{4}-\d{2}$/.test(s))return s;
+ if(/^\d{4}-\d{2}-\d{2}T/.test(s)){
+  const d=new Date(s);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+ }
+ let m=s.match(/^(\d{4})-(\d{2})-\d{2}$/);
+ if(m)return m[1]+'-'+m[2];
+ m=s.match(/^(\d{1,2})\/(\d{4})$/);
+ if(m)return m[2]+'-'+m[1].padStart(2,'0');
+ m=s.match(/^\d{1,2}\/(\d{1,2})\/(\d{4})$/);
+ if(m)return m[2]+'-'+m[1].padStart(2,'0');
+ const t=s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const i=MESES.findIndex(n=>t.startsWith(n)||t.startsWith(n.slice(0,3)));
+ if(i>=0){
+  const y=(t.match(/\d{4}/)||['2026'])[0];
+  return y+'-'+pad(i+1);
+ }
+ return s;
+}
+
+function normalizeEntry(x){
+ const paid=x.pago??x.Pago??x.paid??false;
+ let categoria=String(x.categoria??x.Categoria??x.category??'');
+ const markerCategory=(categoria.match(/\[!CAT:([A-Za-z]+)!\]/)||[])[1]||'';
+ const storedCategory=String(x.categoriaDespesa??x.CategoriaDespesa??'').trim();
+ const categoriaDespesa=storedCategory||markerCategory;
+ // Compatibilidade entre o formato antigo (marcador) e a coluna nova.
+ if(categoriaDespesa&&!/\[!CAT:[A-Za-z]+!\]/.test(categoria)){
+  categoria+=' [!CAT:'+categoriaDespesa+'!]';
+ }
+ return {
+  ...x,
+  id:String(x.id??x.ID??x.Id??''),
+  mes:normMonth(x.mes??x.Mes??x.month??''),
+  pessoa:String(x.pessoa??x.Pessoa??x.person??''),
+  tipo:String(x.tipo??x.Tipo??x.type??'Gasto'),
+  categoria,
+  categoriaDespesa,
+  valor:Number(x.valor??x.Valor??x.value??0),
+  revision:Math.max(0,Number(x.revision??x.Revisao??x['Versão']??x.Versao??0)||0),
+  pagoEm:String(x.pagoEm??x.PagoEm??x['Pago em']??x.paidAt??''),
+  pago:paid===true||paid===1||paid==='1'||
+   String(paid).toLowerCase()==='true'||String(paid).toLowerCase()==='sim'
+ };
+}
+
+const coreFeedback={
+ status:(text,ok)=>window.__uiBridge.feedback('status',{text,ok}),
+ banner:(text,configure)=>window.__uiBridge.feedback('banner',{text,configure}),
+ toast:(text,error)=>window.__uiBridge.feedback('toast',{text,error})
+};
+
+async function load() {
+ const requestedMonth = month;
+ coreFeedback.status(navigator.onLine === false ? 'Offline · carregando dados salvos' : 'Carregando dados…', true);
+ const res = await dataServiceLoad(requestedMonth, cached => {
+  if (month !== requestedMonth || !cached) return;
+  entries = cached.rows;
+  monthExists = cached.exists;
+  window.__uiBridge.notify('load');
+ });
+
+ if (!res.ok) {
+  document.body?.classList.toggle('is-offline', navigator.onLine === false);
+  if (month !== requestedMonth) return false;
+  const connectionError = res.error || 'A planilha não respondeu corretamente.';
+  coreFeedback.status('Falha na conexão', false);
+  setLastSyncLabel('Falha ao sincronizar','Falha na conexão');
+  if (!entries.length) {
+   monthExists = false;
+   message('connectionMessage', 'Não há dados salvos neste aparelho. Conecte-se à internet para carregar a planilha: ' + connectionError, true);
+   coreFeedback.banner('Sem conexão e sem dados locais disponíveis. Conecte-se à internet para carregar seus lançamentos.', true);
+  } else {
+   coreFeedback.banner('Não foi possível atualizar. Exibindo os últimos dados disponíveis neste aparelho.', true);
+  }
+  window.__uiBridge.notify('load');
+  return false;
+ }
+
+ if (res.hasBudget) {
+  monthlyBudgets[requestedMonth] = res.budget;
+ }
+
+ if (month !== requestedMonth) return true;
+ monthExists = res.exists;
+ entries = res.rows;
+ if (res.offline) {
+  document.body?.classList.add('is-offline');
+  setLastSyncLabel('Salvo neste aparelho', 'Aguardando conexão para sincronizar');
+  coreFeedback.status('Offline · aguardando sincronização', false);
+  coreFeedback.banner('Sem internet. Os lançamentos pendentes estão salvos neste aparelho e serão sincronizados quando a conexão voltar.');
+  window.__uiBridge.notify('load');
+  return true;
+ }
+ document.body?.classList.remove('is-offline');
+ const syncedAt = res.syncedAt || new Date();
+ setLastSyncLabel(syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+ const shortMonth = monthShort(month);
+ coreFeedback.status('Conectada · ' + entries.length + ' · ' + shortMonth.charAt(0).toUpperCase() + shortMonth.slice(1) + '/' + month.slice(0, 4), true);
+ coreFeedback.banner('');
+ window.__uiBridge.notify('load');
+ void loadAnalyticsHistory();
+ if (pendingDeferredCheckMonth === requestedMonth) {
+  pendingDeferredCheckMonth = '';
+  void checkDeferredInstallments(requestedMonth, res.rows);
+ }
+ return true;
+}
+
+async function flushPaymentChanges() {
+ if (paymentSyncTimer) {
+  clearTimeout(paymentSyncTimer);
+  paymentSyncTimer = null;
+ }
+ if (!pendingPaymentChanges.size && !paymentSyncInFlight && !writeInFlight) return true;
+ if (pendingPaymentChanges.size) coreFeedback.status('Salvando pagamentos…', true);
+ const res = await runFlushPaymentChanges();
+ if (res.reason === 'empty') return true;
+ if (res.reason === 'missing_url') {
+  coreFeedback.toast('Pagamentos alterados aguardando conexão com a planilha.', true);
+  return false;
+ }
+ if (res.queued) {
+  coreFeedback.toast('Sem internet. Alteração de pagamento salva no aparelho e será sincronizada.');
+ }
+ const refreshed = res.needsReload ? await load() : true;
+ if (!res.ok && !res.queued && !res.conflicts) {
+  coreFeedback.toast('Não consegui salvar todos os pagamentos (' + res.sent + ' de ' + res.total + '). Vou tentar novamente.', true);
+ } else if (refreshed && res.total > 0 && !res.queued && !res.conflicts) {
+  coreFeedback.toast(res.total === 1 ? 'Pagamento atualizado' : res.total + ' pagamentos atualizados');
+ }
+ return !!res.ok && refreshed;
+}
+
+function applySavedEntriesLocally(items){
+ items.forEach(item=>{
+  const saved={...item};
+  if(saved.id===undefined||saved.id===null||saved.id===''){
+   saved.id=createEntryUuid();
+  }
+  const key=String(saved.id);
+  locallySavedEntries.set(key,saved);
+  const index=entries.findIndex(row=>String(row.id)===key);
+  if(index>=0)entries[index]=saved;
+  else entries.push(saved);
+ });
+ window.__uiBridge.notify('entries-saved');
+}
+
+function applySavedEntryLocally(item){
+ applySavedEntriesLocally([item]);
+}
+
+function removeLocalSeriesEntries(seriesId,afterMonth){
+ if(!seriesId)return;
+ entries=entries.filter(row=>{
+  const category=decodeCategory(row.categoria);
+  if(category.seriesId!==seriesId||row.mes<=afterMonth)return true;
+  locallySavedEntries.delete(String(row.id));
+  return false;
+ });
+}
+
+async function post(payload, refreshAfterSave = true) {
+ const url = api();
+ if (!url) {
+  coreFeedback.toast('Configure a conexão com a planilha primeiro.', true);
+  coreFeedback.banner('O app ainda não está ligado à planilha. Configure a conexão.', true);
+  return null;
+ }
+ coreFeedback.status('Salvando…', true);
+ writeInFlight = true;
+ try {
+  const res = await dataServicePost(payload);
+  writeInFlight = true;
+  if (!res.ok) {
+   coreFeedback.status('Erro ao sincronizar', false);
+   coreFeedback.banner('Não consegui salvar: ' + res.error);
+   coreFeedback.toast(res.error, true);
+   return null;
+  }
+  if (refreshAfterSave) {
+   const refreshed = await load();
+   if (!refreshed) {
+    const errMsg = 'A gravação foi confirmada, mas a lista não atualizou. Toque em Atualizar para recarregar os dados.';
+    coreFeedback.status('Salvo · atualização pendente', false);
+    coreFeedback.banner(errMsg);
+    coreFeedback.toast(errMsg, true);
+   }
+  }
+  return res.data;
+ } finally {
+  writeInFlight = false;
+ }
+}
+
+function monthKeysBetween(start,end,maxMonths=60){
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(start)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(end))throw new Error('Informe os meses inicial e final.');
+ if(start>end)throw new Error('O mês inicial não pode ser posterior ao mês final.');
+ const keys=[];
+ let cursor=start;
+ while(cursor<=end){
+  keys.push(cursor);
+  if(keys.length>maxMonths)throw new Error('O período máximo permitido é de '+maxMonths+' meses.');
+  cursor=monthOffset(cursor,1);
+ }
+ return keys;
+}
+async function checkDeferredInstallments(targetMonth,currentRows){
+ try{
+  if(!api())return;
+  const historyStart=monthOffset(targetMonth,-35);
+  const historyEnd=monthOffset(targetMonth,-1);
+  const historical=await fetchMonthRange(historyStart,historyEnd);
+  const schedules=new Map();
+
+  historical.forEach(row=>{
+   const category=decodeCategory(row.categoria);
+   if(!category.seriesId||!category.installmentStart||!category.installmentCount)return;
+   if(targetMonth<=category.installmentStart||targetMonth>category.seriesEnd)return;
+   const previous=schedules.get(category.seriesId);
+   if(!previous||row.mes===category.installmentStart)schedules.set(category.seriesId,{row,category});
+  });
+
+  const due=[...schedules.entries()].filter(([seriesId])=>
+   !currentRows.some(row=>decodeCategory(row.categoria).seriesId===seriesId)
+  );
+  if(!due.length)return;
+
+  const descriptions=due.map(([,schedule])=>{
+   const installment=monthKeysBetween(schedule.category.installmentStart,targetMonth,36).length;
+   return '• '+schedule.category.description+' — parcela '+installment+'/'+schedule.category.installmentCount;
+  });
+  const confirmed=await window.__uiBridge.confirm(
+   'Você tem '+due.length+' parcela(s) programada(s) para '+monthLabel(targetMonth)+':\\n\\n'+
+   descriptions.join('\\n')+'\\n\\nDeseja adicionar agora?'
+  );
+  if(!confirmed)return;
+
+  writeInFlight=true;
+  let created=0;
+  try{
+   for(const [,schedule] of due){
+    const source=schedule.row;
+    const category=schedule.category;
+    const installment=monthKeysBetween(category.installmentStart,targetMonth,36).length;
+    const installmentDescription=category.description+' (Parcela '+installment+'/'+category.installmentCount+')';
+    const installmentCategory=encodeCategory(installmentDescription,category.nature||'Fixa',source.tipo,category.important,category.seriesId,category.seriesEnd,category.category,category.paymentCode,category.paymentKind,category.installmentStart,category.installmentCount);
+    await sendRawSave({
+     id:undefined,
+     mes:targetMonth,
+     pessoa:source.pessoa||'',
+     tipo:source.tipo,
+     categoria:installmentCategory,
+     categoriaDespesa:source.categoriaDespesa||category.category||'',
+     valor:Number(source.valor),
+     pago:false
+    });
+    created++;
+   }
+  }finally{
+   writeInFlight=false;
+  }
+  toast(created+' parcela(s) adicionada(s) a '+monthLabel(targetMonth)+'.');
+  await load();
+ }catch(error){
+  writeInFlight=false;
+  toast('Não consegui conferir as parcelas deste mês: '+error.message,true);
+ }
+}
+
+function sameExpenseIdentity(candidate,reference){
+ const a=decodeCategory(candidate.categoria);
+ const b=decodeCategory(reference.categoria);
+ return candidate.tipo===reference.tipo &&
+  String(candidate.pessoa||'').trim()===String(reference.pessoa||'').trim() &&
+  a.nature===b.nature &&
+  searchText(a.description)===searchText(b.description);
+}
+
+const IMPORTANT_MARKER='[!IMPORTANTE!]';
+// Aceita também o marcador antigo, criado antes de armazenar o mês final da série.
+const SERIES_MARKER_REGEX=/\[!SERIE:([A-Za-z0-9_-]{6,80})(?::([^!\]]*))?!\]/;
+const INSTALLMENT_MARKER_REGEX=/\[!PARCELAS:(\d{4}-(?:0[1-9]|1[0-2])):(\d{1,2})!\]/;
+
+function normalizeSeriesEnd(value){
+ const raw=String(value||'').trim();
+ if(/^\d{4}-(?:0[1-9]|1[0-2])$/.test(raw))return raw;
+ const parsed=new Date(raw);
+ if(!Number.isNaN(parsed.getTime()))return parsed.getUTCFullYear()+'-'+pad(parsed.getUTCMonth()+1);
+ const match=raw.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+(\d{4})\b/i);
+ if(match){
+  const months={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  return match[2]+'-'+pad(months[match[1].toLowerCase()]);
+ }
+ return '';
+}
+
+function createSeriesId(){
+ const generated=window.crypto?.randomUUID?.();
+ return generated?generated.replace(/-/g,''):'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);
+}
+
+function decodeCategory(raw){
+ const text=String(raw||'');
+ const important=text.includes(IMPORTANT_MARKER);
+ const seriesMatch=text.match(SERIES_MARKER_REGEX);
+ const installmentMatch=text.match(INSTALLMENT_MARKER_REGEX);
+ const categoryMatch=text.match(/\[!CAT:([A-Za-z]+)!\]/);
+ const paymentMatch=text.match(/\[!PGTO:(PIX|BOLETO):([A-Za-z0-9_-]+)!\]/);
+ const clean=text.replace(IMPORTANT_MARKER,'').replace(SERIES_MARKER_REGEX,'').replace(INSTALLMENT_MARKER_REGEX,'').replace(/\[!CAT:[A-Za-z]+!\]/,'').replace(/\[!PGTO:(?:PIX|BOLETO):[A-Za-z0-9_-]+!\]/,'').trim();
+ const m=clean.match(/^\[(Fixa|Variável)\]\s*/);
+ let paymentCode='';
+ if(paymentMatch){try{paymentCode=decodeURIComponent(escape(atob(paymentMatch[2].replace(/-/g,'+').replace(/_/g,'/'))));}catch(error){}}
+ return {
+  important,
+  seriesId:seriesMatch?seriesMatch[1]:'',
+  seriesEnd:seriesMatch?normalizeSeriesEnd(seriesMatch[2]):'',
+  installmentStart:installmentMatch?installmentMatch[1]:'',
+  installmentCount:installmentMatch?Number(installmentMatch[2]):0,
+  nature:m?m[1]:'',
+  category:categoryMatch?categoryMatch[1]:'',
+  paymentKind:paymentMatch?paymentMatch[1]:'',
+  paymentCode,
+  description:m?clean.replace(m[0],''):clean
+ };
+}
+
+function encodeCategory(desc,nat,tp,important,seriesId='',seriesEnd='',category='',paymentCode='',paymentKind='',installmentStart='',installmentCount=0){
+ const base=tp==='Entrada'?desc:`[${nat}] ${desc}`;
+ const code=String(paymentCode||'').trim();
+ const encoded=code?btoa(unescape(encodeURIComponent(code))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):'';
+ return base
+  +(category?' [!CAT:'+category+'!]':'')
+  +(important?' '+IMPORTANT_MARKER:'')
+  +(seriesId?' [!SERIE:'+seriesId+':'+seriesEnd+'!]':'')
+  +(installmentStart&&installmentCount?' [!PARCELAS:'+installmentStart+':'+installmentCount+'!]':'')
+  +(encoded?' [!PGTO:'+(paymentKind==='BOLETO'?'BOLETO':'PIX')+':'+encoded+'!]':'');
+}
+
+function searchText(value){
+ return String(value==null?'':value)
+  .toLocaleLowerCase('pt-BR')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'')
+  .trim();
+}
+
+function monthOffset(base,offset){
+ const [y,m]=base.split('-').map(Number);
+ const d=new Date(y,m-1+offset,1);
+ return d.getFullYear()+'-'+pad(d.getMonth()+1);
+}
+function monthShort(value){
+ const [y,m]=value.split('-').map(Number);
+ return new Date(y,m-1,1).toLocaleDateString('pt-BR',{month:'short'}).replace('.','');
+}
+async function loadAnalyticsHistory(force = false) {
+ const isDesktop = window.matchMedia('(min-width: 980px)').matches;
+ const requestedBase = month;
+ if (analyticsHistoryLoading) return;
+ if (!force && analyticsHistoryBase === requestedBase && Date.now() - analyticsHistoryFetchedAt < 90000) return;
+ analyticsHistoryLoading = true;
+ analyticsHistoryBase = requestedBase;
+ analyticsHistoryFetchedAt = Date.now();
+ if (!api()) {
+  analyticsHistoryLoading = false;
+  return;
+ }
+ const historyMonths = isDesktop
+  ? Array.from({ length: 5 }, (_, i) => monthOffset(requestedBase, i - 5))
+  : [monthOffset(requestedBase, -1)];
+
+ try {
+  const loaded = await fetchMonthsMap(historyMonths);
+  loaded.forEach((rows, key) => {
+   analyticsHistory.set(key, rows);
+  });
+
+  // Re-renderiza os perfis após preencher o histórico.
+  // Hoje onStateChange ignora o nome do evento e sempre chama render().
+  // Se o bridge passar a filtrar eventos, este fluxo deverá tratar analytics-ready.
+  window.__uiBridge.notify('load');
+ } catch (error) {
+  console.error('Falha ao carregar histórico de analytics:', error);
+ } finally {
+  analyticsHistoryLoading = false;
+  if (month !== requestedBase) loadAnalyticsHistory(true);
+ }
+}
+
+function getMonthlyBudget(monthKey){
+ return Number(monthlyBudgets[monthKey]||0)||0;
+}
+
+
+
+/* RECONHECIMENTO DE VOZ: usa SpeechRecognition, sem gravar arquivo de áudio.
+   O formulário só abre depois da interpretação e nunca salva automaticamente. */
+function inferNatureFromDescription(description){
+ const key=searchText(description);
+ if(!key)return '';
+
+ // Reaproveita a natureza de um lançamento já cadastrado com a mesma descrição.
+ const known=entries.find(item=>{
+  if(item.tipo==='Entrada')return false;
+  const category=decodeCategory(item.categoria);
+  return category.nature && searchText(category.description)===key;
+ });
+ if(known)return decodeCategory(known.categoria).nature;
+
+ const rules=[
+  {nature:'Fixa',test:/\b(internet|energia|eletricidade|eletrica|conta de luz|luz|agua|saneamento|esgoto|aluguel|condominio|iptu|ipva|seguro|financiamento|prestacao|mensalidade|assinatura|streaming|telefone|celular|plano de saude|escola|faculdade)\b/},
+  {nature:'Variável',test:/\b(cartao|cartao de credito|fatura|mercado|supermercado|feira|acougue|padaria|restaurante|lanchonete|delivery|ifood|combustivel|gasolina|etanol|diesel|farmacia|remedio|roupa|vestuario|lazer|cinema|viagem|presente|manutencao|estacionamento|pedagio)\b/}
+ ];
+ const match=rules.find(rule=>rule.test.test(key));
+ return match?match.nature:'';
+}
+
+const EXPENSE_CATEGORY_META={
+ Streaming:{label:'Streaming',icon:'play-circle',color:'streaming'},
+ Combustivel:{label:'Combustível',icon:'fuel',color:'fuel'},
+ Mercado:{label:'Mercado',icon:'shopping-cart',color:'market'},
+ Alimentacao:{label:'Alimentação',icon:'utensils',color:'food'},
+ Moradia:{label:'Moradia',icon:'house',color:'home'},
+ Saude:{label:'Saúde',icon:'heart-pulse',color:'health'},
+ Transporte:{label:'Transporte',icon:'car-front',color:'transport'},
+ Educacao:{label:'Educação',icon:'graduation-cap',color:'education'},
+ Lazer:{label:'Lazer',icon:'ticket',color:'leisure'},
+ Compras:{label:'Compras',icon:'shopping-bag',color:'shopping'},
+ Servicos:{label:'Serviços',icon:'receipt-text',color:'services'},
+ Assinaturas:{label:'Assinaturas',icon:'smartphone',color:'subscriptions'},
+ Impostos:{label:'Impostos',icon:'landmark',color:'taxes'},
+ Outros:{label:'Outros',icon:'package',color:'other'}
+};
+const CATEGORY_LEARNING_KEY='meuDinheiro.categoryLearning.v1';
+const CATEGORY_LEARNING_STOPWORDS=new Set(['conta','pagamento','despesa','gasto','compra','mensalidade','fatura','debito','credito','cartao','servico','servicos','de','da','do','das','dos']);
+function learnedCategoryRules(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(CATEGORY_LEARNING_KEY)||'[]');
+  return Array.isArray(saved)?saved.filter(x=>x&&typeof x.term==='string'&&typeof x.category==='string'):[];
+ }catch(error){return [];}
+}
+function categoryLearningTerm(description){
+ const words=searchText(description).split(/\s+/).filter(Boolean);
+ return words.find(word=>word.length>=3&&!CATEGORY_LEARNING_STOPWORDS.has(word))||'';
+}
+function learnExpenseCategory(description,category){
+ const term=categoryLearningTerm(description);
+ if(!term||!EXPENSE_CATEGORY_META[category])return false;
+ const rules=learnedCategoryRules();
+ const existing=rules.findIndex(rule=>rule.term===term);
+ const updated={term,category,updatedAt:Date.now()};
+ if(existing>=0)rules[existing]=updated;
+ else rules.push(updated);
+ try{localStorage.setItem(CATEGORY_LEARNING_KEY,JSON.stringify(rules));return true;}
+ catch(error){return false;}
+}
+function inferLearnedCategory(description){
+ const words=searchText(description).split(/\s+/).filter(Boolean);
+ if(!words.length)return '';
+ const matches=learnedCategoryRules().filter(rule=>words.includes(rule.term)).sort((a,b)=>b.term.length-a.term.length);
+ return matches[0]?.category||'';
+}
+
+function inferExpenseCategory(description){
+ const key=searchText(description);
+ if(!key)return '';
+ const learned=inferLearnedCategory(description);
+ if(learned)return learned;
+ const rules=[
+  {category:'Streaming',test:/\b(spotify|netflix|disney\+?|prime video|amazon prime|hbo max|max|paramount\+?|globoplay|youtube premium|deezer|apple music)\b/},
+  {category:'Combustivel',test:/\b(shell|ipiranga|ale combustiveis|posto|abastecimento|gasolina|etanol|diesel|combustivel)\b/},
+  {category:'Mercado',test:/\b(atacadao|assai|carrefour|fort atacadista|comper|supermercado|mercado|hortifruti|feira|acougue)\b/},
+  {category:'Alimentacao',test:/\b(ifood|rappi|ubereats|restaurante|lanchonete|pizzaria|hamburgueria|padaria|cafeteria|delivery|almoco|jantar)\b/},
+  {category:'Saude',test:/\b(farmacia|drogasil|droga raia|pague menos|remedio|medicamento|medico|consulta|hospital|dentista|exame|laboratorio|plano de saude)\b/},
+  {category:'Moradia',test:/\b(aluguel|condominio|iptu|agua|luz|energia|eletricidade|esgoto|saneamento|reforma|moveis|gas de cozinha)\b/},
+  {category:'Transporte',test:/\b(uber|99 app|taxi|onibus|passagem|estacionamento|pedagio|oficina|mecanica|lavagem automotiva)\b/},
+  {category:'Educacao',test:/\b(escola|faculdade|curso|livro|material escolar|mensalidade escolar)\b/},
+  {category:'Lazer',test:/\b(cinema|viagem|passeio|jogo|show|parque|teatro|lazer)\b/},
+  {category:'Compras',test:/\b(cartao(?: de credito)?(?: madalena)?|roupa|vestuario|calcado|tenis|shopping|loja|presente|eletronico|mercado livre|amazon|shopee|magazine luiza|magalu|shein)\b/},
+  {category:'Assinaturas',test:/\b(internet|telefone|celular|plano de celular|assinatura|mensalidade)\b/},
+  {category:'Impostos',test:/\b(imposto|ipva|irpf|taxa|multa|licenciamento)\b/}
+ ];
+ const match=rules.find(rule=>rule.test.test(key));
+ return match?match.category:'';
+}
+
+// Atualização de conferência em segundo plano. Navegação e toques não disparam leitura.
+const AUTO_SYNC_INTERVAL=30000;
+let pollInFlight=false;
+setInterval(async()=>{
+ if(document.hidden || !window.isEntrySheetOpen?.() || pollInFlight || writeInFlight ||
+    paymentSyncInFlight || pendingPaymentChanges.size || paymentSyncTimer || !api()) return;
+ pollInFlight=true;
+ try{await load()}finally{pollInFlight=false}
+},AUTO_SYNC_INTERVAL);
+
+// Não há sincronização automática ao trocar de aba ou voltar ao aplicativo.
+
+/* Login Google: identifica a conta nesta instalação, sem solicitar acesso ao Drive. */
+initAppSettings();
+initPrivacyMode();
+initWeeklyReportSettings();
+initGoogleAccount();
+window.initProfileUIBindings?.();
+if(APP_PROFILE==='mobile')window.initMobilePaymentScanner?.();
+else window.initDesktopVisualDeveloperMode?.();
+window.__uiBridge.register(window.__appProfile,{
+ applyPrivacy:initPrivacyMode,
+ render:()=>render(),
+ switchView:(name,options)=>switchView(name,options),
+ onStateChange:()=>render(),
+ feedback:(kind,data={})=>{
+  if(kind==='status')setStatus(data.text,data.ok);
+  else if(kind==='banner')showBanner(data.text,data.configure);
+  else if(kind==='toast')toast(data.text,data.error);
+ },
+ confirm:message=>appConfirm(message)
+});
+void initAppServiceWorker();
+initAppUpdateChecker();
+window.__uiBridge.switchView('overview');
+window.__appInitialLoadReady=load().then(showPendingReminder);
+void initDataServiceOutbox();
+
+/* Utilitários compartilhados de versionamento da aplicação. */
+function compareAppVersions(a,b){
+ const left=String(a||'').split('.').map(x=>Number.parseInt(x,10));
+ const right=String(b||'').split('.').map(x=>Number.parseInt(x,10));
+ if(left.length!==3||right.length!==3||[...left,...right].some(x=>!Number.isInteger(x)||x<0))return 0;
+ for(let i=0;i<3;i++){
+  if(left[i]>right[i])return 1;
+  if(left[i]<right[i])return -1;
+ }
+ return 0;
+}
+
+function validAppVersion(value){
+ const parts=String(value||'').split('.');
+ return parts.length===3&&parts.every(part=>
+  part.length>0&&[...part].every(character=>character>='0'&&character<='9')
+ );
+}
+
+/* Utilitários compartilhados de configuração e apresentação de datas. */
+function createWeeklyReportInstallationId() {
+  const token = window.crypto?.randomUUID
+    ? window.crypto.randomUUID()
+    : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  return 'inst-' + token;
+}
+
+function formatWeeklyReportDate(value, emptyLabel = 'Ainda não configurada') {
+  if (!value) return emptyLabel;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function weeklyReportDefaults() {
+  return {
+    email: '',
+    enabled: false,
+    day: '0',
+    time: '20:00',
+    period: 'previous_week',
+    installationId: '',
+    createdAt: '',
+    updatedAt: '',
+    lastSentAt: '',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
+    history: []
+  };
+}
+
+/* Persistência compartilhada das preferências e contas locais. */
+function readAppSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
+    appSettings = { ...DEFAULT_SETTINGS, ...saved, updateNotifications: false };
+  } catch (_) {
+    appSettings = { ...DEFAULT_SETTINGS };
+  }
+}
+
+function saveAppSettings() {
+  try {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
+  } catch (_) {
+    toast('Não foi possível salvar as preferências neste aparelho.', true);
+  }
+}
+
+function readGoogleAccount(){
+ try{return JSON.parse(localStorage.getItem(GOOGLE_ACCOUNT_STORAGE_KEY)||'null')}catch(error){return null}
+}
+
+function readWeeklyReportSettings() {
+  const defaults = weeklyReportDefaults();
+  try {
+    const saved = JSON.parse(localStorage.getItem(WEEKLY_REPORT_STORAGE_KEY) || 'null');
+    weeklyReportSettings = saved && typeof saved === 'object' ? { ...defaults, ...saved } : defaults;
+  } catch (_) {
+    weeklyReportSettings = defaults;
+  }
+  if (!Array.isArray(weeklyReportSettings.history)) weeklyReportSettings.history = [];
+}
+
+/* Carregamento compartilhado do SDK de identidade Google. */
+function loadGoogleIdentityServices(){
+ if(window.google?.accounts?.id)return Promise.resolve();
+ if(googleIdentityScriptPromise)return googleIdentityScriptPromise;
+ googleIdentityScriptPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;
+  script.onload=()=>window.google?.accounts?.id?resolve():reject(new Error('O serviço de login Google não ficou disponível.'));
+  script.onerror=()=>reject(new Error('Não foi possível carregar o login Google.'));
+  document.head.appendChild(script);
+ });
+ return googleIdentityScriptPromise;
+}

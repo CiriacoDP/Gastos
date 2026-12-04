@@ -1,0 +1,52 @@
+<!-- header-version: 2.16.31 -->
+<header data-header-profile data-app-updated-at="2026-12-02T00:00:00-03:00" class="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md px-4 sm:px-6 py-3">
+  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+
+    <!-- Lado esquerdo: título + seletor de mês -->
+    <div class="flex flex-wrap items-center gap-4 min-w-0">
+      <div>
+        <h2 id="pageTitle" class="text-base sm:text-lg font-semibold text-white leading-tight">Visão geral</h2>
+        <p id="pageSubtitle" class="text-xs text-slate-400">Resumo do mês e saúde financeira</p>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-1 rounded-xl bg-surface border border-line px-1.5 py-1">
+        <button type="button" id="prevMonthBtn" class="prev p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <span id="currentMonthLabel" class="monthLabel px-2.5 text-xs font-medium text-slate-200 tabular-nums whitespace-nowrap">Dezembro de 2026</span>
+        <button type="button" id="nextMonthBtn" class="next p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Lado direito: ações -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" id="quickIncomeBtn" class="new-income inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition whitespace-nowrap">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span>Nova entrada</span>
+      </button>
+
+      <button type="button" id="quickExpenseBtn" class="new-entry inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-blue-600 text-white hover:bg-blue-500 transition whitespace-nowrap">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span>Nova despesa</span>
+      </button>
+
+      <span id="lastUpdatedText" class="hidden xl:inline text-xs text-slate-400 tabular-nums whitespace-nowrap ml-1">Ainda não sincronizado</span>
+
+      <button type="button" id="togglePrivacyBtn" class="p-2 rounded-xl bg-surface border border-line text-slate-300 hover:text-white transition" title="Ocultar ou exibir valores" aria-label="Ocultar saldos e gastos" aria-pressed="false">
+        <i id="privacyIcon" data-lucide="eye" class="w-4 h-4"></i>
+      </button>
+
+      <button type="button" id="refreshBtn" class="p-2 rounded-xl bg-surface border border-line text-slate-300 hover:text-white transition" title="Atualizar dados" aria-label="Atualizar dados">
+        <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+  </div>
+</header>
+
+<!-- Botão flutuante de toast (usado pelo JS) -->
+<div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-slate-700/80 bg-slate-900/95 px-4 py-3 text-xs text-slate-100 shadow-2xl" role="status" aria-live="polite">
+  <span id="toastText"></span>
+</div>

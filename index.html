@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" id="appThemeColor">
+<style>
+html,body{margin:0;min-height:100%;background:#f2f2f7;color:#17191d}
+@media(prefers-color-scheme:dark){html,body{background:#000;color:#fff}}
+html[data-theme="dark"],html[data-theme="dark"] body{background:#000;color:#fff}
+html[data-theme="light"],html[data-theme="light"] body{background:#f2f2f7;color:#17191d}
+#appStartup{position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;background:#f2f2f7;color:#17191d;font:600 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:opacity .16s ease}
+@media(prefers-color-scheme:dark){#appStartup{background:#000;color:#fff}}
+html[data-theme="dark"] #appStartup{background:#000;color:#fff}
+html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
+#appStartup[hidden]{display:none}
+#appStartup .startup-mark{width:46px;height:46px;border-radius:14px;object-fit:cover}
+#appStartup .startup-spinner{width:20px;height:20px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:startupSpin .7s linear infinite;opacity:.65}
+@keyframes startupSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#appStartup .startup-spinner{animation:none}}
+</style>
+
+<meta name="app-version" content="2.24.36">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>window.__onlineOnlyReady=Promise.resolve(true);</script>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu dinheiro">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon.png">
+<link rel="icon" type="image/png" sizes="180x180" href="./assets/app-icon.png">
+<title>Meu dinheiro</title>
+
+<link rel="stylesheet" id="manualLightTheme" disabled>
+
+
+</head>
+<body>
+
+<script>
+(function(){
+ const mobile=window.matchMedia('(max-width:979px)').matches;
+ const handoff=new URLSearchParams(location.search).has('_app_update');
+ if(mobile&&handoff){
+  document.documentElement.dataset.appUpdateHandoff='true';
+
+ }
+})();
+</script>
+
+<div id="appStartup" role="status" aria-live="polite">
+ <img class="startup-mark" src="./assets/app-icon.png" alt="">
+ <span>Preparando seu aplicativo…</span>
+ <span class="startup-spinner" aria-hidden="true"></span>
+</div>
+<main class="shell">
+ <section class="view active" id="overview"></section>
+ <section class="view" id="income"></section>
+ <section class="view" id="transactions"></section>
+ <div id="settingsProfile"></div>
+</main>
+
+<script>
+(async function loadOverviewProfile(){
+ console.info('[Diagnóstico inicial] loadOverviewProfile iniciado');
+ const onlineReady=await window.__onlineOnlyReady;
+ console.info('[Diagnóstico inicial] onlineReady concluído:',onlineReady);
+ const targets=['overview','income','transactions'].map(id=>document.getElementById(id));
+ const setTargetsMessage=(msg)=>targets.forEach(el=>{if(el)el.textContent=msg;});
+
+ if(!onlineReady){
+  setTargetsMessage('Não foi possível iniciar o aplicativo. Verifique a conexão e tente novamente.');
+  return;
+ }
+
+ const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
+ const mobileQuery=window.matchMedia('(max-width:979px)');
+ const profile=mobileQuery.matches?'mobile':'desktop';
+ window.__appProfile=profile;
+ window.__overviewProfile=profile;
+ const styleVersion=encodeURIComponent(indexVersion);
+
+ const loadStyle=(href,errorMsg)=>new Promise((resolve,reject)=>{
+  const link=document.createElement('link');
+  link.rel='stylesheet';
+  link.href=href;
+  link.onload=resolve;
+  link.onerror=()=>reject(new Error(errorMsg));
+  document.head.appendChild(link);
+ });
+
+ const loadScript=(src,errorMsg)=>new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=src;
+  script.onload=resolve;
+  script.onerror=()=>reject(new Error(errorMsg));
+  document.body.appendChild(script);
+ });
+
+ const fetchText=(url,errorMsg)=>fetch(url,{cache:'no-store'}).then(r=>{
+  if(!r.ok)throw new Error(errorMsg);
+  return r.text();
+ });
+
+ let loadStage='preparação dos módulos';
+ try{
+  let release={};
+  try{
+   const versionResponse=await fetch('./version.json?v='+styleVersion,{cache:'no-store'});
+   if(versionResponse.ok){
+    const publishedRelease=await versionResponse.json();
+    if(publishedRelease&&typeof publishedRelease==='object')release=publishedRelease;
+   }
+  }catch(_){}
+
+  const declaredProfileVersion=release[profile]||'';
+  const profileAssetVersion=encodeURIComponent(declaredProfileVersion||indexVersion);
+  const manualLightTheme=document.getElementById('manualLightTheme');
+  if(manualLightTheme)manualLightTheme.href='./'+profile+'/manual-light-theme.css?v='+profileAssetVersion;
+
+  const profileStyles=profile==='mobile'
+   ? [
+      loadStyle('./mobile/appearance-mobile.css?v='+profileAssetVersion,'Não foi possível carregar os estilos do perfil mobile.'),
+      loadStyle('./mobile/mobile-navigation.css?v='+profileAssetVersion,'Não foi possível carregar a navegação mobile.')
+     ]
+   : [
+      loadStyle('./desktop/appearance-desktop.css?v='+profileAssetVersion,'Não foi possível carregar os estilos desktop.'),
+      loadStyle('./desktop/navigation/navegacao-desktop.css?v='+profileAssetVersion,'Não foi possível carregar a navegação desktop.')
+     ];
+  await Promise.all(profileStyles);
+  if(profile==='desktop'){
+   const font=document.createElement('link');
+   font.rel='stylesheet';
+   font.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+   document.head.appendChild(font);
+   try{
+    await loadScript('https://unpkg.com/lucide@latest','Não foi possível carregar os ícones do cabeçalho desktop.');
+   }catch(error){console.error(error);}
+   try{
+    await loadScript('https://cdn.tailwindcss.com','Não foi possível carregar o Tailwind do cabeçalho desktop.');
+    await loadScript('./desktop/header/tailwind.config.js?v='+profileAssetVersion,'Não foi possível carregar a configuração visual do cabeçalho.');
+   }catch(error){console.error(error);}
+  }
+  let profileHtml='';
+  let desktopHeaderHtml='',desktopOverviewHtml='';
+  let desktopSettingsHtml='',desktopIncomeHtml='',desktopExpensesHtml='',desktopEntryHtml='';
+  if(profile==='mobile'){
+   profileHtml=await fetchText('./mobile/overview-mobile.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar a estrutura mobile.');
+  }else{
+   [desktopHeaderHtml,desktopOverviewHtml,desktopSettingsHtml,desktopIncomeHtml,desktopExpensesHtml,desktopEntryHtml]=await Promise.all([
+    fetchText('./desktop/header/cabecalho-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o cabeçalho desktop.'),
+    fetchText('./desktop/screens/overview/inicio-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar a tela Início desktop.'),
+    fetchText('./desktop/screens/settings/configuracoes-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar Configurações desktop.'),
+    fetchText('./desktop/screens/income/entradas-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar Entradas desktop.'),
+    fetchText('./desktop/screens/expenses/despesas-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar Despesas desktop.'),
+    fetchText('./desktop/forms/lancamento-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o formulário desktop.')
+   ]);
+  }
+  const navigationHtml=profile==='desktop'
+   ? await fetchText('./desktop/navigation/navegacao-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o menu lateral desktop.')
+   : '';
+  const versionSource=profile==='mobile'?profileHtml:desktopSettingsHtml;
+  const overviewVersion=versionSource.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
+  const profileVersion=declaredProfileVersion||overviewVersion||indexVersion;
+  window.__overviewVersion=profileVersion;
+  const verParam=encodeURIComponent(profileVersion);
+
+  let mobileScreens=null;
+  if(profile==='mobile'){
+   const [
+    updatesHtml,overviewHtml,incomeHtml,expensesHtml,settingsHtml,
+    testHtml,personalizationHtml,weeklyReportHtml
+   ]=await Promise.all([
+    fetchText('./mobile/screens/updates/atualizacoes-mobile.html?v='+verParam,'Não foi possível carregar a tela Atualizações mobile.'),
+    fetchText('./mobile/screens/overview/inicio-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: overview.'),
+    fetchText('./mobile/screens/income/entradas-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: income.'),
+    fetchText('./mobile/screens/expenses/despesas-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: expenses.'),
+    fetchText('./mobile/screens/settings/configuracoes-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: settings.'),
+    fetchText('./mobile/screens/test/teste-mobile.html?v='+verParam,'Não foi possível carregar a tela Teste mobile.'),
+    fetchText('./mobile/screens/settings/personalizacao-mobile.html?v='+verParam,'Não foi possível carregar Personalização mobile.'),
+    fetchText('./mobile/screens/settings/relatorio-semanal-mobile.html?v='+verParam,'Não foi possível carregar Relatório semanal mobile.')
+   ]);
+   mobileScreens={updatesHtml,overviewHtml,incomeHtml,expensesHtml,settingsHtml,testHtml,personalizationHtml,weeklyReportHtml};
+  }
+
+  loadStage='montagem dos fragmentos HTML';
+  const profileTemplate=document.createElement('template');
+  profileTemplate.innerHTML=profileHtml;
+
+  let navigationFragment=profileTemplate.content.querySelector('[data-navigation-profile]');
+  if(profile==='desktop'){
+   const navigationTemplate=document.createElement('template');
+   navigationTemplate.innerHTML=navigationHtml;
+   navigationFragment=navigationTemplate.content.querySelector('[data-navigation-profile]');
+  }
+  let headerFragment;
+  if(profile==='desktop'){
+   const headerTemplate=document.createElement('template');
+   headerTemplate.innerHTML=desktopHeaderHtml;
+   headerFragment=headerTemplate.content.querySelector('[data-header-profile]');
+  }else{
+   headerFragment=profileTemplate.content.querySelector('[data-header-profile]');
+  }
+  let entryFragment=profileTemplate.content.querySelector('[data-entry-profile]');
+  const paymentScannerFragment=profileTemplate.content.querySelector('[data-payment-scanner-profile]');
+  const settingsTarget=document.getElementById('settingsProfile');
+  const [overview,income,transactions]=targets;
+
+  let overviewFragment,incomeFragment,settingsFragment,transactionsFragment;
+  if(profile==='mobile'){
+   const toFrag=(html)=>{const t=document.createElement('template');t.innerHTML=html;return t.content;};
+   overviewFragment=toFrag(mobileScreens.overviewHtml).querySelector('[data-overview]');
+   incomeFragment=toFrag(mobileScreens.incomeHtml).querySelector('[data-income-profile]');
+   transactionsFragment=toFrag(mobileScreens.expensesHtml).querySelector('[data-transactions-profile]');
+   settingsFragment=toFrag(mobileScreens.settingsHtml).querySelector('[data-settings-profile]');
+  }else{
+   const overviewTemplate=document.createElement('template');
+   overviewTemplate.innerHTML=desktopOverviewHtml;
+   overviewFragment=overviewTemplate.content.querySelector('[data-overview]');
+   const settingsTemplate=document.createElement('template');
+   settingsTemplate.innerHTML=desktopSettingsHtml;
+   settingsFragment=settingsTemplate.content.querySelector('[data-settings-profile]');
+   const settingsIconLibrary=settingsTemplate.content.querySelector('svg[aria-hidden="true"]');
+   const settingsDetailHeaderTemplate=settingsTemplate.content.querySelector('#tpl-detail-header');
+   if(!settingsFragment||!settingsIconLibrary||!settingsDetailHeaderTemplate){
+    throw new Error('O shell de Configurações desktop está incompleto: biblioteca de ícones, template de cabeçalho ou área de telas ausente.');
+   }
+   // A biblioteca e o template ficam fora de data-settings-profile; preserve-os no documento.
+   document.body.prepend(settingsIconLibrary.cloneNode(true),settingsDetailHeaderTemplate.cloneNode(true));
+   const incomeTemplate=document.createElement('template');
+   incomeTemplate.innerHTML=desktopIncomeHtml;
+   incomeFragment=incomeTemplate.content.querySelector('[data-income-profile]');
+   const expensesTemplate=document.createElement('template');
+   expensesTemplate.innerHTML=desktopExpensesHtml;
+   transactionsFragment=expensesTemplate.content.querySelector('[data-transactions-profile]');
+   const entryTemplate=document.createElement('template');
+   entryTemplate.innerHTML=desktopEntryHtml;
+   entryFragment=entryTemplate.content.querySelector('[data-entry-profile]');
+
+   const desktopSettingsScreens=[
+    ['./desktop/screens/settings/inicio-configuracoes-desktop.html','settingsHome'],
+    ['./desktop/screens/settings/atualizacoes/atualizacoes-desktop.html','settingsUpdates'],
+    ['./desktop/screens/settings/personalizacao/personalizacao-desktop.html','settingsPersonalization'],
+    ['./desktop/screens/settings/relatorio-semanal/relatorio-semanal-desktop.html','settingsWeeklyReport'],
+    ['./desktop/screens/settings/conta-google/conta-google-desktop.html','settingsGoogleAccount'],
+    ['./desktop/screens/settings/dados-seguranca/dados-seguranca-desktop.html','settingsData'],
+    ['./desktop/screens/settings/sobre/sobre-desktop.html','settingsAbout'],
+    ['./desktop/screens/settings/modo-desenvolvedor/modo-desenvolvedor-desktop.html','settingsDeveloper'],
+    ['./desktop/screens/settings/conexao-planilha/conexao-planilha-desktop.html','settingsConnection']
+   ];
+   const desktopSettingsScreenHtmls=await Promise.all(desktopSettingsScreens.map(([path])=>
+    fetchText(path+'?v='+verParam,'Não foi possível carregar uma tela das Configurações desktop.')
+   ));
+   desktopSettingsScreenHtmls.forEach((html,index)=>{
+    const screenTemplate=document.createElement('template');
+    screenTemplate.innerHTML=html;
+    const screen=screenTemplate.content.querySelector('#'+desktopSettingsScreens[index][1]);
+    if(!screen)throw new Error('Módulo de Configurações inválido: '+desktopSettingsScreens[index][1]);
+    settingsFragment.appendChild(screen);
+   });
+  }
+
+  loadStage='validação das estruturas das telas';
+  if(profile==='mobile'&&settingsFragment){
+   const extraScreens=[
+    [mobileScreens.updatesHtml,'#settingsUpdates','O módulo Atualizações mobile está incompleto.'],
+    [mobileScreens.testHtml,'#settingsTest','O módulo Teste mobile está incompleto.'],
+    [mobileScreens.personalizationHtml,'#settingsPersonalization','O módulo Personalização mobile está incompleto.'],
+    [mobileScreens.weeklyReportHtml,'#settingsWeeklyReport','O módulo Relatório semanal mobile está incompleto.']
+   ];
+   for(const [html,selector,errMsg] of extraScreens){
+    const t=document.createElement('template');
+    t.innerHTML=html;
+    const el=t.content.querySelector(selector);
+    if(!el)throw new Error(errMsg);
+    settingsFragment.appendChild(el);
+   }
+  }
+
+  if(!navigationFragment||!headerFragment||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&!paymentScannerFragment)||(profile==='desktop'&&paymentScannerFragment)||!settingsTarget||!transactions){
+   throw new Error('A estrutura das telas do perfil está incompleta.');
+  }
+
+  loadStage='inserção da navegação e das telas';
+  document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
+  overview.innerHTML=overviewFragment.outerHTML;
+  // Preserva o wrapper [data-header-profile] e seus metadados ao inserir o cabeçalho local.
+  // O wrapper é consultado pelo verificador de atualizações e não pode ser descartado.
+  const localHeader=headerFragment.cloneNode(true);
+  if(profile==='mobile'){
+   const stickyShell=overview.querySelector('.overview-sticky-shell');
+   if(!stickyShell)throw new Error('Wrapper do cabeçalho mobile não encontrado.');
+   stickyShell.prepend(localHeader);
+  }else{
+   overview.firstElementChild.prepend(localHeader);
+  }
+  income.innerHTML=incomeFragment.innerHTML;
+
+  const profileTransactions=transactionsFragment.querySelector('#transactions');
+  if(!profileTransactions)throw new Error('A tela de Despesas do perfil está incompleta.');
+  transactions.innerHTML=profileTransactions.innerHTML;
+
+  settingsTarget.replaceWith(...settingsFragment.childNodes);
+  console.info('[Diagnóstico Configurações] Montagem concluída', {
+   profile,
+   settingsConnection: !!document.getElementById('settingsConnection'),
+   settingsViews: document.querySelectorAll('main.shell > .view[id^="settings"]').length,
+   settingsConnectionParent: document.getElementById('settingsConnection')?.parentElement?.tagName || null
+  });
+  if(profile==='desktop'){
+   const detailHeaderTemplate=document.getElementById('tpl-detail-header');
+   if(detailHeaderTemplate){
+    document.querySelectorAll('[data-tpl-header]').forEach(slot=>{
+     slot.appendChild(detailHeaderTemplate.content.cloneNode(true));
+    });
+   }
+   document.querySelectorAll('[data-app-version]').forEach(el=>{el.textContent='v2.9.31';});
+   const devGroup=document.getElementById('devGroup');
+   const revealDeveloper=()=>{if(devGroup)devGroup.hidden=false;};
+   if(new URLSearchParams(location.search).get('dev')==='1')revealDeveloper();
+   let versionClicks=0,versionClickTimer=null;
+   document.querySelectorAll('[data-app-version]').forEach(el=>{
+    el.addEventListener('click',()=>{
+     versionClicks++;
+     clearTimeout(versionClickTimer);
+     versionClickTimer=setTimeout(()=>{versionClicks=0;},800);
+     if(versionClicks>=7){revealDeveloper();versionClicks=0;}
+    });
+   });
+  }
+  document.body.insertAdjacentHTML('beforeend',entryFragment.innerHTML);
+  if(paymentScannerFragment)document.body.insertAdjacentHTML('beforeend',paymentScannerFragment.innerHTML);
+
+  loadStage='carregamento dos estilos';
+  await loadStyle((profile==='desktop'?'./desktop/overview-desktop.css':'./mobile/overview-mobile.css')+'?v='+verParam,'Não foi possível carregar o estilo do perfil.');
+  if(profile==='desktop'){
+   await Promise.all([
+    loadStyle('./desktop/header/cabecalho-desktop.css?v='+verParam,'Não foi possível carregar os estilos do cabeçalho desktop.'),
+    loadStyle('./desktop/screens/overview/inicio-desktop.css?v='+verParam,'Não foi possível carregar os estilos da tela Início desktop.'),
+    ...[
+     'atualizacoes','conexao-planilha','personalizacao','relatorio-semanal',
+     'conta-google','dados-seguranca','sobre','modo-desenvolvedor'
+    ].map(screen=>loadStyle('./desktop/screens/settings/'+screen+'/'+screen+'-desktop.css?v='+verParam,'Não foi possível carregar os estilos de Configurações: '+screen+'.'))
+   ]);
+  }
+  if(profile==='mobile'){
+   await Promise.all([
+    loadStyle('./mobile/screens/overview/inicio-mobile.css?v='+verParam,'Não foi possível carregar os estilos da Visão geral mobile.'),
+    loadStyle('./mobile/screens/expenses/despesas-mobile.css?v='+verParam,'Não foi possível carregar os estilos de Despesas mobile.'),
+    loadStyle('./mobile/screens/income/entradas-mobile.css?v='+verParam,'Não foi possível carregar os estilos de Entradas mobile.')
+   ]);
+  }
+
+  if(profile==='mobile'){
+   await Promise.all([
+    loadStyle('./mobile/screens/updates/atualizacoes-mobile.css?v='+verParam,'Não foi possível carregar o estilo de Atualizações.'),
+    loadStyle('./mobile/screens/settings/personalizacao-mobile.css?v='+verParam,'Não foi possível carregar os estilos de Personalização.'),
+    loadStyle('./mobile/screens/settings/relatorio-semanal-mobile.css?v='+verParam,'Não foi possível carregar os estilos do Relatório semanal.'),
+    loadStyle('./mobile/screens/test/teste-mobile.css?v='+verParam,'Não foi possível carregar o estilo da tela Teste.')
+   ]);
+   const testFont=document.createElement('link');
+   testFont.rel='stylesheet';
+   testFont.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
+   document.head.appendChild(testFont);
+  }
+
+  loadStage='carregamento do núcleo e serviço de dados';
+  for(const [src,errorMsg] of [
+   ['./core.js?v='+styleVersion,'Não foi possível carregar o núcleo do aplicativo.'],
+  ])await loadScript(src,errorMsg);
+
+  await loadScript('./data-service.js?v='+styleVersion,'Não foi possível carregar o serviço de dados.');
+
+
+  const reloadOnProfileChange=()=>{if(mobileQuery.matches!==(profile==='mobile'))window.location.reload();};
+  if(mobileQuery.addEventListener)mobileQuery.addEventListener('change',reloadOnProfileChange);
+  else if(mobileQuery.addListener)mobileQuery.addListener(reloadOnProfileChange);
+
+  if(profile==='mobile'){
+   await Promise.all([
+    loadScript('./mobile/screens/updates/atualizacoes-mobile.js?v='+verParam,'Não foi possível iniciar a tela Atualizações.'),
+    loadScript('./mobile/screens/test/teste-mobile.js?v='+verParam,'Não foi possível iniciar a tela Teste.')
+   ]);
+  }
+
+  loadStage='carregamento do núcleo de comunicação';
+  await loadScript('./bridge.js?v='+styleVersion,'Não foi possível carregar o núcleo de comunicação.');
+
+  loadStage='inicialização da interface do perfil';
+  const profileUiScript=profile==='mobile'?'./mobile/mobile-ui.js?v='+profileAssetVersion:'./desktop/desktop-ui.js?v='+profileAssetVersion;
+  await loadScript(profileUiScript,'Não foi possível carregar a interface específica do perfil.');
+  if(profile==='desktop')await loadScript('./desktop/forms/lancamento-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o formulário desktop.');
+  if(profile==='mobile')await loadScript('./mobile/forms/lancamento-mobile.js?v='+profileAssetVersion,'Não foi possível iniciar o formulário mobile.');
+  if(profile==='desktop')await loadScript('./desktop/screens/overview/inicio-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar os componentes da tela Início desktop.');
+  if(profile==='desktop')await loadScript('./desktop/navigation/navegacao-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o menu lateral desktop.');
+  if(profile==='mobile')await loadScript('./mobile/payment-scanner.js?v='+profileAssetVersion,'Não foi possível carregar o scanner de pagamentos mobile.');
+
+  loadStage='inicialização do aplicativo';
+  const app=document.createElement('script');
+  app.src='./app.js?v='+styleVersion;
+  app.onerror=()=>{setTargetsMessage('Não foi possível iniciar o aplicativo. Atualize a página.');const startup=document.getElementById('appStartup');if(startup){startup.querySelector('span').textContent='Não foi possível iniciar. Atualize a página.';startup.querySelector('.startup-spinner')?.remove();}};
+  app.onload=()=>{const startup=document.getElementById('appStartup');if(startup){startup.hidden=true;startup.remove();}};
+  document.body.appendChild(app);
+ }catch(error){
+  console.error('[Gastos] Falha durante '+loadStage,error);
+  setTargetsMessage('Falha em '+loadStage+': '+(error?.message||String(error)));
+ }
+})();
+</script>
+</body>
+</html>
