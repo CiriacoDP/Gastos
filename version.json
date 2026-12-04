@@ -1,10 +1,11 @@
 {
-  "version": "2.24.38",
+  "version": "2.24.39",
   "desktop": "2.16.36",
   "mobile": "2.19.74",
   "ready": true,
   "releasedAt": "2026-12-04",
   "notes": [
+    "Adiciona bloqueio entre abas via IndexedDB quando Web Locks não está disponível, evitando sincronizações simultâneas da Outbox.",
     "Classifica falhas da Outbox: erros transitórios recebem novas tentativas com backoff; recusas permanentes ficam preservadas como falhas isoladas e deixam de ser reenviadas automaticamente.",
     "Reconcilia os lançamentos do IndexedDB com a resposta atual da planilha por mês, removendo registros remotos obsoletos e preservando criações ainda pendentes na Outbox.",
     "Evita sincronizações simultâneas da Outbox entre abas usando Web Locks, mantendo proteção local quando o recurso não está disponível.",

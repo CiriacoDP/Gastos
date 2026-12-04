@@ -510,11 +510,99 @@ async function syncOutboxUnlocked() {
 }
 
 
+const OUTBOX_LOCK_DB_NAME = 'gastos-outbox-sync-lock-v1';
+const OUTBOX_LOCK_STORE_NAME = 'locks';
+const OUTBOX_LOCK_KEY = 'sync';
+const OUTBOX_LOCK_TTL = 120000;
+let outboxLockDatabasePromise = null;
+
+function openOutboxLockDatabase() {
+ if (!('indexedDB' in window)) return Promise.resolve(null);
+ if (outboxLockDatabasePromise) return outboxLockDatabasePromise;
+ outboxLockDatabasePromise = new Promise((resolve, reject) => {
+  const request = indexedDB.open(OUTBOX_LOCK_DB_NAME, 1);
+  request.onupgradeneeded = () => {
+   const db = request.result;
+   if (!db.objectStoreNames.contains(OUTBOX_LOCK_STORE_NAME)) {
+    db.createObjectStore(OUTBOX_LOCK_STORE_NAME, { keyPath: 'name' });
+   }
+  };
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error || new Error('Não foi possível abrir o bloqueio de sincronização.'));
+  request.onblocked = () => reject(new Error('O bloqueio de sincronização está aguardando outra aba.'));
+ });
+ return outboxLockDatabasePromise;
+}
+
+async function updateOutboxSyncLock(owner, acquire = false) {
+ const db = await openOutboxLockDatabase();
+ if (!db) return false;
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(OUTBOX_LOCK_STORE_NAME, 'readwrite');
+  const store = tx.objectStore(OUTBOX_LOCK_STORE_NAME);
+  const request = store.get(OUTBOX_LOCK_KEY);
+  let acquired = false;
+  request.onsuccess = () => {
+   const current = request.result;
+   const now = Date.now();
+   if (acquire) {
+    if (!current || current.expiresAt <= now || current.owner === owner) {
+     store.put({ name: OUTBOX_LOCK_KEY, owner, expiresAt: now + OUTBOX_LOCK_TTL });
+     acquired = true;
+    }
+   } else if (current?.owner === owner) {
+    store.put({ name: OUTBOX_LOCK_KEY, owner, expiresAt: now + OUTBOX_LOCK_TTL });
+    acquired = true;
+   }
+  };
+  tx.oncomplete = () => resolve(acquired);
+  tx.onerror = () => reject(tx.error || new Error('Falha ao atualizar o bloqueio de sincronização.'));
+  tx.onabort = () => reject(tx.error || new Error('Atualização do bloqueio de sincronização cancelada.'));
+ });
+}
+
+async function releaseOutboxSyncLock(owner) {
+ const db = await openOutboxLockDatabase();
+ if (!db) return;
+ await new Promise((resolve, reject) => {
+  const tx = db.transaction(OUTBOX_LOCK_STORE_NAME, 'readwrite');
+  const store = tx.objectStore(OUTBOX_LOCK_STORE_NAME);
+  const request = store.get(OUTBOX_LOCK_KEY);
+  request.onsuccess = () => {
+   if (request.result?.owner === owner) store.delete(OUTBOX_LOCK_KEY);
+  };
+  tx.oncomplete = resolve;
+  tx.onerror = () => reject(tx.error || new Error('Falha ao liberar o bloqueio de sincronização.'));
+  tx.onabort = () => reject(tx.error || new Error('Liberação do bloqueio de sincronização cancelada.'));
+ });
+}
+
 async function syncOutbox() {
  if (outboxSyncPromise) return outboxSyncPromise;
  if (navigator.onLine === false) return { ok: false, sent: 0, reason: 'offline' };
  if (!navigator.locks?.request) {
-  outboxSyncPromise = syncOutboxUnlocked().finally(() => { outboxSyncPromise = null; });
+  outboxSyncPromise = (async () => {
+   const owner = createEntryUuid();
+   let acquired = false;
+   let heartbeat = null;
+   try {
+    acquired = await updateOutboxSyncLock(owner, true);
+    if (!acquired) return { ok: true, sent: 0, reason: 'already_running' };
+    heartbeat = setInterval(() => {
+     void updateOutboxSyncLock(owner).catch(error =>
+      console.error('[Outbox] Falha ao renovar o bloqueio entre abas:', error)
+     );
+    }, 15000);
+    return await syncOutboxUnlocked();
+   } finally {
+    if (heartbeat) clearInterval(heartbeat);
+    if (acquired) {
+     try { await releaseOutboxSyncLock(owner); }
+     catch (error) { console.error('[Outbox] Falha ao liberar o bloqueio entre abas:', error); }
+    }
+    outboxSyncPromise = null;
+   }
+  })();
   return outboxSyncPromise;
  }
  outboxSyncPromise = navigator.locks.request(
