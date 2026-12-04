@@ -381,6 +381,8 @@ async function syncOutbox() {
       locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
      } else if (operation.type === 'payment') {
       pendingPaymentChanges.delete(String(operation.body.id));
+     } else if (operation.type === 'delete') {
+      locallyDeletedEntries.delete(String(operation.body.id));
      }
      try {
       if (operation.previousItem) await putLocalEntry(operation.previousItem);
