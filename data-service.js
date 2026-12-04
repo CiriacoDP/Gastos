@@ -123,22 +123,46 @@ async function deleteLocalEntry(id) {
 async function writeMonthlyCache(targetMonth, payload) {
  const db = await openOutboxDatabase();
  return new Promise((resolve, reject) => {
-  const tx = db.transaction([MONTH_CACHE_STORE_NAME, LOCAL_ENTRY_STORE_NAME], 'readwrite');
+  const tx = db.transaction([OUTBOX_STORE_NAME, MONTH_CACHE_STORE_NAME, LOCAL_ENTRY_STORE_NAME], 'readwrite');
+  const rows = Array.isArray(payload.rows) ? payload.rows : [];
+  const authoritativeIds = new Set(rows.filter(item => item?.id).map(item => String(item.id)));
+
   tx.objectStore(MONTH_CACHE_STORE_NAME).put({
    month: String(targetMonth),
-   rows: Array.isArray(payload.rows) ? payload.rows : [],
+   rows,
    exists: payload.exists !== false,
    hasBudget: !!payload.hasBudget,
    budget: payload.budget,
    savedAt: Date.now()
   });
+
   const localStore = tx.objectStore(LOCAL_ENTRY_STORE_NAME);
-  (Array.isArray(payload.rows) ? payload.rows : []).forEach(item => {
+  rows.forEach(item => {
    if (item?.id && item?.mes) localStore.put({ ...item, id: String(item.id), mes: String(item.mes) });
   });
+
+  // Preserva criações ainda ativas na Outbox, mesmo se forem gravadas
+  // enquanto a resposta remota está sendo reconciliada.
+  const pendingRequest = tx.objectStore(OUTBOX_STORE_NAME).getAll();
+  pendingRequest.onsuccess = () => {
+   const pendingSaveIds = new Set((pendingRequest.result || [])
+    .filter(operation => operation.type === 'save' && operation.status !== 'conflict')
+    .map(operation => String(operation.body?.id || operation.body?.uuid || ''))
+    .filter(Boolean));
+
+   const cursorRequest = localStore.index('month').openCursor(String(targetMonth));
+   cursorRequest.onsuccess = () => {
+    const cursor = cursorRequest.result;
+    if (!cursor) return;
+    const id = String(cursor.primaryKey);
+    if (!authoritativeIds.has(id) && !pendingSaveIds.has(id)) cursor.delete();
+    cursor.continue();
+   };
+  };
+
   tx.oncomplete = () => resolve(true);
-  tx.onerror = () => reject(tx.error || new Error('Não foi possível salvar o cache local.'));
-  tx.onabort = () => reject(tx.error || new Error('Gravação do cache local cancelada.'));
+  tx.onerror = () => reject(tx.error || new Error('Não foi possível reconciliar o cache local.'));
+  tx.onabort = () => reject(tx.error || new Error('Reconciliação do cache local cancelada.'));
  });
 }
 
