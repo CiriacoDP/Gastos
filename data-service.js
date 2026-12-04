@@ -669,57 +669,54 @@ function clearLocallySavedEntries(targetMonth) {
 async function queuePaymentChange(id, pago, expectedPaid, expectedRevision, pagoEm) {
  const key = String(id);
  const previous = pendingPaymentChanges.get(key);
- const expected = previous && typeof previous === 'object'
-  ? previous.expectedPaid
-  : expectedPaid;
+ const expected = previous && typeof previous === 'object' ? previous.expectedPaid : expectedPaid;
  const revision = previous && typeof previous === 'object'
   ? previous.expectedRevision
   : Math.max(0, Number(expectedRevision) || 0);
- const state = { pago: !!pago, expectedPaid: expected, expectedRevision: revision, pagoEm: pago ? String(pagoEm || new Date().toISOString()) : '' };
- pendingPaymentChanges.set(key, state);
+ const state = {
+  pago: !!pago, expectedPaid: expected, expectedRevision: revision,
+  pagoEm: pago ? String(pagoEm || new Date().toISOString()) : ''
+ };
  const currentEntry = Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null;
- if (currentEntry) {
-  const localPaymentEntry = { ...currentEntry, pago: !!pago, pagoEm: state.pagoEm, revision: revision + 1 };
-  try {
-   await putLocalEntry(localPaymentEntry);
-   Object.assign(currentEntry, localPaymentEntry);
-  } catch (error) {
-   pendingPaymentChanges.delete(key);
-   throw new Error('Não foi possível salvar o pagamento neste aparelho: ' + error.message);
-  }
- }
+ const previousItem = currentEntry ? { ...currentEntry } : null;
+ const localPaymentEntry = currentEntry
+  ? { ...currentEntry, pago: !!pago, pagoEm: state.pagoEm, revision: revision + 1 }
+  : null;
  const url = api();
- if (url) {
-  try {
-   const dependency = locallySavedEntries.has(key) ? 'save:' + key : '';
-   const paymentBody = {
+ if (!url) {
+  if (localPaymentEntry) await putLocalEntry(localPaymentEntry);
+  pendingPaymentChanges.set(key, state);
+  if (currentEntry) Object.assign(currentEntry, localPaymentEntry);
+  schedulePaymentSync();
+  return;
+ }
+ try {
+  const dependency = locallySavedEntries.has(key) ? 'save:' + key : '';
+  const paymentBody = {
    action: 'togglePaid', id: key, pago: !!pago, pagoEm: state.pagoEm,
    ...(expected !== undefined ? { expectedPaid: !!expected } : {}),
    expectedRevision: revision
   };
-  const previousItem = currentEntry ? { ...currentEntry, pago: !!expected, revision } : null;
   const paymentOperation = {
    operationId: operationIdFor('payment', paymentBody), type: 'payment', url,
-   body: paymentBody, dependencyId: dependency,
-   previousItem, createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
+   body: paymentBody, dependencyId: dependency, previousItem,
+   createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
   };
-  paymentQueueWritePromise = paymentQueueWritePromise.then(() => commitLocalOperation(paymentOperation, currentEntry));
-   await paymentQueueWritePromise;
-  } catch (error) {
-   paymentQueueWritePromise = Promise.resolve();
-   pendingPaymentChanges.delete(key);
-   const current = Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null;
-   if (current && expected !== undefined) {
-    current.pago = !!expected;
-    current.revision = revision;
-   }
-   if (typeof window.__uiBridge?.notify === 'function') window.__uiBridge.notify('load');
-   if (typeof toast === 'function') toast('Não foi possível guardar a alteração de pagamento neste aparelho.', true);
-  }
+  paymentQueueWritePromise = paymentQueueWritePromise.then(() =>
+   commitLocalOperation(paymentOperation, localPaymentEntry)
+  );
+  await paymentQueueWritePromise;
+  pendingPaymentChanges.set(key, state);
+  if (currentEntry && localPaymentEntry) Object.assign(currentEntry, localPaymentEntry);
+ } catch (error) {
+  paymentQueueWritePromise = Promise.resolve();
+  pendingPaymentChanges.delete(key);
+  if (typeof window.__uiBridge?.notify === 'function') window.__uiBridge.notify('load');
+  if (typeof toast === 'function') toast('Não foi possível guardar a alteração de pagamento neste aparelho.', true);
+  throw new Error('Não foi possível guardar o pagamento neste aparelho: ' + error.message);
  }
  schedulePaymentSync();
 }
-
 function schedulePaymentSync() {
  if (paymentSyncTimer) clearTimeout(paymentSyncTimer);
  paymentSyncTimer = setTimeout(() => {
