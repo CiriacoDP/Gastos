@@ -125,7 +125,7 @@
       border: none;
       border-radius: 10px;
       color: var(--accent);
-      font-size: 17px;
+      font-size: calc(17px * var(--screen-font-scale, 1));
       font-weight: 400;
       letter-spacing: -0.02em;
       cursor: pointer;
@@ -145,7 +145,7 @@
 
     #settingsTest .ios-compact-title {
       margin: 0;
-      font-size: 17px;
+      font-size: calc(17px * var(--screen-font-scale, 1));
       font-weight: 600;
       letter-spacing: -0.02em;
       color: var(--ink);
@@ -170,7 +170,7 @@
 
     #settingsTest .settings-test-large-title {
       margin: 0 0 18px;
-      font-size: 34px;
+      font-size: calc(34px * var(--screen-font-scale, 1));
       line-height: 1.12;
       font-weight: 700;
       letter-spacing: -0.03em;
@@ -208,7 +208,7 @@
       height: 50px;
       border-radius: 18px;
       color: var(--muted);
-      font-size: 11px;
+      font-size: calc(11px * var(--screen-font-scale, 1));
       font-weight: 500;
       background: transparent;
       border: none;
@@ -254,7 +254,7 @@
       background: #090c10;
       border: 1px solid rgba(255, 255, 255, 0.1);
       color: #d6e4f0;
-      font-size: 12px;
+      font-size: calc(12px * var(--screen-font-scale, 1));
       line-height: 1.55;
       overflow: auto;
       max-height: 56vh;
