@@ -721,8 +721,14 @@ function switchView(name){
   requestAnimationFrame(()=>{
    const root=document.documentElement,previousBehavior=root.style.scrollBehavior;
    root.style.scrollBehavior='auto';window.scrollTo(0,previousScrollY);
-   requestAnimationFrame(()=>{root.style.scrollBehavior=previousBehavior;});
+   requestAnimationFrame(()=>{
+    root.style.scrollBehavior=previousBehavior;
+    window.syncMobileFloatingMonthState?.();
+   });
   });
+ }
+ if(name==='overview'){
+  requestAnimationFrame(()=>requestAnimationFrame(()=>window.syncMobileFloatingMonthState?.()));
  }
 }
 
@@ -2345,11 +2351,12 @@ if(window.__appProfile==='mobile'&&!window.__mobileFloatingMonthInitialized){
   nextButton?.addEventListener('click',()=>shiftMonth(1));
   let framePending=false;
   const updateFloatingState=()=>{
-   const monthsTop=inlineMonths.getBoundingClientRect().top;
+   const monthsBottom=inlineMonths.getBoundingClientRect().bottom;
    const headerBottom=header.getBoundingClientRect().bottom;
-   stickyShell.classList.toggle('show-floating',monthsTop<=headerBottom+1);
+   stickyShell.classList.toggle('show-floating',monthsBottom<=headerBottom+1);
    framePending=false;
   };
+  window.syncMobileFloatingMonthState=updateFloatingState;
   const scheduleFloatingState=()=>{
    if(framePending)return;
    framePending=true;
