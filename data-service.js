@@ -688,6 +688,7 @@ async function sendRawDelete(id) {
   operation.type === 'save' && String(operation.body.id || operation.body.uuid) === key
  );
  locallyDeletedEntries.add(key);
+ if (Array.isArray(entries)) entries = entries.filter(item => String(item.id) !== key);
  try {
   await putOutboxOperation({
    operationId,
