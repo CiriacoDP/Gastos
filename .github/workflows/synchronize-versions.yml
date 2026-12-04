@@ -75,7 +75,7 @@ jobs:
                 source.replace(pattern, (_, before, after) => before + version + after)
               );
             }
-            NODE
+          NODE
           }
 
           # Sempre recalcula a partir da versão mais recente da main.
