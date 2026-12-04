@@ -1341,8 +1341,7 @@ function initAppUpdateChecker() {
 
   $('updateNowBtn')?.addEventListener('click', async () => {
     if (!appUpdatePending) return;
-    if (APP_PROFILE === 'mobile' && isMobileUpdatesViewActive() && !mobileUpdateStageReady) return;
-    const mobileInstall = APP_PROFILE === 'mobile' && isMobileUpdatesViewActive();
+    const mobileInstall = APP_PROFILE === 'mobile';
     const nowBtn = $('updateNowBtn');
     const laterBtn = $('updateLaterBtn');
     if (nowBtn) {
@@ -2073,6 +2072,18 @@ window.initMobileAppUpdateBindings=function(){
    checkForAppUpdate(true);
   });
  }
+ if(!window.__mobileAutomaticUpdateChecksStarted){
+  window.__mobileAutomaticUpdateChecksStarted=true;
+  const checkAutomatically=()=>{
+   if(!document.hidden)checkForAppUpdate();
+  };
+  setTimeout(checkAutomatically,1200);
+  window.__mobileAutomaticUpdateTimer=setInterval(checkAutomatically,2000);
+  document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden)checkAutomatically();
+  });
+  window.addEventListener('focus',checkAutomatically);
+ }
  const flowTestButton=document.getElementById('mobileUpdateFlowTest');
  if(flowTestButton&&!flowTestButton.dataset.mobileUpdateBound){
   flowTestButton.dataset.mobileUpdateBound='true';
@@ -2145,8 +2156,6 @@ let appUpdatePending=null;
 
 function showAppUpdate(release){
  if(!release||!$('overlay').hidden)return;
- if(APP_PROFILE==='mobile'&&!isMobileUpdatesViewActive())return;
- if(APP_PROFILE==='mobile'&&isMobileUpdatesViewActive()&&!mobileUpdatesManualFlow)return;
  if(appUpdatePending&&appUpdatePending.key===release.key)return;
  appUpdatePending=release;
  const updateCard=$('updateOverlay').querySelector('.update-card');
