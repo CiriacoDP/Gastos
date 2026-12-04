@@ -164,6 +164,21 @@ async function enqueueOutbox(type, url, body, dependencyId) {
 }
 
 async function requestWithOutbox(url, body, type, dependencyId) {
+ // Novos lançamentos são persistidos primeiro e enviados em segundo plano.
+ if (type === 'save' && body?.isCreate === true) {
+  try {
+   const operationId = operationIdFor(type, body);
+   await putOutboxOperation({
+    operationId, type, url, body, dependencyId: dependencyId || '',
+    createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
+   });
+   if (navigator.onLine === false) notifyOutboxQueued(type);
+   else void syncOutbox();
+   return { ok: true, queued: true, data: { ok: true, queued: true, id: body.id || body.uuid || '' } };
+  } catch (storageError) {
+   return { ok: false, queued: false, error: new Error('Não foi possível registrar o lançamento neste aparelho: ' + storageError.message) };
+  }
+ }
  try {
   if (navigator.onLine === false) throw new TypeError('offline');
   const response = await fetch(url, {
