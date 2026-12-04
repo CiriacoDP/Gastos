@@ -149,7 +149,7 @@ body.is-offline::before {
   border-radius: 999px;
   background: rgba(38, 47, 60, 0.94);
   color: #fff;
-  font-size: 12px;
+  font-size: calc(12px * var(--screen-font-scale, 1));
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
