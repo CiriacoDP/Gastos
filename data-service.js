@@ -8,9 +8,10 @@ const locallySavedEntries = new Map();
 const locallyDeletedEntries = new Set();
 
 const OUTBOX_DB_NAME = 'meu-dinheiro-outbox-v1';
-const OUTBOX_DB_VERSION = 2;
+const OUTBOX_DB_VERSION = 3;
 const OUTBOX_STORE_NAME = 'operations';
 const MONTH_CACHE_STORE_NAME = 'monthly-cache';
+const LOCAL_ENTRY_STORE_NAME = 'entries';
 let outboxDatabasePromise = null;
 let outboxSyncPromise = null;
 let outboxOfflineToastPending = false;
@@ -43,6 +44,10 @@ function openOutboxDatabase() {
    if (!db.objectStoreNames.contains(MONTH_CACHE_STORE_NAME)) {
     db.createObjectStore(MONTH_CACHE_STORE_NAME, { keyPath: 'month' });
    }
+   if (!db.objectStoreNames.contains(LOCAL_ENTRY_STORE_NAME)) {
+    const store = db.createObjectStore(LOCAL_ENTRY_STORE_NAME, { keyPath: 'id' });
+    store.createIndex('month', 'mes', { unique: false });
+   }
   };
   request.onsuccess = () => resolve(request.result);
   request.onerror = () => reject(request.error || new Error('Não foi possível abrir a fila offline.'));
@@ -61,10 +66,42 @@ async function readMonthlyCache(targetMonth) {
  });
 }
 
+async function readLocalMonthEntries(targetMonth) {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(LOCAL_ENTRY_STORE_NAME, 'readonly');
+  const request = tx.objectStore(LOCAL_ENTRY_STORE_NAME).index('month').getAll(String(targetMonth));
+  request.onsuccess = () => resolve(request.result || []);
+  request.onerror = () => reject(request.error || new Error('Não foi possível ler os lançamentos locais.'));
+ });
+}
+
+async function putLocalEntry(item) {
+ if (!item || !item.id || !item.mes) return false;
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(LOCAL_ENTRY_STORE_NAME, 'readwrite');
+  tx.objectStore(LOCAL_ENTRY_STORE_NAME).put({ ...item, id: String(item.id), mes: String(item.mes) });
+  tx.oncomplete = () => resolve(true);
+  tx.onerror = () => reject(tx.error || new Error('Não foi possível salvar o lançamento local.'));
+  tx.onabort = () => reject(tx.error || new Error('Gravação local cancelada.'));
+ });
+}
+
+async function deleteLocalEntry(id) {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(LOCAL_ENTRY_STORE_NAME, 'readwrite');
+  tx.objectStore(LOCAL_ENTRY_STORE_NAME).delete(String(id));
+  tx.oncomplete = () => resolve(true);
+  tx.onerror = () => reject(tx.error || new Error('Não foi possível excluir o lançamento local.'));
+ });
+}
+
 async function writeMonthlyCache(targetMonth, payload) {
  const db = await openOutboxDatabase();
  return new Promise((resolve, reject) => {
-  const tx = db.transaction(MONTH_CACHE_STORE_NAME, 'readwrite');
+  const tx = db.transaction([MONTH_CACHE_STORE_NAME, LOCAL_ENTRY_STORE_NAME], 'readwrite');
   tx.objectStore(MONTH_CACHE_STORE_NAME).put({
    month: String(targetMonth),
    rows: Array.isArray(payload.rows) ? payload.rows : [],
@@ -72,6 +109,10 @@ async function writeMonthlyCache(targetMonth, payload) {
    hasBudget: !!payload.hasBudget,
    budget: payload.budget,
    savedAt: Date.now()
+  });
+  const localStore = tx.objectStore(LOCAL_ENTRY_STORE_NAME);
+  (Array.isArray(payload.rows) ? payload.rows : []).forEach(item => {
+   if (item?.id && item?.mes) localStore.put({ ...item, id: String(item.id), mes: String(item.mes) });
   });
   tx.oncomplete = () => resolve(true);
   tx.onerror = () => reject(tx.error || new Error('Não foi possível salvar o cache local.'));
@@ -172,6 +213,7 @@ async function requestWithOutbox(url, body, type, dependencyId) {
     operationId, type, url, body, dependencyId: dependencyId || '',
     createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
    });
+   if (body.id && body.mes) await putLocalEntry(body);
    if (navigator.onLine === false) notifyOutboxQueued(type);
    else void syncOutbox();
    return { ok: true, queued: true, data: { ok: true, queued: true, id: body.id || body.uuid || '' } };
@@ -315,8 +357,14 @@ async function syncOutbox() {
     await deleteOutboxOperation(operation.operationId);
     pendingIds.delete(operation.operationId);
     if (operation.type === 'payment') pendingPaymentChanges.delete(String(operation.body.id));
-    if (operation.type === 'save') locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
-    if (operation.type === 'delete') locallyDeletedEntries.delete(String(operation.body.id));
+    if (operation.type === 'save') {
+     locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
+     try { await putLocalEntry({ ...operation.body, revision: Number(data?.revision ?? operation.body.expectedRevision ?? operation.body.revision ?? 0) }); } catch (error) { console.error('[IndexedDB] Falha ao confirmar lançamento local:', error); }
+    }
+    if (operation.type === 'delete') {
+     locallyDeletedEntries.delete(String(operation.body.id));
+     try { await deleteLocalEntry(operation.body.id); } catch (error) { console.error('[IndexedDB] Falha ao confirmar exclusão local:', error); }
+    }
     sent++;
    } catch (error) {
     failure = error;
@@ -445,6 +493,10 @@ async function dataServiceLoad(targetMonth, onCached) {
  let cached = null;
  try {
   cached = await readMonthlyCache(requestedMonth);
+  if (!cached) {
+   const localRows = await readLocalMonthEntries(requestedMonth);
+   if (localRows.length) cached = { month: requestedMonth, rows: localRows, exists: true, hasBudget: false, savedAt: 0, localDatabase: true };
+  }
  } catch (error) {
   console.error('[Cache] Não foi possível ler os dados locais:', error);
  }
@@ -524,7 +576,6 @@ function mergeLocallySavedEntries(rows, targetMonth) {
   const index = merged.findIndex(row => String(row.id) === String(item.id));
   if (index >= 0) {
    merged[index] = item;
-   locallySavedEntries.delete(key);
   } else {
    merged.push(item);
   }
@@ -550,7 +601,12 @@ async function queuePaymentChange(id, pago, expectedPaid, expectedRevision, pago
  const state = { pago: !!pago, expectedPaid: expected, expectedRevision: revision, pagoEm: pago ? String(pagoEm || new Date().toISOString()) : '' };
  pendingPaymentChanges.set(key, state);
  const currentEntry = Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null;
- if (currentEntry) currentEntry.revision = revision + 1;
+ if (currentEntry) {
+  currentEntry.pago = !!pago;
+  currentEntry.pagoEm = state.pagoEm;
+  currentEntry.revision = revision + 1;
+  void putLocalEntry(currentEntry).catch(error => console.error('[IndexedDB] Falha ao persistir pagamento local:', error));
+ }
  const url = api();
  if (url) {
   try {
@@ -678,6 +734,7 @@ async function sendRawSave(item, expectedSnapshot) {
   throw new Error(result.error?.message || ('Falha ao salvar ' + label + '.'));
  }
  if (result.data?.id && result.data.id !== item.id) item.id = result.data.id;
+ try { await putLocalEntry(item); } catch (error) { throw new Error('Alteração enviada, mas não foi possível atualizar a base local: ' + error.message); }
  item.revision = Number(result.data?.revision ?? (result.queued ? (isCreate ? 1 : expectedRevision + 1) : item.revision)) || 0;
  return result.data;
 }
@@ -720,6 +777,7 @@ async function sendRawDelete(id) {
   locallyDeletedEntries.delete(key);
   throw new Error('Não foi possível registrar a exclusão neste aparelho: ' + error.message);
  }
+ try { await deleteLocalEntry(key); } catch (error) { console.error('[IndexedDB] Falha ao remover lançamento local:', error); }
  if (typeof window.__uiBridge?.notify === 'function') window.__uiBridge.notify('load');
  if (navigator.onLine === false) notifyOutboxQueued('delete');
  else void syncOutbox();
