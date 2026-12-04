@@ -1964,16 +1964,6 @@ body.privacy-mode .category-breakdown
  }
 
 
- /* O wrapper .status organiza as pílulas, mas não desenha um terceiro cartão. */
- #overview .overview-sticky-shell>[data-header-profile] .status{
-  background:transparent!important;
-  border:0!important;
-  border-radius:0!important;
-  box-shadow:none!important;
-  outline:0!important;
-  padding:0!important;
- }
-
 }
 
 @media(max-width:360px){
@@ -2179,17 +2169,6 @@ body.privacy-mode .category-breakdown
 {
   margin:4px 0 0!important;
   line-height:1.35!important;
- }
-
- #overview>.months
-{
-  position:static;
-  inset:auto;
-  display:grid!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:none!important;
-  margin:0 0 16px!important;
  }
 
  #overview .summary-topline
