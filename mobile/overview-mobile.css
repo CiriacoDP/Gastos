@@ -1,5 +1,5 @@
 /* Perfil exclusivamente mobile. Nenhuma regra deste arquivo é aplicada ao desktop. */
-@media (max-width:979px), (hover:none) and (pointer:coarse){
+@media (max-width:979px){
 
 /* overview-version: 2.19.64 */
 /* Estilos globais do perfil mobile: base, componentes e regras compartilhadas entre telas. */
@@ -839,18 +839,9 @@ input:focus-visible
 
 }
 
-@media(min-width:980px){
-
-.analytics-empty
-{padding:12px 0;color:#8195aa;font-size:11px;text-align:center}
 
 
-}
 
-@media(min-width:1200px){
-
-
-}
 
 .sidebar-brand
 {display:flex;align-items:center;justify-content:center;gap:11px;min-height:48px;padding:0 2px}
@@ -892,30 +883,7 @@ input:focus-visible
 .sidebar-footer>span:last-child
 {display:none}
 
-@media(min-width:980px){
-body
-{padding-left:108px;padding-bottom:42px;transition:padding-left .22s ease}
 
-.sidebar-brand-copy
-{display:none!important}
-
-header.shell
-{width:min(100%,1220px);margin-left:auto;margin-right:auto}
-
-header .bar
-{justify-content:flex-end;min-height:28px}
-
-header .brand
-{display:none}
-
-.header-actions
-{position:fixed;z-index:121;top:22px;right:28px}
-
-main.shell
-{width:min(100%,1220px);margin-left:auto;margin-right:auto}
-
-
-}
 
 @media(max-width:979px){
 body
@@ -997,25 +965,16 @@ main.shell
 
 }
 
-@media(min-width:980px){
 
 
-}
 
-@media(min-width:1200px){
-
-
-}
 
 @media(min-width:650px){
 
 
 }
 
-@media(min-width:980px){
 
-
-}
 
 @media(max-width:979px){
 
@@ -1066,111 +1025,15 @@ main.shell
 .brand-mark img
 {display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 
-@media(min-width:1100px){
-body
-{
-  padding-left:272px;
-  padding-right:28px;
-  padding-bottom:32px;
- }
-
-.sidebar-brand
-{
-  justify-content:flex-start;gap:11px;min-height:48px;padding:0 7px;
- }
-
-.sidebar-brand .brand-mark
-{width:42px;height:42px;min-width:42px}
-
-.sidebar-brand-copy
-{display:flex!important}
-
-.sidebar-footer
-{
-  justify-content:flex-start;padding:14px 10px 5px;font-size:11px;
- }
-
-.sidebar-footer>span:last-child
-{display:inline!important}
-
-header.shell
-{
-  width:min(calc(100% - 48px),1160px);
-  margin:0 auto;padding-top:22px;
- }
-
-header .bar
-{justify-content:flex-end;min-height:42px}
-
-header .brand
-{display:none}
-
-.header-actions
-{position:static;z-index:auto}
-
-.icon
-{width:38px;height:38px;font-size:19px}
-
-main.shell
-{
-  width:min(calc(100% - 48px),1160px);
-  margin:12px auto 0;
- }
-
-.view-heading
-{margin:5px 0 20px}
-
-.view-heading h2
-{font-size:25px;letter-spacing:-.6px}
-
-.view-heading p
-{font-size:12px}
-
-.months
-{
-  display:grid;grid-template-columns:38px minmax(0,1fr) 38px;
-  align-items:center;gap:12px;width:min(100%,350px);
-  margin:0 0 16px;padding:5px;
-  border:1px solid rgba(165,190,220,.12);border-radius:13px;
-  background:rgba(18,27,39,.58);
- }
-
-.months b
-{text-align:center;font-size:13px;font-weight:750}
-
-.months button
-{width:34px;height:34px;border-radius:9px;font-size:21px}
-
-.section-title
-{font-size:14px;margin-bottom:14px}
-
-#connection .settings-card
-{max-width:850px;padding:24px}
 
 
-}
-
-@media(min-width:1100px) and (max-width:1399px){
 
 
-}
-
-@media(min-width:1400px){
 
 
-}
-
-@media(min-width:1500px){
 
 
-}
 
-@media(min-width:980px){
-.header-actions #refreshBtn
-{display:none!important}
-
-
-}
 
 @media(max-width:600px){
 
@@ -1220,10 +1083,7 @@ main.shell
 .income-summary-symbol svg
 {width:100%;height:100%}
 
-@media(min-width:980px){
 
-
-}
 
 @media(max-width:979px){
 
@@ -1235,10 +1095,7 @@ main.shell
 
 }
 
-@media(min-width:980px){
 
-
-}
 
 .delete-pending-note
 {
@@ -1254,10 +1111,7 @@ main.shell
  border-color:rgba(255,114,123,.35);
 }
 
-@media(min-width:980px){
 
-
-}
 
 .privacy-toggle
 {
@@ -1427,12 +1281,7 @@ body.privacy-mode #budgetFeedback::after
  letter-spacing:.25px;vertical-align:2px;white-space:nowrap;
 }
 
-@media(min-width:980px){
-.mobile-app-version
-{display:none}
 
-
-}
 
 @media(max-width:979px){
 body
@@ -1656,101 +1505,8 @@ main.shell
 
 }
 
-@media(min-width:980px){
-#connection.active
-{
-  display:grid;
-  grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);
-  align-items:stretch;
-  column-gap:22px;
-  row-gap:20px;
- }
-
-#connection>.view-heading
-{
-  grid-column:1/-1;
-  margin:0 0 2px;
-  padding-bottom:5px;
- }
-
-#connection>.settings-card
-{
-  width:100%;
-  max-width:none!important;
-  min-width:0;
-  height:100%;
-  margin:0!important;
-  padding:28px;
-  border-radius:22px;
-  display:flex;
-  flex-direction:column;
- }
-
-#connection>.settings-card h3
-{
-  font-size:18px;
-  letter-spacing:-.25px;
-  margin-bottom:8px;
- }
-
-#connection>.settings-card>p
-{
-  max-width:58ch;
-  font-size:13px;
-  line-height:1.65;
-  margin-bottom:22px;
- }
-
-#connection>.settings-card label
-{
-  margin:2px 0 8px;
-  font-size:12px;
-  font-weight:650;
-  letter-spacing:.15px;
- }
-
-#connection #apiUrl
-{
-  min-width:0;
-  width:100%;
-  min-height:49px;
-  padding:0 15px;
-  border:1px solid rgba(145,177,210,.17);
-  border-radius:12px;
-  background:rgba(7,14,23,.48);
-  color:#f3f7fc;
-  font-size:13px;
-  transition:border-color .18s,box-shadow .18s;
- }
-
-#connection #apiUrl:focus
-{
-  border-color:rgba(99,170,255,.7);
-  box-shadow:0 0 0 3px rgba(99,170,255,.11);
- }
-
-#connection>.settings-card .primary
-{
-  min-height:47px;
-  margin-top:13px;
-  border-radius:12px;
-  font-size:13px;
- }
 
-#connection .last-sync-line
-{
-  margin-top:auto;
-  padding-top:17px;
-  min-height:52px;
-  font-size:12px;
- }
 
-#connection .last-sync-line strong
-{
-  max-width:65%;
-  font-size:11px;
-  line-height:1.45;
- }
 
 
 
@@ -1762,216 +1518,20 @@ main.shell
 
 
 
-}
 
-@media(min-width:980px) and (max-width:1199px){
-#connection
-{grid-template-columns:minmax(0,1fr) minmax(290px,.85fr);gap:16px}
 
-#connection>.settings-card
-{padding:22px}
 
 
-}
 
-@media(min-width:1200px){
-body
-{padding-right:34px}
 
-header.shell,
-main.shell
-{
-  width:min(calc(100% - 56px),1480px);
- }
 
-main.shell
-{margin-top:10px}
 
-.view-heading
-{margin:2px 0 16px}
 
-.view-heading h2
-{font-size:23px;letter-spacing:-.55px}
 
-.view-heading p
-{font-size:11px}
 
-.months
-{margin-bottom:12px}
 
-.section-title
-{font-size:13px;margin-bottom:11px}
 
-#connection.active
-{column-gap:16px;row-gap:16px}
 
-#connection>.settings-card
-{padding:22px}
-
-
-}
-
-@media(min-width:1600px){
-header.shell,
-main.shell
-{width:min(calc(100% - 72px),1580px)}
-
-
-}
-
-@media(min-width:1100px){
-body
-{padding-left:272px!important;padding-right:24px!important;padding-bottom:28px!important}
-
-header.shell,
-main.shell
-{
-  width:100%!important;max-width:none!important;
-  margin-left:0!important;margin-right:0!important;
- }
-
-header.shell
-{padding-top:18px}
-
-main.shell
-{margin-top:8px!important}
-
-.view-heading
-{margin:0 0 17px}
-
-.view-heading h2
-{font-size:25px;letter-spacing:-.65px}
-
-.view-heading p
-{font-size:12px}
-
-.months
-{margin-bottom:14px}
-
-.section-title
-{font-size:15px;margin-bottom:13px}
-
-#connection.active
-{grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:18px}
-
-#connection>.settings-card
-{padding:24px}
-
-
-}
-
-@media(min-width:1650px){
-body
-{padding-right:32px!important}
-
-
-}
-
-@media(min-width:1100px) and (max-height:800px){
-header.shell
-{padding-top:10px}
-
-main.shell
-{margin-top:3px!important}
-
-.view-heading
-{margin-bottom:12px}
-
-.months
-{margin-bottom:10px}
-
-
-}
-
-@media(min-width:1100px) and (min-aspect-ratio:16/10){
-
-
-}
-
-@media(min-width:1100px) and (max-aspect-ratio:4/3){
-
-
-}
-
-@media (min-width:1100px){
-body
-{
-  padding:0 30px 36px 270px!important;
-  background:
-   radial-gradient(ellipse at 20% -10%,rgba(42,105,174,.13),transparent 34rem),
-   #080e16;
- }
-
-header.shell,
-main.shell
-{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
-
-header.shell
-{padding-top:18px!important}
-
-header .bar
-{min-height:40px!important}
-
-main.shell
-{margin-top:8px!important}
-
-.view-heading
-{margin:4px 0 18px!important}
-
-.view-heading h2
-{font-size:28px!important;letter-spacing:-.7px}
-
-.view-heading p
-{font-size:12px}
-
-.months
-{width:310px;margin:0 0 18px!important}
-
-.primary
-{min-height:42px;padding:11px 17px}
-
-.desktop-table-head
-{display:grid!important;align-items:center;gap:14px;padding:0 18px 10px;color:#8196ad;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
-
-#connection.active
-{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(330px,.9fr);align-items:stretch;gap:18px}
-
-#connection>.settings-card
-{max-width:none!important;width:100%;height:100%;padding:24px}
-
-#connection .settings-card h3
-{font-size:17px}
-
-
-}
-
-@media (min-width:1450px){
-
-
-}
-
-@media (min-width:1100px) and (max-width:1240px){
-
-
-}
-
-@media (min-width:1100px) and (max-height:820px){
-
-
-}
-
-@media (min-width:1920px){
-header.shell,
-main.shell
-{
-  width:100%!important;
-  max-width:1800px!important;
-  margin-left:auto!important;
-  margin-right:auto!important;
- }
-
-
-}
 
 @media(max-width:979px){
 
@@ -1985,17 +1545,9 @@ main.shell
 
 }
 
-@media (min-width:980px){
-main.shell
-{width:min(100%,1440px)!important;max-width:1440px!important}
 
 
-}
 
-@media (min-width:1200px){
-
-
-}
 
 .payment-panel
 {padding:15px 16px;margin-top:12px}
@@ -3238,18 +2790,7 @@ header .brand .status>.status-pill i
 #connection [hidden]
 {display:none!important}
 
-@media(min-width:980px){
-#connection.active
-{display:block!important}
 
-#connection>.settings-card
-{height:auto!important;max-width:850px!important;margin:0 0 14px!important;padding:24px}
-
-#connection>.settings-card .last-sync-line
-{margin-top:12px}
-
-
-}
 
 @media(max-width:979px){
 .settings-home
@@ -3453,18 +2994,7 @@ header .brand .status>.status-pill i
  box-sizing:border-box!important;
 }
 
-@media(min-width:980px){
-#connection.active
-{display:block!important}
 
-#connection>.view-heading
-{grid-column:auto!important}
-
-#connection>.settings-card
-{display:block!important}
-
-
-}
 
 #connection .settings-subpage
 {display:block!important;width:100%!important;max-width:850px!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important}
@@ -3478,15 +3008,7 @@ header .brand .status>.status-pill i
 #connection .settings-subpage>.settings-card
 {display:block!important;width:100%!important;max-width:850px!important;min-width:0!important;height:auto!important;margin:0!important;box-sizing:border-box!important}
 
-@media(min-width:980px){
-#connection.active
-{display:block!important}
 
-#connection .settings-subpage>.settings-card
-{padding:24px!important}
-
-
-}
 
 @media(max-width:979px){
 #connection .settings-subpage
@@ -3566,16 +3088,7 @@ body.settings-detail-open
 
 }
 
-@media(min-width:1100px){
-body.settings-detail-open
-{padding-left:28px!important}
 
-body.settings-detail-open header.shell,
-body.settings-detail-open main.shell
-{width:min(calc(100% - 48px),1160px)!important;max-width:1160px!important;margin-left:auto!important;margin-right:auto!important}
-
-
-}
 
 .settings-connection-screen .settings-back-button
 {
@@ -3770,107 +3283,16 @@ body.settings-detail-open main.shell
 {margin-top:0!important}
 
 /* Cards principais do resumo: altura independente conforme o conteúdo (desktop). */
-@media(min-width:980px){
 
-
-}
 
 /* Indicadores da Visão geral: ajuste automático somente no desktop. */
-@media(min-width:980px){
 
-
-}
 
 /* Cabeçalho desktop: marca simplificada e status reunido em uma única pílula. */
-@media(min-width:980px){
 
- header .bar
-{justify-content:space-between!important;min-height:48px!important}
-
- header .brand
-{display:flex!important;align-items:center!important;gap:0!important;min-width:0!important}
-
- header .brand-mark
-{display:none!important}
-
- header .brand>div:last-child
-{display:flex!important;flex-direction:row!important;align-items:center!important;gap:18px!important}
-
- header .brand-name
-{display:block!important;white-space:nowrap}
-
- header .brand .status
-{
-  position:fixed!important;top:22px!important;right:28px!important;z-index:121!important;
-  display:flex!important;flex-direction:row!important;align-items:center!important;
-  gap:0!important;margin:0!important;padding:0!important;
- }
-
- header .status-combined-pill
-{
-  display:flex!important;align-items:center!important;gap:8px!important;
-  min-height:36px!important;padding:7px 13px!important;
-  border:1px solid var(--sep)!important;border-radius:999px!important;
-  background:var(--fill)!important;white-space:nowrap!important;
-  color:var(--mut)!important;font-size:11px!important;
- }
-
- header .status-combined-pill i
-{width:7px!important;height:7px!important;flex:0 0 7px!important}
-
- header .status-combined-pill svg
-{width:13px!important;height:13px!important;flex:0 0 13px!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
-
- header .header-actions
-{display:none!important}
-
-
-}
 
 /* Cabeçalho desktop seguindo o modelo enviado: marca à esquerda,status à direita e mês junto ao título. */
-@media(min-width:980px){
 
- header.shell
-{width:min(calc(100% - 48px),1220px)!important;margin:0 auto!important;padding-top:20px!important}
-
- header .bar
-{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;min-height:48px!important}
-
- header .brand
-{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important}
-
- header .brand-mark
-{display:grid!important;flex:0 0 42px!important;width:42px!important;height:42px!important}
-
- header .brand>div:last-child
-{display:flex!important;align-items:center!important;gap:0!important}
-
- header .brand-name
-{display:block!important;white-space:nowrap!important}
-
- header .brand-name .mobile-app-version
-{display:none!important}
-
- header .brand .status
-{position:static!important;display:flex!important;flex-direction:row!important;align-items:center!important;margin:0!important;padding:0!important;gap:0!important}
-
- header .status-combined-pill
-{display:flex!important;align-items:center!important;gap:8px!important;min-height:36px!important;padding:7px 13px!important;border:1px solid var(--sep)!important;border-radius:999px!important;background:var(--fill)!important;color:var(--mut)!important;font-size:11px!important;white-space:nowrap!important}
-
- header .status-combined-pill i
-{width:7px!important;height:7px!important;flex:0 0 7px!important}
-
- header .status-combined-pill #headerLastSyncText
-{font-size:11px!important}
-
- header .header-actions
-{position:static!important;display:flex!important;align-items:center!important;gap:9px!important;margin:0!important}
-
- header .header-actions .icon
-{position:static!important;width:38px!important;height:38px!important}
-
-
-}
 
 /* Em dispositivos touch,mantém o cabeçalho e o espaçamento próprios do celular. */
 @media(hover:none) and (pointer:coarse){
