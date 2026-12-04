@@ -1,10 +1,11 @@
 {
   "version": "2.24.29",
   "desktop": "2.16.36",
-  "mobile": "2.19.68",
+  "mobile": "2.19.69",
   "ready": true,
   "releasedAt": "2026-12-04",
   "notes": [
+    "Elimina regras conflitantes do cabeçalho da Visão geral mobile e mantém uma única geometria: margem lateral de 24px e altura mínima de 52px, sem !important.",
     "Corrige a cascata do cabeçalho da Visão geral mobile: margem lateral efetiva de 24px e altura mínima de 52px, preservando logo, status, ações e a tela Atualizações.",
     "Verifica atualizações mobile ao abrir, a cada 2 segundos e ao retornar ao aplicativo; corrige a ação Atualizar agora do popup para validar e aplicar a nova versão.",
     "Alinha o cabeçalho da tela inicial à geometria iOS das subtelas: margem lateral de 24px, faixa mínima de 52px e alinhamento vertical centralizado.",
@@ -231,6 +232,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Elimina regras conflitantes do cabeçalho da Visão geral mobile e mantém uma única geometria: margem lateral de 24px e altura mínima de 52px, sem !important.",
       "Corrige a cascata do cabeçalho da Visão geral mobile: margem lateral efetiva de 24px e altura mínima de 52px, preservando logo, status, ações e a tela Atualizações.",
       "Verifica atualizações mobile ao abrir, a cada 2 segundos e ao retornar ao aplicativo; corrige a ação Atualizar agora do popup para validar e aplicar a nova versão.",
       "Alinha a geometria do cabeçalho inicial ao padrão iOS das subtelas, sem alterar sua estrutura ou funcionalidades.",
