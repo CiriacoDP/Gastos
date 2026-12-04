@@ -1,10 +1,11 @@
 {
   "version": "2.24.29",
   "desktop": "2.16.36",
-  "mobile": "2.19.65",
+  "mobile": "2.19.66",
   "ready": true,
   "releasedAt": "2026-12-04",
   "notes": [
+    "Alinha o cabeçalho da tela inicial à geometria iOS das subtelas: margem lateral de 24px, faixa mínima de 52px e alinhamento vertical centralizado.",
     "Isola os perfis por largura: CSS Mobile até 979px e CSS Desktop a partir de 980px, sem regras cruzadas entre os arquivos.",
     "Corrige o botão flutuante do inspetor mobile para encerrar o modo de seleção e liberar a navegação entre telas.",
     "Restaura inspetor visual independente no Mobile, com botão flutuante, seleção por toque e painel de ajustes próprio, sem alterar o inspetor Desktop.",
@@ -228,6 +229,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Alinha a geometria do cabeçalho inicial ao padrão iOS das subtelas, sem alterar sua estrutura ou funcionalidades.",
       "Padroniza as margens laterais das telas mobile e remove a animação de troca que provocava deslocamento e pulinho na navegação.",
       "Ajusta o cabeçalho da Visão geral mobile para ocupar a largura disponível, removendo o fundo do contêiner externo e preservando o comportamento sticky.",
       "Remove qualquer aparência de contêiner externo do grupo de status mobile, mantendo as duas pílulas independentes.",
