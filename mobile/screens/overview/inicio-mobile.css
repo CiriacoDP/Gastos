@@ -2285,9 +2285,9 @@ body.privacy-mode .category-breakdown
   align-items:center;
   justify-content:space-between;
   min-height:52px;
-  opacity:0;
-  pointer-events:none;
-  transform:translateY(8px);
+  opacity:1;
+  pointer-events:auto;
+  transform:translateY(0);
  }
 
  #overview .overview-sticky-shell.show-floating>[data-header-profile]{
