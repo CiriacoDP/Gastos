@@ -2328,7 +2328,7 @@ if(window.__appProfile==='mobile'&&!window.__mobileFloatingMonthInitialized){
  window.__mobileFloatingMonthInitialized=true;
  const stickyShell=document.querySelector('#overview .overview-sticky-shell');
  const header=stickyShell?.querySelector('[data-header-profile]');
- const inlineMonths=document.querySelector('#overview > .months');
+ const inlineMonths=document.querySelector('#overview .overview-layout > .months');
  const inlineLabel=inlineMonths?.querySelector('.monthLabel');
  const layerB=header?.querySelector('.header-layer-b');
  const layerBLabel=layerB?.querySelector('.floating-month-label');
