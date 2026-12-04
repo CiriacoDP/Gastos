@@ -383,9 +383,35 @@ async function syncOutboxUnlocked() {
   let hadConflict = false;
   const operations = await getOutboxOperations();
   const pendingIds = new Set(operations.map(operation => operation.operationId));
+  const pendingById = new Map(operations.map(operation => [operation.operationId, operation]));
   for (const operation of operations) {
    if (operation.status === 'conflict' || operation.status === 'failed') continue;
    if (operation.nextAttemptAt && operation.nextAttemptAt > Date.now()) continue;
+
+   const dependency = operation.dependencyId
+    ? pendingById.get(operation.dependencyId)
+    : null;
+   if (dependency && (dependency.status === 'failed' || dependency.status === 'conflict')) {
+    const dependencyBlocked = {
+     ...operation,
+     status: 'failed',
+     failedAt: Date.now(),
+     dependencyBlockedAt: Date.now(),
+     failureCode: dependency.status === 'conflict' ? 'DEPENDENCY_CONFLICT' : 'DEPENDENCY_FAILED',
+     failureNotified: true,
+     lastError: dependency.status === 'conflict'
+      ? 'Operação não enviada porque sua operação de origem está isolada por conflito.'
+      : 'Operação não enviada porque sua operação de origem foi recusada pela planilha.',
+     nextAttemptAt: 0
+    };
+    await putOutboxOperation(dependencyBlocked);
+    pendingById.set(operation.operationId, dependencyBlocked);
+    notifyOutboxToast(
+     'Uma operação offline foi isolada porque o lançamento do qual dependia não foi sincronizado.',
+     true
+    );
+    continue;
+   }
    if (operation.dependencyId && pendingIds.has(operation.dependencyId)) continue;
    try {
     const response = await fetch(operation.url, {
@@ -424,6 +450,7 @@ async function syncOutboxUnlocked() {
       lastError: data.error || 'Registro alterado por outra pessoa.'
      });
      pendingIds.add(operation.operationId);
+     pendingById.set(operation.operationId, { ...operation, status: 'conflict' });
      conflicts++;
      if (!wasNotified) {
       notifyOutboxToast(
@@ -441,6 +468,7 @@ async function syncOutboxUnlocked() {
     }
     await deleteOutboxOperation(operation.operationId);
     pendingIds.delete(operation.operationId);
+    pendingById.delete(operation.operationId);
     if (operation.type === 'payment') pendingPaymentChanges.delete(String(operation.body.id));
     if (operation.type === 'save') {
      locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
@@ -466,7 +494,7 @@ async function syncOutboxUnlocked() {
 
     // Recusas permanentes ficam preservadas para revisão, mas não entram
     // novamente no ciclo automático de sincronização.
-    await putOutboxOperation({
+    const failedOperation = {
      ...operation,
      status: 'failed',
      failedAt: Date.now(),
@@ -474,7 +502,9 @@ async function syncOutboxUnlocked() {
      failureNotified: true,
      lastError: error?.message || String(error),
      nextAttemptAt: 0
-    });
+    };
+    await putOutboxOperation(failedOperation);
+    pendingById.set(operation.operationId, failedOperation);
     notifyOutboxToast(
      'Uma operação offline foi recusada pela planilha e ficou preservada para revisão: ' +
       (error?.message || 'erro permanente.'),
