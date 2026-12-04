@@ -4578,3 +4578,16 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay
 .mvi-note{min-height:15px;margin:9px 0 0;color:var(--mut);font-size:11px}
 body.mobile-visual-inspection-active{cursor:crosshair}
 body.mobile-visual-inspection-active *{touch-action:manipulation}
+
+/* Geometria do cabeçalho inicial alinhada à barra iOS das telas secundárias. */
+@media(max-width:979px){
+ header.shell{
+  width:calc(100% - 48px)!important;max-width:none!important;
+  margin-left:auto!important;margin-right:auto!important;
+  padding-left:0!important;padding-right:0!important;box-sizing:border-box!important;
+ }
+ header .bar{min-height:52px!important;align-items:center!important}
+ header .brand-mark{align-self:center!important;margin:0!important}
+ header .brand .status{align-self:center!important;margin:0!important}
+ header .header-actions{align-self:center!important;margin:0!important}
+}
