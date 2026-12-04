@@ -1,10 +1,11 @@
 {
-  "version": "2.24.30",
+  "version": "2.24.31",
   "desktop": "2.16.36",
   "mobile": "2.19.74",
   "ready": true,
   "releasedAt": "2026-12-04",
   "notes": [
+    "Sincroniza exclusões pela Outbox em segundo plano, atualiza a lista imediatamente e torna a exclusão idempotente para reenvios seguros.",
     "Evita tela preta na abertura: apresenta imediatamente a identidade visual e o estado de inicialização enquanto o App Shell é montado.",
     "Corrige a escala tipográfica global mobile: tamanhos fixos em px acompanham Pequeno, Padrão, Grande e Muito grande em todas as telas.",
     "Arredonda os contêineres dos botões de privacidade e atualização no cabeçalho mobile, mantendo dimensões circulares de 40px.",
