@@ -536,7 +536,12 @@ function render(){
  if(APP_PROFILE==='desktop'){window.renderOriginalDesktopResult?.(me);window.renderGeralDesktop?.(me);window.renderDesktopDashboardExtras?.(me);}
  renderIncomeView(me);
 
- const list=visible(outs).slice().reverse().sort((a,b)=>Number(!!a.pago)-Number(!!b.pago));
+ const list=visible(outs).slice().reverse().sort((a,b)=>{
+  const paidOrder=Number(!!a.pago)-Number(!!b.pago);
+  if(paidOrder)return paidOrder;
+  if(a.pago&&b.pago)return (Date.parse(b.pagoEm)||0)-(Date.parse(a.pagoEm)||0);
+  return 0;
+ });
  $('visibleCount').textContent=list.length;
  $('visibleCountLabel').textContent=$('listSearch').value.trim()?'resultados encontrados':'lançamentos exibidos';
  const searching=!!$('listSearch').value.trim();
@@ -614,7 +619,8 @@ async function handleRowClick(e){
  if(e.target.closest('.check')){
   const previousPaid=!!item.pago;
   item.pago=!previousPaid;
-  void queuePaymentChange(String(item.id),item.pago,previousPaid,Number(item.revision)||0);
+  item.pagoEm=item.pago?new Date().toISOString():'';
+  void queuePaymentChange(String(item.id),item.pago,previousPaid,Number(item.revision)||0,item.pagoEm);
   render();
  }else{
   if(pendingPaymentChanges.size){
