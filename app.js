@@ -206,8 +206,16 @@ async function load() {
   return true;
  }
  document.body?.classList.remove('is-offline');
- const syncedAt = res.syncedAt || new Date();
- setLastSyncLabel(syncedAt.toLocaleDateString('pt-BR') + ' às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), 'Atualizado às ' + syncedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+ const syncedAt = res.syncedAt ? new Date(res.syncedAt) : null;
+ if (syncedAt && !Number.isNaN(syncedAt.getTime())) {
+  const dateOptions = { timeZone: 'America/Sao_Paulo' };
+  const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'America/Sao_Paulo' };
+  const syncedDate = syncedAt.toLocaleDateString('pt-BR', dateOptions);
+  const syncedTime = syncedAt.toLocaleTimeString('pt-BR', timeOptions);
+  setLastSyncLabel(syncedDate + ' às ' + syncedTime, 'Atualizado às ' + syncedTime);
+ } else {
+  setLastSyncLabel('Horário de sincronização indisponível', 'Horário indisponível');
+ }
  const shortMonth = monthShort(month);
  coreFeedback.status('Conectada · ' + entries.length + ' · ' + shortMonth.charAt(0).toUpperCase() + shortMonth.slice(1) + '/' + month.slice(0, 4), true);
  coreFeedback.banner('');
