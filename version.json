@@ -1,10 +1,11 @@
 {
-  "version": "2.24.40",
-  "desktop": "2.16.36",
+  "version": "2.24.41",
+  "desktop": "2.16.37",
   "mobile": "2.19.74",
   "ready": true,
-  "releasedAt": "2026-12-04",
+  "releasedAt": "2026-12-06",
   "notes": [
+    "Corrige a exibição do horário real da última sincronização e publica a atualização nos perfis Shared e Desktop, preservando a versão independente do Mobile.",
     "Isola automaticamente operações da Outbox que dependem de criações recusadas ou em conflito, registrando o motivo e evitando bloqueio indefinido.",
     "Adiciona bloqueio entre abas via IndexedDB quando Web Locks não está disponível, evitando sincronizações simultâneas da Outbox.",
     "Classifica falhas da Outbox: erros transitórios recebem novas tentativas com backoff; recusas permanentes ficam preservadas como falhas isoladas e deixam de ser reenviadas automaticamente.",
