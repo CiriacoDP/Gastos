@@ -368,6 +368,9 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
    document.head.appendChild(testFont);
   }
 
+  // Mantém o tema claro manual após todas as folhas do perfil, para que seus tokens e ajustes prevaleçam na cascata.
+  if(manualLightTheme)document.head.appendChild(manualLightTheme);
+
   loadStage='carregamento do núcleo e serviço de dados';
   for(const [src,errorMsg] of [
    ['./core.js?v='+styleVersion,'Não foi possível carregar o núcleo do aplicativo.'],
