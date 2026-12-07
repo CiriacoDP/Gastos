@@ -1,7 +1,7 @@
 {
   "version": "2.24.42",
   "desktop": "2.16.37",
-  "mobile": "2.19.74",
+  "mobile": "2.19.75",
   "ready": true,
   "releasedAt": "2026-12-07",
   "notes": [
@@ -251,6 +251,8 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Corrige o tema claro do resumo de Despesas no Mobile, ajustando os seletores ao DOM e removendo prioridades que impediam a paleta clara.",
+      "Organiza o cabeçalho Mobile em linhas separadas, posicionando a versão abaixo do nome do aplicativo e preservando a pílula de conexão.",
       "Corrige a escala tipográfica global mobile: tamanhos fixos em px acompanham Pequeno, Padrão, Grande e Muito grande em todas as telas.",
       "Arredonda os contêineres dos botões de privacidade e atualização no cabeçalho mobile, mantendo dimensões circulares de 40px.",
       "Corrige a transição do cabeçalho sticky da Visão geral mobile: aguarda o seletor inline quase desaparecer atrás do cabeçalho e recalcula o estado visual ao retornar à tela.",
