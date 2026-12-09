@@ -1,10 +1,11 @@
 {
   "version": "2.24.42",
-  "desktop": "2.16.37",
-  "mobile": "2.19.75",
+  "desktop": "2.16.38",
+  "mobile": "2.19.76",
   "ready": true,
-  "releasedAt": "2026-12-07",
+  "releasedAt": "2026-12-09",
   "notes": [
+    "Corrige a cascata dos temas claro e automático no Desktop, remove cores escuras fixas do cabeçalho, menu e cards de Configurações e sincroniza a barra do navegador com a aparência efetiva.",
     "Corrige a ordem de cascata do tema claro no carregamento compartilhado, posicionando o CSS manual após as folhas do perfil.",
     "Corrige a exibição do horário real da última sincronização e publica a atualização nos perfis Shared e Desktop, preservando a versão independente do Mobile.",
     "Isola automaticamente operações da Outbox que dependem de criações recusadas ou em conflito, registrando o motivo e evitando bloqueio indefinido.",
@@ -207,6 +208,7 @@
       "Atualiza a versão compartilhada para carregar os módulos desktop de cabeçalho e Início."
     ],
     "desktop": [
+      "Corrige a cascata dos temas claro e automático no Desktop, remove cores escuras fixas do cabeçalho, menu e cards de Configurações e sincroniza a barra do navegador com a aparência efetiva.",
       "Padroniza o container, os cabeçalhos, os cards, as linhas de informação e os botões das oito subpáginas de Configurações Desktop, com estilos isolados por tela.",
       "Corrige a montagem do shell de Configurações: preserva no documento a biblioteca SVG e o template de cabeçalho usados pelos nove módulos.",
       "Desmembra Configurações desktop em nove telas HTML independentes; o index carrega cada módulo separadamente e mantém ícones, navegação e controladores existentes.",
@@ -251,6 +253,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Sincroniza a cor da barra do navegador com o tema efetivo no Mobile, inclusive após alterações de aparência.",
       "Corrige o tema claro do resumo de Despesas no Mobile, ajustando os seletores ao DOM e removendo prioridades que impediam a paleta clara.",
       "Organiza o cabeçalho Mobile em linhas separadas, posicionando a versão abaixo do nome do aplicativo e preservando a pílula de conexão.",
       "Corrige a escala tipográfica global mobile: tamanhos fixos em px acompanham Pequeno, Padrão, Grande e Muito grande em todas as telas.",
