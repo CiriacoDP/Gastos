@@ -6,7 +6,7 @@
   #settingsAbout .settings-detail-icon svg {width:28px;height:28px}
   #settingsAbout .settings-detail-intro h1 {margin:0;color:var(--ink,#f8fafc);font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
   #settingsAbout .settings-detail-intro p {max-width:650px;margin:0;color:var(--mut,#94a3b8);font-size:14px;line-height:1.6}
-  #settingsAbout .settings-card {box-sizing:border-box;width:100%;min-width:0;margin:0 0 24px;padding:32px;border:1px solid rgba(148,163,184,.15);border-radius:16px;background:linear-gradient(180deg,rgba(17,25,38,.92) 0%,rgba(11,16,24,.96) 100%);box-shadow:0 4px 20px rgba(0,0,0,.2)}
+  #settingsAbout .settings-card {box-sizing:border-box;width:100%;min-width:0;margin:0 0 24px;padding:32px;border:1px solid var(--sep);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
   #settingsAbout .app-update-current-line {display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid rgba(148,163,184,.1);color:var(--ink,#cbd5e1);font-size:14px}
   #settingsAbout .app-update-current-line:last-of-type {border-bottom:0}
   #settingsAbout .app-update-current-line strong {padding:4px 10px;border-radius:6px;background:rgba(255,255,255,.05);color:var(--ink,#f8fafc);font-weight:500}
