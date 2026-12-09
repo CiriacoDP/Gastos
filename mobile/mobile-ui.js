@@ -1221,20 +1221,17 @@ $('connectBtn').addEventListener('click',async()=>{
 (function syncSystemThemeColor(){
  const root=document.documentElement;
  const meta=document.querySelector('meta[name="theme-color"]');
- const mobile=window.__appProfile==='mobile';
  const media=window.matchMedia('(prefers-color-scheme: dark)');
  const update=()=>{
   if(!meta)return;
-  const color=mobile
-   ?getComputedStyle(root).getPropertyValue('--bg').trim()||'#f2f2f7'
-   :(media.matches?'#090e14':'#f3f6fa');
+  const color=getComputedStyle(root).getPropertyValue('--bg').trim()||'#f2f2f7';
   meta.setAttribute('content',color);
  };
  update();
  if(media.addEventListener)media.addEventListener('change',update);
  else if(media.addListener)media.addListener(update);
- if(mobile&&window.MutationObserver){
-  new MutationObserver(update).observe(root,{attributes:true,attributeFilter:['data-theme']});
+ if(window.MutationObserver){
+  new MutationObserver(update).observe(root,{attributes:true,attributeFilter:['data-theme','style']});
  }
 })();
 
