@@ -8,7 +8,7 @@
  --blue:#007aff;--green:#34c759;--red:#ff3b30;
  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.05);--mobile-nav-surface:#e9eff6
 }
-@media(prefers-color-scheme:dark){:root
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"])
 {
   --bg:#000;--card:#1c1c1e;--ink:#fff;--mut:#98989f;
   --sep:#38383a;--fill:#2c2c2e;--segon:#636366;
@@ -31,22 +31,7 @@ button,input
 button
 {cursor:pointer;border:0;background:none;padding:0}
 
-@keyframes appear{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}:root
-{
- color-scheme:dark;
- --bg:#090e14;
- --card:#121b26;
- --ink:#f3f7fc;
- --mut:#91a0b1;
- --sep:rgba(165,188,214,.13);
- --fill:#182432;
- --segon:#263649;
- --blue:#63aaff;
- --green:#43d6a0;
- --red:#ff727b;
- --gold:#f3bd5b;
- --shadow:0 16px 42px rgba(0,0,0,.25);
-}
+@keyframes appear{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
 html
 {background:var(--bg);scroll-behavior:smooth}
 :root
