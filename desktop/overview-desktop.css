@@ -3688,7 +3688,7 @@ body.sheet-open #overlay,body.sheet-open #overlay .sheet
 .months button
 {display:grid!important;place-items:center!important;width:68px!important;height:68px!important;min-width:68px!important;max-width:68px!important;padding:0!important;margin:0!important;border:1px solid var(--sep)!important;border-radius:50%!important;background:var(--fill)!important;color:var(--blue)!important;font-size:30px!important;line-height:1!important}
 .income-month-search,.transactions-month-search
-{display:grid!important;grid-template-columns:minmax(0,1fr) 56px!important;align-items:center!important;gap:12px!important;width:100%!important;min-width:0!important;margin:0 0 16px!important}
+{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:center!important;gap:12px!important;width:100%!important;min-width:0!important;margin:0 0 16px!important}
 .income-month-search .months,.transactions-month-search .months
 {min-width:0!important;margin:0!important}
 .income-month-search .income-search.search-collapsed,.transactions-month-search .transaction-search.search-collapsed
@@ -3714,7 +3714,7 @@ body.sheet-open #overlay,body.sheet-open #overlay .sheet
 .months button
 {width:58px!important;height:60px!important;min-width:58px!important;max-width:58px!important}
 .income-month-search,.transactions-month-search
-{grid-template-columns:minmax(0,1fr) 50px!important;gap:8px!important}
+{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
 .income-month-search .income-search.search-collapsed,.transactions-month-search .transaction-search.search-collapsed
 {width:50px!important;min-width:50px!important;max-width:50px!important;height:50px!important;min-height:50px!important}
 .income-month-search .search-toggle,.transactions-month-search .search-toggle
@@ -3749,7 +3749,7 @@ body.sheet-open #overlay,body.sheet-open #overlay .sheet
 .income-month-search,.transactions-month-search
 {
  display:grid!important;
- grid-template-columns:minmax(0,1fr) 46px!important;
+ grid-template-columns:minmax(0,1fr)!important;
  align-items:center!important;
  gap:8px!important;
 }
