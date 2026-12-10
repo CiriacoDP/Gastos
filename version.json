@@ -1,10 +1,11 @@
 {
   "version": "2.24.42",
-  "desktop": "2.16.40",
+  "desktop": "2.16.41",
   "mobile": "2.19.76",
   "ready": true,
   "releasedAt": "2026-12-09",
   "notes": [
+    "Remove o título duplicado da tela Entradas no Desktop; mantém o nome e a descrição no cabeçalho fixo.",
     "Corrige a cascata dos temas claro e automático no Desktop, remove cores escuras fixas do cabeçalho, menu e cards de Configurações e sincroniza a barra do navegador com a aparência efetiva.",
     "Corrige a ordem de cascata do tema claro no carregamento compartilhado, posicionando o CSS manual após as folhas do perfil.",
     "Corrige a exibição do horário real da última sincronização e publica a atualização nos perfis Shared e Desktop, preservando a versão independente do Mobile.",
@@ -208,6 +209,7 @@
       "Atualiza a versão compartilhada para carregar os módulos desktop de cabeçalho e Início."
     ],
     "desktop": [
+      "Remove o título e a descrição repetidos da página Entradas; a identificação da tela permanece exclusivamente no cabeçalho fixo.",
       "Mantém o cabeçalho fixo e compartilhado entre as abas Início, Entradas, Despesas e Ajustes no Desktop; o título acompanha a navegação.",
       "Reformula o card Despesas por categoria no Desktop: gráfico menor, categorias em três colunas e altura mais compacta.",
       "Corrige a cascata dos temas claro e automático no Desktop, remove cores escuras fixas do cabeçalho, menu e cards de Configurações e sincroniza a barra do navegador com a aparência efetiva.",
