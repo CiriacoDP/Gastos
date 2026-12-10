@@ -290,6 +290,8 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
   overview.innerHTML=overviewFragment.outerHTML;
   // Preserva o wrapper [data-header-profile] e seus metadados ao inserir o cabeçalho local.
   // O wrapper é consultado pelo verificador de atualizações e não pode ser descartado.
+  const appShell=document.querySelector('main.shell');
+  if(!appShell)throw new Error('Container principal do aplicativo não encontrado.');
   const localHeader=headerFragment.cloneNode(true);
   if(profile==='mobile'){
    const stickyShell=overview.querySelector('.overview-sticky-shell');
@@ -297,7 +299,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
    stickyShell.prepend(localHeader);
   }else{
    // No Desktop, o cabeçalho pertence ao shell global e permanece visível em todas as abas.
-   shell.prepend(localHeader);
+   appShell.prepend(localHeader);
   }
   income.innerHTML=incomeFragment.innerHTML;
 
