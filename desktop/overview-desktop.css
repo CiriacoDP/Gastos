@@ -3807,7 +3807,7 @@ body.sheet-open #overlay,body.sheet-open #overlay .sheet
  }
 .income-month-search,.transactions-month-search
 {
-  grid-template-columns:minmax(0,1fr) 44px!important;
+  grid-template-columns:minmax(0,1fr)!important;
   gap:7px!important;
  }
 .income-month-search .income-search.search-collapsed,.transactions-month-search .transaction-search.search-collapsed
