@@ -1178,10 +1178,10 @@ function initAppUpdateChecker() {
   if ($('headerAppVersion')) $('headerAppVersion').textContent = updatedTime ? 'Atualizado às ' + updatedTime : '';
   const updateSidebarClock = () => {
     const sidebarClock = $('sidebarAppVersion');
-    if (sidebarClock) sidebarClock.textContent = 'Hora atual: ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    if (sidebarClock) sidebarClock.textContent = 'Hora atual: ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   };
   updateSidebarClock();
-  if (!window.__sidebarClockInterval) window.__sidebarClockInterval = setInterval(updateSidebarClock, 15000);
+  if (!window.__sidebarClockInterval) window.__sidebarClockInterval = setInterval(updateSidebarClock, 1000);
 
   if (APP_PROFILE === 'mobile') window.initMobileAppUpdateBindings?.();
   else window.initDesktopAppUpdateBindings?.();
