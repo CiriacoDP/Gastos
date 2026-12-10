@@ -95,6 +95,10 @@ function entryFingerprint(item){
  return JSON.stringify([String(item.id),item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago]);
 }
 
+function entryDeleteFingerprint(item){
+ return JSON.stringify([item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago]);
+}
+
 /* Consolidação financeira mensal compartilhada pelos perfis. */
 function calculateMonthlyTotals(items){
  const incomes=items.filter(item=>item.tipo==='Entrada');
