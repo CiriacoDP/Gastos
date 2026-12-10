@@ -321,7 +321,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
      slot.appendChild(detailHeaderTemplate.content.cloneNode(true));
     });
    }
-   document.querySelectorAll('[data-app-version]').forEach(el=>{el.textContent='v2.9.31';});
+   document.querySelectorAll('[data-app-version]').forEach(el=>{el.textContent='v'+profileVersion;});
    const devGroup=document.getElementById('devGroup');
    const revealDeveloper=()=>{if(devGroup)devGroup.hidden=false;};
    if(new URLSearchParams(location.search).get('dev')==='1')revealDeveloper();
