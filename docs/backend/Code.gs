@@ -99,7 +99,7 @@ function validIsoDateTime_(value) {
 function validateCategoryDateMarkers_(raw, month) {
   const seriesMarkers = String(raw).match(/\[!SERIE:[^\]]*\]/g) || [];
   if (String(raw).indexOf('[!SERIE:') >= 0) {
-    const valid = String(raw).match(/\[!SERIE:[A-Za-z0-9_-]{6,80}:?(\d{4}-\d{2})?!\]/g) || [];
+    const valid = String(raw).match(/\[!SERIE:[A-Za-z0-9_-]{6,80}(?::\d{4}-\d{2})?!\]/g) || [];
     if (seriesMarkers.length !== 1 || valid.length !== 1) throw new Error('Dados da recorrência inválidos');
     const end = String(raw).match(/\[!SERIE:[A-Za-z0-9_-]{6,80}:(\d{4}-\d{2})!\]/);
     if (end && (!normMonth_(end[1]) || end[1] < month)) throw new Error('Mês final da recorrência inválido');
