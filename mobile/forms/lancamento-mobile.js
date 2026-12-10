@@ -257,12 +257,12 @@ $('entryForm').addEventListener('submit',async e=>{
 
     // Remove as outras ocorrências primeiro e a atual por último.
     for(const linkedItem of linked){
-     await sendRawDelete(linkedItem.id);
+     await sendRawDelete(linkedItem);
      deleted++;
     }
    }
 
-   await sendRawDelete(target.id);
+   await sendRawDelete(target);
    deleted++;
    toast(seriesId
     ?'Sequência excluída: '+deleted+' de '+total+' lançamento(s) removido(s).'
