@@ -8,3 +8,20 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+
+/* Cabeçalho global fixo do perfil Desktop; fora das áreas roláveis de cada aba. */
+@media (min-width:980px){
+  main.shell>[data-header-profile]{
+    position:sticky;
+    top:0;
+    z-index:130;
+    width:100%;
+    margin:0;
+    isolation:isolate;
+    flex-shrink:0;
+  }
+  main.shell>[data-header-profile]>.max-w-7xl{
+    width:100%;
+  }
+}
