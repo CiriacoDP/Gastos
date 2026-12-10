@@ -1074,7 +1074,8 @@ async function sendRawDelete(itemOrId) {
  };
  const operationId = operationIdFor('delete', { id: key });
  const hasPendingSave = !!pendingSave;
- const previousItem = { ...snapshot };
+ const previousItem = { ...snapshot, revision: expectedRevision };
+ ['action', 'uuid', 'expectedFingerprint', 'expectedDeleteFingerprint', 'expectedRevision', 'isCreate'].forEach(field => delete previousItem[field]);
 
  locallyDeletedEntries.add(key);
  if (Array.isArray(entries)) entries = entries.filter(item => String(item.id) !== key);
