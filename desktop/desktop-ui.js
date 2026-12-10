@@ -1730,8 +1730,12 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
 
   if(!update){
    if(manual){
-    if(sharedOrder<0||profileOrder<0)message('manualUpdateMessage','A publicação das versões ainda está sendo sincronizada. Tente novamente em instantes.',true);
-    else alreadyLatest=true;
+    if(sharedOrder<0||profileOrder<0){
+     message('manualUpdateMessage','A publicação das versões ainda está sendo sincronizada. Tente novamente em instantes.',true);
+    }else{
+     alreadyLatest=true;
+     message('manualUpdateMessage','O aplicativo já está atualizado.');
+    }
    }
    return;
   }
