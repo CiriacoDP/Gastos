@@ -2079,7 +2079,7 @@ window.initMobileAppUpdateBindings=function(){
    if(!document.hidden)checkForAppUpdate();
   };
   setTimeout(checkAutomatically,1200);
-  window.__mobileAutomaticUpdateTimer=setInterval(checkAutomatically,2000);
+  window.__mobileAutomaticUpdateTimer=setInterval(checkAutomatically,APP_UPDATE_INTERVAL);
   document.addEventListener('visibilitychange',()=>{
    if(!document.hidden)checkAutomatically();
   });
