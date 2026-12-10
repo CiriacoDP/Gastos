@@ -1,6 +1,6 @@
 {
   "version": "2.24.42",
-  "desktop": "2.16.42",
+  "desktop": "2.16.43",
   "mobile": "2.19.76",
   "ready": true,
   "releasedAt": "2026-12-09",
@@ -210,6 +210,7 @@
       "Atualiza a versão compartilhada para carregar os módulos desktop de cabeçalho e Início."
     ],
     "desktop": [
+      "Corrige a tela Atualizações para exibir as versões instaladas Shared e Desktop, sem omitir a versão específica do perfil.",
       "Remove os seletores mensais locais de Entradas e Despesas; mantém a navegação mensal exclusivamente no cabeçalho fixo e preserva os controles de busca.",
       "Remove o título e a descrição repetidos da página Entradas; a identificação da tela permanece exclusivamente no cabeçalho fixo.",
       "Mantém o cabeçalho fixo e compartilhado entre as abas Início, Entradas, Despesas e Ajustes no Desktop; o título acompanha a navegação.",
