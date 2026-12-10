@@ -343,7 +343,7 @@ body
 
 }
 
-@media(max-width:calc(calc(390px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media(max-width:390px){
 .shell
 {width:calc(100% - calc(calc(32px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)))}
 
@@ -1481,17 +1481,17 @@ header .brand>div:last-child
 
 }
 
-@media(max-width:calc(calc(979px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media(max-width:979px){
 
 
 }
 
-@media(max-width:calc(calc(979px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media(max-width:979px){
 
 
 }
 
-@media(max-width:calc(calc(979px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media(max-width:979px){
 main.shell
 {
   margin:calc(calc(22px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)) auto 0!important;
@@ -2066,7 +2066,7 @@ main.shell
 .income-forecast-card
 {margin:calc(calc(14px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)) 0}
 
-@media(max-width:calc(calc(979px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media(max-width:979px){
 .income-forecast-card
 {margin:calc(calc(12px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)) 0;padding:18px!important}
 
@@ -2547,7 +2547,7 @@ body.sheet-open #overlay .sheet
 .pix-confirmation-note
 {color:var(--mut);font-size:calc(calc(12px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))}
 
-@media(max-width:calc(calc(420px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media(max-width:420px){
 .app-dialog-overlay
 {padding:calc(calc(18px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))}
 
@@ -3072,7 +3072,7 @@ header .brand .status>.status-pill i
 .settings-connection-screen .last-sync-line strong
 {font-size:calc(calc(11px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))}
 
-@media(max-width:calc(calc(979px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media(max-width:979px){
 body.settings-detail-open
 {padding-bottom:calc(calc(12px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))!important}
 

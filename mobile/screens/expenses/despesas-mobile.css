@@ -74,7 +74,7 @@
 
 }
 
-@media(max-width:calc(calc(430px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media(max-width:430px){
 #transactions .view-heading
 {align-items:flex-start;gap:9px;margin-bottom:14px}
 
@@ -119,7 +119,7 @@
 
 }
 
-@media(max-width:calc(calc(360px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media(max-width:360px){
 #transactions .view-heading h2
 {font-size:calc(calc(19px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))}
 
@@ -568,14 +568,14 @@
 
 }
 
-@media (min-width:calc(calc(1450px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media (min-width:1450px){
 #transactions .list .row,
 .expense-table-head
 {grid-template-columns:calc(calc(25px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)) minmax(calc(calc(280px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)),2fr) minmax(calc(calc(140px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)),.95fr) minmax(calc(calc(120px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)),.8fr) calc(calc(135px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)) calc(calc(170px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))!important}
 
 }
 
-@media (min-width:calc(calc(1100px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))) and (max-width:calc(calc(1240px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
+@media (min-width:1100px) and (max-width:1240px){
 #transactions .list .row,
 .expense-table-head
 {grid-template-columns:calc(calc(24px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)) minmax(calc(calc(180px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)),1.5fr) minmax(calc(calc(95px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)),.8fr) minmax(calc(calc(85px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)),.7fr) calc(calc(100px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1)) calc(calc(125px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))!important;gap:9px}
@@ -990,7 +990,7 @@
 
 
 /* Card de resumo mensal de despesas — somente Mobile. */
-@media(max-width:calc(calc(979px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))), (hover:none) and (pointer:coarse){
+@media(max-width:979px), (hover:none) and (pointer:coarse){
 
  .overview-mobile #transactions .expense-month-summary
 {

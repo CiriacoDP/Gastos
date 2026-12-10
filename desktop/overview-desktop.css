@@ -2933,6 +2933,14 @@ main.shell
 {color:#64778c}
 :root[data-theme="system"] .category-icon.cat-income
 {color:#16865f}
+:root[data-theme="system"] .analytics-card
+{background:linear-gradient(145deg,#fff,#f8fafc);border-color:rgba(48,70,96,.12);box-shadow:0 12px 30px rgba(31,55,82,.08)}
+:root[data-theme="system"] .analytics-title-row h3
+{color:#20364d}
+:root[data-theme="system"] .analytics-title-row>span
+{color:#73869b}
+:root[data-theme="system"] .analytics-title-row>strong
+{color:#16865f}
 }
 #transactions .transaction-search.search-collapsed input,#transactions .transaction-search.search-collapsed #clearSearch
 {display:none}
