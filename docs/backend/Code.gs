@@ -81,7 +81,39 @@ function normMonth_(v) {
     const month = Number(m[1]), year = Number(m[2]);
     return year >= 1 && month >= 1 && month <= 12 ? m[2] + '-' + pad_(month) : null;
   }
-  const named = new RegExp('^(' + MESES.map(function (name) { return strip_(name); }).join('|') + ')(?:\\\\s+(\\\\d{4}))?
+  const named = new RegExp('^(' + MESES.map(function (name) { return strip_(name); }).join('|') + ')(?:\\s+(\\d{4}))?$').exec(s);
+  if (named) {
+    const index = MESES.findIndex(function (name) { return strip_(name) === named[1]; });
+    const year = Number(named[2] || DEFAULT_YEAR);
+    return year >= 1 ? year + '-' + pad_(index + 1) : null;
+  }
+  return null;
+}
+
+function validIsoDateTime_(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return false;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 19) === value.slice(0, 19);
+}
+
+function validateCategoryDateMarkers_(raw, month) {
+  const seriesMarkers = String(raw).match(/\[!SERIE:[^\]]*\]/g) || [];
+  if (String(raw).indexOf('[!SERIE:') >= 0) {
+    const valid = String(raw).match(/\[!SERIE:[A-Za-z0-9_-]{6,80}:?(\d{4}-\d{2})?!\]/g) || [];
+    if (seriesMarkers.length !== 1 || valid.length !== 1) throw new Error('Dados da recorrência inválidos');
+    const end = String(raw).match(/\[!SERIE:[A-Za-z0-9_-]{6,80}:(\d{4}-\d{2})!\]/);
+    if (end && (!normMonth_(end[1]) || end[1] < month)) throw new Error('Mês final da recorrência inválido');
+  }
+  if (String(raw).indexOf('[!PARCELAS:') >= 0) {
+    const installment = String(raw).match(/\[!PARCELAS:(\d{4}-\d{2}):(\d{1,2})!\]/);
+    const markers = String(raw).match(/\[!PARCELAS:[^\]]*\]/g) || [];
+    if (markers.length !== 1 || !installment || !normMonth_(installment[1]) ||
+        Number(installment[2]) < 2 || Number(installment[2]) > 36 ||
+        !Number.isInteger(Number(installment[2])) || installment[1] > month) {
+      throw new Error('Dados das parcelas inválidos');
+    }
+  }
+}
 
 function num_(v) {
   if (typeof v === 'number') return v;
