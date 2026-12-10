@@ -315,7 +315,7 @@ $('entryForm').addEventListener('submit',async e=>{
    toast(future.length?'Excluindo despesas futuras…':'Desativando repetição…');
    let deleted=0;
    for(const futureItem of future){
-    await sendRawDelete(futureItem.id);
+    await sendRawDelete(futureItem);
     deleted++;
    }
    await sendRawSave(item, editingSnapshot);
