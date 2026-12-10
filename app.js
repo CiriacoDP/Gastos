@@ -163,19 +163,26 @@ const coreFeedback={
  toast:(text,error)=>window.__uiBridge.feedback('toast',{text,error})
 };
 
+let loadRequestSequence = 0;
+
 async function load() {
+ const requestSequence = ++loadRequestSequence;
+ const isCurrentRequest = () => requestSequence === loadRequestSequence;
  const requestedMonth = month;
  coreFeedback.status(navigator.onLine === false ? 'Offline · carregando dados salvos' : 'Carregando dados…', true);
  const res = await dataServiceLoad(requestedMonth, cached => {
-  if (month !== requestedMonth || !cached) return;
+  if (!isCurrentRequest() || month !== requestedMonth || !cached) return;
   entries = cached.rows;
   monthExists = cached.exists;
   window.__uiBridge.notify('load');
  });
 
+ // Uma consulta mais nova ao mesmo mês invalida todos os efeitos desta resposta.
+ if (!isCurrentRequest()) return true;
+
  if (!res.ok) {
-  document.body?.classList.toggle('is-offline', navigator.onLine === false);
   if (month !== requestedMonth) return false;
+  document.body?.classList.toggle('is-offline', navigator.onLine === false);
   const connectionError = res.error || 'A planilha não respondeu corretamente.';
   coreFeedback.status('Falha na conexão', false);
   setLastSyncLabel('Falha ao sincronizar','Falha na conexão');
@@ -190,11 +197,11 @@ async function load() {
   return false;
  }
 
+ if (month !== requestedMonth) return true;
+
  if (res.hasBudget) {
   monthlyBudgets[requestedMonth] = res.budget;
  }
-
- if (month !== requestedMonth) return true;
  monthExists = res.exists;
  entries = res.rows;
  if (res.offline) {
