@@ -27,7 +27,7 @@ Copie cada arquivo para o projeto vinculado à planilha, substituindo o conteúd
 - organizarAbaMensal_ preserva IDs existentes e revisões e escreve as colunas ID e Versão.
 - uploadDocument_ aceita documentId estável e devolve o documento já registrado quando o mesmo upload é repetido.
 - `normMonth_` valida mês e ano completos, sem aceitar sufixos; preserva `YYYY-M`, `M/YYYY`, nomes completos e abreviações de meses, com ano opcional nas abas legadas.
-- `save_` rejeita valores não finitos ou menores/iguais a zero e valida os marcadores de recorrência e parcelas antes de gravar; `recorrenciaAte` também precisa ser um mês válido igual ou posterior ao mês do lançamento.
+- `save_` aceita somente valores enviados como número finito maior que zero (sem coerção de booleanos ou strings) e valida os marcadores de recorrência e parcelas antes de gravar; `recorrenciaAte` também precisa ser um mês válido igual ou posterior ao mês do lançamento.
 - `togglePaid_` aceita `pagoEm` somente no formato ISO 8601 UTC canônico enviado pelo aplicativo.
 - Consultas `state` com mês explicitamente inválido retornam erro, em vez de consultar silenciosamente o mês atual.
 
