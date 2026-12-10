@@ -238,6 +238,13 @@ function entryFingerprint_(item) {
   ]);
 }
 
+function entryDeleteFingerprint_(item) {
+  return JSON.stringify([
+    item.mes, item.pessoa, item.tipo, item.categoria,
+    item.categoriaDespesa || '', Number(item.valor), !!item.pago
+  ]);
+}
+
 function readEntryForRef_(ref) {
   if (!ref || !ref.sheet || !ref.row) return null;
   const month = normMonth_(ref.sheet.getName());
@@ -386,9 +393,47 @@ function togglePaid_(d) {
 }
 
 function remove_(d) {
-  const ref = parseId_(d.id);
-  // Exclusão idempotente: reenvios da Outbox não falham se a linha já foi removida.
+  const value = String(d.id || '').trim();
+  if (!value || !d.expectedDeleteFingerprint ||
+      d.expectedRevision === undefined || d.expectedRevision === null || d.expectedRevision === '') {
+    throwConflict_('A exclusão não contém a fotografia original do lançamento. Atualize o aplicativo antes de tentar novamente.');
+  }
+
+  const legacy = value.match(/^(\\d+)@(.+)$/);
+  if (legacy) {
+    const sheet = ss_().getSheetByName(legacy[2]);
+    if (!sheet) return { ok: true, deleted: false };
+    const month = normMonth_(sheet.getName());
+    if (!month) throwConflict_('A aba original do lançamento não existe mais.');
+
+    const matches = readSheet_(sheet, month).filter(function (item) {
+      return entryDeleteFingerprint_(item) === String(d.expectedDeleteFingerprint);
+    });
+    if (matches.length > 1) {
+      throwConflict_('Há mais de um lançamento igual na aba. A exclusão foi bloqueada para evitar apagar o registro errado.');
+    }
+    if (!matches.length) {
+      if (+legacy[1] > sheet.getLastRow()) return { ok: true, deleted: false };
+      throwConflict_('O lançamento legado mudou ou saiu da posição original. Nada foi apagado; atualize a lista e tente novamente.');
+    }
+    const currentRow = String(matches[0].id).match(/^(\\d+)@/);
+    if (!currentRow) throwConflict_('Não foi possível confirmar a linha atual do lançamento legado.');
+    if (Number(d.expectedRevision) !== 0) {
+      throwConflict_('A revisão do lançamento legado mudou. Atualize a lista e tente novamente.');
+    }
+    sheet.deleteRow(Number(currentRow[1]));
+    return { ok: true, deleted: true };
+  }
+
+  const ref = parseId_(value);
+  // Reenvios após uma exclusão concluída permanecem idempotentes.
   if (!ref) return { ok: true, deleted: false };
+  const current = readEntryForRef_(ref);
+  if (!current ||
+      entryDeleteFingerprint_(current) !== String(d.expectedDeleteFingerprint) ||
+      Number(current.revision || 0) !== Number(d.expectedRevision)) {
+    throwConflict_('O lançamento foi alterado desde a solicitação de exclusão. Nada foi apagado.');
+  }
   ref.sheet.deleteRow(ref.row);
   return { ok: true, deleted: true };
 }
