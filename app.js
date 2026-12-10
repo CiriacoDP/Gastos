@@ -385,7 +385,7 @@ async function checkDeferredInstallments(targetMonth,currentRows){
   }finally{
    writeInFlight=false;
   }
-  toast(created+' parcela(s) adicionada(s) a '+monthLabel(targetMonth)+'.');
+  if(created)toast(created+' parcela(s) adicionada(s) a '+monthLabel(targetMonth)+'.');
   await load();
  }catch(error){
   writeInFlight=false;
