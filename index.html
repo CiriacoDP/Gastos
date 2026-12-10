@@ -296,7 +296,8 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
    if(!stickyShell)throw new Error('Wrapper do cabeçalho mobile não encontrado.');
    stickyShell.prepend(localHeader);
   }else{
-   overview.firstElementChild.prepend(localHeader);
+   // No Desktop, o cabeçalho pertence ao shell global e permanece visível em todas as abas.
+   shell.prepend(localHeader);
   }
   income.innerHTML=incomeFragment.innerHTML;
 
