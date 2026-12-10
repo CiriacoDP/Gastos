@@ -1,10 +1,11 @@
 {
-  "version": "2.24.42",
+  "version": "2.24.43",
   "desktop": "2.16.43",
   "mobile": "2.19.76",
   "ready": true,
   "releasedAt": "2026-12-09",
   "notes": [
+    "Remove versão fixa obsoleta da tela Atualizações Desktop; a versão exibida agora vem do perfil carregado.",
     "Remove os seletores de mês duplicados das telas Entradas e Despesas no Desktop; mantém o seletor único no cabeçalho fixo e preserva a busca.",
     "Remove o título duplicado da tela Entradas no Desktop; mantém o nome e a descrição no cabeçalho fixo.",
     "Corrige a cascata dos temas claro e automático no Desktop, remove cores escuras fixas do cabeçalho, menu e cards de Configurações e sincroniza a barra do navegador com a aparência efetiva.",
@@ -162,6 +163,7 @@
   ],
   "profileNotes": {
     "shared": [
+      "Corrige o carregador para exibir a versão real do perfil nas telas de Configurações Desktop, sem sobrescrever com v2.9.31.",
       "Evita tela preta na abertura: apresenta imediatamente a identidade visual e o estado de inicialização enquanto o App Shell é montado.",
       "Implementa inicialização Offline-First: restaura a Outbox, carrega os lançamentos do cache mensal IndexedDB antes da rede e persiste as respostas bem-sucedidas da planilha.",
       "Remove declaração duplicada de privacyMode em app.js; o estado já pertence a core.js.",
