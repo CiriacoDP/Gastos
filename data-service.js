@@ -120,43 +120,61 @@ async function deleteLocalEntry(id) {
  });
 }
 
-async function writeMonthlyCache(targetMonth, payload) {
+async function beginMonthlyCacheLoad(targetMonth) {
+ const db = await openOutboxDatabase();
+ const requestKey = '__request__:' + String(targetMonth);
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(MONTH_CACHE_STORE_NAME, 'readwrite');
+  const store = tx.objectStore(MONTH_CACHE_STORE_NAME);
+  const request = store.get(requestKey);
+  let version = 0;
+  request.onsuccess = () => {
+   version = Math.max(0, Number(request.result?.requestVersion) || 0) + 1;
+   store.put({ month: requestKey, requestVersion: version });
+  };
+  tx.oncomplete = () => resolve(version);
+  tx.onerror = () => reject(tx.error || new Error('Não foi possível sequenciar a atualização do cache.'));
+  tx.onabort = () => reject(tx.error || new Error('Sequenciamento do cache cancelado.'));
+ });
+}
+
+async function writeMonthlyCache(targetMonth, payload, requestVersion) {
  const db = await openOutboxDatabase();
  return new Promise((resolve, reject) => {
   const tx = db.transaction([OUTBOX_STORE_NAME, MONTH_CACHE_STORE_NAME, LOCAL_ENTRY_STORE_NAME], 'readwrite');
   const rows = Array.isArray(payload.rows) ? payload.rows : [];
   const authoritativeIds = new Set(rows.filter(item => item?.id).map(item => String(item.id)));
-
-  tx.objectStore(MONTH_CACHE_STORE_NAME).put({
-   month: String(targetMonth),
-   rows,
-   exists: payload.exists !== false,
-   hasBudget: !!payload.hasBudget,
-   budget: payload.budget,
-   savedAt: Date.now()
-  });
-
-  const localStore = tx.objectStore(LOCAL_ENTRY_STORE_NAME);
-  rows.forEach(item => {
-   if (item?.id && item?.mes) localStore.put({ ...item, id: String(item.id), mes: String(item.mes) });
-  });
-
-  // Preserva criações ainda ativas na Outbox, mesmo se forem gravadas
-  // enquanto a resposta remota está sendo reconciliada.
-  const pendingRequest = tx.objectStore(OUTBOX_STORE_NAME).getAll();
-  pendingRequest.onsuccess = () => {
-   const pendingSaveIds = new Set((pendingRequest.result || [])
-    .filter(operation => operation.type === 'save' && operation.status !== 'conflict')
-    .map(operation => String(operation.body?.id || operation.body?.uuid || ''))
-    .filter(Boolean));
-
-   const cursorRequest = localStore.index('month').openCursor(String(targetMonth));
-   cursorRequest.onsuccess = () => {
-    const cursor = cursorRequest.result;
-    if (!cursor) return;
-    const id = String(cursor.primaryKey);
-    if (!authoritativeIds.has(id) && !pendingSaveIds.has(id)) cursor.delete();
-    cursor.continue();
+  const cacheStore = tx.objectStore(MONTH_CACHE_STORE_NAME);
+  const requestKey = '__request__:' + String(targetMonth);
+  const versionRequest = cacheStore.get(requestKey);
+  versionRequest.onsuccess = () => {
+   if (Number(versionRequest.result?.requestVersion) !== Number(requestVersion)) return;
+   cacheStore.put({
+    month: String(targetMonth),
+    rows,
+    exists: payload.exists !== false,
+    hasBudget: !!payload.hasBudget,
+    budget: payload.budget,
+    savedAt: Date.now()
+   });
+   const localStore = tx.objectStore(LOCAL_ENTRY_STORE_NAME);
+   rows.forEach(item => {
+    if (item?.id && item?.mes) localStore.put({ ...item, id: String(item.id), mes: String(item.mes) });
+   });
+   const pendingRequest = tx.objectStore(OUTBOX_STORE_NAME).getAll();
+   pendingRequest.onsuccess = () => {
+    const pendingSaveIds = new Set((pendingRequest.result || [])
+     .filter(operation => operation.type === 'save' && operation.status !== 'conflict')
+     .map(operation => String(operation.body?.id || operation.body?.uuid || ''))
+     .filter(Boolean));
+    const cursorRequest = localStore.index('month').openCursor(String(targetMonth));
+    cursorRequest.onsuccess = () => {
+     const cursor = cursorRequest.result;
+     if (!cursor) return;
+     const id = String(cursor.primaryKey);
+     if (!authoritativeIds.has(id) && !pendingSaveIds.has(id)) cursor.delete();
+     cursor.continue();
+    };
    };
   };
 
@@ -751,6 +769,9 @@ async function fetchMonthEntriesRaw(targetMonth, urlOverride) {
 
 async function dataServiceLoad(targetMonth, onCached) {
  const requestedMonth = targetMonth;
+ let cacheRequestVersion = null;
+ try { cacheRequestVersion = await beginMonthlyCacheLoad(requestedMonth); }
+ catch (error) { console.error('[Cache] Não foi possível sequenciar a consulta:', error); }
  try { await hydrateOutboxState(); } catch (error) {
   console.error('[Outbox] Falha ao restaurar operações pendentes:', error);
  }
@@ -833,7 +854,7 @@ async function dataServiceLoad(targetMonth, onCached) {
   exists: d?.exists !== false, hasBudget, budget, syncedAt: new Date()
  };
  try {
-  await writeMonthlyCache(requestedMonth, loaded);
+  if (cacheRequestVersion !== null) await writeMonthlyCache(requestedMonth, loaded, cacheRequestVersion);
  } catch (error) {
   console.error('[Cache] Não foi possível persistir os dados da planilha:', error);
  }
