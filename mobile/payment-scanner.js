@@ -138,6 +138,7 @@ function showPixInsertDialog(details){
  const content=$('appDialogMessage');
  const actions=$('appDialogActions');
  if(appDialogResolver&&typeof window.finishMobileAppDialog==='function')window.finishMobileAppDialog(false);
+ if(typeof window.prepareMobileAppDialog==='function')window.prepareMobileAppDialog();
  title.textContent='Dados encontrados';
  overlay.classList.add('pix-confirmation');
  content.replaceChildren();
