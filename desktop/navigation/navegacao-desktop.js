@@ -31,6 +31,17 @@
     if (!button) return;
 
     activeView = tab.view;
+    const headerTitles = {
+      overview: ['Visão geral', 'Resumo do mês e saúde financeira'],
+      income: ['Entradas', 'Acompanhe seus recebimentos'],
+      transactions: ['Despesas', 'Consulte e organize seus lançamentos'],
+      connection: ['Ajustes', 'Configurações do aplicativo']
+    };
+    const [headerTitle, headerSubtitle] = headerTitles[tab.view] || headerTitles.overview;
+    const titleElement = document.getElementById('pageTitle');
+    const subtitleElement = document.getElementById('pageSubtitle');
+    if (titleElement) titleElement.textContent = headerTitle;
+    if (subtitleElement) subtitleElement.textContent = headerSubtitle;
     const theme = THEMES[tab.key];
     highlight.style.transition = animate ? '' : 'none';
     highlight.style.transform = `translateY(${button.offsetTop}px)`;
