@@ -1651,15 +1651,20 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
  }
  appUpdateCheckRunning=true;
  let alreadyLatest=false,updateAvailable=false;
- const manualStartedAt=manual&&APP_PROFILE==='mobile'?Date.now():0;
+ const manualStartedAt=manual?Date.now():0;
  const manualButton=manual?$('manualUpdateCheck'):null;
+ const setDesktopUpdateStage=(label)=>{
+  if(manualButton&&APP_PROFILE==='desktop'){
+   manualButton.innerHTML='<span class="update-check-spinner" aria-hidden="true"></span> '+label;
+  }
+ };
  if(manualButton){
   if(APP_PROFILE==='mobile'){
    setMobileUpdateFeedback(false);
    setMobileUpdateButtonState('loading');
   }else{
    manualButton.disabled=true;
-   manualButton.innerHTML='<span class="update-check-spinner" aria-hidden="true"></span> Verificando…';
+   setDesktopUpdateStage('Consultando versões (1/3)…');
   }
   message('manualUpdateMessage','Consultando as versões mais recentes…');
  }
@@ -1673,6 +1678,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
    return;
   }
   const release=await versionResponse.json();
+  setDesktopUpdateStage('Comparando versões (2/3)…');
   const profileVersion=release?.[APP_PROFILE]||release?.version;
   if(!release||release.ready!==true||!validAppVersion(release.version)||!validAppVersion(profileVersion)){
    if(manual)message('manualUpdateMessage','O arquivo de versões ainda não está pronto. Tente novamente em instantes.',true);
@@ -1683,6 +1689,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
   const profileOrder=compareAppVersions(profileVersion,APP_PROFILE_VERSION);
   let update=null;
   if(sharedOrder>0){
+   setDesktopUpdateStage('Validando arquivos (3/3)…');
    const htmlResponse=await fetch('./index.html?check='+cacheKey,{cache:'no-store',signal:updateCheckController.signal});
    if(!htmlResponse.ok){
     if(manual)message('manualUpdateMessage','A nova versão foi anunciada, mas a publicação ainda está terminando. Tente novamente em instantes.',true);
@@ -1710,6 +1717,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
    }
    update={type:'shared',version:release.version,notes:release.profileNotes?.shared||release.notes,key:'shared:'+release.version};
   }else if(profileOrder>0){
+   setDesktopUpdateStage('Validando arquivos (3/3)…');
    const [htmlResponse,cssResponse]=await Promise.all([
     fetch('./desktop/screens/overview/inicio-desktop.html?check='+cacheKey,{cache:'no-store',signal:updateCheckController.signal}),
     fetch('./desktop/overview-desktop.css?check='+cacheKey,{cache:'no-store',signal:updateCheckController.signal})
@@ -1730,6 +1738,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
 
   if(!update){
    if(manual){
+    setDesktopUpdateStage('Concluindo verificação (3/3)…');
     if(sharedOrder<0||profileOrder<0){
      message('manualUpdateMessage','A publicação das versões ainda está sendo sincronizada. Tente novamente em instantes.',true);
     }else{
@@ -1775,6 +1784,8 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
     await new Promise(resolve=>setTimeout(resolve,450));
    }
   }else if(manualButton){
+   const loadingRemaining=Math.max(0,4500-(Date.now()-manualStartedAt));
+   if(loadingRemaining)await new Promise(resolve=>setTimeout(resolve,loadingRemaining));
    manualButton.disabled=false;
    manualButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg> Verificar atualizações';
   }
