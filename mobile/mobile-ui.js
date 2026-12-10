@@ -1649,6 +1649,10 @@ function toast(t,err=false){
 
 let appDialogResolver=null;
 let appDialogHideTimer=null;
+window.prepareMobileAppDialog = function(){
+ clearTimeout(appDialogHideTimer);
+ appDialogHideTimer=null;
+};
 window.finishMobileAppDialog = finishAppDialog;
 function finishAppDialog(value){
  if(!appDialogResolver)return;
