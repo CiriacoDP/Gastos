@@ -20,6 +20,7 @@ const files = [
   ['sw.js', /(const APP_VERSION\s*=\s*')[^']+(';)/, versions.shared],
   ['mobile/overview-mobile.html', /(<!--\s*overview-version:\s*)[0-9.]+(\s*-->)/, versions.mobile],
   ['desktop/screens/settings/configuracoes-desktop.html', /(<!--\s*overview-version:\s*)[0-9.]+(\s*-->)/, versions.desktop],
+  ['desktop/screens/overview/inicio-desktop.html', /(<!--\s*overview-version:\s*)[0-9.]+(\s*-->)/, versions.desktop],
   ['mobile/overview-mobile.css', /(\/\*\s*overview-version:\s*)[0-9.]+(\s*\*\/)/, versions.mobile],
   ['desktop/overview-desktop.css', /(\/\*\s*overview-version:\s*)[0-9.]+(\s*\*\/)/, versions.desktop]
 ];
