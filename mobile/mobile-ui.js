@@ -1649,6 +1649,7 @@ function toast(t,err=false){
 
 let appDialogResolver=null;
 let appDialogHideTimer=null;
+window.finishMobileAppDialog = finishAppDialog;
 function finishAppDialog(value){
  if(!appDialogResolver)return;
  const overlay=$('appDialogOverlay');
