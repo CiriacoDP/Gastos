@@ -26,6 +26,20 @@ Executar primeiro em uma cópia da planilha e em uma implantação de teste do A
    - Esperado: o segundo envio é idempotente e não gera conflito.
 13. Em dois dispositivos, alterar o pagamento em sequência e retornar ao estado original antes da sincronização (caso ABA).
    - Esperado: o envio com `expectedRevision` desatualizado recebe `conflict=true` e não altera a planilha.
+14. Excluir um lançamento com UUID enviando `expectedDeleteFingerprint` e `expectedRevision`.
+   - Esperado: o backend apaga somente se o UUID, o conteúdo e a revisão ainda corresponderem à fotografia original.
+15. Alterar o conteúdo ou a revisão de um lançamento com UUID antes de sincronizar uma exclusão offline.
+   - Esperado: `conflict=true`; nenhum registro é apagado e o frontend restaura o lançamento local para conferência.
+16. Excluir um lançamento legado (`linha@aba`) sem movimentar a planilha.
+   - Esperado: o backend encontra uma única correspondência pelo conteúdo e exclui a linha correta.
+17. Inserir ou excluir linhas acima de um lançamento legado depois de enfileirar sua exclusão.
+   - Esperado: o backend localiza a mesma fotografia em sua nova posição e exclui somente essa linha.
+18. Alterar o conteúdo de um lançamento legado ou criar duas linhas com conteúdo idêntico antes da sincronização.
+   - Esperado: `conflict=true`; nenhum registro é apagado por ambiguidade ou divergência.
+19. Reenviar uma exclusão UUID já concluída.
+   - Esperado: resposta idempotente com `deleted=false`, sem afetar outro lançamento.
+20. Abrir uma Outbox criada por versão antiga com exclusão sem fotografia/revisão.
+   - Esperado: a operação é isolada como conflito, não é enviada automaticamente e o item anterior é restaurado quando sua fotografia estiver disponível.
 
 ## Frontend
 
