@@ -1,10 +1,11 @@
 {
   "version": "2.24.43",
-  "desktop": "2.16.43",
+  "desktop": "2.16.44",
   "mobile": "2.19.76",
   "ready": true,
   "releasedAt": "2026-12-09",
   "notes": [
+    "Corrige o retorno visual da verificação de atualizações quando não há uma versão nova.",
     "Remove versão fixa obsoleta da tela Atualizações Desktop; a versão exibida agora vem do perfil carregado.",
     "Remove os seletores de mês duplicados das telas Entradas e Despesas no Desktop; mantém o seletor único no cabeçalho fixo e preserva a busca.",
     "Remove o título duplicado da tela Entradas no Desktop; mantém o nome e a descrição no cabeçalho fixo.",
@@ -212,6 +213,7 @@
       "Atualiza a versão compartilhada para carregar os módulos desktop de cabeçalho e Início."
     ],
     "desktop": [
+      "Corrige a conclusão da verificação manual quando o aplicativo já está atualizado e sincroniza o marcador da tela Início Desktop.",
       "Corrige a tela Atualizações para exibir as versões instaladas Shared e Desktop, sem omitir a versão específica do perfil.",
       "Remove os seletores mensais locais de Entradas e Despesas; mantém a navegação mensal exclusivamente no cabeçalho fixo e preserva os controles de busca.",
       "Remove o título e a descrição repetidos da página Entradas; a identificação da tela permanece exclusivamente no cabeçalho fixo.",
