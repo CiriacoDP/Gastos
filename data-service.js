@@ -1055,11 +1055,10 @@ async function sendRawDelete(itemOrId) {
   operation.status !== 'failed' &&
   String(operation.body.id || operation.body.uuid) === key
  );
- const snapshot = suppliedItem ||
+ const snapshot = pendingSave?.body ||
+  suppliedItem ||
   locallySavedEntries.get(key) ||
-  (Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null) ||
-  existing.find(operation => operation.type === 'save' &&
-   String(operation.body.id || operation.body.uuid) === key)?.body;
+  (Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null);
  if (!snapshot || typeof entryDeleteFingerprint !== 'function') {
   throw new Error('Não foi possível confirmar os dados originais deste lançamento. Atualize a lista antes de excluir.');
  }
