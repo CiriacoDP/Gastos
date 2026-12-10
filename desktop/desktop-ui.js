@@ -505,7 +505,6 @@ function setTransactionSearchOpen(open){
  const container=wrapper.closest('.transactions-month-search');
  wrapper.classList.toggle('search-collapsed',!open);
  container.classList.toggle('search-open',open);
- container.querySelector('.months').hidden=open;
  $('searchToggle').setAttribute('aria-label',open?'Focar busca':'Abrir busca');
 }
 
@@ -516,7 +515,6 @@ function setIncomeSearchOpen(open){
  const container=wrap.closest('.income-month-search');
  wrap.classList.toggle('search-collapsed',!open);
  container.classList.toggle('search-open',open);
- container.querySelector('.months').hidden=open;
  $('incomeSearchToggle').setAttribute('aria-label',open?'Fechar busca':'Abrir busca');
  $('incomeSearchToggle').innerHTML=open?'×':'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
  if(open)$('incomeSearch').focus();
