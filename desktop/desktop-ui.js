@@ -1665,9 +1665,11 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
   }
   message('manualUpdateMessage','Consultando as versões mais recentes…');
  }
+ const updateCheckController=new AbortController();
+ const updateCheckTimeout=setTimeout(()=>updateCheckController.abort(),15000);
  try{
   const cacheKey=Date.now().toString();
-  const versionResponse=await fetch('./version.json?check='+cacheKey,{cache:'no-store'});
+  const versionResponse=await fetch('./version.json?check='+cacheKey,{cache:'no-store',signal:updateCheckController.signal});
   if(!versionResponse.ok){
    if(manual)message('manualUpdateMessage','Não consegui consultar a versão. Verifique sua conexão e tente novamente.',true);
    return;
@@ -1683,7 +1685,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
   const profileOrder=compareAppVersions(profileVersion,APP_PROFILE_VERSION);
   let update=null;
   if(sharedOrder>0){
-   const htmlResponse=await fetch('./index.html?check='+cacheKey,{cache:'no-store'});
+   const htmlResponse=await fetch('./index.html?check='+cacheKey,{cache:'no-store',signal:updateCheckController.signal});
    if(!htmlResponse.ok){
     if(manual)message('manualUpdateMessage','A nova versão foi anunciada, mas a publicação ainda está terminando. Tente novamente em instantes.',true);
     return;
@@ -1696,7 +1698,7 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
     return;
    }
 
-   const workerResponse=await fetch('./sw.js?check='+cacheKey,{cache:'no-store'});
+   const workerResponse=await fetch('./sw.js?check='+cacheKey,{cache:'no-store',signal:updateCheckController.signal});
    if(!workerResponse.ok){
     if(manual)message('manualUpdateMessage','O arquivo de atualização ainda não está disponível. Tente novamente em instantes.',true);
     return;
@@ -1711,8 +1713,8 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
    update={type:'shared',version:release.version,notes:release.profileNotes?.shared||release.notes,key:'shared:'+release.version};
   }else if(profileOrder>0){
    const [htmlResponse,cssResponse]=await Promise.all([
-    fetch('./overview-'+APP_PROFILE+'.html?check='+cacheKey,{cache:'no-store'}),
-    fetch('./overview-'+APP_PROFILE+'.css?check='+cacheKey,{cache:'no-store'})
+    fetch('./desktop/screens/overview/inicio-desktop.html?check='+cacheKey,{cache:'no-store',signal:updateCheckController.signal}),
+    fetch('./desktop/overview-desktop.css?check='+cacheKey,{cache:'no-store',signal:updateCheckController.signal})
    ]);
    if(!htmlResponse.ok||!cssResponse.ok){
     if(manual)message('manualUpdateMessage','A atualização do perfil ainda está sendo publicada. Tente novamente em instantes.',true);
@@ -1747,8 +1749,9 @@ async function checkForAppUpdate(manual=false,fromUpdatesTab=false){
   if(manual&&APP_PROFILE==='mobile')updateAvailable=true;
   if(manual)message('manualUpdateMessage','Nova versão v'+update.version+' pronta para instalar.');
  }catch(error){
-  if(manual)message('manualUpdateMessage','Não foi possível verificar agora. Confira a conexão e tente novamente.',true);
+  if(manual)message('manualUpdateMessage',error?.name==='AbortError'?'A consulta demorou mais que o esperado. Verifique sua conexão e tente novamente.':'Não foi possível verificar agora. Confira a conexão e tente novamente.',true);
  }finally{
+  clearTimeout(updateCheckTimeout);
   if(manualButton&&APP_PROFILE==='mobile'){
    if(fromUpdatesTab){
     if(!updateAvailable)setMobileUpdateButtonState('idle');
