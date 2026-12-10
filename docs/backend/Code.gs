@@ -347,8 +347,8 @@ function save_(d) {
   const meta = parseExpenseMetadata_(raw, d.categoriaDespesa);
   const nat = meta.nature;
   const text = meta.description;
-  const val = Number(d.valor);
-  if (!text || !Number.isFinite(val) || val <= 0) throw new Error('Preencha a descrição e um valor válido maior que zero');
+  const val = d.valor;
+  if (!text || typeof val !== 'number' || !Number.isFinite(val) || val <= 0) throw new Error('Preencha a descrição e um valor numérico válido maior que zero');
   validateCategoryDateMarkers_(raw, month);
 
   const requestedId = String(d.uuid || d.id || '').trim();
