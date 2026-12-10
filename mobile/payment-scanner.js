@@ -137,7 +137,7 @@ function showPixInsertDialog(details){
  const title=$('appDialogTitle');
  const content=$('appDialogMessage');
  const actions=$('appDialogActions');
- if(appDialogResolver)appDialogResolver(false);
+ if(appDialogResolver&&typeof window.finishMobileAppDialog==='function')window.finishMobileAppDialog(false);
  title.textContent='Dados encontrados';
  overlay.classList.add('pix-confirmation');
  content.replaceChildren();
@@ -172,12 +172,7 @@ function showPixInsertDialog(details){
  return new Promise(resolve=>{
   appDialogResolver=resolve;
   const finish=value=>{
-   if(!appDialogResolver)return;
-   const done=appDialogResolver;
-   appDialogResolver=null;
-   overlay.classList.remove('open');
-   setTimeout(()=>{overlay.hidden=true},180);
-   done(value);
+   if(typeof window.finishMobileAppDialog==='function')window.finishMobileAppDialog(value);
   };
   const decline=document.createElement('button');
   decline.type='button';decline.className='app-dialog-cancel';decline.textContent='Não inserir';
