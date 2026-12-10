@@ -161,7 +161,7 @@ function entry_(id, month, tipo, nat, desc, v, paid, meta, revision) {
   };
 }
 
-function readSheet_(sh, month) {
+function readSheet_(sh, month, includeRowNumber) {
   const vals = sh.getDataRange().getValues();
   const h = findHeader_(vals);
   const out = [];
@@ -181,7 +181,9 @@ function readSheet_(sh, month) {
       const nat = /^fixa/.test(nt) ? 'Fixa' : (/^variav/.test(nt) ? 'Variável' : '');
       const meta = readExpenseMetadata_(row, m, desc);
       meta.paidAt = m.paidAt !== undefined ? row[m.paidAt] : '';
-      out.push(entry_(id, month, tipo, nat, meta.description, v, m.pago !== undefined && isPaid_(row[m.pago]), meta, m.revision !== undefined ? row[m.revision] : 0));
+      const item = entry_(id, month, tipo, nat, meta.description, v, m.pago !== undefined && isPaid_(row[m.pago]), meta, m.revision !== undefined ? row[m.revision] : 0);
+      if (includeRowNumber) item._rowNumber = r + 1;
+      out.push(item);
       return;
     }
     const c = legacyCols_(row);
@@ -189,7 +191,9 @@ function readSheet_(sh, month) {
     const desc = String(row[c.di]).trim();
     if (c.vi < 0) { const t = sectionType_(desc); if (t) section = t; return; }
     if (/^(total|saldo|sobra|resumo)/.test(strip_(desc))) return;
-    out.push(entry_(id, month, section, '', desc, num_(row[c.vi]), row.some(function (x) { return isPaid_(x); }), {}, 0));
+    const item = entry_(id, month, section, '', desc, num_(row[c.vi]), row.some(function (x) { return isPaid_(x); }), {}, 0);
+    if (includeRowNumber) item._rowNumber = r + 1;
+    out.push(item);
   });
   return out;
 }
@@ -234,6 +238,13 @@ function throwConflict_(message) {
 function entryFingerprint_(item) {
   return JSON.stringify([
     String(item.id), item.mes, item.pessoa, item.tipo, item.categoria,
+    item.categoriaDespesa || '', Number(item.valor), !!item.pago
+  ]);
+}
+
+function entryDeleteFingerprint_(item) {
+  return JSON.stringify([
+    item.mes, item.pessoa, item.tipo, item.categoria,
     item.categoriaDespesa || '', Number(item.valor), !!item.pago
   ]);
 }
@@ -386,9 +397,50 @@ function togglePaid_(d) {
 }
 
 function remove_(d) {
-  const ref = parseId_(d.id);
-  // Exclusão idempotente: reenvios da Outbox não falham se a linha já foi removida.
+  const value = String(d.id || '').trim();
+  if (!value || !d.expectedDeleteFingerprint ||
+      d.expectedRevision === undefined || d.expectedRevision === null || d.expectedRevision === '') {
+    throwConflict_('A exclusão não contém a fotografia original do lançamento. Atualize o aplicativo antes de tentar novamente.');
+  }
+
+  const legacy = value.match(/^(\d+)@(.+)$/);
+  if (legacy) {
+    const sheet = ss_().getSheetByName(legacy[2]);
+    if (!sheet) return { ok: true, deleted: false };
+    const month = normMonth_(sheet.getName());
+    if (!month) throwConflict_('A aba original do lançamento não existe mais.');
+
+    const matches = readSheet_(sheet, month, true).filter(function (item) {
+      return entryDeleteFingerprint_(item) === String(d.expectedDeleteFingerprint);
+    });
+    if (matches.length > 1) {
+      throwConflict_('Há mais de um lançamento igual na aba. A exclusão foi bloqueada para evitar apagar o registro errado.');
+    }
+    if (!matches.length) {
+      if (+legacy[1] > sheet.getLastRow()) return { ok: true, deleted: false };
+      throwConflict_('O lançamento legado mudou ou saiu da posição original. Nada foi apagado; atualize a lista e tente novamente.');
+    }
+    const currentId = String(matches[0].id);
+    const currentRow = currentId.match(/^(\d+)@(.+)$/);
+    if (!currentRow || currentRow[2] !== sheet.getName()) {
+      throwConflict_('O lançamento legado recebeu uma identidade persistente. Atualize a lista antes de excluir.');
+    }
+    if (Number(matches[0].revision || 0) !== Number(d.expectedRevision) || Number(d.expectedRevision) !== 0) {
+      throwConflict_('A revisão do lançamento legado mudou. Atualize a lista e tente novamente.');
+    }
+    sheet.deleteRow(Number(matches[0]._rowNumber));
+    return { ok: true, deleted: true };
+  }
+
+  const ref = parseId_(value);
+  // Reenvios após uma exclusão concluída permanecem idempotentes.
   if (!ref) return { ok: true, deleted: false };
+  const current = readEntryForRef_(ref);
+  if (!current ||
+      entryDeleteFingerprint_(current) !== String(d.expectedDeleteFingerprint) ||
+      Number(current.revision || 0) !== Number(d.expectedRevision)) {
+    throwConflict_('O lançamento foi alterado desde a solicitação de exclusão. Nada foi apagado.');
+  }
   ref.sheet.deleteRow(ref.row);
   return { ok: true, deleted: true };
 }

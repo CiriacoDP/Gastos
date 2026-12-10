@@ -344,11 +344,23 @@ async function hydrateOutboxState() {
    (operation.body.expectedPaid === undefined || operation.body.expectedRevision === undefined);
   const unsafeLegacyEdit = operation.type === 'save' && operation.body.isCreate !== true &&
    (!operation.body.expectedFingerprint || operation.body.expectedRevision === undefined);
-  if (unsafeLegacyPayment || unsafeLegacyEdit) {
+  const unsafeLegacyDelete = operation.type === 'delete' &&
+   (!operation.body.expectedDeleteFingerprint || operation.body.expectedRevision === undefined ||
+    operation.body.expectedRevision === null || operation.body.expectedRevision === '');
+  if (unsafeLegacyPayment || unsafeLegacyEdit || unsafeLegacyDelete) {
    operation.status = 'conflict';
    operation.conflictAt = Date.now();
    operation.conflictNotified = true;
-   operation.lastError = 'Operação antiga sem revisão de origem; isolada para evitar sobrescrita.';
+   operation.lastError = unsafeLegacyDelete
+    ? 'Exclusão antiga sem fotografia do lançamento; isolada para evitar apagar um registro incorreto.'
+    : 'Operação antiga sem revisão de origem; isolada para evitar sobrescrita.';
+   if (unsafeLegacyDelete) {
+    locallyDeletedEntries.delete(String(operation.body.id));
+    if (operation.previousItem) {
+     try { await putLocalEntry(operation.previousItem); }
+     catch (restoreError) { console.error('[IndexedDB] Falha ao restaurar exclusão antiga:', restoreError); }
+    }
+   }
    await putOutboxOperation(operation);
    continue;
   }
@@ -456,7 +468,9 @@ async function syncOutboxUnlocked() {
       notifyOutboxToast(
        operation.type === 'payment'
         ? 'Pagamento alterado por outra pessoa. Sua alteração offline não foi aplicada.'
-        : 'Lançamento alterado por outra pessoa. Sua edição offline não foi enviada.',
+        : operation.type === 'delete'
+         ? 'O lançamento mudou desde a solicitação de exclusão. Nada foi apagado; o registro foi restaurado para conferência.'
+         : 'Lançamento alterado por outra pessoa. Sua edição offline não foi enviada.',
        true
       );
      }
@@ -1028,18 +1042,42 @@ async function sendRawDocumentUpload(payload) {
  return result.data;
 }
 
-async function sendRawDelete(id) {
+async function sendRawDelete(itemOrId) {
  const url = api();
  if (!url) throw new Error('URL da planilha não configurada.');
- const key = String(id);
- const operationId = operationIdFor('delete', { id: key });
+ const suppliedItem = itemOrId && typeof itemOrId === 'object' ? itemOrId : null;
+ const key = String(suppliedItem?.id ?? itemOrId ?? '');
+ if (!key) throw new Error('Não foi possível identificar o lançamento para excluir.');
+
  const existing = await getOutboxOperations();
- const hasPendingCreate = locallySavedEntries.has(key) || existing.some(operation =>
-  operation.type === 'save' && String(operation.body.id || operation.body.uuid) === key
+ const pendingSave = existing.find(operation =>
+  operation.type === 'save' &&
+  operation.status !== 'conflict' &&
+  operation.status !== 'failed' &&
+  String(operation.body.id || operation.body.uuid) === key
  );
- const previousItem = Array.isArray(entries)
-  ? entries.find(item => String(item.id) === key)
-  : null;
+ const snapshot = pendingSave?.body ||
+  suppliedItem ||
+  locallySavedEntries.get(key) ||
+  (Array.isArray(entries) ? entries.find(item => String(item.id) === key) : null);
+ if (!snapshot || typeof entryDeleteFingerprint !== 'function') {
+  throw new Error('Não foi possível confirmar os dados originais deste lançamento. Atualize a lista antes de excluir.');
+ }
+
+ const expectedRevision = pendingSave
+  ? (pendingSave.body.isCreate === true ? 1 : Number(pendingSave.body.expectedRevision ?? pendingSave.body.revision ?? 0) + 1)
+  : Math.max(0, Number(snapshot.revision) || 0);
+ const body = {
+  action: 'delete',
+  id: key,
+  expectedDeleteFingerprint: entryDeleteFingerprint(snapshot),
+  expectedRevision
+ };
+ const operationId = operationIdFor('delete', { id: key });
+ const hasPendingSave = !!pendingSave;
+ const previousItem = { ...snapshot, revision: expectedRevision };
+ ['action', 'uuid', 'expectedFingerprint', 'expectedDeleteFingerprint', 'expectedRevision', 'isCreate'].forEach(field => delete previousItem[field]);
+
  locallyDeletedEntries.add(key);
  if (Array.isArray(entries)) entries = entries.filter(item => String(item.id) !== key);
  try {
@@ -1047,9 +1085,9 @@ async function sendRawDelete(id) {
    operationId,
    type: 'delete',
    url,
-   body: { action: 'delete', id: key },
-   dependencyId: hasPendingCreate ? 'save:' + key : '',
-   previousItem: previousItem ? { ...previousItem } : null,
+   body,
+   dependencyId: hasPendingSave ? pendingSave.operationId : '',
+   previousItem,
    createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
   }, null, key);
  } catch (error) {

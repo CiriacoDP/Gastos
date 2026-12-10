@@ -19,6 +19,9 @@ Copie cada arquivo para o projeto vinculado à planilha, substituindo o conteúd
 - save_ reconhece reenvios de criação pelo mesmo UUID sem inserir uma segunda linha.
 - Edições existentes exigem expectedFingerprint e expectedRevision. O backend compara o conteúdo e a revisão monotônica dentro do ScriptLock; isso detecta inclusive alterações que depois voltaram aos valores originais (caso ABA). Se outra pessoa editou ou removeu o lançamento, responde com conflict=true e não grava a versão antiga.
 - togglePaid_ exige expectedPaid e expectedRevision. Se o estado atual já for igual ao desejado, trata o reenvio como idempotente; caso contrário, exige a revisão original e rejeita operações obsoletas.
+- Exclusões offline exigem `expectedDeleteFingerprint` e `expectedRevision`. Para UUID, o backend confere conteúdo e revisão do registro localizado pelo ID persistente antes de apagar.
+- Para registros legados `linha@aba`, a exclusão procura uma única correspondência pelo conteúdo na aba original; se houver divergência ou duplicidade, retorna conflito em vez de apagar uma linha possivelmente incorreta.
+- Exclusões antigas da Outbox sem fotografia/revisão são isoladas como conflito pelo frontend e não são sincronizadas automaticamente.
 - Clientes antigos que enviem edições ou pagamentos sem esses tokens recebem rejeição segura e precisam ser atualizados. Não remova essa exigência para recuperar compatibilidade, pois isso reabre a possibilidade de sobrescrita concorrente.
 - parseId_ aceita UUID e identificadores legados para edição, pagamento e exclusão.
 - organizarAbaMensal_ preserva IDs existentes e revisões e escreve as colunas ID e Versão.
