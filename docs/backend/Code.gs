@@ -399,7 +399,7 @@ function remove_(d) {
     throwConflict_('A exclusão não contém a fotografia original do lançamento. Atualize o aplicativo antes de tentar novamente.');
   }
 
-  const legacy = value.match(/^(\\d+)@(.+)$/);
+  const legacy = value.match(/^(\d+)@(.+)$/);
   if (legacy) {
     const sheet = ss_().getSheetByName(legacy[2]);
     if (!sheet) return { ok: true, deleted: false };
@@ -416,7 +416,7 @@ function remove_(d) {
       if (+legacy[1] > sheet.getLastRow()) return { ok: true, deleted: false };
       throwConflict_('O lançamento legado mudou ou saiu da posição original. Nada foi apagado; atualize a lista e tente novamente.');
     }
-    const currentRow = String(matches[0].id).match(/^(\\d+)@/);
+    const currentRow = String(matches[0].id).match(/^(\d+)@/);
     if (!currentRow) throwConflict_('Não foi possível confirmar a linha atual do lançamento legado.');
     if (Number(d.expectedRevision) !== 0) {
       throwConflict_('A revisão do lançamento legado mudou. Atualize a lista e tente novamente.');
