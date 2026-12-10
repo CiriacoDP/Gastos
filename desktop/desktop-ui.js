@@ -1131,7 +1131,7 @@ function setDisplayedVersionRows() {
     updateVersion.textContent =
       'Versões instaladas · Shared v' +
       APP_VERSION +
-      (APP_PROFILE === 'mobile' ? ' · Mobile v' + APP_PROFILE_VERSION : '');
+      ' · ' + (APP_PROFILE === 'mobile' ? 'Mobile' : 'Desktop') + ' v' + APP_PROFILE_VERSION;
   }
   const profileLabel = APP_PROFILE === 'mobile' ? 'Mobile' : 'Desktop';
   const rows = [
