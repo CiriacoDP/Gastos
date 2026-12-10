@@ -1499,25 +1499,34 @@ function toast(t,err=false){
 
 
 let appDialogResolver=null;
+let appDialogHideTimer=null;
+function finishAppDialog(value){
+ if(!appDialogResolver)return;
+ const overlay=$('appDialogOverlay');
+ const done=appDialogResolver;
+ appDialogResolver=null;
+ overlay.classList.remove('open','pix-confirmation');
+ clearTimeout(appDialogHideTimer);
+ appDialogHideTimer=setTimeout(()=>{
+  overlay.hidden=true;
+  appDialogHideTimer=null;
+ },180);
+ done(value);
+}
 function showAppDialog(message,confirmMode=false){
  const overlay=$('appDialogOverlay');
  const title=$('appDialogTitle');
  const content=$('appDialogMessage');
  const actions=$('appDialogActions');
- if(appDialogResolver)appDialogResolver(false);
+ if(appDialogResolver)finishAppDialog(false);
+ clearTimeout(appDialogHideTimer);
+ appDialogHideTimer=null;
  title.textContent=confirmMode?'Confirmação':'Aviso';
  content.textContent=String(message??'').replace(/\\n/g,'\n');
  actions.replaceChildren();
  return new Promise(resolve=>{
   appDialogResolver=resolve;
-  const finish=value=>{
-   if(!appDialogResolver)return;
-   const done=appDialogResolver;
-   appDialogResolver=null;
-   overlay.classList.remove('open','pix-confirmation');
-   setTimeout(()=>{overlay.hidden=true},180);
-   done(value);
-  };
+  const finish=value=>finishAppDialog(value);
   if(confirmMode){
    const cancel=document.createElement('button');
    cancel.type='button';cancel.className='app-dialog-cancel';cancel.textContent='Cancelar';
@@ -1539,13 +1548,13 @@ function appConfirm(message){return showAppDialog(message,true)}
 $('appDialogOverlay').addEventListener('click',event=>{
  if(event.target===$('appDialogOverlay')){
   const confirmMode=$('appDialogActions').children.length>1;
-  if(appDialogResolver){const done=appDialogResolver;appDialogResolver=null;$('appDialogOverlay').classList.remove('open');setTimeout(()=>$('appDialogOverlay').hidden=true,180);done(!confirmMode);}
+  if(appDialogResolver)finishAppDialog(!confirmMode);
  }
 });
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!$('appDialogOverlay').hidden&&appDialogResolver){
   const confirmMode=$('appDialogActions').children.length>1;
-  const done=appDialogResolver;appDialogResolver=null;$('appDialogOverlay').classList.remove('open');setTimeout(()=>$('appDialogOverlay').hidden=true,180);done(!confirmMode);
+  finishAppDialog(!confirmMode);
  }
 });
 
