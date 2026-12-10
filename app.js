@@ -333,6 +333,7 @@ async function checkDeferredInstallments(targetMonth,currentRows){
   const historyStart=monthOffset(targetMonth,-35);
   const historyEnd=monthOffset(targetMonth,-1);
   const historical=await fetchMonthRange(historyStart,historyEnd);
+  if(month!==targetMonth)return;
   const schedules=new Map();
 
   historical.forEach(row=>{
@@ -356,17 +357,19 @@ async function checkDeferredInstallments(targetMonth,currentRows){
    'Você tem '+due.length+' parcela(s) programada(s) para '+monthLabel(targetMonth)+':\\n\\n'+
    descriptions.join('\\n')+'\\n\\nDeseja adicionar agora?'
   );
-  if(!confirmed)return;
+  if(!confirmed||month!==targetMonth)return;
 
   writeInFlight=true;
   let created=0;
   try{
    for(const [,schedule] of due){
+    if(month!==targetMonth)break;
     const source=schedule.row;
     const category=schedule.category;
     const installment=monthKeysBetween(category.installmentStart,targetMonth,36).length;
     const installmentDescription=category.description+' (Parcela '+installment+'/'+category.installmentCount+')';
     const installmentCategory=encodeCategory(installmentDescription,category.nature||'Fixa',source.tipo,category.important,category.seriesId,category.seriesEnd,category.category,category.paymentCode,category.paymentKind,category.installmentStart,category.installmentCount);
+    if(month!==targetMonth)break;
     await sendRawSave({
      id:undefined,
      mes:targetMonth,
