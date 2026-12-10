@@ -345,7 +345,8 @@ async function hydrateOutboxState() {
   const unsafeLegacyEdit = operation.type === 'save' && operation.body.isCreate !== true &&
    (!operation.body.expectedFingerprint || operation.body.expectedRevision === undefined);
   const unsafeLegacyDelete = operation.type === 'delete' &&
-   (!operation.body.expectedDeleteFingerprint || operation.body.expectedRevision === undefined);
+   (!operation.body.expectedDeleteFingerprint || operation.body.expectedRevision === undefined ||
+    operation.body.expectedRevision === null || operation.body.expectedRevision === '');
   if (unsafeLegacyPayment || unsafeLegacyEdit || unsafeLegacyDelete) {
    operation.status = 'conflict';
    operation.conflictAt = Date.now();
