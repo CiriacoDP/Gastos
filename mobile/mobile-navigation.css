@@ -1,3 +1,4 @@
+@layer legacy {
 /* Navegação Prism original — exclusiva para celulares. */
 @media(max-width:979px){
  :root{
@@ -212,4 +213,5 @@
  #mobileNavigation .app-nav button[data-view].active::before,
  #mobileNavigation .app-nav .quick-add-button,#mobileNavigation .app-nav .quick-add-button svg,
  .quick-add-option,.quick-add-scrim{transition:none!important;animation:none!important}
+}
 }
