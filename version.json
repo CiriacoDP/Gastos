@@ -1,10 +1,11 @@
 {
-  "version": "2.24.50",
+  "version": "2.24.51",
   "desktop": "2.16.45",
-  "mobile": "2.19.83",
+  "mobile": "2.19.84",
   "ready": true,
   "releasedAt": "2026-12-10",
   "notes": [
+    "Restaura os estilos originais exclusivos da interface Mobile; desfaz a aplicação global desses estilos em telas Desktop.",
     "Aplica a estrutura e os estilos compartilhados da interface Mobile também em telas Desktop, mantendo os ajustes responsivos por largura.",
     "Exibe o erro real e a opção de tentar novamente quando algum módulo falha durante a inicialização.",
     "Prioriza respostas atuais da rede no carregamento dos arquivos do aplicativo; mantém o cache apenas como contingência e preserva IndexedDB e Outbox.",
