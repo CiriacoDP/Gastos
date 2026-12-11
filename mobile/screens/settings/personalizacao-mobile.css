@@ -1,3 +1,4 @@
+@layer legacy {
 #settingsPersonalization .personalization-card {padding:22px!important}
 #settingsPersonalization .preferences-heading {display:flex;align-items:center;gap:12px;margin-bottom:19px}
 #settingsPersonalization .preferences-heading-icon {display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid color-mix(in srgb,var(--blue) 22%,transparent);border-radius:13px;background:color-mix(in srgb,var(--blue) 10%,transparent);color:var(--blue)}
@@ -28,3 +29,5 @@
 {min-height:46px;font-size:calc(12px * var(--screen-font-scale, 1))}
 }
 #settingsPersonalization{width:100%;max-width:850px;margin:0 auto}
+
+}
