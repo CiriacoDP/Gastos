@@ -1,5 +1,7 @@
 @layer tokens, legacy, layout;
 @layer tokens {
+@layer tokens, legacy, layout;
+@layer tokens {
 /* Aparência base exclusiva do perfil mobile (sem dependência de appearance.css). */
 :root {
   color-scheme: light dark;
@@ -157,6 +159,8 @@ body.is-offline::before {
   text-align: center;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   pointer-events: none;
+}
+
 }
 
 }
