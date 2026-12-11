@@ -1,0 +1,4 @@
+/* Navegação responsiva compartilhada. */
+.app-navigation{display:flex;align-items:center;gap:6px;padding:6px;background:var(--app-surface-muted);border:1px solid var(--app-border);border-radius:var(--app-radius-md)}
+.app-navigation__item{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border:0;border-radius:11px;background:transparent;color:var(--app-muted);font:600 13px/1 var(--app-font-family);cursor:pointer;transition:background var(--app-motion-fast),color var(--app-motion-fast)}
+.app-navigation__item[aria-current=page],.app-navigation__item.is-active{background:var(--app-surface);color:var(--app-text);box-shadow:var(--app-shadow-sm)}
