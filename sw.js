@@ -1,26 +1,11 @@
 'use strict';
-const APP_VERSION='2.25.0';
+const APP_VERSION='2.26.0';
 const CACHE_PREFIX='gastos-app-shell-';
 const CACHE_NAME=CACHE_PREFIX+APP_VERSION;
 let activeCacheName=CACHE_NAME;
 const APP_SHELL=[
-'./','./index.html','./redesign.css','./redesign.js','./app.js','./core.js','./data-service.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png',
-'./mobile/appearance-mobile.css','./mobile/mobile-navigation.css','./mobile/manual-light-theme.css','./mobile/overview-mobile.html','./mobile/overview-mobile.css','./mobile/mobile-ui.js','./mobile/payment-scanner.js',
-'./mobile/screens/overview/inicio-mobile.html','./mobile/screens/overview/inicio-mobile.css','./mobile/screens/income/entradas-mobile.html','./mobile/screens/income/entradas-mobile.css','./mobile/screens/expenses/despesas-mobile.html','./mobile/screens/expenses/despesas-mobile.css',
-'./mobile/screens/settings/configuracoes-mobile.html','./mobile/screens/settings/personalizacao-mobile.html','./mobile/screens/settings/personalizacao-mobile.css','./mobile/screens/settings/relatorio-semanal-mobile.html','./mobile/screens/settings/relatorio-semanal-mobile.css',
-'./mobile/screens/updates/atualizacoes-mobile.html','./mobile/screens/updates/atualizacoes-mobile.css','./mobile/screens/updates/atualizacoes-mobile.js','./mobile/screens/test/teste-mobile.html','./mobile/screens/test/teste-mobile.css','./mobile/screens/test/teste-mobile.js','./mobile/forms/lancamento-mobile.js',
-'./desktop/appearance-desktop.css','./desktop/manual-light-theme.css','./desktop/desktop-ui.js','./desktop/navigation/navegacao-desktop.css','./desktop/navigation/navegacao-desktop.html','./desktop/navigation/navegacao-desktop.js','./desktop/overview-desktop.css',
-'./desktop/header/cabecalho-desktop.html','./desktop/header/cabecalho-desktop.css','./desktop/header/tailwind.config.js','./desktop/screens/overview/inicio-desktop.html','./desktop/screens/overview/inicio-desktop.css','./desktop/screens/overview/inicio-desktop.js',
-'./desktop/screens/settings/configuracoes-desktop.html','./desktop/screens/settings/inicio-configuracoes-desktop.html',
-'./desktop/screens/settings/atualizacoes/atualizacoes-desktop.html','./desktop/screens/settings/atualizacoes/atualizacoes-desktop.css',
-'./desktop/screens/settings/conexao-planilha/conexao-planilha-desktop.html','./desktop/screens/settings/conexao-planilha/conexao-planilha-desktop.css',
-'./desktop/screens/settings/personalizacao/personalizacao-desktop.html','./desktop/screens/settings/personalizacao/personalizacao-desktop.css',
-'./desktop/screens/settings/relatorio-semanal/relatorio-semanal-desktop.html','./desktop/screens/settings/relatorio-semanal/relatorio-semanal-desktop.css',
-'./desktop/screens/settings/conta-google/conta-google-desktop.html','./desktop/screens/settings/conta-google/conta-google-desktop.css',
-'./desktop/screens/settings/dados-seguranca/dados-seguranca-desktop.html','./desktop/screens/settings/dados-seguranca/dados-seguranca-desktop.css',
-'./desktop/screens/settings/sobre/sobre-desktop.html','./desktop/screens/settings/sobre/sobre-desktop.css',
-'./desktop/screens/settings/modo-desenvolvedor/modo-desenvolvedor-desktop.html','./desktop/screens/settings/modo-desenvolvedor/modo-desenvolvedor-desktop.css',
-'./desktop/screens/income/entradas-desktop.html','./desktop/screens/expenses/despesas-desktop.html','./desktop/forms/lancamento-desktop.html','./desktop/forms/lancamento-desktop.js'
+'./','./index.html','./app.js','./core.js','./data-service.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png',
+'./app/app.css','./app/ui.js','./app/form.js','./app/scanner.js'
 ];
 const keyFor=request=>{const u=new URL(request.url);u.search='';u.hash='';return new Request(u.href,{method:'GET'});};
 const networkOnly=(request,url)=>request.method!=='GET'||url.origin!==self.location.origin||url.pathname.endsWith('/version.json')||url.pathname.endsWith('/sw.js')||url.searchParams.has('check')||url.searchParams.has('_update_install')||url.searchParams.has('_sw_bypass');

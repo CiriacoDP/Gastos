@@ -1,418 +1,410 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="auto" data-font="normal" data-density="normal">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#f2f2f7" id="appThemeColor">
-<style>
-html,body{margin:0;min-height:100%;background:#f2f2f7;color:#17191d}
-@media(prefers-color-scheme:dark){html,body{background:#000;color:#fff}}
-html[data-theme="dark"],html[data-theme="dark"] body{background:#000;color:#fff}
-html[data-theme="light"],html[data-theme="light"] body{background:#f2f2f7;color:#17191d}
-#appStartup{position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;background:#f2f2f7;color:#17191d;font:600 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:opacity .16s ease}
-@media(prefers-color-scheme:dark){#appStartup{background:#000;color:#fff}}
-html[data-theme="dark"] #appStartup{background:#000;color:#fff}
-html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
-#appStartup[hidden]{display:none}
-#appStartup .startup-mark{width:46px;height:46px;border-radius:14px;object-fit:cover}
-#appStartup .startup-spinner{width:20px;height:20px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:startupSpin .7s linear infinite;opacity:.65}
-@keyframes startupSpin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#appStartup .startup-spinner{animation:none}}
-</style>
-
-<meta name="app-version" content="2.25.0">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<script>window.__onlineOnlyReady=Promise.resolve(true);</script>
-
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Meu dinheiro">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon.png">
-<link rel="icon" type="image/png" sizes="180x180" href="./assets/app-icon.png">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="app-version" content="2.26.0" />
+<meta name="theme-color" content="#093642" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Meu dinheiro" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="mobile-web-app-capable" content="yes" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon.png" />
+<link rel="icon" type="image/png" sizes="180x180" href="./assets/app-icon.png" />
 <title>Meu dinheiro</title>
-
-<link rel="stylesheet" id="manualLightTheme" disabled>
-
-
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./app/app.css?v=2.26.0" />
 </head>
 <body>
 
-<script>
-(function(){
- const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
- const handoff=new URLSearchParams(location.search).has('_app_update');
- if(mobile&&handoff){
-  document.documentElement.dataset.appUpdateHandoff='true';
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">M</div>
+          <div>
+            <div class="brand-name">Meu dinheiro</div>
+            <div class="brand-sub">Controle financeiro residencial</div>
+          </div>
+          <button class="icon-btn eye-toggle" type="button" aria-pressed="false" aria-label="Ocultar saldos" title="Ocultar saldos" style="margin-left:auto">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg>
+          </button>
+        </div>
+        <div class="side-clock" aria-label="Relógio"><strong id="sideClock">--:--</strong><span id="sideDate">—</span></div>
+        <div class="side-label">Menu</div>
+        <nav class="side-nav" aria-label="Navegação principal">
+          <button class="side-btn active" data-nav="inicio"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</button>
+          <button class="side-btn" data-nav="lancamentos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/></svg>Lançamentos</button>
+          <button class="side-btn" data-nav="entradas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>Entradas</button>
+          <button class="side-btn" data-nav="ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Ajustes</button>
+        </nav>
+        <button class="side-new" id="sideNew"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Novo lançamento</button>
+        <div class="side-foot">
+          <div class="row"><span class="dot" id="syncDotSide"></span><span id="syncTextSide">Sincronizado</span></div>
+          <div class="row"><span class="dot off"></span><span>Funciona offline — dados no aparelho</span></div>
+        </div>
+      </aside>
 
- }
-})();
-</script>
+      <div class="main">
+        <div class="topbar-mobile">
+          <div class="brand-mark">M</div>
+          <div>
+            <div class="brand-name">Meu dinheiro</div>
+            <div class="brand-sub" id="topSubtitle">Visão geral</div>
+          </div>
+          <div class="top-actions">
+            <button class="icon-btn eye-toggle" type="button" aria-pressed="false" aria-label="Ocultar saldos" title="Ocultar saldos">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg>
+            </button>
+            <button class="icon-btn" id="syncBtnTop" aria-label="Atualizar e sincronizar" title="Atualizar e sincronizar">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            </button>
+          </div>
+        </div>
 
-<div id="appStartup" role="status" aria-live="polite">
- <img class="startup-mark" src="./assets/app-icon.png" alt="">
- <span>Preparando seu aplicativo…</span>
- <span class="startup-spinner" aria-hidden="true"></span>
-</div>
-<main class="shell">
- <section class="view active" id="overview"></section>
- <section class="view" id="income"></section>
- <section class="view" id="transactions"></section>
- <div id="settingsProfile"></div>
-</main>
+        <div class="pending-banner" id="appBanner" role="status"><p id="appBannerText"></p><button class="btn btn-ghost" id="appBannerBtn" style="width:auto;min-height:38px;margin-top:10px;padding:0 14px" hidden>Configurar conexão</button></div><div class="pending-banner" id="pendingBanner" role="status">
+          <strong>Resumo ao abrir</strong>
+          <p id="pendingBannerText"></p>
+          <button class="btn btn-ghost" id="pendingDismiss" style="width:auto;min-height:38px;margin-top:10px;padding:0 14px">Entendi</button>
+        </div>
 
-<script>
-(async function loadOverviewProfile(){
- console.info('[Diagnóstico inicial] loadOverviewProfile iniciado');
- const onlineReady=await window.__onlineOnlyReady;
- console.info('[Diagnóstico inicial] onlineReady concluído:',onlineReady);
- const targets=['overview','income','transactions'].map(id=>document.getElementById(id));
- const setTargetsMessage=(msg)=>targets.forEach(el=>{if(el)el.textContent=msg;});
+        <!-- INÍCIO -->
+        <section class="view active" id="view-inicio">
+          <div class="page-head">
+            
+            <h1 id="pageTitleInicio">Visão geral</h1>
+            <p>Suas contas da casa, mês a mês.</p>
+          </div>
+          <div class="monthbar">
+            <button class="nav-btn" data-month-shift="-1" aria-label="Mês anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <div class="month-name"><span class="monthNameLabel">Dezembro</span><small class="monthYearLabel">2026</small></div>
+            <button class="nav-btn" data-month-shift="1" aria-label="Próximo mês"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
 
- if(!onlineReady){
-  setTargetsMessage('Não foi possível iniciar o aplicativo. Verifique a conexão e tente novamente.');
-  return;
- }
+          <div class="cards">
+            <div class="card hero">
+              <div class="label">Saldo previsto</div>
+              <div class="value num money" id="kpiBalance">R$ 0,00</div>
+              <div class="hint">Entradas − despesas do mês (inclui pendentes)</div>
+            </div>
+            <div class="card"><div class="label"><span style="color:var(--green)">●</span> Entradas</div><div class="value num money v-green" id="kpiIncome">R$ 0,00</div><div class="hint" id="kpiIncomeHint">0 lançamentos</div></div>
+            <div class="card"><div class="label"><span style="color:var(--red)">●</span> Despesas</div><div class="value num money v-red" id="kpiExpense">R$ 0,00</div><div class="hint" id="kpiExpenseHint">0 lançamentos</div></div>
+            <div class="card"><div class="label"><span style="color:var(--amber)">●</span> Pendentes</div><div class="value num money v-amber" id="kpiPending">R$ 0,00</div><div class="hint" id="kpiPendingHint">0 contas a pagar</div></div>
+            <div class="card"><div class="label">Já pago no mês</div><div class="value num money" id="kpiPaid">R$ 0,00</div><div class="hint" id="kpiPaidHint">0 contas quitadas</div></div>
+            <div class="card"><div class="label">Disponível hoje</div><div class="value num money" id="kpiAvailableToday">R$ 0,00</div><div class="hint">Recebido − pago até agora</div></div>
+          </div>
 
- const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
- const profile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches?'mobile':'desktop';
- window.__appProfile=profile;
- window.__overviewProfile=profile;
- const styleVersion=encodeURIComponent(indexVersion);
+          <h2 class="section-title">Atalhos</h2>
+          <div class="shortcuts">
+            <button class="shortcut" data-open-new="out"><span class="ic red"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span>Nova despesa</span></button>
+            <button class="shortcut" data-open-new="in"><span class="ic green"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span>Nova entrada</span></button>
+            <button class="shortcut" id="shortcutSearch"><span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><span>Buscar lançamento</span></button>
+            <button class="shortcut" id="shortcutPdf"><span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h2"/></svg></span><span>Gerar PDF do mês</span></button>
+          </div>
 
- const loadStyle=(href,errorMsg)=>new Promise((resolve,reject)=>{
-  const link=document.createElement('link');
-  link.rel='stylesheet';
-  link.href=href;
-  link.onload=resolve;
-  link.onerror=()=>reject(new Error(errorMsg));
-  document.head.appendChild(link);
- });
+          <h2 class="section-title">Previsão de saldo</h2>
+          <div class="card">
+            <div class="cat-row"><span class="cat-name">Recebido</span><span></span><span class="cat-val num money" id="fcReceived">R$ 0,00</span></div>
+            <div class="cat-row"><span class="cat-name">Pago</span><span></span><span class="cat-val num money" id="fcPaid">R$ 0,00</span></div>
+            <div class="cat-row"><span class="cat-name">Disponível agora</span><span></span><span class="cat-val num money" id="fcAvailable">R$ 0,00</span></div>
+            <div class="cat-row"><span class="cat-name">Após quitar tudo</span><span></span><span class="cat-val num money" id="fcFinal">R$ 0,00</span></div>
+          </div>
 
- const loadScript=(src,errorMsg)=>new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  script.src=src;
-  script.onload=resolve;
-  script.onerror=()=>reject(new Error(errorMsg));
-  document.body.appendChild(script);
- });
+          <h2 class="section-title">Meta de despesas do mês</h2>
+          <div class="card">
+            <div class="form-grid">
+              <div class="two" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end">
+                <div class="field"><label for="budgetInput">Orçamento mensal (R$)</label><input id="budgetInput" type="text" inputmode="decimal" placeholder="Ex.: 5.000,00" /></div>
+                <button class="btn btn-primary" id="budgetSave" style="width:auto">Salvar meta</button>
+              </div>
+              <div class="progress" aria-hidden="true"><i id="budgetBar" style="width:0%"></i></div>
+              <p class="hint" id="budgetText" style="margin:0;color:var(--muted);font-weight:600;font-size:14px">Defina uma meta para acompanhar o uso do orçamento.</p>
+            </div>
+          </div>
 
- const fetchText=(url,errorMsg)=>fetch(url,{cache:'no-store'}).then(r=>{
-  if(!r.ok)throw new Error(errorMsg);
-  return r.text();
- });
+          <h2 class="section-title">Despesas pagas</h2>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><strong id="paidPercentLabel">0% pago</strong><span class="cat-val num money" id="paidPercentValues"></span></div>
+            <div class="progress" style="margin-top:10px"><i id="paidProgressBar" style="width:0%"></i></div>
+          </div>
 
- let loadStage='preparação dos módulos';
- try{
-  let release={};
-  try{
-   const versionResponse=await fetch('./version.json?v='+styleVersion,{cache:'no-store'});
-   if(versionResponse.ok){
-    const publishedRelease=await versionResponse.json();
-    if(publishedRelease&&typeof publishedRelease==='object')release=publishedRelease;
-   }
-  }catch(_){}
+          <h2 class="section-title">Entradas × despesas</h2>
+          <div class="card">
+            <div class="cat-row"><span class="cat-name">Entradas</span><div class="bar green"><i id="cmpIncomeBar" style="width:0%"></i></div><span class="cat-val num money" id="cmpIncomeVal">R$ 0,00</span></div>
+            <div class="cat-row"><span class="cat-name">Despesas</span><div class="bar red"><i id="cmpExpenseBar" style="width:0%"></i></div><span class="cat-val num money" id="cmpExpenseVal">R$ 0,00</span></div>
+            <p id="prevMonthCompare" style="margin:10px 0 0;color:var(--muted);font-weight:600;font-size:14px"></p>
+          </div>
 
-  const declaredProfileVersion=release[profile]||'';
-  const profileAssetVersion=encodeURIComponent(declaredProfileVersion||indexVersion);
-  const manualLightTheme=document.getElementById('manualLightTheme');
-  if(manualLightTheme)manualLightTheme.href='./'+profile+'/manual-light-theme.css?v='+profileAssetVersion;
+          <h2 class="section-title">Indicadores</h2>
+          <div class="cards">
+            <div class="card"><div class="label">Despesas</div><div class="value num" id="indExpenses">0</div></div>
+            <div class="card"><div class="label">Pendentes</div><div class="value num" id="indPending">0</div></div>
+            <div class="card"><div class="label">Importantes</div><div class="value num" id="indStar">0</div></div>
+            <div class="card"><div class="label">Entradas</div><div class="value num" id="indIncome">0</div></div>
+          </div>
 
-  const profileStyles=profile==='mobile'
-   ? [
-      loadStyle('./mobile/appearance-mobile.css?v='+profileAssetVersion,'Não foi possível carregar os estilos do perfil mobile.'),
-      loadStyle('./mobile/mobile-navigation.css?v='+profileAssetVersion,'Não foi possível carregar a navegação mobile.')
-     ]
-   : [
-      loadStyle('./desktop/appearance-desktop.css?v='+profileAssetVersion,'Não foi possível carregar os estilos desktop.'),
-      loadStyle('./desktop/navigation/navegacao-desktop.css?v='+profileAssetVersion,'Não foi possível carregar a navegação desktop.')
-     ];
-  await Promise.all(profileStyles);
-  if(profile==='desktop'){
-   const font=document.createElement('link');
-   font.rel='stylesheet';
-   font.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
-   document.head.appendChild(font);
-   try{
-    await loadScript('https://unpkg.com/lucide@latest','Não foi possível carregar os ícones do cabeçalho desktop.');
-   }catch(error){console.error(error);}
-   try{
-    await loadScript('https://cdn.tailwindcss.com','Não foi possível carregar o Tailwind do cabeçalho desktop.');
-    await loadScript('./desktop/header/tailwind.config.js?v='+profileAssetVersion,'Não foi possível carregar a configuração visual do cabeçalho.');
-   }catch(error){console.error(error);}
-  }
-  let profileHtml='';
-  let desktopHeaderHtml='',desktopOverviewHtml='';
-  let desktopSettingsHtml='',desktopIncomeHtml='',desktopExpensesHtml='',desktopEntryHtml='';
-  if(profile==='mobile'){
-   profileHtml=await fetchText('./mobile/overview-mobile.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar a estrutura mobile.');
-  }else{
-   [desktopHeaderHtml,desktopOverviewHtml,desktopSettingsHtml,desktopIncomeHtml,desktopExpensesHtml,desktopEntryHtml]=await Promise.all([
-    fetchText('./desktop/header/cabecalho-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o cabeçalho desktop.'),
-    fetchText('./desktop/screens/overview/inicio-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar a tela Início desktop.'),
-    fetchText('./desktop/screens/settings/configuracoes-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar Configurações desktop.'),
-    fetchText('./desktop/screens/income/entradas-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar Entradas desktop.'),
-    fetchText('./desktop/screens/expenses/despesas-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar Despesas desktop.'),
-    fetchText('./desktop/forms/lancamento-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o formulário desktop.')
-   ]);
-  }
-  const navigationHtml=profile==='desktop'
-   ? await fetchText('./desktop/navigation/navegacao-desktop.html?v='+encodeURIComponent(declaredProfileVersion||indexVersion),'Não foi possível carregar o menu lateral desktop.')
-   : '';
-  const versionSource=profile==='mobile'?profileHtml:desktopSettingsHtml;
-  const overviewVersion=versionSource.match(/<!--\s*overview-version:\s*([0-9.]+)\s*-->/i)?.[1]||'';
-  const profileVersion=declaredProfileVersion||overviewVersion||indexVersion;
-  window.__overviewVersion=profileVersion;
-  const verParam=encodeURIComponent(profileVersion);
+          <h2 class="section-title">Maiores gastos — Top 5</h2>
+          <div class="list-card" id="top5List"></div>
 
-  let mobileScreens=null;
-  if(profile==='mobile'){
-   const [
-    updatesHtml,overviewHtml,incomeHtml,expensesHtml,settingsHtml,
-    testHtml,personalizationHtml,weeklyReportHtml
-   ]=await Promise.all([
-    fetchText('./mobile/screens/updates/atualizacoes-mobile.html?v='+verParam,'Não foi possível carregar a tela Atualizações mobile.'),
-    fetchText('./mobile/screens/overview/inicio-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: overview.'),
-    fetchText('./mobile/screens/income/entradas-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: income.'),
-    fetchText('./mobile/screens/expenses/despesas-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: expenses.'),
-    fetchText('./mobile/screens/settings/configuracoes-mobile.html?v='+verParam,'Não foi possível carregar a tela mobile: settings.'),
-    fetchText('./mobile/screens/test/teste-mobile.html?v='+verParam,'Não foi possível carregar a tela Teste mobile.'),
-    fetchText('./mobile/screens/settings/personalizacao-mobile.html?v='+verParam,'Não foi possível carregar Personalização mobile.'),
-    fetchText('./mobile/screens/settings/relatorio-semanal-mobile.html?v='+verParam,'Não foi possível carregar Relatório semanal mobile.')
-   ]);
-   mobileScreens={updatesHtml,overviewHtml,incomeHtml,expensesHtml,settingsHtml,testHtml,personalizationHtml,weeklyReportHtml};
-  }
+          <h2 class="section-title">Últimos lançamentos</h2>
+          <div class="list-card" id="recentList"></div>
 
-  loadStage='montagem dos fragmentos HTML';
-  const profileTemplate=document.createElement('template');
-  profileTemplate.innerHTML=profileHtml;
+          <h2 class="section-title">Despesas por categoria</h2>
+          <div class="card" style="padding:8px 16px" id="catBreakdown"></div>
 
-  let navigationFragment=profileTemplate.content.querySelector('[data-navigation-profile]');
-  if(profile==='desktop'){
-   const navigationTemplate=document.createElement('template');
-   navigationTemplate.innerHTML=navigationHtml;
-   navigationFragment=navigationTemplate.content.querySelector('[data-navigation-profile]');
-  }
-  let headerFragment;
-  if(profile==='desktop'){
-   const headerTemplate=document.createElement('template');
-   headerTemplate.innerHTML=desktopHeaderHtml;
-   headerFragment=headerTemplate.content.querySelector('[data-header-profile]');
-  }else{
-   headerFragment=profileTemplate.content.querySelector('[data-header-profile]');
-  }
-  let entryFragment=profileTemplate.content.querySelector('[data-entry-profile]');
-  const paymentScannerFragment=profileTemplate.content.querySelector('[data-payment-scanner-profile]');
-  const settingsTarget=document.getElementById('settingsProfile');
-  const [overview,income,transactions]=targets;
+          <h2 class="section-title">Evolução — últimos 6 meses</h2>
+          <div class="card">
+            <div class="evol" id="evolChart"></div>
+            <p style="margin:8px 0 0;font-size:12.5px;color:var(--muted);font-weight:600"><span style="color:var(--green)">●</span> Entradas &nbsp; <span style="color:var(--red)">●</span> Despesas</p>
+          </div>
+        </section>
 
-  let overviewFragment,incomeFragment,settingsFragment,transactionsFragment;
-  if(profile==='mobile'){
-   const toFrag=(html)=>{const t=document.createElement('template');t.innerHTML=html;return t.content;};
-   overviewFragment=toFrag(mobileScreens.overviewHtml).querySelector('[data-overview]');
-   incomeFragment=toFrag(mobileScreens.incomeHtml).querySelector('[data-income-profile]');
-   transactionsFragment=toFrag(mobileScreens.expensesHtml).querySelector('[data-transactions-profile]');
-   settingsFragment=toFrag(mobileScreens.settingsHtml).querySelector('[data-settings-profile]');
-  }else{
-   const overviewTemplate=document.createElement('template');
-   overviewTemplate.innerHTML=desktopOverviewHtml;
-   overviewFragment=overviewTemplate.content.querySelector('[data-overview]');
-   const settingsTemplate=document.createElement('template');
-   settingsTemplate.innerHTML=desktopSettingsHtml;
-   settingsFragment=settingsTemplate.content.querySelector('[data-settings-profile]');
-   const settingsIconLibrary=settingsTemplate.content.querySelector('svg[aria-hidden="true"]');
-   const settingsDetailHeaderTemplate=settingsTemplate.content.querySelector('#tpl-detail-header');
-   if(!settingsFragment||!settingsIconLibrary||!settingsDetailHeaderTemplate){
-    throw new Error('O shell de Configurações desktop está incompleto: biblioteca de ícones, template de cabeçalho ou área de telas ausente.');
-   }
-   // A biblioteca e o template ficam fora de data-settings-profile; preserve-os no documento.
-   document.body.prepend(settingsIconLibrary.cloneNode(true),settingsDetailHeaderTemplate.cloneNode(true));
-   const incomeTemplate=document.createElement('template');
-   incomeTemplate.innerHTML=desktopIncomeHtml;
-   incomeFragment=incomeTemplate.content.querySelector('[data-income-profile]');
-   const expensesTemplate=document.createElement('template');
-   expensesTemplate.innerHTML=desktopExpensesHtml;
-   transactionsFragment=expensesTemplate.content.querySelector('[data-transactions-profile]');
-   const entryTemplate=document.createElement('template');
-   entryTemplate.innerHTML=desktopEntryHtml;
-   entryFragment=entryTemplate.content.querySelector('[data-entry-profile]');
+        <!-- LANÇAMENTOS -->
+        <section class="view" id="view-lancamentos">
+          <div class="page-head"><h1>Lançamentos</h1><p>Toque num lançamento para editar, excluir ou marcar como pago.</p></div>
+          <div class="monthbar">
+            <button class="nav-btn" data-month-shift="-1" aria-label="Mês anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <div class="month-name"><span class="monthNameLabel">Dezembro</span><small class="monthYearLabel">2026</small></div>
+            <button class="nav-btn" data-month-shift="1" aria-label="Próximo mês"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+          <div class="search-wrap">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input class="search-input" id="searchInput" type="search" placeholder="Buscar por descrição, categoria ou valor…" autocomplete="off" aria-label="Buscar lançamentos" />
+          </div>
+          <div class="chips" role="group" aria-label="Filtrar lançamentos">
+            <button class="chip active" data-filter="all">Todos</button>
+            <button class="chip" data-filter="in">Entradas</button>
+            <button class="chip" data-filter="out">Despesas</button>
+            <button class="chip" data-filter="pend">Pendentes</button>
+            <button class="chip" data-filter="star">Importantes</button>
+          </div>
+          <button class="btn btn-ghost no-print" id="advToggle" style="margin-bottom:12px">Filtros avançados <span class="badge" id="advCount" style="display:none">0</span></button>
+          <div class="adv-panel" id="advPanel" hidden>
+            <h3>Filtros avançados</h3>
+            <div class="adv-grid">
+              <div class="field"><label for="advNature">Natureza</label><select id="advNature"><option value="">Todas</option><option value="fixa">Fixa</option><option value="variavel">Variável</option></select></div>
+              <div class="field"><label for="advMax">Valor máximo (R$)</label><input id="advMax" type="range" min="30" max="10000" step="10" value="10000" style="min-height:32px" /><div style="font-weight:700;font-size:14px">Até <span id="advMaxLabel" class="num">R$ 10.000,00</span> <label style="display:inline;font-weight:600"><input type="checkbox" id="advMaxOn" style="min-height:0" /> aplicar</label></div></div>
+            </div>
+            <div class="field" style="margin-top:14px"><label>Categorias</label><div class="check-grid" id="advCats"></div></div>
+            <div class="toggle-row"><div class="set-main"><div class="set-name">Somente importantes</div></div><label class="switch"><input type="checkbox" id="advStarOnly" /><span class="track"></span></label></div>
+            <div class="btn-row" style="margin-top:14px"><button class="btn btn-ghost" id="advClear">Limpar filtros</button><button class="btn btn-primary" id="advApply">Aplicar</button></div>
+            <p id="filterSummary" style="margin:12px 0 0;font-weight:700;color:var(--muted);font-size:14px"></p>
+          </div>
+          <p id="visibleCount" style="font-weight:700;color:var(--muted);font-size:14px;margin:0 0 10px"></p>
+          <div class="list-card" id="fullList"></div>
+        </section>
 
-   const desktopSettingsScreens=[
-    ['./desktop/screens/settings/inicio-configuracoes-desktop.html','settingsHome'],
-    ['./desktop/screens/settings/atualizacoes/atualizacoes-desktop.html','settingsUpdates'],
-    ['./desktop/screens/settings/personalizacao/personalizacao-desktop.html','settingsPersonalization'],
-    ['./desktop/screens/settings/relatorio-semanal/relatorio-semanal-desktop.html','settingsWeeklyReport'],
-    ['./desktop/screens/settings/conta-google/conta-google-desktop.html','settingsGoogleAccount'],
-    ['./desktop/screens/settings/dados-seguranca/dados-seguranca-desktop.html','settingsData'],
-    ['./desktop/screens/settings/sobre/sobre-desktop.html','settingsAbout'],
-    ['./desktop/screens/settings/modo-desenvolvedor/modo-desenvolvedor-desktop.html','settingsDeveloper'],
-    ['./desktop/screens/settings/conexao-planilha/conexao-planilha-desktop.html','settingsConnection']
-   ];
-   const desktopSettingsScreenHtmls=await Promise.all(desktopSettingsScreens.map(([path])=>
-    fetchText(path+'?v='+verParam,'Não foi possível carregar uma tela das Configurações desktop.')
-   ));
-   desktopSettingsScreenHtmls.forEach((html,index)=>{
-    const screenTemplate=document.createElement('template');
-    screenTemplate.innerHTML=html;
-    const screen=screenTemplate.content.querySelector('#'+desktopSettingsScreens[index][1]);
-    if(!screen)throw new Error('Módulo de Configurações inválido: '+desktopSettingsScreens[index][1]);
-    settingsFragment.appendChild(screen);
-   });
-  }
+        <!-- ENTRADAS -->
+        <section class="view" id="view-entradas">
+          <div class="page-head"><h1>Entradas</h1><p>Tudo que entra no mês: recebido e a receber.</p></div>
+          <div class="monthbar">
+            <button class="nav-btn" data-month-shift="-1" aria-label="Mês anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <div class="month-name"><span class="monthNameLabel">Dezembro</span><small class="monthYearLabel">2026</small></div>
+            <button class="nav-btn" data-month-shift="1" aria-label="Próximo mês"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+          <div class="cards">
+            <div class="card"><div class="label">Recebidas</div><div class="value num money v-green" id="incReceived">R$ 0,00</div><div class="hint" id="incReceivedHint">0 entradas</div></div>
+            <div class="card"><div class="label">A receber</div><div class="value num money v-amber" id="incPending">R$ 0,00</div><div class="hint" id="incPendingHint">0 entradas</div></div>
+            <div class="card"><div class="label">Total do mês</div><div class="value num money" id="incTotal">R$ 0,00</div></div>
+            <div class="card"><div class="label">Previsão disponível</div><div class="value num money" id="incForecast">R$ 0,00</div><div class="hint">Recebido − despesas pagas</div></div>
+          </div>
+          <div class="search-wrap" style="margin-top:18px">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input class="search-input" id="incomeSearch" type="search" placeholder="Buscar entrada…" autocomplete="off" aria-label="Buscar entradas" />
+          </div>
+          <div class="chips" role="group" aria-label="Filtrar entradas">
+            <button class="chip active" data-ifilter="all">Todas</button>
+            <button class="chip" data-ifilter="pend">A receber</button>
+            <button class="chip" data-ifilter="paid">Recebidas</button>
+          </div>
+          <button class="btn btn-primary" data-open-new="in" style="margin-bottom:14px">+ Nova entrada</button>
+          <div class="list-card" id="incomeList"></div>
+        </section>
 
-  loadStage='validação das estruturas das telas';
-  if(profile==='mobile'&&settingsFragment){
-   const extraScreens=[
-    [mobileScreens.updatesHtml,'#settingsUpdates','O módulo Atualizações mobile está incompleto.'],
-    [mobileScreens.testHtml,'#settingsTest','O módulo Teste mobile está incompleto.'],
-    [mobileScreens.personalizationHtml,'#settingsPersonalization','O módulo Personalização mobile está incompleto.'],
-    [mobileScreens.weeklyReportHtml,'#settingsWeeklyReport','O módulo Relatório semanal mobile está incompleto.']
-   ];
-   for(const [html,selector,errMsg] of extraScreens){
-    const t=document.createElement('template');
-    t.innerHTML=html;
-    const el=t.content.querySelector(selector);
-    if(!el)throw new Error(errMsg);
-    settingsFragment.appendChild(el);
-   }
-  }
+        <!-- AJUSTES -->
+        <section class="view" id="view-ajustes">
+          <div class="page-head"><h1>Ajustes</h1><p>Preferências, conexão e dados do app.</p></div>
+          <div style="height:10px"></div>
 
-  if(!navigationFragment||!headerFragment||!overviewFragment||!incomeFragment||!settingsFragment||!transactionsFragment||!entryFragment||(profile==='mobile'&&!paymentScannerFragment)||(profile==='desktop'&&paymentScannerFragment)||!settingsTarget||!transactions){
-   throw new Error('A estrutura das telas do perfil está incompleta.');
-  }
+          <h3 class="set-group-title">Conexão</h3>
+          <div class="list-card">
+            <button class="set-row" id="syncRow"><div class="set-main"><div class="set-name">Atualizar e sincronizar</div><div class="set-desc" id="lastSyncText">Ainda não sincronizado</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--petrol);flex:none"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+            <div class="set-row"><div class="set-main"><div class="set-name">Funcionar offline</div><div class="set-desc">Lançamentos ficam salvos no aparelho e sincronizam depois</div></div><span class="badge paid">Ativo</span></div>
+            <div style="padding:16px;border-top:1px solid var(--line)">
+              <div class="field"><label for="apiUrl">URL do Google Apps Script</label><input id="apiUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" /><p style="margin:8px 0;font-size:13px;color:var(--muted);font-weight:600" id="connectionMessage">É por essa URL que o app fala com a sua planilha — o mesmo endereço da main.</p></div>
+              <div class="btn-row"><button class="btn btn-ghost" id="apiTestBtn">Testar conexão</button><button class="btn btn-primary" id="connectBtn">Salvar URL</button></div>
+            </div>
+          </div>
 
-  loadStage='inserção da navegação e das telas';
-  document.body.insertAdjacentHTML('afterbegin',navigationFragment.innerHTML);
-  overview.innerHTML=overviewFragment.outerHTML;
-  // Preserva o wrapper [data-header-profile] e seus metadados ao inserir o cabeçalho local.
-  // O wrapper é consultado pelo verificador de atualizações e não pode ser descartado.
-  const appShell=document.querySelector('main.shell');
-  if(!appShell)throw new Error('Container principal do aplicativo não encontrado.');
-  const localHeader=headerFragment.cloneNode(true);
-  if(profile==='mobile'){
-   const stickyShell=overview.querySelector('.overview-sticky-shell');
-   if(!stickyShell)throw new Error('Wrapper do cabeçalho mobile não encontrado.');
-   stickyShell.prepend(localHeader);
-  }else{
-   // No Desktop, o cabeçalho pertence ao shell global e permanece visível em todas as abas.
-   appShell.prepend(localHeader);
-  }
-  income.innerHTML=incomeFragment.innerHTML;
+          <h3 class="set-group-title">Categorias</h3>
+          <div class="list-card">
+            <div style="padding:16px">
+              <p style="margin:0 0 12px;color:var(--muted);font-weight:600;font-size:14px">Gestão de categorias de despesa — as 14 da main mais “Sem categoria”. Renomear ou excluir atualiza os lançamentos afetados em todos os meses; ao excluir, eles vão para “Sem categoria”.</p>
+              <div id="catManageList"></div>
+              <div class="two" style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px">
+                <div class="field"><label for="newCatInput">Nova categoria</label><input id="newCatInput" type="text" placeholder="Nome da categoria" maxlength="30" /></div>
+                <button class="btn btn-primary" id="addCatBtn" style="width:auto;align-self:end">Adicionar</button>
+              </div>
+            </div>
+          </div>
 
-  const profileTransactions=transactionsFragment.querySelector('#transactions');
-  if(!profileTransactions)throw new Error('A tela de Despesas do perfil está incompleta.');
-  transactions.innerHTML=profileTransactions.innerHTML;
+          <h3 class="set-group-title">Personalização</h3>
+          <div class="list-card">
+            <div style="padding:16px">
+              <div class="field"><label>Tema</label><div class="seg-3" role="group" aria-label="Tema"><button data-theme-set="auto" class="on">Automático</button><button data-theme-set="light">Sempre clara</button><button data-theme-set="dark">Sempre escura</button></div></div>
+              <div class="field" style="margin-top:14px"><label for="screenFontSetting">Tamanho da fonte</label><select id="screenFontSetting"><option value="small">Pequeno</option><option value="normal" selected>Padrão</option><option value="large">Grande</option><option value="xlarge">Muito grande</option></select></div>
+              <div class="field" style="margin-top:14px"><label for="screenDensitySetting">Tamanho da interface</label><select id="screenDensitySetting"><option value="normal" selected>Padrão</option><option value="compact">Compacta</option></select></div>
+            </div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Texto em negrito</div></div><label class="switch"><input type="checkbox" id="screenBoldSetting" /><span class="track"></span></label></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Alto contraste</div></div><label class="switch"><input type="checkbox" id="screenContrastSetting" /><span class="track"></span></label></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Reduzir animações</div></div><label class="switch"><input type="checkbox" id="screenMotionSetting" /><span class="track"></span></label></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Ocultar valores ao abrir</div><div class="set-desc">Começa com os saldos escondidos, no olhinho do cabeçalho</div></div><label class="switch"><input type="checkbox" id="privacyStartupSetting" /><span class="track"></span></label></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Resumo de pendências ao abrir</div></div><label class="switch"><input type="checkbox" id="pendingReminderSetting" checked /><span class="track"></span></label></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Notificações de atualização</div><div class="set-desc">Indisponíveis no modo online atual</div></div><span class="badge">Indisponível</span></div>
+          </div>
 
-  settingsTarget.replaceWith(...settingsFragment.childNodes);
-  console.info('[Diagnóstico Configurações] Montagem concluída', {
-   profile,
-   settingsConnection: !!document.getElementById('settingsConnection'),
-   settingsViews: document.querySelectorAll('main.shell > .view[id^="settings"]').length,
-   settingsConnectionParent: document.getElementById('settingsConnection')?.parentElement?.tagName || null
-  });
-  if(profile==='desktop'){
-   const detailHeaderTemplate=document.getElementById('tpl-detail-header');
-   if(detailHeaderTemplate){
-    document.querySelectorAll('[data-tpl-header]').forEach(slot=>{
-     slot.appendChild(detailHeaderTemplate.content.cloneNode(true));
-    });
-   }
-   document.querySelectorAll('[data-app-version]').forEach(el=>{el.textContent='v'+profileVersion;});
-   const devGroup=document.getElementById('devGroup');
-   const revealDeveloper=()=>{if(devGroup)devGroup.hidden=false;};
-   if(new URLSearchParams(location.search).get('dev')==='1')revealDeveloper();
-   let versionClicks=0,versionClickTimer=null;
-   document.querySelectorAll('[data-app-version]').forEach(el=>{
-    el.addEventListener('click',()=>{
-     versionClicks++;
-     clearTimeout(versionClickTimer);
-     versionClickTimer=setTimeout(()=>{versionClicks=0;},800);
-     if(versionClicks>=7){revealDeveloper();versionClicks=0;}
-    });
-   });
-  }
-  document.body.insertAdjacentHTML('beforeend',entryFragment.innerHTML);
-  if(paymentScannerFragment)document.body.insertAdjacentHTML('beforeend',paymentScannerFragment.innerHTML);
+          <h3 class="set-group-title">Conta</h3>
+          <div class="list-card">
+            <div class="set-row"><div class="set-main"><div class="set-name" id="googleAccountName">Conta Google</div><div class="set-desc" id="googleAccountStatus">Só identificação — sem acesso a Drive ou planilhas</div></div><div><div id="googleSignInButton"></div><button class="btn btn-ghost" id="googleAccountSignOut" type="button" hidden style="width:auto;min-height:40px;padding:0 14px">Sair</button></div></div>
+          </div>
 
-  loadStage='carregamento dos estilos';
-  await loadStyle((profile==='desktop'?'./desktop/overview-desktop.css':'./mobile/overview-mobile.css')+'?v='+verParam,'Não foi possível carregar o estilo do perfil.');
-  if(profile==='desktop'){
-   await Promise.all([
-    loadStyle('./desktop/header/cabecalho-desktop.css?v='+verParam,'Não foi possível carregar os estilos do cabeçalho desktop.'),
-    loadStyle('./desktop/screens/overview/inicio-desktop.css?v='+verParam,'Não foi possível carregar os estilos da tela Início desktop.'),
-    ...[
-     'atualizacoes','conexao-planilha','personalizacao','relatorio-semanal',
-     'conta-google','dados-seguranca','sobre','modo-desenvolvedor'
-    ].map(screen=>loadStyle('./desktop/screens/settings/'+screen+'/'+screen+'-desktop.css?v='+verParam,'Não foi possível carregar os estilos de Configurações: '+screen+'.'))
-   ]);
-  }
-  if(profile==='mobile'){
-   await Promise.all([
-    loadStyle('./mobile/screens/overview/inicio-mobile.css?v='+verParam,'Não foi possível carregar os estilos da Visão geral mobile.'),
-    loadStyle('./mobile/screens/expenses/despesas-mobile.css?v='+verParam,'Não foi possível carregar os estilos de Despesas mobile.'),
-    loadStyle('./mobile/screens/income/entradas-mobile.css?v='+verParam,'Não foi possível carregar os estilos de Entradas mobile.')
-   ]);
-  }
+          <h3 class="set-group-title">Automação</h3>
+          <div class="list-card">
+            <div style="padding:16px">
+              <div class="set-name" style="margin-bottom:4px">Relatório semanal por e-mail</div>
+              <p style="margin:0 0 12px;color:var(--muted);font-weight:600;font-size:13.5px">Serviço de e-mail não conectado — por enquanto só a configuração fica salva, como na main.</p>
+              <div class="form-grid">
+                <div class="field"><label for="weeklyReportEmail">E-mail</label><input id="weeklyReportEmail" type="email" placeholder="voce@exemplo.com" /></div>
+                <div class="two">
+                  <div class="field"><label for="weeklyReportDay">Dia</label><select id="weeklyReportDay"><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option><option value="0">Domingo</option></select></div>
+                  <div class="field"><label for="weeklyReportPeriod">Período</label><select id="weeklyReportPeriod"><option value="previous_week">Semana anterior</option><option value="current_month">Mês atual</option></select></div>
+                </div>
+                <div class="toggle-row"><div class="set-main"><div class="set-name">Relatório ativo</div><div class="set-desc">Envio pelo serviço configurado</div></div><label class="switch"><input type="checkbox" id="weeklyReportEnabled" /><span class="track"></span></label></div>
+                <div class="field"><label for="weeklyReportTime">Horário</label><input id="weeklyReportTime" type="time" value="20:00" /></div><button class="btn btn-primary" id="weeklyReportSave">Salvar configuração</button><button class="btn btn-ghost" id="weeklyReportRemove" type="button">Remover configuração</button><p id="weeklyReportHistory" style="color:var(--muted);font-weight:600;font-size:13px"></p>
+              </div>
+            </div>
+          </div>
 
-  if(profile==='mobile'){
-   await Promise.all([
-    loadStyle('./mobile/screens/updates/atualizacoes-mobile.css?v='+verParam,'Não foi possível carregar o estilo de Atualizações.'),
-    loadStyle('./mobile/screens/settings/personalizacao-mobile.css?v='+verParam,'Não foi possível carregar os estilos de Personalização.'),
-    loadStyle('./mobile/screens/settings/relatorio-semanal-mobile.css?v='+verParam,'Não foi possível carregar os estilos do Relatório semanal.'),
-    loadStyle('./mobile/screens/test/teste-mobile.css?v='+verParam,'Não foi possível carregar o estilo da tela Teste.')
-   ]);
-   const testFont=document.createElement('link');
-   testFont.rel='stylesheet';
-   testFont.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
-   document.head.appendChild(testFont);
-  }
+          <h3 class="set-group-title">Dados</h3>
+          <div class="list-card">
+            <button class="set-row" id="exportCsvBtn"><div class="set-main"><div class="set-name">Exportar CSV</div><div class="set-desc">Lançamentos do mês selecionado</div></div></button>
+            <button class="set-row" id="backupJsonBtn"><div class="set-main"><div class="set-name">Backup JSON</div><div class="set-desc">Lançamentos do mês selecionado</div></div></button>
+            <button class="set-row" id="exportMonthPdfBtn"><div class="set-main"><div class="set-name">Gerar PDF do mês</div><div class="set-desc">Relatório com entradas, despesas e pendências</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
 
-  // Mantém o tema claro manual após todas as folhas do perfil, para que seus tokens e ajustes prevaleçam na cascata.
-  if(manualLightTheme)document.head.appendChild(manualLightTheme);
-  await loadStyle('./redesign.css?v='+styleVersion,'Não foi possível carregar o novo layout.');
+          <h3 class="set-group-title">Aplicativo</h3>
+          <div class="list-card">
+            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.0</span></div></div></div>
+            <button class="set-row" id="manualUpdateCheck"><div class="set-main"><div class="set-name">Atualizações</div><div class="set-desc" id="updateDesc">Toque para verificar</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+        </section>
+      </div>
+    </div>
 
-  loadStage='carregamento do núcleo e serviço de dados';
-  for(const [src,errorMsg] of [
-   ['./core.js?v='+styleVersion,'Não foi possível carregar o núcleo do aplicativo.'],
-  ])await loadScript(src,errorMsg);
+    <button class="fab" id="fabBtn" aria-label="Novo lançamento"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <nav class="bottomnav" aria-label="Navegação principal">
+      <button class="active" data-nav="inicio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</button>
+      <button data-nav="lancamentos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/></svg>Lançamentos</button>
+      <button data-nav="entradas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>Entradas</button>
+      <button data-nav="ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Ajustes</button>
+    </nav>
 
-  await loadScript('./data-service.js?v='+styleVersion,'Não foi possível carregar o serviço de dados.');
+    <!-- MODAL LANÇAMENTO -->
+    <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet">
+        <div style="display:flex;align-items:flex-start">
+          <div><h2 id="sheetTitle">Novo lançamento</h2><p class="sub" id="sheetSub">Mesmos campos do app atual.</p></div>
+          <button class="icon-btn close-x" id="closeSheet" aria-label="Fechar" style="color:var(--muted)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="seg" id="typeSeg" role="group" aria-label="Tipo do lançamento"><button type="button" data-type="Gasto" class="on-out">Despesa</button><button type="button" data-type="Entrada">Entrada</button></div>
+        <form class="form-grid" id="entryForm">
+          <div class="two">
+            <div class="field"><label for="amount">Valor (R$)</label><input id="amount" type="text" inputmode="decimal" placeholder="0,00" required /></div>
+            <div class="field"><label for="fMonth" id="fMonthLabel">Mês</label><input id="fMonth" type="month" value="2026-12" /></div>
+          </div>
+          <div class="field">
+            <label for="description">Descrição</label>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:8px">
+              <input id="description" type="text" placeholder="Ex.: Conta de luz, mercado do mês…" maxlength="90" required />
+              <button type="button" class="btn btn-ghost" id="voiceBtn" style="width:auto;padding:0 14px" aria-label="Entrada por voz" title="Falar a descrição">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+                Voz
+              </button>
+            </div>
+            <p id="inferHint" style="margin:6px 0 0;font-size:12.5px;color:var(--petrol);font-weight:700" hidden></p>
+          </div>
+          <div class="two" id="expenseOnlyFields">
+            <div class="field" id="natureCell"><label>Natureza</label><div class="seg" id="natureSeg"><button type="button" data-nature="Fixa">Fixa</button><button type="button" data-nature="Variável">Variável</button></div></div>
+            <div class="field" id="categoryCell"><label for="expenseCategory">Categoria</label><select id="expenseCategory"></select></div>
+          </div>
 
+          <div class="pay-panel" id="paymentPanel">
+            <h3>Código para pagamento</h3>
+            <p>Cole ou digite o código Pix ou do boleto. Ele fica salvo neste lançamento.</p>
+            <div class="field"><label for="paymentCodeInput">Código Pix / boleto</label><textarea id="paymentCodeInput" placeholder="Cole o código aqui…"></textarea></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+              <span class="badge" id="paymentCodeKind">Sem código</span>
+              <button type="button" class="btn btn-ghost" id="scanPaymentBtn" style="width:auto;min-height:40px;padding:0 14px">Escanear câmera</button>
+              <button type="button" class="btn btn-ghost" id="copyPaymentBtn" style="width:auto;min-height:40px;padding:0 14px">Copiar</button>
+              <button type="button" class="btn btn-ghost" id="clearPaymentBtn" style="width:auto;min-height:40px;padding:0 14px">Limpar</button>
+            </div>
+            <p id="paymentCodeHelp" style="margin:10px 0 0;font-size:13px;color:var(--muted);font-weight:600">Escaneie o QR Code Pix ou o código de barras do boleto. O código fica salvo nesta conta.</p><p id="paymentCodeStatus" role="status" style="margin:6px 0 0;font-size:13px;font-weight:700;color:var(--petrol)"></p><p id="payParsedHint" style="margin:10px 0 0;font-size:13px;font-weight:700;color:var(--petrol)" hidden></p>
+          </div>
 
-  if(profile==='mobile'){
-   await Promise.all([
-    loadScript('./mobile/screens/updates/atualizacoes-mobile.js?v='+verParam,'Não foi possível iniciar a tela Atualizações.'),
-    loadScript('./mobile/screens/test/teste-mobile.js?v='+verParam,'Não foi possível iniciar a tela Teste.')
-   ]);
-  }
+          <div>
+            <div class="toggle-row"><div class="set-main"><div class="set-name">Importante</div><div class="set-desc">Destaca o lançamento na lista</div></div><label class="switch"><input type="checkbox" id="importantFlag" /><span class="track"></span></label></div>
+            <div class="toggle-row" id="paidOnCreateWrap"><div class="set-main"><div class="set-name">Já paga</div><div class="set-desc">Marcar como quitada agora</div></div><label class="switch"><input type="checkbox" id="paidOnCreate" /><span class="track"></span></label></div>
+            <div id="recurFields"><div id="recurrenceFields">
+              <div class="toggle-row"><div class="set-main"><div class="set-name">Repetir mensalmente</div><div class="set-desc">Cria o mesmo lançamento nos próximos meses</div></div><label class="switch"><input type="checkbox" id="repeatMonthly" /><span class="track"></span></label></div>
+              <div class="field" id="recurrenceUntilWrap" hidden style="margin-top:10px"><label for="repeatUntil">Repetir até</label><input id="repeatUntil" type="month" /></div>
+              <p id="monthlyRecurrenceNote" hidden style="color:var(--muted);font-weight:600;font-size:13px">Cria as ocorrências futuras até o mês escolhido.</p><div class="toggle-row" id="installmentOptionWrap"><div class="set-main"><div class="set-name">Parcelas progressivas</div><div class="set-desc">Cadastra a primeira parcela e pergunta antes de adicionar cada mês seguinte</div></div><label class="switch"><input type="checkbox" id="deferredInstallments" /><span class="track"></span></label></div>
+              <p id="installmentNote" hidden style="color:var(--muted);font-weight:600;font-size:13px">O mês selecionado será a primeira parcela.</p><div class="field" id="installmentCountWrap" hidden style="margin-top:10px"><label for="installmentCount">Número de parcelas (2–36)</label><input id="installmentCount" type="number" min="2" max="36" value="3" /></div>
+            </div>
+          </div>
 
-  loadStage='carregamento do núcleo de comunicação';
-  await loadScript('./bridge.js?v='+styleVersion,'Não foi possível carregar o núcleo de comunicação.');
+          </div><div id="editExtra" hidden>
+            <div class="toggle-row"><div class="set-main"><div class="set-name">Pago / recebido</div><div class="set-desc" id="paidAtText">Alterne para quitar ou reabrir</div></div><label class="switch"><input type="checkbox" id="fPaidEdit" /><span class="track"></span></label></div>
+            <button type="button" class="btn btn-danger" id="deleteBtn" style="margin-top:12px">Excluir lançamento</button>
+            <p id="deletePendingNote" hidden style="margin:10px 0 0;font-weight:700;color:var(--red)"></p>
+          </div>
 
-  loadStage='inicialização da interface do perfil';
-  const profileUiScript=profile==='mobile'?'./mobile/mobile-ui.js?v='+profileAssetVersion:'./desktop/desktop-ui.js?v='+profileAssetVersion;
-  await loadScript(profileUiScript,'Não foi possível carregar a interface específica do perfil.');
-  if(profile==='desktop')await loadScript('./desktop/forms/lancamento-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o formulário desktop.');
-  if(profile==='mobile')await loadScript('./mobile/forms/lancamento-mobile.js?v='+profileAssetVersion,'Não foi possível iniciar o formulário mobile.');
-  if(profile==='desktop')await loadScript('./desktop/screens/overview/inicio-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar os componentes da tela Início desktop.');
-  if(profile==='desktop')await loadScript('./desktop/navigation/navegacao-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o menu lateral desktop.');
-  if(profile==='mobile')await loadScript('./mobile/payment-scanner.js?v='+profileAssetVersion,'Não foi possível carregar o scanner de pagamentos mobile.');
+          <div class="sheet-actions">
+            <button type="button" class="btn btn-ghost" id="cancelBtn" style="width:auto">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="saveBtn">Salvar lançamento</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
-  await loadScript('./redesign.js?v='+styleVersion,'Não foi possível carregar voz e categorias do novo layout.');
-  loadStage='inicialização do aplicativo';
-  const app=document.createElement('script');
-  app.src='./app.js?v='+styleVersion;
-  app.onerror=()=>{setTargetsMessage('Não foi possível iniciar o aplicativo. Atualize a página.');const startup=document.getElementById('appStartup');if(startup){startup.querySelector('span').textContent='Não foi possível iniciar. Atualize a página.';startup.querySelector('.startup-spinner')?.remove();}};
-  app.onload=()=>{const startup=document.getElementById('appStartup');if(startup){startup.hidden=true;startup.remove();}};
-  document.body.appendChild(app);
- }catch(error){
-  console.error('[Gastos] Falha durante '+loadStage,error);
-  setTargetsMessage('Falha em '+loadStage+': '+(error?.message||String(error)));
- }
-})();
-</script>
+    <!-- MODAL CÂMERA -->
+    <div class="overlay" id="paymentScanner" hidden role="dialog" aria-modal="true" aria-labelledby="cameraTitle">
+      <div class="sheet">
+        <div style="display:flex;align-items:flex-start"><div><h2 id="cameraTitle">Escanear código</h2><p class="sub">Aponte para o QR Code Pix ou o código de barras do boleto.</p></div>
+        <button class="icon-btn close-x" id="closePaymentScanner" aria-label="Fechar câmera" style="color:var(--muted)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+        <video id="paymentScannerVideo" class="scan-video" playsinline muted></video>
+        <p id="paymentScannerStatus" style="font-weight:600;color:var(--muted);font-size:14px">Aponte para o QR Code Pix ou código de barras do boleto.</p>
+        <button class="btn btn-ghost" id="paymentScannerTorch" type="button" style="margin-top:12px">Flash</button>
+      </div>
+    </div>
+
+    
+<div class="overlay" id="appDialogOverlay" hidden role="dialog" aria-modal="true"><div class="sheet" style="max-width:440px"><h2 id="appDialogTitle">Meu dinheiro</h2><p id="appDialogMessage" style="white-space:pre-line;font-weight:600;color:var(--muted)"></p><div id="appDialogActions" class="btn-row"></div></div></div>
+<div class="overlay" id="updateOverlay" hidden role="dialog" aria-modal="true"><div class="sheet update-card" style="max-width:440px"><h2>Atualização disponível</h2><p style="font-weight:600;color:var(--muted)">Versão atual <strong id="updateCurrentVersion"></strong> · nova <strong id="updateNewVersion"></strong></p><div id="updateReleaseNotes" style="font-weight:600;color:var(--muted)"></div><p id="updateActionFeedback" hidden style="font-weight:700;color:var(--petrol)"></p><div class="btn-row" style="margin-top:14px"><button class="btn btn-ghost" id="updateLaterBtn" type="button">Depois</button><button class="btn btn-primary" id="updateNowBtn" type="button">Atualizar agora</button></div></div></div>
+<p id="manualUpdateMessage" role="status" style="display:none"></p>
+<div id="printArea" aria-hidden="true"></div>
+    <div class="toast" id="toast" role="status"></div>
+
+    
+<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.0';</script>
+<script src="./core.js?v=2.26.0"></script>
+<script src="./data-service.js?v=2.26.0"></script>
+<script src="./bridge.js?v=2.26.0"></script>
+<script src="./app/ui.js?v=2.26.0"></script>
+<script src="./app/form.js?v=2.26.0"></script>
+<script src="./app/scanner.js?v=2.26.0"></script>
+<script src="./app.js?v=2.26.0"></script>
 </body>
 </html>

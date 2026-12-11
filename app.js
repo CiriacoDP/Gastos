@@ -625,8 +625,7 @@ initPrivacyMode();
 initWeeklyReportSettings();
 initGoogleAccount();
 window.initProfileUIBindings?.();
-if(APP_PROFILE==='mobile')window.initMobilePaymentScanner?.();
-else window.initDesktopVisualDeveloperMode?.();
+window.initPaymentScanner?.();
 window.__uiBridge.register(window.__appProfile,{
  applyPrivacy:initPrivacyMode,
  render:()=>render(),
