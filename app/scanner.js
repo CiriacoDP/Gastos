@@ -1,5 +1,5 @@
-/* Scanner e leitura de pagamentos: exclusivo do perfil mobile. */
-window.initMobilePaymentScanner=function(){
+/* Scanner de pagamentos — layout único (câmera em aparelhos móveis). */
+window.initPaymentScanner=function(){
 // Scanner de QR Pix e código de barras de boleto.
 let paymentScannerControls=null,paymentScannerReader=null,paymentScannerOpening=false,zxingLoadPromise=null;
 function loadZXingLibrary(){
@@ -66,7 +66,7 @@ function parsePixPayload(payload){
  let pixAccount=false;
  for(let id=26;id<=51;id++){
   const account=readFields(fields[String(id).padStart(2,'0')]||'');
-  if(account&&account['00']==='br.gov.bcb.pix'){pixAccount=true;break;}
+  if(account&&String(account['00']||'').toLowerCase()==='br.gov.bcb.pix'){pixAccount=true;break;}
  }
  if(!pixAccount)return null;
  const amountText=fields['54']||'';
@@ -74,6 +74,127 @@ function parsePixPayload(payload){
  const merchant=String(fields['59']||'').trim();
  return {amount:Number.isFinite(amount)&&amount>0?amount:null,merchant:merchant||''};
 }
+
+function boletoMod11Digit(digits,skipIndex){
+ let sum=0,weight=2;
+ for(let i=digits.length-1;i>=0;i--){
+  if(i===skipIndex)continue;
+  sum+=Number(digits[i])*weight;
+  weight=weight===9?2:weight+1;
+ }
+ const dv=11-(sum%11);
+ return dv===0||dv===10||dv===11?1:dv;
+}
+function boletoDueDate(factor){
+ if(!factor||factor<1000)return null;
+ const day=86400000;
+ const oldCycle=Date.UTC(1997,9,7)+factor*day;
+ const newCycle=Date.UTC(2025,1,22)+(factor-1000)*day;
+ const chosen=Math.abs(oldCycle-Date.now())<=Math.abs(newCycle-Date.now())?oldCycle:newCycle;
+ const d=new Date(chosen);
+ const iso=d.toISOString().slice(0,10);
+ return {iso:iso,month:iso.slice(0,7),label:iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4)};
+}
+function parseBoletoCode(value){
+ const digits=String(value||'').replace(/\D/g,'');
+ // Boleto bancário: código de barras (44) ou linha digitável (47).
+ if((digits.length===44||digits.length===47)&&digits[0]!=='8'){
+  let barcode=digits;
+  if(digits.length===47){
+   const fields=[digits.slice(0,9),digits.slice(10,20),digits.slice(21,31)];
+   const dvs=[digits[9],digits[20],digits[31]];
+   if(fields.some((f,i)=>boletoMod10(f)!==dvs[i]))return null;
+   barcode=digits.slice(0,4)+digits[32]+digits.slice(33,47)+digits.slice(4,9)+digits.slice(10,20)+digits.slice(21,31);
+  }
+  if(boletoMod11Digit(barcode,4)!==Number(barcode[4]))return null;
+  const amountCents=Number(barcode.slice(9,19));
+  return {kind:'BOLETO',amount:amountCents>0?amountCents/100:null,merchant:'',due:boletoDueDate(Number(barcode.slice(5,9)))};
+ }
+ // Arrecadação/concessionária: código de barras (44, começa com 8) ou linha digitável (48).
+ if(digits[0]==='8'&&(digits.length===44||digits.length===48)){
+  let barcode=digits;
+  const valueType=Number(digits[2]);
+  const mod10=valueType===6||valueType===7;
+  if(digits.length===48){
+   const segments=[digits.slice(0,11),digits.slice(12,23),digits.slice(24,35),digits.slice(36,47)];
+   const dvs=[digits[11],digits[23],digits[35],digits[47]];
+   const valid=segments.every((seg,i)=>mod10?boletoMod10(seg)===dvs[i]:boletoMod11Digit(seg,-1)===Number(dvs[i]));
+   if(!valid)return null;
+   barcode=segments.join('');
+  }else{
+   const dv=mod10?boletoMod10(barcode.slice(0,3)+barcode.slice(4)):null;
+   if(mod10&&dv!==barcode[3])return null;
+   if(!mod10&&boletoMod11Digit(barcode,3)!==Number(barcode[3]))return null;
+  }
+  const amountCents=Number(barcode.slice(4,15));
+  // Vencimento de arrecadação varia por concessionária: não inventar.
+  return {kind:'BOLETO',amount:(valueType===6||valueType===7)&&amountCents>0?amountCents/100:null,merchant:'',due:null};
+ }
+ return null;
+}
+function parsePaymentCode(value){
+ const raw=String(value||'').trim();
+ if(!raw)return null;
+ // Espaços fazem parte dos campos do Pix (nome/cidade): tentar como veio antes de compactar.
+ const pix=parsePixPayload(raw)||parsePixPayload(raw.replace(/[\r\n\t]+/g,''))||parsePixPayload(raw.replace(/\s+/g,''));
+ if(pix)return {kind:'PIX',amount:pix.amount,merchant:pix.merchant||'',due:null};
+ return parseBoletoCode(raw);
+}
+function canAutofill(field){
+ return !!field&&(!String(field.value||'').trim()||field.value===field.dataset.quickAutofill);
+}
+function setAutofill(field,value){
+ if(!field||value==null||value==='')return false;
+ field.value=value;
+ field.dataset.quickAutofill=String(value);
+ return true;
+}
+function applyPaymentCode(code,fromScan){
+ const input=$('paymentCodeInput');
+ const raw=String(code==null?(input?input.value:''):code).trim();
+ const hint=$('payParsedHint'),status=$('paymentCodeStatus'),kindBadge=$('paymentCodeKind');
+ if(!raw){
+  if(kindBadge)kindBadge.textContent='Sem código';
+  if(status)status.textContent='Nenhum código salvo nesta conta.';
+  if(hint)hint.hidden=true;
+  return null;
+ }
+ const parsed=parsePaymentCode(raw);
+ if(!parsed){
+  if(kindBadge)kindBadge.textContent='Código';
+  if(status)status.textContent='Código salvo nesta conta.';
+  if(hint){hint.hidden=false;hint.textContent='Não consegui identificar valor ou vencimento nesse código. Confira os campos e salve.';}
+  return null;
+ }
+ if(kindBadge)kindBadge.textContent=parsed.kind==='BOLETO'?'Boleto':'Pix';
+ const parts=[];
+ if(parsed.amount!==null){
+  parts.push(money(parsed.amount));
+  if(canAutofill($('amount')))setAutofill($('amount'),formatAmountField(parsed.amount));
+ }
+ if(parsed.merchant){
+  parts.push(parsed.merchant);
+  if(canAutofill($('description'))){
+   setAutofill($('description'),parsed.merchant.slice(0,90));
+   $('description').dispatchEvent(new Event('input',{bubbles:true}));
+  }
+ }
+ if(parsed.due){
+  parts.push('vence '+parsed.due.label);
+  const monthField=$('fMonth');
+  // O mês aberto é só o padrão: o vencimento do boleto manda, salvo edição manual para outro mês.
+  if(monthField&&(canAutofill(monthField)||monthField.value===month))setAutofill(monthField,parsed.due.month);
+ }
+ if(status)status.textContent=(fromScan?'Código lido. ':'Código identificado. ')+'Confira nome e categoria e salve.';
+ if(hint){
+  hint.hidden=!parts.length;
+  hint.textContent=parts.length?((parsed.kind==='BOLETO'?'Boleto: ':'Pix: ')+parts.join(' · ')):'';
+ }
+ return parsed;
+}
+window.__paymentCodeParser={parsePaymentCode:parsePaymentCode,parsePixPayload:parsePixPayload,parseBoletoCode:parseBoletoCode};
+window.applyPaymentCode=applyPaymentCode;
+
 function closePaymentScanner(){
  const video=$('paymentScannerVideo');
  const torchTrack=video.srcObject?.getVideoTracks?.()[0];
@@ -103,7 +224,7 @@ if(!paymentScannerAvailable){
  const scanButton=$('scanPaymentBtn');
  if(scanButton)scanButton.hidden=true;
  const paymentHelp=$('paymentCodeHelp');
- if(paymentHelp)paymentHelp.textContent='Digite ou cole o código Pix ou do boleto no campo abaixo. A leitura pela câmera está disponível no aplicativo mobile.';
+ if(paymentHelp)paymentHelp.textContent='Digite ou cole o código Pix ou do boleto no campo abaixo. A leitura pela câmera está disponível em celulares.';
 }
 let paymentScannerTorchOn=false;
 function updatePaymentScannerTorchAvailability(){
@@ -132,66 +253,6 @@ $('paymentScannerTorch').addEventListener('click',async()=>{
 }
 
 let paymentScannerResultHandled=false;
-function showPixInsertDialog(details){
- const overlay=$('appDialogOverlay');
- const title=$('appDialogTitle');
- const content=$('appDialogMessage');
- const actions=$('appDialogActions');
- if(appDialogResolver)appDialogResolver(false);
- title.textContent='Dados encontrados';
- overlay.classList.add('pix-confirmation');
- content.replaceChildren();
- const intro=document.createElement('span');
- intro.className='pix-confirmation-intro';
- intro.textContent='Confira as informações identificadas no código Pix.';
- content.appendChild(intro);
- const detailsBox=document.createElement('div');
- detailsBox.className='pix-confirmation-details';
- if(details.amount!==null){
-  const item=document.createElement('div');item.className='pix-confirmation-item';
-  const label=document.createElement('span');label.textContent='Valor';
-  const value=document.createElement('strong');value.textContent=money(details.amount);
-  item.append(label,value);detailsBox.appendChild(item);
- }
- if(details.merchant){
-  const item=document.createElement('div');item.className='pix-confirmation-item';
-  const label=document.createElement('span');label.textContent='Recebedor';
-  const value=document.createElement('strong');value.textContent=details.merchant;
-  item.append(label,value);detailsBox.appendChild(item);
- }
- content.appendChild(detailsBox);
- const question=document.createElement('span');
- question.className='pix-confirmation-question';
- question.textContent='Deseja inserir esses dados no lançamento?';
- content.appendChild(question);
- const note=document.createElement('span');
- note.className='pix-confirmation-note';
- note.textContent='Os campos já preenchidos serão preservados.';
- content.appendChild(note);
- actions.replaceChildren();
- return new Promise(resolve=>{
-  appDialogResolver=resolve;
-  const finish=value=>{
-   if(!appDialogResolver)return;
-   const done=appDialogResolver;
-   appDialogResolver=null;
-   overlay.classList.remove('open');
-   setTimeout(()=>{overlay.hidden=true},180);
-   done(value);
-  };
-  const decline=document.createElement('button');
-  decline.type='button';decline.className='app-dialog-cancel';decline.textContent='Não inserir';
-  decline.addEventListener('click',()=>finish(false));
-  actions.appendChild(decline);
-  const accept=document.createElement('button');
-  accept.type='button';accept.className='app-dialog-accept';accept.textContent='Inserir dados';
-  accept.addEventListener('click',()=>finish(true));
-  actions.appendChild(accept);
-  overlay.hidden=false;
-  requestAnimationFrame(()=>overlay.classList.add('open'));
-  accept.focus();
- });
-}
 async function handlePaymentScannerResult(result,ZXing){
  if(!result||paymentScannerResultHandled||$('paymentScanner').hidden)return;
  const raw=String(result.getText()||'').trim();
@@ -200,22 +261,9 @@ async function handlePaymentScannerResult(result,ZXing){
  const isQr=result.getBarcodeFormat()===ZXing.BarcodeFormat.QR_CODE;
  const savedCode=isQr?raw:boletoBarcodeToLine(raw);
  $('paymentCodeInput').value=savedCode;
- $('paymentCodeKind').textContent=isQr?'Pix':'Boleto';
- let pixDetails=null;
- if(isQr)pixDetails=parsePixPayload(raw);
- $('paymentCodeStatus').textContent='Código lido. Salve a conta para guardar.';
  closePaymentScanner();
- if(pixDetails&&(pixDetails.amount!==null||pixDetails.merchant)){
-  const insert=await showPixInsertDialog(pixDetails);
-  if(insert){
-   if(pixDetails.amount!==null&&!String($('amount').value||'').trim())$('amount').value=formatAmountField(pixDetails.amount);
-   if(pixDetails.merchant&&!String($('description').value||'').trim()){
-    $('description').value=pixDetails.merchant.slice(0,90);
-    $('description').dispatchEvent(new Event('input',{bubbles:true}));
-   }
-  }
- }
- toast('Código lido.');
+ applyPaymentCode(savedCode,true);
+ toast('Código lido. Confira e salve.');
 }
 async function startPaymentScanner(){
  if(!paymentScannerAvailable){
@@ -277,7 +325,8 @@ async function startPaymentScanner(){
     :error?.name==='NotReadableError'
      ?'A câmera está sendo usada por outro aplicativo. Feche-o e tente novamente.'
      :(error.message||'Não foi possível iniciar a leitura da câmera.');
-  toast(message,true);
+  toast(message+' Você também pode colar o código no campo abaixo.',true);
+  $('paymentCodeInput')?.scrollIntoView({block:'center',behavior:'smooth'});
  }
 }
 if(paymentScannerAvailable){
@@ -285,5 +334,21 @@ $('scanPaymentBtn').addEventListener('click',startPaymentScanner);
 $('closePaymentScanner').addEventListener('click',closePaymentScanner);
 $('paymentScanner').addEventListener('click',event=>{if(event.target===$('paymentScanner'))closePaymentScanner();});
 }
+/* Colar o código preenche do mesmo jeito que escanear (valor, nome do Pix, vencimento do boleto). */
+$('paymentCodeInput')?.addEventListener('input',()=>applyPaymentCode());
+['amount','description','fMonth'].forEach(id=>{
+ const field=$(id);
+ field?.addEventListener('input',()=>{if(field.value!==field.dataset.quickAutofill)delete field.dataset.quickAutofill;});
+});
+window.startQuickExpense=function(){
+ const monthField=$('fMonth');
+ if(monthField)monthField.dataset.quickAutofill=monthField.value;
+ if(paymentScannerAvailable){startPaymentScanner();return;}
+ toast('Sem câmera aqui: cole o código Pix ou do boleto que eu preencho o resto.');
+ setTimeout(()=>{
+  $('paymentPanel')?.scrollIntoView({block:'center',behavior:'smooth'});
+  $('paymentCodeInput')?.focus();
+ },80);
+};
  document.addEventListener('keydown',event=>{const overlay=$('paymentScanner');if(event.key==='Escape'&&overlay&&!overlay.hidden)closePaymentScanner();});
 };

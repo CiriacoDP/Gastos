@@ -1,0 +1,1199 @@
+/* Meu dinheiro — interface única (layout da prévia aprovada) sobre o motor real da main. */
+const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
+const APP_PROFILE='unified';
+const APP_PROFILE_VERSION=APP_VERSION;
+function renderWeeklyReportSettings() {
+  if (!weeklyReportSettings) return;
+  if ($('weeklyReportEmail')) $('weeklyReportEmail').value = weeklyReportSettings.email || '';
+  if ($('weeklyReportDay')) $('weeklyReportDay').value = String(weeklyReportSettings.day ?? '0');
+  if ($('weeklyReportTime')) $('weeklyReportTime').value = weeklyReportSettings.time || '20:00';
+  if ($('weeklyReportPeriod')) $('weeklyReportPeriod').value = weeklyReportSettings.period || 'previous_week';
+  if ($('weeklyReportEnabled')) $('weeklyReportEnabled').checked = weeklyReportSettings.enabled === true;
+  if ($('weeklyReportStatus')) {
+    $('weeklyReportStatus').textContent = weeklyReportSettings.enabled ? 'Preferência local salva' : 'Desativada neste aparelho';
+  }
+  if ($('weeklyReportConnection')) {
+    $('weeklyReportConnection').textContent = 'Serviço de e-mail não conectado';
+  }
+  if ($('weeklyReportService')) $('weeklyReportService').textContent = 'Aguardando integração';
+  if ($('weeklyReportInstallId')) {
+    $('weeklyReportInstallId').textContent = weeklyReportSettings.installationId || 'Ainda não cadastrado';
+  }
+  if ($('weeklyReportTimezone')) $('weeklyReportTimezone').textContent = weeklyReportSettings.timezone || 'Fuso local';
+  if ($('weeklyReportUpdatedAt')) {
+    $('weeklyReportUpdatedAt').textContent = formatWeeklyReportDate(weeklyReportSettings.updatedAt);
+  }
+  if ($('weeklyReportLastSent')) {
+    $('weeklyReportLastSent').textContent = formatWeeklyReportDate(weeklyReportSettings.lastSentAt, 'Ainda não enviado');
+  }
+
+  const history = $('weeklyReportHistory');
+  if (!history) return;
+  history.replaceChildren();
+  if (!weeklyReportSettings.history.length) {
+    const empty = document.createElement('p');
+    empty.className = 'weekly-report-note';
+    empty.textContent = 'Nenhuma atividade registrada.';
+    history.appendChild(empty);
+  } else {
+    weeklyReportSettings.history.slice(0, 10).forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'weekly-report-history-item';
+      const label = document.createElement('span');
+      label.textContent = item.label || 'Configuração atualizada';
+      const date = document.createElement('time');
+      date.textContent = formatWeeklyReportDate(item.at);
+      row.append(label, date);
+      history.appendChild(row);
+    });
+  }
+}
+
+
+/* aparência e acessibilidade */
+function applyScreenSettings() {
+  const r = document.documentElement;
+  r.dataset.font = appSettings.screenFont || 'normal';
+  r.dataset.density = appSettings.screenDensity || 'normal';
+  if (appSettings.screenBold) r.dataset.bold='on'; else delete r.dataset.bold;
+  if (appSettings.screenContrast) r.dataset.contrast='high'; else delete r.dataset.contrast;
+  if (appSettings.screenReduceMotion) r.dataset.motion='reduce'; else delete r.dataset.motion;
+}
+
+function applyAppearance() {
+  const root = document.documentElement;
+  root.dataset.theme = appSettings.appearance === 'system' ? 'auto' : appSettings.appearance;
+  root.style.colorScheme = appSettings.appearance === 'system' ? '' : appSettings.appearance;
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.classList.toggle('on',(b.dataset.themeSet==='auto'?'system':b.dataset.themeSet)===appSettings.appearance));
+}
+
+
+
+/* lembrete visual */
+const SETTINGS_STORAGE_KEY = 'gastos2026_preferences_v1';
+const DEFAULT_SETTINGS = { appearance: 'system', privacyStartup: false, pendingReminder: true };
+let appSettings = { ...DEFAULT_SETTINGS };
+
+const WEEKLY_REPORT_STORAGE_KEY = 'gastos2026_weekly_report_v1';
+let weeklyReportSettings=null;
+function persistWeeklyReportSettings(eventLabel) {
+  const email = ($('weeklyReportEmail')?.value || '').trim();
+  const enabled = $('weeklyReportEnabled')?.checked === true;
+  if (enabled && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if ($('weeklyReportEnabled')) $('weeklyReportEnabled').checked = false;
+    toast('Informe um e-mail válido antes de ativar o relatório.', true);
+    return false;
+  }
+
+  const previousEnabled = weeklyReportSettings?.enabled === true;
+  const nowIso = new Date().toISOString();
+  weeklyReportSettings = {
+    ...(weeklyReportSettings || weeklyReportDefaults()),
+    email,
+    enabled,
+    day: $('weeklyReportDay')?.value ?? '0',
+    time: $('weeklyReportTime')?.value || '20:00',
+    period: $('weeklyReportPeriod')?.value || 'previous_week',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
+    installationId: weeklyReportSettings?.installationId || createWeeklyReportInstallationId(),
+    createdAt: weeklyReportSettings?.createdAt || nowIso,
+    updatedAt: nowIso,
+    history: [...(weeklyReportSettings?.history || [])]
+  };
+
+  let activity = eventLabel || 'Configuração salva';
+  if (previousEnabled !== enabled) {
+    activity = enabled ? 'Ativação solicitada' : 'Relatório desativado';
+  }
+  weeklyReportSettings.history.unshift({ label: activity, at: nowIso });
+  weeklyReportSettings.history = weeklyReportSettings.history.slice(0, 10);
+
+  try {
+    localStorage.setItem(WEEKLY_REPORT_STORAGE_KEY, JSON.stringify(weeklyReportSettings));
+  } catch (_) {
+    toast('Não foi possível salvar a configuração neste aparelho.', true);
+    return false;
+  }
+
+  renderWeeklyReportSettings();
+  toast('Preferência salva neste aparelho. O envio remoto ainda não está conectado.', !enabled);
+  return true;
+}
+function initWeeklyReportSettings() {
+  readWeeklyReportSettings();
+  renderWeeklyReportSettings();
+  $('weeklyReportSave')?.addEventListener('click', () => persistWeeklyReportSettings('Configuração salva'));
+  $('weeklyReportEnabled')?.addEventListener('change', () => persistWeeklyReportSettings());
+  ['weeklyReportEmail', 'weeklyReportDay', 'weeklyReportTime', 'weeklyReportPeriod'].forEach((id) => {
+    $(id)?.addEventListener('change', () => persistWeeklyReportSettings('Preferências atualizadas'));
+  });
+  $('weeklyReportRemove')?.addEventListener('click', async () => {
+    if (!await appConfirm('Remover a configuração do relatório deste aparelho? O e-mail, a agenda, o identificador e o histórico local serão apagados.')) return;
+    try {
+      localStorage.removeItem(WEEKLY_REPORT_STORAGE_KEY);
+    } catch (_) {}
+    weeklyReportSettings = weeklyReportDefaults();
+    renderWeeklyReportSettings();
+    toast('Configuração removida deste aparelho.');
+  });
+}
+function initAppSettings() {
+  readAppSettings();
+  applyAppearance();
+  applyScreenSettings();
+
+  if ($('screenFontSetting')) $('screenFontSetting').value = appSettings.screenFont || 'normal';
+  if ($('screenDensitySetting')) $('screenDensitySetting').value = appSettings.screenDensity || 'normal';
+  if ($('screenBoldSetting')) $('screenBoldSetting').checked = !!appSettings.screenBold;
+  if ($('screenContrastSetting')) $('screenContrastSetting').checked = !!appSettings.screenContrast;
+  if ($('screenMotionSetting')) $('screenMotionSetting').checked = !!appSettings.screenReduceMotion;
+
+  $('screenFontSetting')?.addEventListener('change', () => {
+    appSettings.screenFont = $('screenFontSetting').value;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenDensitySetting')?.addEventListener('change', () => {
+    appSettings.screenDensity = $('screenDensitySetting').value;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenBoldSetting')?.addEventListener('change', () => {
+    appSettings.screenBold = $('screenBoldSetting').checked;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenContrastSetting')?.addEventListener('change', () => {
+    appSettings.screenContrast = $('screenContrastSetting').checked;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+  $('screenMotionSetting')?.addEventListener('change', () => {
+    appSettings.screenReduceMotion = $('screenMotionSetting').checked;
+    applyScreenSettings();
+    saveAppSettings();
+  });
+
+  if ($('appearanceSetting')) $('appearanceSetting').value = appSettings.appearance;
+  if ($('privacyStartupSetting')) $('privacyStartupSetting').checked = !!appSettings.privacyStartup;
+  if ($('pendingReminderSetting')) $('pendingReminderSetting').checked = appSettings.pendingReminder !== false;
+  if ($('aboutAppVersion')) $('aboutAppVersion').textContent = 'v' + APP_PROFILE_VERSION;
+
+  $('appearanceSetting')?.addEventListener('change', () => {
+    appSettings.appearance = $('appearanceSetting').value;
+    applyAppearance();
+    saveAppSettings();
+  });
+  $('privacyStartupSetting')?.addEventListener('change', () => {
+    appSettings.privacyStartup = $('privacyStartupSetting').checked;
+    setPrivacyMode(appSettings.privacyStartup);
+    saveAppSettings();
+  });
+  $('pendingReminderSetting')?.addEventListener('change', () => {
+    appSettings.pendingReminder = $('pendingReminderSetting').checked;
+    saveAppSettings();
+  });
+  $('exportCsvBtn')?.addEventListener('click', exportLoadedEntriesCsv);
+  $('exportMonthPdfBtn')?.addEventListener('click', exportMonthPdf);
+  $('backupJsonBtn')?.addEventListener('click', exportLoadedEntriesJson);
+}
+
+function initPrivacyMode(){
+ let saved=false;
+ try{saved=localStorage.getItem(PRIVACY_STORAGE_KEY)==='1'}catch(error){}
+ if(appSettings.privacyStartup)saved=true;
+ setPrivacyMode(saved,false);
+}
+
+
+
+const GOOGLE_OAUTH_CLIENT_ID='485834779228-hefgbjrm9ep37of97831c914rrdujj9d.apps.googleusercontent.com';
+const GOOGLE_ACCOUNT_STORAGE_KEY='gastos_google_account_v1';
+async function initGoogleAccount(){
+ const signIn=$('googleSignInButton');if(!signIn)return;
+ renderGoogleAccount(readGoogleAccount());
+ try{
+  await loadGoogleIdentityServices();
+  window.google.accounts.id.initialize({client_id:GOOGLE_OAUTH_CLIENT_ID,auto_select:false,callback:(response)=>{
+   try{
+    const encoded=response.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    const payload=JSON.parse(decodeURIComponent(escape(atob(encoded))));
+    const account={name:payload.name||'',email:payload.email||'',picture:payload.picture||''};
+    if(!account.email)throw new Error('O Google não retornou o e-mail da conta.');
+    localStorage.setItem(GOOGLE_ACCOUNT_STORAGE_KEY,JSON.stringify(account));renderGoogleAccount(account);
+   }catch(error){$('googleAccountStatus').textContent='Não foi possível ler os dados retornados pelo Google.';console.error('Falha ao processar o retorno do login Google:',error)}
+  }});
+  window.google.accounts.id.renderButton(signIn,{type:'standard',theme:'outline',size:'large',text:'signin_with',shape:'rectangular',logo_alignment:'left',width:280});
+ }catch(error){$('googleAccountStatus').textContent='Não foi possível carregar o login Google. Verifique sua conexão e tente novamente.';console.error(error)}
+ $('googleAccountSignOut')?.addEventListener('click',()=>{
+  try{localStorage.removeItem(GOOGLE_ACCOUNT_STORAGE_KEY)}catch(error){}
+  window.google?.accounts?.id?.disableAutoSelect();renderGoogleAccount(null);
+ });
+}
+
+
+/* Controles de voz, ícones e formatação da interface. */
+let activeVoiceRecognition=null;
+function startVoiceEntry(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){toast('O reconhecimento de voz não está disponível neste navegador. Use a digitação normalmente.',true);return;}
+ if(activeVoiceRecognition){try{activeVoiceRecognition.abort();}catch(error){}activeVoiceRecognition=null;}
+ const recognition=new SpeechRecognition();
+ activeVoiceRecognition=recognition;
+ recognition.lang='pt-BR';recognition.continuous=false;recognition.interimResults=true;
+ let finalTranscript='',receivedResult=false,recognitionCompleted=false;
+ toast('Ouvindo… diga o lançamento em uma frase. Não é necessário abrir o teclado.');
+ recognition.onresult=event=>{
+  if(recognitionCompleted)return;
+  let interim='';
+  for(let i=event.resultIndex;i<event.results.length;i++){
+   const part=String(event.results[i][0]?.transcript||'').trim();
+   if(event.results[i].isFinal)finalTranscript+=' '+part;else interim+=' '+part;
+  }
+  const transcript=(finalTranscript||interim).trim();
+  if(transcript)toast('Entendi: '+transcript.slice(0,90)+(transcript.length>90?'…':''));
+  if(finalTranscript.trim()){
+   recognitionCompleted=true;receivedResult=true;activeVoiceRecognition=null;
+   try{recognition.stop();}catch(error){}
+   fillEntryFromSpeech(finalTranscript.trim());
+  }
+ };
+ recognition.onerror=event=>{
+  activeVoiceRecognition=null;
+  const messages={'not-allowed':'Permita o acesso ao microfone nas configurações do navegador.','service-not-allowed':'O serviço de reconhecimento de voz não está disponível.','no-speech':'Não detectei fala. Tente novamente.','network':'Falha de conexão no serviço de reconhecimento de voz.'};
+  toast(messages[event.error]||'Não foi possível reconhecer a fala. Tente novamente.',true);
+ };
+ recognition.onend=()=>{if(activeVoiceRecognition===recognition)activeVoiceRecognition=null;if(!receivedResult&&!finalTranscript.trim())toast('Não consegui reconhecer a fala. Tente novamente.',true);};
+ try{recognition.start();}catch(error){activeVoiceRecognition=null;toast('Não foi possível iniciar o reconhecimento. Verifique a permissão do microfone.',true);}
+}
+function fillEntryFromSpeech(transcript){
+ const original=transcript.trim();
+ const normalized=original.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const income=/\b(recebi|recebimento|entrada|salario|ganhei|caiu na conta|me pagaram)\b/.test(normalized);
+ const paid=/\b(paguei|pago|paga|pagas|quitado|quitada|ja paguei)\b/.test(normalized);
+ const fixed=/\b(fixa|fixo|mensal|todo mes)\b/.test(normalized);
+ const variable=/\b(variavel|eventual|avulsa|avulso)\b/.test(normalized);
+ const amountMatch=normalized.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:reais?)?/);
+ const categoryMap=[['supermercado','Mercado'],['mercado','Mercado'],['alimentacao','Alimentacao'],['comida','Alimentacao'],['combustivel','Combustivel'],['gasolina','Combustivel'],['moradia','Moradia'],['aluguel','Moradia'],['saude','Saude'],['medico','Saude'],['transporte','Transporte'],['uber','Transporte'],['educacao','Educacao'],['escola','Educacao'],['lazer','Lazer'],['compras','Compras'],['streaming','Streaming'],['assinatura','Assinaturas'],['imposto','Impostos'],['servico','Servicos']];
+ const categoryMatch=income?null:categoryMap.find(([word])=>new RegExp('\\b'+word+'\\b').test(normalized));
+ const category=categoryMatch?categoryMatch[1]:'';
+ openSheet(null,income?'Entrada':'Gasto');
+ if(amountMatch)$('amount').value=formatAmountField(amountMatch[1]);
+ if(category){$('expenseCategory').value=category;categoryManuallySelected=true;}
+ if(!income){
+  $('paidOnCreate').checked=paid;
+  if(fixed)setNature('Fixa');else if(variable)setNature('Variável');
+  else if(['Mercado','Alimentacao','Combustivel','Compras','Lazer','Transporte'].includes(category))setNature('Variável');
+ }
+ let description=original
+  .replace(/^\s*(?:despesa|gasto|conta|entrada|recebi|recebimento|ganhei|paguei|pagamento)\s*(?:de|do|da)?\s*/i,'')
+  .replace(/(?:r\$\s*)?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*(?:reais?)?/i,'')
+  .replace(/\b(?:categoria|na categoria)\s+[\wÀ-ÿ ]+/i,'')
+  .replace(/\b(?:pago|paga|pagas|paguei|pagar|recebido|recebida|no pix|via pix|no credito|no debito|em dinheiro|no cartao|no cartão|cartao|cartão|ontem|hoje|fixa|fixo|variavel|variável|mensal)\b/ig,'')
+  .replace(/[,.]+/g,' ').replace(/\s+/g,' ').trim();
+ if(category){categoryMap.filter(([,value])=>value===category).forEach(([word])=>{description=description.replace(new RegExp('\\b'+word+'\\b','ig'),'').trim();});}
+ if(!description&&category)description=category;
+ if(description)$('description').value=description.slice(0,90);
+ if(!amountMatch)toast('Reconheci a descrição, mas não identifiquei o valor. Confira os campos.',true);
+ else toast('Lançamento interpretado. Confira os campos antes de salvar.');
+}
+
+document.querySelectorAll('#goTransactions, #mobile-goTransactions').forEach(button=>button.addEventListener('click',()=>switchView('transactions')));
+
+document.querySelectorAll('.new-entry').forEach(btn=>{
+ btn.addEventListener('click',()=>openSheet(null));
+});
+document.querySelectorAll('.new-income').forEach(btn=>{
+ btn.addEventListener('click',()=>openSheet(null,'Entrada'));
+});
+
+document.querySelectorAll('.prev').forEach(btn=>{
+ btn.addEventListener('click',()=>shiftMonth(-1));
+});
+document.querySelectorAll('.next').forEach(btn=>{
+ btn.addEventListener('click',()=>shiftMonth(1));
+});
+
+/* FORMULÁRIO */
+/* Classificação automática: prioriza descrições já cadastradas e depois palavras-chave. */
+
+const CATEGORY_ICON_SVG={
+ 'play-circle':'<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8Z"/>',
+ fuel:'<path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/><path d="M3 10h12M7 7h4M15 8h2l3 3v7a2 2 0 0 0 4 0v-6l-2-2"/><path d="M7 22v-5h4v5"/>',
+ 'shopping-cart':'<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>',
+ utensils:'<path d="M3 2v7a4 4 0 0 0 4 4h1V2M6 2v20M18 2v20M18 2a4 4 0 0 0-4 4v4h8V6a4 4 0 0 0-4-4Z"/>',
+ house:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z"/>',
+ 'heart-pulse':'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/><path d="M3 12h4l2-3 3 6 2-3h7"/>',
+ 'car-front':'<path d="m5 17-1 3v2h16v-2l-1-3M5 17l2-8h10l2 8M5 17h14M7 13h.01M17 13h.01M8 21v1M16 21v1"/>',
+ 'graduation-cap':'<path d="m2 10 10-5 10 5-10 5-10-5Z"/><path d="M6 12v5c4 3 8 3 12 0v-5M22 10v6"/>',
+ ticket:'<path d="M2 9a3 3 0 0 0 0 6v4h20v-4a3 3 0 0 1 0-6V5H2v4Z"/><path d="M13 5v2m0 4v2m0 4v2"/>',
+ 'shopping-bag':'<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+ 'receipt-text':'<path d="M4 2v20l4-2 4 2 4-2 4 2V2l-4 2-4-2-4 2-4-2Z"/><path d="M8 9h8M8 13h8M8 17h4"/>',
+ smartphone:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',
+ landmark:'<path d="m3 10 9-7 9 7M4 10h16M5 10v9m5-9v9m4-9v9m5-9v9M3 21h18"/>',
+ package:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/>',
+ 'arrow-up-circle':'<circle cx="12" cy="12" r="10"/><path d="M12 16V8m-4 4 4-4 4 4"/>'
+};
+function categoryIconMarkup(category,isIncome=false){
+ const meta=isIncome?{icon:'arrow-up-circle',color:'income'}:(EXPENSE_CATEGORY_META[category]||EXPENSE_CATEGORY_META.Outros);
+ const path=CATEGORY_ICON_SVG[meta.icon]||CATEGORY_ICON_SVG.package;
+ return '<span class="category-icon cat-'+meta.color+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg></span>';
+}
+
+
+/* Inicialização dos eventos de tela, formulário, filtros e conexão. */
+
+function downloadSettingsFile(content, type, filename) {
+  const blob = new Blob(['\ufeff' + content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function exportMonthPdf() {
+  const monthEntries = entries.filter((item) => item.mes === month);
+  const reportMonth = monthLabel(month);
+  const totalIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada'));
+  const totalExpenses = sum(monthEntries.filter((item) => item.tipo !== 'Entrada'));
+  const balance = totalIncome - totalExpenses;
+  const paidIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada' && item.pago));
+  const pendingIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada' && !item.pago));
+  const paidExpenses = sum(monthEntries.filter((item) => item.tipo !== 'Entrada' && item.pago));
+  const pendingExpenses = sum(monthEntries.filter((item) => item.tipo !== 'Entrada' && !item.pago));
+
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) {
+    toast('O navegador bloqueou o relatório. Permita pop-ups para este aplicativo e tente novamente.', true);
+    return;
+  }
+
+  const rows = monthEntries.slice().sort((a, b) => {
+    if (a.tipo !== b.tipo) return a.tipo === 'Entrada' ? 1 : -1;
+    return decodeCategory(a.categoria).description.localeCompare(decodeCategory(b.categoria).description, 'pt-BR');
+  });
+
+  const tableRows = rows
+    .map((item) => {
+      const info = decodeCategory(item.categoria);
+      const isIncome = item.tipo === 'Entrada';
+      const category = isIncome ? 'Entrada' : info.category || inferExpenseCategory(info.description) || 'Sem categoria';
+      const nature = isIncome ? '—' : info.nature || '—';
+      return (
+        '<tr><td><span class="type ' +
+        (isIncome ? 'income' : 'expense') +
+        '">' +
+        (isIncome ? 'Entrada' : 'Despesa') +
+        '</span></td>' +
+        '<td><strong>' +
+        safe(info.description || 'Sem descrição') +
+        (info.important ? ' ★' : '') +
+        '</strong></td>' +
+        '<td>' +
+        safe(category) +
+        (nature !== '—' ? '<small>' + safe(nature) + '</small>' : '') +
+        '<small>' +
+        safe(item.pessoa || '—') +
+        '</small></td>' +
+        '<td><span class="status ' +
+        (item.pago ? 'paid' : 'pending') +
+        '">' +
+        (item.pago ? (isIncome ? 'Recebida' : 'Paga') : isIncome ? 'A receber' : 'Pendente') +
+        '</span></td>' +
+        '<td class="amount ' +
+        (isIncome ? 'positive' : '') +
+        '">' +
+        (isIncome ? '+ ' : '− ') +
+        safe(money(item.valor)) +
+        '</td></tr>'
+      );
+    })
+    .join('');
+
+  const generatedAt = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const html =
+    '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meu Dinheiro · ' +
+    safe(reportMonth) +
+    '</title><style>' +
+    '*{box-sizing:border-box}html{background:#edf2f7}body{margin:0;background:#edf2f7;color:#172334;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.page{width:min(820px,calc(100% - 36px));margin:24px auto;padding:24px;background:#fff;border:1px solid #e1e8ef;border-radius:18px;box-shadow:0 12px 36px rgba(25,45,70,.08)}' +
+    '.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:14px;border-bottom:3px solid #2478bd}.brand{font-size:11px;font-weight:850;letter-spacing:2px;color:#2478bd;text-transform:uppercase}.title{margin:7px 0 4px;font-size:28px;line-height:1.15;letter-spacing:-.8px}.subtitle{margin:0;color:#6c7b8b;font-size:12px}.period{padding:10px 14px;border:1px solid #dce5ed;border-radius:11px;background:#f5f8fb;color:#526579;font-size:11px;font-weight:750;white-space:nowrap}' +
+    '.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0 10px}.metric{min-width:0;padding:11px 13px;border:1px solid #e2e9f0;border-radius:13px;background:#f8fafc}.metric span{display:block;color:#6b7a8a;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.metric strong{display:block;margin-top:4px;font-size:18px;line-height:1.2;overflow-wrap:anywhere}.metric.income strong{color:#16865f}.metric.expense strong{color:#c34c55}.metric.balance strong{color:' +
+    (balance >= 0 ? '#16865f' : '#c34c55') +
+    '}' +
+    '.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 16px}.detail{min-width:0;padding:8px 11px;border-radius:10px;background:#f1f5f8}.detail span{display:block;color:#758497;font-size:10px}.detail strong{display:block;margin-top:2px;font-size:12px;color:#263548}.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 7px}.section-title h2{margin:0;font-size:16px;letter-spacing:-.2px}.section-title span{color:#758497;font-size:11px}' +
+    'table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:9px}th{padding:6px 6px;background:#eef3f7;color:#53677d;text-align:left;font-size:9px;letter-spacing:.45px;text-transform:uppercase;border-bottom:1px solid #dce5ed}td{padding:5px 6px;border-bottom:1px solid #e8edf2;vertical-align:middle;overflow-wrap:anywhere}td strong{font-size:10px;font-weight:750}td small{display:block;margin-top:2px;color:#8290a0;font-size:8px}th:nth-child(1){width:12%}th:nth-child(2){width:31%}th:nth-child(3){width:25%}th:nth-child(4){width:15%}th:nth-child(5){width:17%}.type,.status{display:inline-block;padding:4px 7px;border-radius:6px;font-size:9px;font-weight:750;white-space:normal}.type.income{background:#e6f5ee;color:#16865f}.type.expense{background:#fff0ed;color:#b94c46}.status.paid{background:#eaf5ef;color:#16865f}.status.pending{background:#fff5df;color:#986b16}.amount{text-align:right;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:normal}.amount.positive{color:#16865f}.empty{padding:28px;text-align:center;color:#758497;background:#f8fafc;border:1px dashed #d5dee8;border-radius:10px}.footer{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding-top:8px;border-top:1px solid #e3e9ef;color:#8793a1;font-size:9px}' +
+    '.actions{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;gap:9px;padding:14px max(18px,calc((100% - 1120px)/2));background:rgba(237,242,247,.94);backdrop-filter:blur(12px)}.actions button{min-height:42px;padding:10px 17px;border:0;border-radius:10px;background:#176fc1;color:#fff;font-weight:750;font-size:12px;cursor:pointer}.actions .secondary{background:#e4ebf2;color:#34485d}' +
+    '@page{size:A4 portrait;margin:10mm}@media print{html,body{background:#fff}.page{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none}.actions{display:none}.metric,.detail,th,.period{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid;page-break-inside:avoid}.section-title{break-after:avoid}thead{display:table-header-group}}' +
+    '@media(max-width:650px){.page{width:100%;margin:0;padding:20px 14px;border:0;border-radius:0;box-shadow:none}.title{font-size:23px}.summary{gap:7px}.metric{padding:11px 9px}.metric span{font-size:9px}.metric strong{font-size:14px}.details{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:20px}.detail{padding:9px}.top{gap:9px}.period{padding:8px;font-size:9px}.section-title h2{font-size:14px}table{font-size:9px}th,td{padding:7px 4px}th{font-size:8px;letter-spacing:0}td strong{font-size:9px}.type,.status{padding:3px 4px;font-size:8px}.amount{font-size:9px}.actions{padding:10px 14px}.actions button{flex:1;padding:9px 8px;font-size:11px}}' +
+    '</style></head><body><div class="actions"><button class="secondary" id="closeReport" type="button">Fechar</button><button class="secondary" id="downloadReport" type="button">Baixar PDF</button><button id="printReport" type="button">Imprimir</button></div><main class="page">' +
+    '<header class="top"><div><div class="brand">Meu Dinheiro</div><h1 class="title">Relatório financeiro</h1><p class="subtitle">Resumo de movimentações e situação financeira do período</p></div><div class="period">' +
+    safe(reportMonth) +
+    '</div></header>' +
+    '<section class="summary"><div class="metric income"><span>Total de entradas</span><strong>' +
+    safe(money(totalIncome)) +
+    '</strong></div><div class="metric expense"><span>Total de despesas</span><strong>' +
+    safe(money(totalExpenses)) +
+    '</strong></div><div class="metric balance"><span>Saldo do mês</span><strong>' +
+    safe(money(balance)) +
+    '</strong></div></section>' +
+    '<section class="details"><div class="detail"><span>Entradas recebidas</span><strong>' +
+    safe(money(paidIncome)) +
+    '</strong></div><div class="detail"><span>Entradas a receber</span><strong>' +
+    safe(money(pendingIncome)) +
+    '</strong></div><div class="detail"><span>Despesas pagas</span><strong>' +
+    safe(money(paidExpenses)) +
+    '</strong></div><div class="detail"><span>Despesas pendentes</span><strong>' +
+    safe(money(pendingExpenses)) +
+    '</strong></div></section>' +
+    '<section><div class="section-title"><h2>Lançamentos do mês</h2><span>' +
+    rows.length +
+    ' ' +
+    (rows.length === 1 ? 'registro' : 'registros') +
+    '</span></div>' +
+    (rows.length
+      ? '<table><thead><tr><th>Tipo</th><th>Descrição</th><th>Categoria / pessoa</th><th>Status</th><th style="text-align:right">Valor</th></tr></thead><tbody>' +
+        tableRows +
+        '</tbody></table>'
+      : '<div class="empty">Nenhum lançamento cadastrado neste mês.</div>') +
+    '</section><footer class="footer"><span>Documento gerado pelo Meu Dinheiro</span><span>Gerado em ' +
+    safe(generatedAt) +
+    '</span></footer></main><script>' +
+    'document.getElementById("printReport").addEventListener("click",function(){if(typeof window.print==="function"){window.focus();window.print()}else{alert("A impressão não está disponível neste navegador. Abra o relatório no Safari e tente novamente.")}});' +
+    'document.getElementById("downloadReport").addEventListener("click",async function(){var button=this;button.disabled=true;button.textContent="Preparando PDF…";try{if(typeof html2pdf!=="function")throw new Error("A ferramenta de PDF não foi carregada. Verifique a conexão e tente novamente.");await html2pdf().set({margin:[8,8,8,8],filename:"meu-dinheiro-relatorio-' +
+    safe(reportMonth).replace(/[^a-zA-Z0-9]+/g, '-') +
+    '.pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(document.querySelector(".page")).save();}catch(error){alert(error.message||"Não foi possível baixar o PDF. Use a opção Imprimir.");}finally{button.disabled=false;button.textContent="Baixar PDF";}});' +
+    'document.getElementById("closeReport").addEventListener("click",function(){window.close()});' +
+    '<\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script></body></html>';
+
+  try {
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    try {
+      printWindow.focus();
+    } catch (_) {}
+    toast('Relatório preparado. Você pode baixar o PDF ou imprimir.');
+  } catch (_) {
+    printWindow.close();
+    toast('Não foi possível preparar o relatório em PDF.', true);
+  }
+}
+function exportLoadedEntriesCsv() {
+  if (!entries.length) {
+    toast('Não há lançamentos carregados para exportar.', true);
+    return;
+  }
+  const fields = ['id', 'mes', 'pessoa', 'tipo', 'categoria', 'categoriaDespesa', 'valor', 'pago'];
+  const quote = (value) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+  const csv = [
+    fields.join(';'),
+    ...entries.map((row) =>
+      fields
+        .map((key) =>
+          quote(
+            key === 'valor'
+              ? Number(row[key] || 0).toFixed(2).replace('.', ',')
+              : key === 'pago'
+                ? row[key]
+                  ? 'Sim'
+                  : 'Não'
+                : row[key]
+          )
+        )
+        .join(';')
+    )
+  ].join('\r\n');
+  downloadSettingsFile(csv, 'text/csv;charset=utf-8', 'meu-dinheiro-lancamentos.csv');
+  toast('Arquivo CSV preparado');
+}
+function exportLoadedEntriesJson() {
+  if (!entries.length) {
+    toast('Não há lançamentos carregados para salvar.', true);
+    return;
+  }
+  const data = {
+    app: 'Meu Dinheiro',
+    version: APP_VERSION,
+    exportedAt: new Date().toISOString(),
+    month,
+    entries
+  };
+  downloadSettingsFile(JSON.stringify(data, null, 2), 'application/json;charset=utf-8', 'meu-dinheiro-backup.json');
+  toast('Backup JSON preparado');
+}
+
+
+/* Estado de filtros e meta do painel, associados à interface. */
+let amountFilter = 0;
+function visible(list){
+ return filterEntriesByCriteria(list,{
+  query:$('listSearch')?.value||'',filter,detailFilter,importantFilter,amountFilter,
+  selectedCategoryFilters,decodeCategory,inferExpenseCategory,money,searchText
+ });
+}
+
+let incomeFilter='all';
+function visibleIncome(list){
+ return filterIncomeEntriesByCriteria(list,{
+  query:$('incomeSearch')?.value||'',filter:incomeFilter,decodeCategory,money,searchText
+ });
+}
+
+
+async function saveOverviewBudget(){
+ const target=Number($('budgetInput').value);
+ if(!(target>0)){
+  toast('Informe uma meta maior que zero.',true);
+  $('budgetInput').focus();
+  return;
+ }
+ saveMonthlyBudgetLocal(month,target);
+ render();
+ toast('Meta salva neste aparelho');
+}
+
+
+
+
+window.isEntrySheetOpen=()=>!$('overlay').hidden;
+
+
+/* Feedback e ponte de eventos exclusivos do mobile. */
+function setStatus(t,ok){
+ const syncing=/atualizando|sincronizando/i.test(t);
+ $('statusText').textContent=ok?'Conectada':t;
+ $('headerDateText').textContent=new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+ $('status').className='status'+(ok?'':' off')+(syncing?' syncing':'');
+ if(syncing)$('headerLastSyncText').textContent='Sincronizando...';
+ if($('sidebarStatusText'))$('sidebarStatusText').textContent=t;
+ if($('sidebarStatusDot'))$('sidebarStatusDot').className='sidebar-status-dot'+(ok?'':' off');
+}
+
+function setLastSyncLabel(text,headerText=text){
+ if($('lastSyncText'))$('lastSyncText').textContent=text;
+ if($('headerLastSyncText'))$('headerLastSyncText').textContent=headerText;
+}
+
+function message(id,t,err=false){
+ if(!$(id))return;
+ $(id).textContent=t;
+ $(id).className='msg'+(err?' error':'');
+}
+
+let tt;
+let summaryToastTimer;
+function toast(t,err=false){
+ const el=$('toast');
+ el.replaceChildren();
+ const icon=document.createElement('span');
+ icon.className='toast-icon';
+ icon.setAttribute('aria-hidden','true');
+ const text=document.createElement('span');
+ text.className='toast-message';
+ text.textContent=t;
+ el.append(icon,text);
+ el.className='toast show'+(err?' error':'');
+ clearTimeout(tt);
+ tt=setTimeout(()=>{el.className='toast'},err?7000:3600);
+}
+
+
+let appDialogResolver=null;
+function showAppDialog(message,confirmMode=false){
+ const overlay=$('appDialogOverlay');
+ const title=$('appDialogTitle');
+ const content=$('appDialogMessage');
+ const actions=$('appDialogActions');
+ if(appDialogResolver)appDialogResolver(false);
+ title.textContent=confirmMode?'Confirmação':'Aviso';
+ content.textContent=String(message??'').replace(/\\n/g,'\n');
+ actions.replaceChildren();
+ return new Promise(resolve=>{
+  appDialogResolver=resolve;
+  const finish=value=>{
+   if(!appDialogResolver)return;
+   const done=appDialogResolver;
+   appDialogResolver=null;
+   overlay.classList.remove('open','pix-confirmation');
+   setTimeout(()=>{overlay.hidden=true},180);
+   done(value);
+  };
+  if(confirmMode){
+   const cancel=document.createElement('button');
+   cancel.type='button';cancel.className='app-dialog-cancel';cancel.textContent='Cancelar';
+   cancel.addEventListener('click',()=>finish(false));
+   actions.appendChild(cancel);
+  }
+  const accept=document.createElement('button');
+  accept.type='button';accept.className='app-dialog-accept';
+  accept.textContent=confirmMode?'OK':'Entendi';
+  accept.addEventListener('click',()=>finish(true));
+  actions.appendChild(accept);
+  overlay.hidden=false;
+  requestAnimationFrame(()=>overlay.classList.add('open'));
+  accept.focus();
+ });
+}
+function appAlert(message){return showAppDialog(message,false)}
+function appConfirm(message){return showAppDialog(message,true)}
+$('appDialogOverlay').addEventListener('click',event=>{
+ if(event.target===$('appDialogOverlay')){
+  const confirmMode=$('appDialogActions').children.length>1;
+  if(appDialogResolver){const done=appDialogResolver;appDialogResolver=null;$('appDialogOverlay').classList.remove('open');setTimeout(()=>$('appDialogOverlay').hidden=true,180);done(!confirmMode);}
+ }
+});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!$('appDialogOverlay').hidden&&appDialogResolver){
+  const confirmMode=$('appDialogActions').children.length>1;
+  const done=appDialogResolver;appDialogResolver=null;$('appDialogOverlay').classList.remove('open');setTimeout(()=>$('appDialogOverlay').hidden=true,180);done(!confirmMode);
+ }
+});
+
+
+/* ===== Shell único: navegação, render e bindings (visual da prévia) ===== */
+let activeView='inicio';
+let chipFilter='all';
+let incomeChipFilter='all';
+let appUpdatePending=null, appUpdateCheckRunning=false, appUpdateDismissedVersion='';
+const VIEW_TITLES={inicio:'Visão geral',lancamentos:'Despesas',entradas:'Entradas',ajustes:'Ajustes',overview:'Visão geral',transactions:'Despesas',income:'Entradas',connection:'Ajustes',settings:'Ajustes'};
+function normView(name){return {overview:'inicio',transactions:'lancamentos',income:'entradas',connection:'ajustes',settings:'ajustes'}[name]||name;}
+function switchView(name){
+  activeView=normView(name);
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+activeView));
+  document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===activeView));
+  const sub=$('topSubtitle'); if(sub)sub.textContent=VIEW_TITLES[activeView]||'';
+  window.scrollTo(0,0);
+}
+function setStatus(t,ok){
+  const side=$('syncTextSide'); if(side)side.textContent=t;
+  const dot=$('syncDotSide'); if(dot)dot.className='dot'+(ok?'':' off');
+  const desc=$('lastSyncText'); if(desc&&ok)desc.textContent=t;
+}
+function setLastSyncLabel(text,headerText=text){
+  if($('lastSyncText'))$('lastSyncText').textContent='Última sincronização: '+text;
+  if($('syncTextSide'))$('syncTextSide').textContent=headerText;
+}
+function message(id,t,err=false){const el=$(id);if(!el)return;el.textContent=t;el.style.color=err?'var(--red)':'';}
+function showBanner(t,cfg){
+  const b=$('appBanner'); if(!b)return;
+  b.classList.toggle('show',!!t);
+  $('appBannerText').textContent=t||'';
+  $('appBannerBtn').hidden=!cfg;
+}
+function setPrivacyMode(hidden,persist=true){
+  privacyMode=!!hidden;
+  document.body.classList.toggle('privacy-mode',privacyMode);
+  document.querySelectorAll('.eye-toggle').forEach(btn=>{
+    btn.setAttribute('aria-pressed',String(privacyMode));
+    btn.setAttribute('aria-label',privacyMode?'Mostrar saldos':'Ocultar saldos');
+  });
+  applyHiddenValues();
+  if(persist){try{localStorage.setItem(PRIVACY_STORAGE_KEY,privacyMode?'1':'0');}catch(_){}}
+}
+function applyHiddenValues(){
+  document.querySelectorAll('.money').forEach(el=>{
+    const v=el.getAttribute('data-v'); if(v===null)return;
+    el.textContent=privacyMode?'R$ •••••':(el.getAttribute('data-prefix')||'')+money(Number(v));
+  });
+}
+function setMoney(el,v,prefix){if(!el)return;el.setAttribute('data-v',v);if(prefix)el.setAttribute('data-prefix',prefix);else el.removeAttribute('data-prefix');el.textContent=privacyMode?'R$ •••••':(prefix||'')+money(v);}
+function initPrivacyMode(){
+  let saved=false; try{saved=localStorage.getItem(PRIVACY_STORAGE_KEY)==='1';}catch(_){}
+  if(appSettings.privacyStartup)saved=true;
+  setPrivacyMode(saved,false);
+}
+function showPendingReminder(){
+  if(!appSettings.pendingReminder)return;
+  const totals=calculateMonthlyTotals(entries.filter(x=>x.mes===month));
+  if(!totals.pendingExpenses.length&&!totals.pendingIncomes.length)return;
+  const banner=$('pendingBanner'); if(!banner)return;
+  $('pendingBannerText').textContent='Você tem '+totals.pendingExpenses.length+' despesa(s) pendente(s)'+(privacyMode?'':' somando '+money(totals.pendingExpenseTotal))+' em '+monthLabel(month)+'.';
+  banner.classList.add('show');
+}
+function catLabel(item){
+  const info=decodeCategory(item.categoria);
+  if(item.tipo==='Entrada')return 'Entrada';
+  return item.categoriaDespesa||info.category||inferExpenseCategory(info.description)||'Sem categoria';
+}
+function catDisplay(name){return (EXPENSE_CATEGORY_META[name]&&EXPENSE_CATEGORY_META[name].label)||name;}
+function sortedEntries(list){
+  return list.slice().sort((a,b)=>{
+    if(!!a.pago!==!!b.pago)return a.pago?1:-1;
+    const ai=decodeCategory(a.categoria).important?1:0, bi=decodeCategory(b.categoria).important?1:0;
+    if(ai!==bi)return bi-ai;
+    return Number(b.valor)-Number(a.valor);
+  });
+}
+function txHTML(item){
+  const info=decodeCategory(item.categoria);
+  const isIncome=item.tipo==='Entrada';
+  const cat=catLabel(item);
+  const installment=info.installmentCount?('Parcela '+Math.max(1,monthKeysBetween(info.installmentStart,item.mes,36).length)+'/'+info.installmentCount):'';
+  const badges=[
+    info.important?'<span class="badge star">★ Importante</span>':'',
+    '<span class="badge '+(item.pago?'paid':'pend')+'">'+(item.pago?(isIncome?'Recebida':'Paga'):(isIncome?'A receber':'Pendente'))+'</span>',
+    info.paymentKind?'<span class="badge">'+(info.paymentKind==='BOLETO'?'Boleto':'Pix')+'</span>':'',
+    installment?'<span class="badge">'+installment+'</span>':''
+  ].join('');
+  return '<div class="tx" role="button" tabindex="0" data-edit="'+safe(item.id)+'">'
+    +'<button type="button" class="pay-toggle'+(item.pago?' paid':'')+'" data-pay="'+safe(item.id)+'" aria-label="'+(item.pago?'Reabrir':'Marcar como '+(isIncome?'recebida':'paga'))+'">'+(item.pago?'✓':'')+'</button>'
+    +'<span class="tx-ic '+(isIncome?'in':'out')+'">'+(isIncome?'↗':'↙')+'</span>'
+    +'<span class="tx-main"><span class="tx-name">'+safe(info.description||'Sem descrição')+'</span>'
+    +'<span class="tx-meta"><span>'+safe(catDisplay(cat))+'</span>'+(info.nature?'<span>· '+safe(info.nature)+'</span>':'')+(item.pessoa?'<span>· '+safe(item.pessoa)+'</span>':'')+badges+'</span></span>'
+    +'<span class="tx-side"><span class="tx-value num money" data-v="'+Number(item.valor)+'" data-prefix="'+(isIncome?'+ ':'− ')+'">'+(privacyMode?'R$ •••••':(isIncome?'+ ':'− ')+money(item.valor))+'</span></span></div>';
+}
+function bindTxRows(container){
+  if(!container)return;
+  container.querySelectorAll('[data-pay]').forEach(btn=>btn.addEventListener('click',async e=>{
+    e.stopPropagation();
+    const item=entries.find(x=>String(x.id)===btn.dataset.pay); if(!item)return;
+    const next=!item.pago;
+    item.pago=next; render();
+    try{await queuePaymentChange(item.id,next,!next,item.revision,next?new Date().toISOString():'');}
+    catch(err){toast('Não foi possível salvar o pagamento: '+err.message,true);void load();}
+  }));
+  container.querySelectorAll('[data-edit]').forEach(row=>{
+    const open=()=>{const item=entries.find(x=>String(x.id)===row.dataset.edit);if(item)openSheet(item);};
+    row.addEventListener('click',open);
+    row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+  });
+}
+function listHTML(list,emptyText){
+  if(!list.length)return '<div class="empty">'+emptyText+'</div>';
+  return sortedEntries(list).map(txHTML).join('');
+}
+function renderMonthLabels(){
+  document.querySelectorAll('.monthNameLabel').forEach(el=>el.textContent=monthLabel(month).split(' de ')[0]);
+  document.querySelectorAll('.monthYearLabel').forEach(el=>el.textContent=month.slice(0,4));
+  document.querySelectorAll('.monthLabel').forEach(el=>el.textContent=monthLabel(month));
+}
+function render(){
+  renderMonthLabels();
+  const monthEntries=entries.filter(x=>x.mes===month);
+  const totals=calculateMonthlyTotals(monthEntries);
+  setMoney($('kpiBalance'),totals.balance);
+  setMoney($('kpiIncome'),totals.incomeTotal); $('kpiIncomeHint').textContent=totals.incomes.length+' lançamentos';
+  setMoney($('kpiExpense'),totals.expenseTotal); $('kpiExpenseHint').textContent=totals.expenses.length+' lançamentos';
+  setMoney($('kpiPending'),totals.pendingExpenseTotal); $('kpiPendingHint').textContent=totals.pendingExpenses.length+' contas a pagar';
+  setMoney($('kpiPaid'),totals.paidExpenseTotal); $('kpiPaidHint').textContent=totals.paidExpenses.length+' contas quitadas';
+  setMoney($('kpiAvailableToday'),totals.availableAfterPaid);
+  setMoney($('fcReceived'),totals.receivedIncomeTotal);
+  setMoney($('fcPaid'),totals.paidExpenseTotal);
+  setMoney($('fcAvailable'),totals.availableAfterPaid);
+  setMoney($('fcFinal'),totals.balance);
+  // meta
+  const budget=getMonthlyBudget(month);
+  if($('budgetInput')&&document.activeElement!==$('budgetInput'))$('budgetInput').value=budget?formatAmountField(budget):'';
+  const pct=budget>0?Math.min(100,Math.round(totals.expenseTotal/budget*100)):0;
+  if($('budgetBar'))$('budgetBar').style.width=pct+'%';
+  if($('budgetText'))$('budgetText').textContent=budget>0?('Usou '+pct+'% da meta'+(privacyMode?'':' ('+money(totals.expenseTotal)+' de '+money(budget)+')')+'.'):'Defina uma meta para acompanhar o uso do orçamento.';
+  const paidPct=totals.expenseTotal>0?Math.round(totals.paidExpenseTotal/totals.expenseTotal*100):0;
+  if($('paidPercentLabel'))$('paidPercentLabel').textContent=paidPct+'% pago';
+  if($('paidProgressBar'))$('paidProgressBar').style.width=paidPct+'%';
+  const paidVals=$('paidPercentValues'); if(paidVals){paidVals.setAttribute('data-v',totals.paidExpenseTotal);paidVals.textContent=privacyMode?'R$ •••••':money(totals.paidExpenseTotal)+' de '+money(totals.expenseTotal);}
+  // comparativo
+  const prevKey=monthOffset(month,-1);
+  const prevRows=analyticsHistory.get(prevKey)||[];
+  const prevTotals=calculateMonthlyTotals(prevRows);
+  const maxCmp=Math.max(totals.incomeTotal,totals.expenseTotal,1);
+  if($('cmpIncomeBar'))$('cmpIncomeBar').style.width=Math.round(totals.incomeTotal/maxCmp*100)+'%';
+  if($('cmpExpenseBar'))$('cmpExpenseBar').style.width=Math.round(totals.expenseTotal/maxCmp*100)+'%';
+  setMoney($('cmpIncomeVal'),totals.incomeTotal); setMoney($('cmpExpenseVal'),totals.expenseTotal);
+  if($('prevMonthCompare'))$('prevMonthCompare').textContent=prevRows.length?('Mês anterior: saldo '+(privacyMode?'oculto':money(prevTotals.balance))+' · despesas '+(privacyMode?'ocultas':money(prevTotals.expenseTotal))+'.'):'Sem dados do mês anterior carregados.';
+  if($('indExpenses'))$('indExpenses').textContent=totals.expenses.length;
+  if($('indPending'))$('indPending').textContent=totals.pendingExpenses.length;
+  if($('indStar'))$('indStar').textContent=monthEntries.filter(x=>decodeCategory(x.categoria).important).length;
+  if($('indIncome'))$('indIncome').textContent=totals.incomes.length;
+  const top5=sortedEntries(totals.expenses).slice(0,5);
+  if($('top5List')){$('top5List').innerHTML=listHTML(top5,'Nenhuma despesa neste mês.');bindTxRows($('top5List'));}
+  const recent=sortedEntries(monthEntries).slice(0,5);
+  if($('recentList')){$('recentList').innerHTML=listHTML(recent,'Nenhum lançamento neste mês.')+(monthEntries.length>5?'<button class="see-all" id="seeAll" type="button">Ver todos os lançamentos</button>':'');bindTxRows($('recentList'));const sa=$('seeAll');if(sa)sa.addEventListener('click',()=>switchView('lancamentos'));}
+  // categorias
+  const byCat=new Map();
+  totals.expenses.forEach(item=>{const c=catLabel(item);byCat.set(c,(byCat.get(c)||0)+Number(item.valor));});
+  const maxCat=Math.max(...byCat.values(),1);
+  if($('catBreakdown'))$('catBreakdown').innerHTML=byCat.size?[...byCat.entries()].sort((a,b)=>b[1]-a[1]).map(([c,v])=>'<div class="cat-row"><span class="cat-name">'+safe(catDisplay(c))+'</span><div class="bar"><i style="width:'+Math.round(v/maxCat*100)+'%"></i></div><span class="cat-val num money" data-v="'+v+'">'+(privacyMode?'R$ •••••':money(v))+'</span></div>').join(''):'<div class="empty">Sem despesas para agrupar.</div>';
+  // evolução 6 meses (histórico carregado + mês atual)
+  if($('evolChart')){
+    const keys=[-5,-4,-3,-2,-1,0].map(o=>monthOffset(month,o));
+    const data=keys.map(k=>{const rows=k===month?monthEntries:(analyticsHistory.get(k)||[]);const t=calculateMonthlyTotals(rows);return{k,income:t.incomeTotal,expense:t.expenseTotal};});
+    const maxE=Math.max(...data.flatMap(d=>[d.income,d.expense]),1);
+    $('evolChart').innerHTML=data.map(d=>'<div class="evol-col"><div class="evol-bars"><i class="ei" style="height:'+Math.max(2,Math.round(d.income/maxE*84))+'px"></i><i class="eo" style="height:'+Math.max(2,Math.round(d.expense/maxE*84))+'px"></i></div><span class="evol-lab">'+safe(monthShort(d.k))+'</span></div>').join('');
+  }
+  renderFullList(monthEntries);
+  renderIncome(monthEntries,totals);
+  renderCatManage(monthEntries);
+  applyHiddenValues();
+}
+function advState(){
+  const cats=[...document.querySelectorAll('#advCats input:checked')].map(i=>i.value);
+  return {nature:$('advNature')?.value||'',maxOn:!!$('advMaxOn')?.checked,max:Number($('advMax')?.value||10000),cats,starOnly:!!$('advStarOnly')?.checked};
+}
+function renderFullList(monthEntries){
+  monthEntries=monthEntries||entries.filter(x=>x.mes===month);
+  const adv=advState();
+  let list=monthEntries.filter(item=>{
+    const info=decodeCategory(item.categoria);
+    if(item.tipo==='Entrada')return false; // tela Despesas: entradas ficam na tela Entradas
+    if(chipFilter==='pend'&&item.pago)return false;
+    if(chipFilter==='paid'&&!item.pago)return false;
+    if(chipFilter==='star'&&!info.important)return false;
+    if(adv.nature&&info.nature.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')!==adv.nature)return false;
+    if(adv.maxOn&&Number(item.valor)>adv.max)return false;
+    if(adv.cats.length&&!adv.cats.includes(catLabel(item)))return false;
+    if(adv.starOnly&&!info.important)return false;
+    return true;
+  });
+  const q=searchText($('searchInput')?.value||'');
+  if(q){
+    list=list.filter(item=>{
+      const info=decodeCategory(item.categoria);
+      const text=searchText([info.description,catDisplay(catLabel(item)),item.pessoa,item.pago?'pago':'pendente',money(item.valor)].join(' '));
+      const digits=q.replace(/\D/g,'');
+      return text.includes(q)||(digits.length>=2&&text.replace(/\D/g,'').includes(digits));
+    });
+  }
+  if($('visibleCount'))$('visibleCount').textContent=list.length+' despesa(s) visível(is) em '+monthLabel(month);
+  if($('fullList')){$('fullList').innerHTML=listHTML(list,'Nenhuma despesa encontrada.');bindTxRows($('fullList'));}
+  const count=(adv.nature?1:0)+(adv.maxOn?1:0)+adv.cats.length+(adv.starOnly?1:0);
+  const badge=$('advCount'); if(badge){badge.hidden=!count;badge.style.display=count?'':'none';badge.textContent=count;}
+  if($('filterSummary'))$('filterSummary').textContent=count?count+' filtro(s) avançado(s) ativo(s).':'';
+}
+function renderIncome(monthEntries,totals){
+  totals=totals||calculateMonthlyTotals(monthEntries);
+  setMoney($('incReceived'),totals.receivedIncomeTotal); if($('incReceivedHint'))$('incReceivedHint').textContent=totals.receivedIncomes.length+' entradas';
+  setMoney($('incPending'),totals.pendingIncomeTotal); if($('incPendingHint'))$('incPendingHint').textContent=totals.pendingIncomes.length+' entradas';
+  setMoney($('incTotal'),totals.incomeTotal);
+  setMoney($('incForecast'),totals.availableAfterPaid);
+  let list=totals.incomes.filter(item=>{
+    if(incomeChipFilter==='pend'&&item.pago)return false;
+    if(incomeChipFilter==='paid'&&!item.pago)return false;
+    return true;
+  });
+  const q=searchText($('incomeSearch')?.value||'');
+  if(q)list=list.filter(item=>searchText(decodeCategory(item.categoria).description+' '+item.pessoa).includes(q));
+  if($('incomeList')){$('incomeList').innerHTML=listHTML(list,'Nenhuma entrada neste mês.');bindTxRows($('incomeList'));}
+}
+
+/* ===== Categorias (gestão) ===== */
+const CUSTOM_CATEGORIES_KEY='meuDinheiro.customCategories.v1';
+function customCategories(){try{const v=JSON.parse(localStorage.getItem(CUSTOM_CATEGORIES_KEY)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()):[];}catch(_){return[];}}
+function saveCustomCategories(list){try{localStorage.setItem(CUSTOM_CATEGORIES_KEY,JSON.stringify(list));}catch(_){}}
+function allCategories(){
+  const base=Object.keys(EXPENSE_CATEGORY_META);
+  const extra=customCategories().filter(c=>!base.includes(c)&&c!=='Sem categoria');
+  return [...base,...extra,'Sem categoria'];
+}
+function renderCatSelect(){
+  const sel=$('expenseCategory'); if(!sel)return;
+  const current=sel.value;
+  sel.innerHTML='<option value="">Sem categoria</option>'+allCategories().filter(c=>c!=='Sem categoria').map(c=>'<option value="'+safe(c)+'">'+safe(catDisplay(c))+'</option>').join('');
+  if(current)sel.value=current;
+}
+let renamingCat='', deletingCat='';
+function renderCatManage(monthEntries){
+  renderCatSelect();
+  const host=$('catManageList'); if(!host)return;
+  monthEntries=monthEntries||entries.filter(x=>x.mes===month);
+  host.innerHTML=allCategories().map(cat=>{
+    const rows=monthEntries.filter(x=>x.tipo!=='Entrada'&&catLabel(x)===cat);
+    const total=rows.reduce((s,x)=>s+Number(x.valor),0);
+    const protectedCat=cat==='Sem categoria';
+    let actions='';
+    if(!protectedCat){
+      if(renamingCat===cat)actions='<input class="cat-rename-input" id="catRenameInput" value="'+safe(catDisplay(cat))+'" maxlength="30"><button type="button" class="mini-btn solid" data-cat-rename-save="'+safe(cat)+'">Salvar</button><button type="button" class="mini-btn" data-cat-cancel>Cancelar</button>';
+      else if(deletingCat===cat)actions='<span style="font-weight:700;color:var(--red)">Excluir e mover lançamentos para “Sem categoria”?</span><button type="button" class="mini-btn danger" data-cat-delete-confirm="'+safe(cat)+'">Confirmar exclusão</button><button type="button" class="mini-btn" data-cat-cancel>Cancelar</button>';
+      else actions='<button type="button" class="mini-btn" data-cat-rename="'+safe(cat)+'">Renomear</button><button type="button" class="mini-btn danger" data-cat-delete="'+safe(cat)+'">Excluir</button>';
+    }
+    return '<div class="cat-manage-row"><div><div class="set-name">'+safe(catDisplay(cat))+'</div><div class="cat-manage-meta">'+rows.length+' no mês · <span class="money" data-v="'+total+'">'+(privacyMode?'R$ •••••':money(total))+'</span></div></div>'
+      +(actions?'<div class="cat-manage-actions">'+actions+'</div>':'')+'</div>';
+  }).join('');
+  host.querySelectorAll('[data-cat-rename]').forEach(b=>b.addEventListener('click',()=>{renamingCat=b.dataset.catRename;deletingCat='';render();$('catRenameInput')?.focus();}));
+  host.querySelectorAll('[data-cat-delete]').forEach(b=>b.addEventListener('click',()=>{deletingCat=b.dataset.catDelete;renamingCat='';render();}));
+  host.querySelectorAll('[data-cat-cancel]').forEach(b=>b.addEventListener('click',()=>{renamingCat='';deletingCat='';render();}));
+  host.querySelectorAll('[data-cat-rename-save]').forEach(b=>b.addEventListener('click',()=>renameCategory(b.dataset.catRenameSave,$('catRenameInput')?.value||'')));
+  host.querySelectorAll('[data-cat-delete-confirm]').forEach(b=>b.addEventListener('click',()=>deleteCategory(b.dataset.catDeleteConfirm)));
+  // filtros avançados de categorias
+  const adv=$('advCats');
+  if(adv&&!adv.children.length){
+    adv.innerHTML=allCategories().map(c=>'<label class="check-pill"><input type="checkbox" value="'+safe(c)+'"> '+safe(catDisplay(c))+'</label>').join('');
+    adv.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>renderFullList()));
+  }
+}
+async function reclassifyCategory(oldName,newName){
+  // Varre uma janela ampla de meses e atualiza os afetados pelo fluxo real.
+  let changed=0;
+  const start=monthOffset(month,-35), end=monthOffset(month,35);
+  const rows=await fetchMonthRange(start,end);
+  for(const row of rows){
+    if(row.tipo==='Entrada'||catLabel(row)!==oldName)continue;
+    const info=decodeCategory(row.categoria);
+    const marker=/^[A-Za-z]+$/.test(newName)?newName:'';
+    const categoria=encodeCategory(info.description,info.nature||'Fixa',row.tipo,info.important,info.seriesId,info.seriesEnd,marker,info.paymentCode,info.paymentKind,info.installmentStart,info.installmentCount);
+    await sendRawSave({...row,categoria,categoriaDespesa:newName==='Sem categoria'?'':newName},row);
+    changed++;
+  }
+  return changed;
+}
+async function renameCategory(oldName,newRaw){
+  const newName=String(newRaw||'').trim().slice(0,30);
+  if(!newName){toast('Informe o novo nome da categoria.',true);return;}
+  if(allCategories().some(c=>searchText(catDisplay(c))===searchText(newName)&&c!==oldName)){toast('Já existe uma categoria com esse nome.',true);return;}
+  try{
+    toast('Renomeando categoria…');
+    const changed=await reclassifyCategory(oldName,newName);
+    const custom=customCategories().filter(c=>c!==oldName);
+    if(!EXPENSE_CATEGORY_META[newName])custom.push(newName);
+    saveCustomCategories(custom);
+    renamingCat='';
+    toast('Categoria renomeada. '+changed+' lançamento(s) atualizado(s).');
+    await load();
+  }catch(err){toast('Não foi possível renomear: '+err.message,true);}
+}
+async function deleteCategory(name){
+  try{
+    toast('Excluindo categoria…');
+    const changed=await reclassifyCategory(name,'Sem categoria');
+    saveCustomCategories(customCategories().filter(c=>c!==name));
+    deletingCat='';
+    toast('Categoria excluída. '+changed+' lançamento(s) movido(s) para “Sem categoria”.');
+    await load();
+  }catch(err){toast('Não foi possível excluir: '+err.message,true);}
+}
+/* ===== Conta Google (render) ===== */
+function renderGoogleAccount(account){
+  const name=$('googleAccountName'), status=$('googleAccountStatus'), out=$('googleAccountSignOut'), btn=$('googleSignInButton');
+  if(account&&account.email){
+    if(name)name.textContent=account.name||'Conta Google';
+    if(status)status.textContent=account.email+' · só identificação';
+    if(out)out.hidden=false; if(btn)btn.hidden=true;
+  }else{
+    if(name)name.textContent='Conta Google';
+    if(status)status.textContent='Só identificação — sem acesso a Drive ou planilhas';
+    if(out)out.hidden=true; if(btn)btn.hidden=false;
+  }
+}
+/* ===== Atualizações ===== */
+function showAppUpdate(release){
+  if(appUpdatePending&&appUpdatePending.key===release.key)return;
+  appUpdatePending=release;
+  if($('updateCurrentVersion'))$('updateCurrentVersion').textContent='v'+APP_VERSION;
+  if($('updateNewVersion'))$('updateNewVersion').textContent='v'+release.version;
+  const notes=$('updateReleaseNotes');
+  if(notes){const raw=Array.isArray(release.notes)?release.notes[0]:release.notes;notes.textContent=raw||'Melhorias e ajustes no aplicativo.';}
+  const ov=$('updateOverlay'); if(ov){ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('open'));}
+}
+function closeAppUpdate(){const ov=$('updateOverlay');if(ov){ov.classList.remove('open');setTimeout(()=>ov.hidden=true,180);}}
+async function checkForAppUpdate(manual=false){
+  if(appUpdateCheckRunning)return;
+  appUpdateCheckRunning=true;
+  const desc=$('updateDesc');
+  if(manual&&desc)desc.textContent='Verificando…';
+  try{
+    const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
+    if(!res.ok)throw new Error('consulta falhou');
+    const release=await res.json();
+    if(!release||release.ready!==true||!validAppVersion(release.version))throw new Error('versão não pronta');
+    if(compareAppVersions(release.version,APP_VERSION)>0){
+      if(desc)desc.textContent='Nova versão v'+release.version+' disponível';
+      showAppUpdate({type:'shared',version:release.version,notes:release.notes,key:'shared:'+release.version});
+    }else if(desc)desc.textContent='Você já está na versão mais recente (v'+APP_VERSION+')';
+  }catch(_){if(desc)desc.textContent='Não foi possível verificar agora. Confira a conexão.';}
+  finally{appUpdateCheckRunning=false;}
+}
+function initAppUpdateChecker(){
+  if($('updateDesc'))$('updateDesc').textContent='Versão atual v'+APP_VERSION+' · toque para verificar';
+  $('manualUpdateCheck')?.addEventListener('click',()=>checkForAppUpdate(true));
+  $('updateLaterBtn')?.addEventListener('click',()=>{if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;closeAppUpdate();});
+  $('updateNowBtn')?.addEventListener('click',async()=>{
+    const fb=$('updateActionFeedback'); if(fb){fb.hidden=false;fb.textContent='Atualizando…';}
+    try{
+      if(appUpdatePending)await window.applyAppUpdateThroughServiceWorker?.(appUpdatePending);
+      const url=new URL(window.location.href);url.searchParams.set('_app_update','1');
+      window.location.replace(url.toString());
+    }catch(err){if(fb)fb.textContent='Não foi possível atualizar: '+err.message;}
+  });
+  setTimeout(()=>checkForAppUpdate(false),4000);
+  setInterval(()=>{if(!document.hidden)checkForAppUpdate(false);},5*60*1000);
+}
+/* ===== Conexão ===== */
+async function testConnection(){
+  const url=($('apiUrl')?.value||'').trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){message('connectionMessage','Informe uma URL válida do Google Apps Script (…/exec).',true);return;}
+  message('connectionMessage','Testando conexão…');
+  try{
+    const rows=await fetchMonthEntriesRaw(month,url);
+    message('connectionMessage','Conexão OK. A planilha respondeu ('+(Array.isArray(rows)?rows.length:0)+' lançamento(s) neste mês).');
+  }catch(err){message('connectionMessage','Não foi possível conectar: '+err.message,true);}
+}
+function saveConnection(){
+  const url=($('apiUrl')?.value||'').trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){message('connectionMessage','Informe uma URL válida do Google Apps Script (…/exec).',true);return;}
+  try{localStorage.setItem(STORAGE_KEY,url);}catch(_){}
+  message('connectionMessage','URL salva. Sincronizando…');
+  void load();
+}
+/* ===== Bindings ===== */
+window.initProfileUIBindings=function(){
+  document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.nav)));
+  document.querySelectorAll('[data-month-shift]').forEach(b=>b.addEventListener('click',()=>shiftMonth(Number(b.dataset.monthShift))));
+  document.querySelectorAll('.eye-toggle').forEach(b=>b.addEventListener('click',()=>setPrivacyMode(!privacyMode)));
+  const sync=()=>{toast('Sincronizando…');void load();};
+  $('syncBtnTop')?.addEventListener('click',sync);
+  $('syncRow')?.addEventListener('click',sync);
+  $('pendingDismiss')?.addEventListener('click',()=>$('pendingBanner')?.classList.remove('show'));
+  $('appBannerBtn')?.addEventListener('click',()=>{switchView('ajustes');$('apiUrl')?.focus();});
+  /* Menu rápido: flutuante no celular e "+ Novo lançamento" na lateral abrem o mesmo menu. */
+  let quickTrigger=null;
+  const quickMenu=$('quickMenu'),quickScrim=$('quickScrim');
+  const closeQuickMenu=(returnFocus=false)=>{
+    if(!quickMenu||quickMenu.hidden)return;
+    quickMenu.hidden=true;
+    if(quickScrim)quickScrim.hidden=true;
+    [$('fabBtn'),$('sideNew')].forEach(b=>b?.setAttribute('aria-expanded','false'));
+    if(returnFocus)quickTrigger?.focus();
+  };
+  const openQuickMenu=trigger=>{
+    if(!quickMenu)return;
+    if(!quickMenu.hidden&&quickTrigger===trigger){closeQuickMenu(true);return;}
+    quickTrigger=trigger;
+    quickMenu.hidden=false;
+    if(quickScrim)quickScrim.hidden=false;
+    [$('fabBtn'),$('sideNew')].forEach(b=>b?.setAttribute('aria-expanded',String(b===trigger)));
+    const r=trigger.getBoundingClientRect(),w=quickMenu.offsetWidth,h=quickMenu.offsetHeight;
+    const isFab=trigger.id==='fabBtn';
+    let left=isFab?r.right-w:r.left;
+    left=Math.max(12,Math.min(left,window.innerWidth-w-12));
+    let top=isFab?r.top-h-12:r.bottom+10;
+    if(top+h>window.innerHeight-12)top=Math.max(12,r.top-h-10);
+    quickMenu.style.left=left+'px';
+    quickMenu.style.top=top+'px';
+    quickMenu.querySelector('button')?.focus();
+  };
+  window.closeQuickMenu=closeQuickMenu;
+  $('fabBtn')?.addEventListener('click',e=>openQuickMenu(e.currentTarget));
+  $('sideNew')?.addEventListener('click',e=>openQuickMenu(e.currentTarget));
+  quickScrim?.addEventListener('click',()=>closeQuickMenu(true));
+  quickMenu?.addEventListener('click',e=>{
+    const b=e.target.closest('[data-quick]');
+    if(!b)return;
+    const action=b.dataset.quick;
+    closeQuickMenu(false);
+    if(action==='expense')openSheet(null,'Gasto');
+    else if(action==='income')openSheet(null,'Entrada');
+    else if(action==='quick-expense'){openSheet(null,'Gasto');window.startQuickExpense?.();}
+    else if(action==='report')exportMonthPdf();
+  });
+  quickMenu?.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+    e.preventDefault();
+    const items=[...quickMenu.querySelectorAll('button')];
+    const i=items.indexOf(document.activeElement);
+    const next=e.key==='ArrowDown'?(i+1)%items.length:(i-1+items.length)%items.length;
+    items[next]?.focus();
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&quickMenu&&!quickMenu.hidden)closeQuickMenu(true);
+  });
+  window.addEventListener('resize',()=>closeQuickMenu(false));
+  $('shortcutSearch')?.addEventListener('click',()=>{switchView('lancamentos');setTimeout(()=>$('searchInput')?.focus(),60);});
+  $('shortcutPdf')?.addEventListener('click',exportMonthPdf);
+  $('searchInput')?.addEventListener('input',()=>renderFullList());
+  $('incomeSearch')?.addEventListener('input',()=>renderIncome(entries.filter(x=>x.mes===month)));
+  document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{
+    chipFilter=b.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));
+    renderFullList();
+  }));
+  document.querySelectorAll('[data-ifilter]').forEach(b=>b.addEventListener('click',()=>{
+    incomeChipFilter=b.dataset.ifilter;
+    document.querySelectorAll('[data-ifilter]').forEach(x=>x.classList.toggle('active',x===b));
+    renderIncome(entries.filter(x=>x.mes===month));
+  }));
+  $('advToggle')?.addEventListener('click',()=>{const p=$('advPanel');if(p)p.hidden=!p.hidden;});
+  $('advNature')?.addEventListener('change',()=>renderFullList());
+  $('advMax')?.addEventListener('input',()=>{if($('advMaxLabel'))$('advMaxLabel').textContent=money(Number($('advMax').value));renderFullList();});
+  $('advMaxOn')?.addEventListener('change',()=>renderFullList());
+  $('advStarOnly')?.addEventListener('change',()=>renderFullList());
+  $('advApply')?.addEventListener('click',()=>renderFullList());
+  $('advClear')?.addEventListener('click',()=>{
+    if($('advNature'))$('advNature').value='';
+    if($('advMax'))$('advMax').value=10000;
+    if($('advMaxLabel'))$('advMaxLabel').textContent=money(10000);
+    if($('advMaxOn'))$('advMaxOn').checked=false;
+    if($('advStarOnly'))$('advStarOnly').checked=false;
+    document.querySelectorAll('#advCats input').forEach(i=>i.checked=false);
+    renderFullList();
+  });
+  $('budgetSave')?.addEventListener('click',async()=>{
+    const target=parseAmountField($('budgetInput')?.value||'');
+    if(!(target>0)){toast('Informe uma meta maior que zero.',true);return;}
+    saveMonthlyBudgetLocal(month,target); render(); toast('Meta salva neste aparelho');
+  });
+  // tema (segmentado da prévia)
+  document.querySelectorAll('[data-theme-set]').forEach(b=>b.addEventListener('click',()=>{
+    appSettings.appearance=b.dataset.themeSet==='auto'?'system':b.dataset.themeSet;
+    applyAppearance(); saveAppSettings();
+  }));
+  $('connectBtn')?.addEventListener('click',saveConnection);
+  $('apiTestBtn')?.addEventListener('click',testConnection);
+  $('addCatBtn')?.addEventListener('click',()=>{
+    const name=($('newCatInput')?.value||'').trim().slice(0,30);
+    if(!name){toast('Informe o nome da categoria.',true);return;}
+    if(allCategories().some(c=>searchText(catDisplay(c))===searchText(name))){toast('Já existe uma categoria com esse nome.',true);return;}
+    const custom=customCategories(); custom.push(name); saveCustomCategories(custom);
+    if($('newCatInput'))$('newCatInput').value='';
+    const adv=$('advCats'); if(adv)adv.innerHTML='';
+    render(); toast('Categoria adicionada.');
+  });
+  $('voiceBtn')?.addEventListener('click',startVoiceEntry);
+  // pagamento: copiar/limpar/detectar tipo
+  const updatePayKind=()=>{
+    const code=($('paymentCodeInput')?.value||'').trim();
+    const kind=!code?'':(/^\d{44,47}$/.test(code.replace(/[\s.]/g,''))?'Boleto':'Pix');
+    if($('paymentCodeKind'))$('paymentCodeKind').textContent=kind;
+    if($('paymentCodeStatus'))$('paymentCodeStatus').textContent=code?'Código informado. Salve a conta para guardar.':'Nenhum código salvo nesta conta.';
+  };
+  $('paymentCodeInput')?.addEventListener('input',updatePayKind);
+  $('copyPaymentBtn')?.addEventListener('click',async()=>{
+    const code=($('paymentCodeInput')?.value||'').trim();
+    if(!code){toast('Não há código para copiar.',true);return;}
+    try{await navigator.clipboard.writeText(code);toast('Código copiado.');}
+    catch(_){$('paymentCodeInput').select();toast('Selecione e copie o código.',true);}
+  });
+  $('clearPaymentBtn')?.addEventListener('click',()=>{const i=$('paymentCodeInput');if(i){i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));}updatePayKind();});
+  // formulário: toggles de repetição/parcelas
+  const syncRecur=()=>{
+    const repeat=!!$('repeatMonthly')?.checked, parc=!!$('deferredInstallments')?.checked;
+    if($('recurrenceUntilWrap'))$('recurrenceUntilWrap').hidden=!repeat;
+    if($('monthlyRecurrenceNote'))$('monthlyRecurrenceNote').hidden=!repeat;
+    if($('installmentCountWrap'))$('installmentCountWrap').hidden=!parc;
+    if($('installmentNote'))$('installmentNote').hidden=!parc;
+    if($('fMonthLabel'))$('fMonthLabel').textContent=parc?'Mês da primeira parcela':'Mês';
+  };
+  $('repeatMonthly')?.addEventListener('change',syncRecur);
+  $('deferredInstallments')?.addEventListener('change',syncRecur);
+  document.addEventListener('click',e=>{if(e.target.closest('#overlay'))setTimeout(syncRecur,0);});
+  $('fPaidEdit')?.addEventListener('change',async()=>{
+    const item=entries.find(x=>String(x.id)===String(editingId)); if(!item)return;
+    const next=$('fPaidEdit').checked;
+    try{await queuePaymentChange(item.id,next,item.pago,item.revision,next?new Date().toISOString():'');item.pago=next;render();}
+    catch(err){toast('Não foi possível salvar o pagamento: '+err.message,true);}
+  });
+  $('closeSheet')?.addEventListener('click',closeSheet);
+  window.initEntryFormBindings?.();
+  // relógio da sidebar (função dormente do desktop, presente na prévia)
+  const tick=()=>{
+    const nowDate=new Date();
+    if($('sideClock'))$('sideClock').textContent=nowDate.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    if($('sideDate'))$('sideDate').textContent=nowDate.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  };
+  tick(); setInterval(tick,20000);
+  // zoom bloqueado (gestos), como na main
+  document.addEventListener('gesturestart',e=>e.preventDefault());
+  document.addEventListener('gesturechange',e=>e.preventDefault());
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+  renderCatSelect();
+};
+window.isEntrySheetOpen=()=>!$('overlay')?.hidden;

@@ -1,10 +1,10 @@
-/* Formulário de lançamento — interface exclusiva desktop. */
+/* Formulário de lançamento — layout único. */
 let categoryManuallySelected=false;
 
 /* controles do formulário */
 function setType(t){
  type=t;
- [...$('typeSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.type===t));
+ [...$('typeSeg').children].forEach(b=>{const on=b.dataset.type===t;b.classList.toggle('on',on);b.classList.toggle('on-out',on&&t==='Gasto');b.classList.toggle('on-in',on&&t==='Entrada');});
  $('natureCell').hidden=t==='Entrada';
  $('recurrenceFields').hidden=t==='Entrada';
  $('repeatMonthly').closest('label').hidden=t==='Entrada';
@@ -86,7 +86,7 @@ function openSheet(item,defaultType='Gasto'){
  $('monthlyRecurrenceNote').hidden=!$('repeatMonthly').checked;
  $('installmentNote').hidden=!$('deferredInstallments').checked;
  $('fMonthLabel').textContent=$('deferredInstallments').checked?'Mês da primeira parcela':'Mês';
- $('deleteBtn').hidden=!item;
+ $('deleteBtn').hidden=!item;const ee=$('editExtra');if(ee)ee.hidden=!item;const fp=$('fPaidEdit');if(fp)fp.checked=!!(item&&item.pago);
  $('deleteBtn').textContent='Excluir lançamento';
  $('deleteBtn').classList.remove('marked');
  $('deletePendingNote').hidden=true;
@@ -113,7 +113,7 @@ function closeSheet(){
 
 
 
-window.initDesktopEntryFormBindings=function(){
+window.initEntryFormBindings=function(){
 $('amount').addEventListener('blur',()=>{
  const value=parseAmountField($('amount').value);
  if(Number.isFinite(value))$('amount').value=formatAmountField(value);
@@ -201,7 +201,7 @@ $('entryForm').addEventListener('submit',async e=>{
   mes:$('fMonth').value,
   pessoa:old?old.pessoa:'',
   tipo:type,
-  categoria:encodeCategory($('description').value.trim(),nature,type,$('importantFlag').checked,seriesId,seriesEnd,$('expenseCategory').value,$('paymentCodeInput').value,$('paymentCodeInput').value.trim()?(String($('paymentCodeKind').textContent).toLowerCase().includes('boleto')?'BOLETO':'PIX'):'',installmentStart,installmentCount),
+  categoria:encodeCategory($('description').value.trim(),nature,type,$('importantFlag').checked,seriesId,seriesEnd,type==='Entrada'?'':$('expenseCategory').value,type==='Entrada'?'':$('paymentCodeInput').value,$('paymentCodeInput').value.trim()?(String($('paymentCodeKind').textContent).toLowerCase().includes('boleto')?'BOLETO':'PIX'):'',installmentStart,installmentCount),
   categoriaDespesa:type==='Entrada'?'':$('expenseCategory').value,
   valor:amountValue,
   pago:old?!!old.pago:(type!=='Entrada'&&$('paidOnCreate').checked)
