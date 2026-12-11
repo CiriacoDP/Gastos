@@ -1,23 +1,5 @@
-/* Fundação do shell. A geometria interna continua sob responsabilidade dos perfis atuais. */
+/* Fundação mínima do shell compartilhado; a geometria específica permanece nos perfis atuais. */
 main.shell {
-  width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  margin-inline: auto;
-}
-
-@media (min-width: 980px) {
-  main.shell {
-    width: min(calc(100% - var(--app-sidebar-width)), var(--app-content-max));
-    margin-left: var(--app-sidebar-width);
-    margin-right: 0;
-  }
-}
-
-@media (max-width: 979px) {
-  main.shell {
-    width: 100%;
-    margin-inline: 0;
-    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-  }
 }
