@@ -476,7 +476,8 @@ function exportMonthPdf() {
   }
 }
 function exportLoadedEntriesCsv() {
-  if (!entries.length) {
+  const exportEntries = typeof stripVirtualEntries === 'function' ? stripVirtualEntries(entries) : entries;
+  if (!exportEntries.length) {
     toast('Não há lançamentos carregados para exportar.', true);
     return;
   }
@@ -484,7 +485,7 @@ function exportLoadedEntriesCsv() {
   const quote = (value) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
   const csv = [
     fields.join(';'),
-    ...entries.map((row) =>
+    ...exportEntries.map((row) =>
       fields
         .map((key) =>
           quote(
@@ -504,7 +505,8 @@ function exportLoadedEntriesCsv() {
   toast('Arquivo CSV preparado');
 }
 function exportLoadedEntriesJson() {
-  if (!entries.length) {
+  const exportEntries = typeof stripVirtualEntries === 'function' ? stripVirtualEntries(entries) : entries;
+  if (!exportEntries.length) {
     toast('Não há lançamentos carregados para salvar.', true);
     return;
   }
@@ -513,7 +515,7 @@ function exportLoadedEntriesJson() {
     version: APP_VERSION,
     exportedAt: new Date().toISOString(),
     month,
-    entries
+    entries: exportEntries
   };
   downloadSettingsFile(JSON.stringify(data, null, 2), 'application/json;charset=utf-8', 'meu-dinheiro-backup.json');
   toast('Backup JSON preparado');
@@ -742,7 +744,8 @@ function txHTML(item){
     info.important?'<span class="badge star">★ Importante</span>':'',
     '<span class="badge '+(item.pago?'paid':'pend')+'">'+(item.pago?(isIncome?'Recebida':'Paga'):(isIncome?'A receber':'Pendente'))+'</span>',
     info.paymentKind?'<span class="badge">'+(info.paymentKind==='BOLETO'?'Boleto':'Pix')+'</span>':'',
-    installment?'<span class="badge">'+installment+'</span>':''
+    installment?'<span class="badge">'+installment+'</span>':'',
+    item._virtual?'<span class="badge">Programada</span>':''
   ].join('');
   return '<div class="tx" role="button" tabindex="0" data-edit="'+safe(item.id)+'">'
     +'<button type="button" class="pay-toggle'+(item.pago?' paid':'')+'" data-pay="'+safe(item.id)+'" aria-label="'+(item.pago?'Reabrir':'Marcar como '+(isIncome?'recebida':'paga'))+'">'+(item.pago?'✓':'')+'</button>'
@@ -756,6 +759,15 @@ function bindTxRows(container){
   container.querySelectorAll('[data-pay]').forEach(btn=>btn.addEventListener('click',async e=>{
     e.stopPropagation();
     const item=entries.find(x=>String(x.id)===btn.dataset.pay); if(!item)return;
+    if(item._virtual){
+      /* Pagar ocorrência desenhada cria a linha real uma vez só. */
+      try{
+        if(typeof setSyncSignal==='function')setSyncSignal('syncing','Sincronizando…');
+        await materializeVirtualEntry(item,{pago:true,pagoEm:new Date().toISOString()});
+        render(); toast('Pagamento atualizado');
+      }catch(err){toast('Não foi possível salvar o pagamento: '+err.message,true);if(typeof refreshSyncSignal==='function')void refreshSyncSignal();}
+      return;
+    }
     const next=!item.pago;
     const prevPaid=item.pago, prevPagoEm=item.pagoEm, prevRevision=item.revision;
     item.pago=next; item.pagoEm=next?new Date().toISOString():''; render();
@@ -962,6 +974,14 @@ async function reclassifyCategory(oldName,newName){
     const categoria=encodeCategory(info.description,info.nature||'Fixa',row.tipo,info.important,info.seriesId,info.seriesEnd,marker,info.paymentCode,info.paymentKind,info.installmentStart,info.installmentCount);
     await sendRawSave({...row,categoria,categoriaDespesa:newName==='Sem categoria'?'':newName},row);
     changed++;
+  }
+  /* Programações com essa categoria acompanham, senão a desenhada volta. */
+  if(typeof schedulesSupported==='function'&&schedulesSupported()&&window.__scheduleStore){
+    for(const schedule of window.__scheduleStore.schedules){
+      if(schedule.categoriaDespesa===oldName){
+        await saveScheduleFlow({...schedule,categoriaDespesa:newName==='Sem categoria'?'':newName},schedule.revision);
+      }
+    }
   }
   return changed;
 }
@@ -1244,6 +1264,16 @@ window.initProfileUIBindings=function(){
   document.addEventListener('click',e=>{if(e.target.closest('#overlay'))setTimeout(syncRecur,0);});
   $('fPaidEdit')?.addEventListener('change',async()=>{
     const item=entries.find(x=>String(x.id)===String(editingId)); if(!item)return;
+    if(item._virtual){
+      if(!$('fPaidEdit').checked)return;
+      try{
+        const real=await materializeVirtualEntry(item,{pago:true,pagoEm:new Date().toISOString()});
+        editingId=real.id;
+        editingSnapshot={id:String(real.id),revision:0,mes:real.mes,pessoa:real.pessoa,tipo:real.tipo,categoria:real.categoria,categoriaDespesa:real.categoriaDespesa||'',valor:Number(real.valor),pago:true};
+        render(); toast('Pagamento atualizado');
+      }catch(err){$('fPaidEdit').checked=false;toast('Não foi possível salvar o pagamento: '+err.message,true);}
+      return;
+    }
     const next=$('fPaidEdit').checked;
     const prevPaid=item.pago, prevPagoEm=item.pagoEm, prevRevision=item.revision;
     item.pago=next; item.pagoEm=next?new Date().toISOString():''; render();

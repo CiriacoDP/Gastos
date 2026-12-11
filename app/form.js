@@ -34,7 +34,9 @@ function setPendingDeleteState(value){
 
  const currentItem=entries.find(x=>String(x.id)===String(editingId));
  const currentCategory=currentItem?decodeCategory(currentItem.categoria):null;
- note.textContent=currentCategory?.seriesId
+ note.textContent=(typeof scheduleForEntry==='function'&&scheduleForEntry(currentItem))
+  ?'Exclusão marcada. Ao clicar em “Salvar exclusão”, o app pergunta: só esta ocorrência ou a série toda (mantendo o histórico pago).'
+  :currentCategory?.seriesId
   ?'Exclusão marcada. Ao clicar em “Salvar exclusão”, toda a sequência mensal, incluindo este lançamento, será removida da planilha.'
   :'Exclusão marcada. Ao clicar em “Salvar exclusão”, este lançamento será removido da planilha.';
 
@@ -95,6 +97,7 @@ function openSheet(item,defaultType='Gasto'){
  ['description','amount','fMonth','importantFlag','repeatMonthly','repeatUntil','deferredInstallments','installmentCount'].forEach(id=>{if($(id))$(id).disabled=false;});
  $('natureSeg').querySelectorAll('button').forEach(button=>button.disabled=false);
  $('expenseCategory').disabled=false;
+ if(typeof updateScheduleUiHints==='function')updateScheduleUiHints();
  document.body.classList.add('sheet-open');
  $('overlay').hidden=false;
  $('overlay').querySelector('.sheet').scrollTop=0;
@@ -186,6 +189,13 @@ $('entryForm').addEventListener('submit',async e=>{
  const wantsMonthly=type!=='Entrada'&&$('repeatMonthly').checked;
  const wantsDeferred=type!=='Entrada'&&$('deferredInstallments').checked;
  if(wantsMonthly&&wantsDeferred){toast('Escolha repetição mensal ou parcelas progressivas, não as duas opções.');return;}
+ /* Backend novo? Sem resposta, comportamento antigo exatamente como hoje. */
+ const scheduleSupportedNow=(typeof ensureSchedulesSupport==='function'&&
+   (wantsMonthly||wantsDeferred||(old&&typeof scheduleForEntry==='function'&&scheduleForEntry(old))))
+  ?await ensureSchedulesSupport()
+  :(typeof schedulesSupported==='function'&&schedulesSupported());
+ const linkedSchedule=(scheduleSupportedNow&&old&&typeof scheduleForEntry==='function')
+  ?scheduleForEntry(old):null;
  const installmentCount=wantsDeferred?Number($('installmentCount').value):0;
  if(wantsDeferred&&(!Number.isInteger(installmentCount)||installmentCount<2||installmentCount>36)){toast('Informe entre 2 e 36 parcelas.',true);$('installmentCount').focus();return;}
  const installmentStart=wantsDeferred?(oldCategory?.installmentStart||$('fMonth').value):'';
@@ -205,7 +215,7 @@ $('entryForm').addEventListener('submit',async e=>{
  };
  let repeatMonths=[];
  if(wantsMonthly){
-  try{repeatMonths=monthKeysBetween(item.mes,$('repeatUntil').value,36);}
+  try{repeatMonths=monthKeysBetween(item.mes,$('repeatUntil').value,scheduleSupportedNow?120:36);}
   catch(error){toast(error.message,true);$('repeatUntil').focus();return;}
  }
  if(!pendingDelete&&type!=='Entrada'&&categoryManuallySelected&&
@@ -219,6 +229,81 @@ $('entryForm').addEventListener('submit',async e=>{
 
  /* Excluir: some da tela na hora, com Desfazer; sincroniza atrás. */
  if(pendingDelete){
+  /* Excluir ocorrência de programação: só esta (anota mês pulado, não
+     renasce) ou série toda (apaga programação e futuras não pagas). */
+  if(linkedSchedule){
+   const target=old;
+   const scope=await appChoiceDialog('Excluir ocorrência',
+    'Excluir só a ocorrência de '+monthLabel(target.mes)+' ou a série toda?\n\n'+
+    'Série toda apaga a programação e as ocorrências futuras ainda não pagas. O que já foi pago fica no histórico.',
+    [{value:'only',label:'Só esta'},{value:'series',label:'Série toda',danger:true}]);
+   if(!scope)return;
+   month=target.mes; saveCurrentMonth();
+   if(scope==='only'){
+    const wasVirtual=!!target._virtual;
+    entries=entries.filter(x=>String(x.id)!==String(target.id));
+    if(!wasVirtual)locallySavedEntries.delete(String(target.id));
+    closeSheet(); render(); signalSyncing();
+    let skippedSchedule=null;
+    toastUndo('Ocorrência excluída.',async()=>{
+     try{
+      const current=skippedSchedule||linkedSchedule;
+      await saveScheduleFlow({...linkedSchedule,mesesPulados:(linkedSchedule.mesesPulados||[]).filter(m=>m!==target.mes)},current.revision);
+      if(!wasVirtual)await restoreDeletedEntries([{...target}]);
+      refreshEntriesWithDrawn(); toast('Exclusão desfeita.');
+     }catch(error){toast('Não foi possível desfazer: '+error.message,true);}
+    });
+    void (async()=>{
+     try{
+      const result=await saveScheduleFlow(MD_SCHEDULES.planSkipMonth(linkedSchedule,target.mes),linkedSchedule.revision);
+      skippedSchedule=result.schedule;
+      if(!wasVirtual)await sendRawDelete(target,{undoWindowMs:6500});
+      refreshEntriesWithDrawn();
+     }catch(error){
+      toast('A exclusão ficou pendente: '+error.message,true);
+      void refreshSchedules(true);
+     }
+    })();
+    return;
+   }
+   /* Série toda: confere as linhas reais futuras antes de apagar qualquer
+      coisa; se não der para conferir, nada é apagado. */
+   let scanned=[];
+   if(navigator.onLine!==false){
+    toast('Conferindo ocorrências futuras…');
+    try{
+     let cursor=target.mes;
+     while(cursor<=linkedSchedule.mesFinal){
+      const chunkEnd=MD_SCHEDULES.addMonths(cursor,59)<linkedSchedule.mesFinal
+       ?MD_SCHEDULES.addMonths(cursor,59):linkedSchedule.mesFinal;
+      scanned.push(...await fetchMonthRange(cursor,chunkEnd));
+      cursor=MD_SCHEDULES.addMonths(chunkEnd,1);
+     }
+    }catch(error){
+     toast('Não consegui conferir as ocorrências futuras ('+error.message+'). Nada foi apagado.',true);
+     return;
+    }
+   }
+   const knownRows=[...new Map([...scanned,...stripVirtualEntries(entries)]
+    .map(r=>[String(r.id),r])).values()];
+   const plan=MD_SCHEDULES.planDeleteSeries(linkedSchedule,knownRows,target.mes);
+   const rowsToDelete=knownRows.filter(r=>plan.deleteRowIds.includes(String(r.id)));
+   entries=entries.filter(x=>x._scheduleId!==linkedSchedule.id&&!plan.deleteRowIds.includes(String(x.id)));
+   rowsToDelete.forEach(r=>locallySavedEntries.delete(String(r.id)));
+   closeSheet(); render(); signalSyncing();
+   toast('Série excluída. Histórico pago mantido.');
+   void (async()=>{
+    try{
+     await deleteScheduleFlow(linkedSchedule);
+     for(const row of rowsToDelete)await sendRawDelete(row);
+     refreshEntriesWithDrawn();
+    }catch(error){
+     toast('A exclusão da série ficou pendente: '+error.message,true);
+     void refreshSchedules(true);
+    }
+   })();
+   return;
+  }
   const target=old;
   if(!target){toast('Não encontrei o lançamento para excluir. Atualize a lista e tente novamente.',true);return;}
   const category=decodeCategory(target.categoria);
@@ -258,6 +343,141 @@ $('entryForm').addEventListener('submit',async e=>{
     if(!undone)toast('A exclusão ficou pendente: '+error.message,true);
     if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
    }
+  })();
+  return;
+ }
+
+ /* Programação nova (backend novo): salva só a programação (+ 1ª parcela
+    real, ou ocorrência inicial se já paga/editando linha existente).
+    Editar ocorrência de programação pergunta só esta / esta e próximas.
+    Série antiga (legada) não entra aqui: segue o fluxo de hoje. */
+ if(linkedSchedule||(scheduleSupportedNow&&(wantsMonthly||wantsDeferred)&&!wasSeriesId)){
+  const scheduleChanges={
+   descricao:$('description').value.trim(),
+   tipo:type,
+   valor:amountValue,
+   categoriaDespesa:expenseCategoryValue,
+   natureza:nature,
+   importante:$('importantFlag').checked
+  };
+  const withPaymentCode=(categoria,source)=>{
+   const marker=String(source||'').match(/\[!PGTO:(?:PIX|BOLETO):[A-Za-z0-9_-]+!\]/);
+   return marker&&!categoria.includes('[!PGTO:')?categoria+' '+marker[0]:categoria;
+  };
+  const scheduleError=error=>{
+   toast(error&&error.conflict
+    ?'A programação mudou em outro aparelho. Confira a lista atual e tente de novo.'
+    :'Programação salva neste aparelho, sincronização pendente: '+(error?.message||error),true);
+   void refreshSchedules(true);
+   if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
+  };
+  if(!linkedSchedule){
+   const kind=wantsDeferred?'parcela':'repetir';
+   const validation=MD_SCHEDULES.validateScheduleInput({
+    kind,mesInicial:item.mes,mesFinal:seriesEnd,parcelas:installmentCount
+   });
+   if(validation){toast(validation,true);return;}
+   const schedule=MD_SCHEDULES.normalizeSchedule({
+    id:seriesId,kind,...scheduleChanges,
+    mesInicial:item.mes,mesFinal:seriesEnd,
+    parcelas:wantsDeferred?installmentCount:0,mesesPulados:[],revision:0
+   });
+   /* 1ª parcela é linha real; repetir só vira linha se já paga ou se está
+      transformando um lançamento existente. O resto é desenhado. */
+   let initialReal=null;
+   if(wantsDeferred||item.pago||editingAtSubmit){
+    initialReal={
+     ...item,
+     id:editingAtSubmit?item.id:MD_SCHEDULES.occurrenceId(seriesId,item.mes),
+     categoria:withPaymentCode(MD_SCHEDULES.encodeOccurrenceCategory(schedule),item.categoria)
+    };
+   }
+   month=item.mes; saveCurrentMonth();
+   if(initialReal)applySavedEntryLocally(initialReal);
+   closeSheet(); render(); signalSyncing();
+   toast(wantsDeferred
+    ?'Parcelado criado. As próximas parcelas já aparecem desenhadas nos meses seguintes.'
+    :'Repetição criada até '+monthLabel(seriesEnd)+'. As ocorrências aparecem desenhadas em cada mês.');
+   void (async()=>{
+    try{
+     await saveScheduleFlow(schedule,0);
+     if(initialReal)await sendRawSave(cleanEntryForSave(initialReal),editingAtSubmit?snapshotAtSubmit:null);
+     refreshEntriesWithDrawn();
+    }catch(error){scheduleError(error);}
+   })();
+   return;
+  }
+  /* Editando ocorrência (desenhada ou materializada) de uma programação. */
+  const kindSwitched=(wantsDeferred&&linkedSchedule.kind!=='parcela')||
+   (wantsMonthly&&linkedSchedule.kind!=='repetir');
+  const wantsSeries=wantsMonthly||wantsDeferred;
+  let scope='only';
+  if(wantsSeries&&!kindSwitched&&item.mes===old.mes){
+   scope=await appChoiceDialog('Editar ocorrência',
+    'Aplicar a alteração só na ocorrência de '+monthLabel(old.mes)+' ou nesta e nas próximas?\n\n'+
+    'O passado e o que já foi pago não mudam.',
+    [{value:'only',label:'Só esta'},{value:'next',label:'Esta e as próximas'}]);
+   if(!scope)return;
+  }
+  month=item.mes; saveCurrentMonth();
+  if(scope==='only'){
+   const realItem={
+    ...item,
+    id:old._virtual?MD_SCHEDULES.occurrenceId(linkedSchedule.id,old.mes):old.id,
+    pago:!!old.pago,
+    categoria:wantsSeries&&!kindSwitched
+     ?withPaymentCode(MD_SCHEDULES.encodeOccurrenceCategory(linkedSchedule,scheduleChanges),item.categoria)
+     :item.categoria
+   };
+   entries=entries.filter(x=>String(x.id)!==String(old.id));
+   applySavedEntryLocally(realItem);
+   closeSheet(); render(); signalSyncing();
+   toast(kindSwitched
+    ?'Só esta ocorrência atualizada (a série continua como estava).'
+    :'Só esta ocorrência atualizada.');
+   void (async()=>{
+    try{
+     /* Mês pulado: a desenhada não renasce se a linha real sair depois. */
+     await saveScheduleFlow(MD_SCHEDULES.planSkipMonth(linkedSchedule,old.mes),linkedSchedule.revision);
+     await sendRawSave(cleanEntryForSave(realItem),old._virtual?null:snapshotAtSubmit);
+     refreshEntriesWithDrawn();
+    }catch(error){scheduleError(error);}
+   })();
+   return;
+  }
+  const nextFinal=wantsDeferred
+   ?monthOffset(linkedSchedule.mesInicial,installmentCount-1)
+   :$('repeatUntil').value;
+  const validation=MD_SCHEDULES.validateScheduleInput({
+   kind:linkedSchedule.kind,mesInicial:old.mes,mesFinal:nextFinal,
+   parcelas:linkedSchedule.kind==='parcela'
+    ?MD_SCHEDULES.monthDiff(old.mes,nextFinal)+1:0
+  });
+  if(validation||nextFinal<old.mes){
+   toast(validation||'O mês final não pode ser anterior a esta ocorrência.',true);
+   return;
+  }
+  const plan=MD_SCHEDULES.planEditNext(
+   linkedSchedule,old.mes,{...scheduleChanges,mesFinal:nextFinal},createSeriesId()
+  );
+  const currentReal={
+   ...item,
+   id:old._virtual?MD_SCHEDULES.occurrenceId(plan.created.id,old.mes):old.id,
+   mes:old.mes,
+   pago:!!old.pago,
+   categoria:withPaymentCode(MD_SCHEDULES.encodeOccurrenceCategory(plan.created),item.categoria)
+  };
+  entries=entries.filter(x=>String(x.id)!==String(old.id));
+  applySavedEntryLocally(currentReal);
+  closeSheet(); render(); signalSyncing();
+  toast('Programação atualizada desta ocorrência em diante.');
+  void (async()=>{
+   try{
+    if(plan.truncated)await saveScheduleFlow(plan.truncated,linkedSchedule.revision);
+    await saveScheduleFlow(plan.created,plan.truncated?0:linkedSchedule.revision);
+    await sendRawSave(cleanEntryForSave(currentReal),old._virtual?null:snapshotAtSubmit);
+    refreshEntriesWithDrawn();
+   }catch(error){scheduleError(error);}
   })();
   return;
  }

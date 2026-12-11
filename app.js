@@ -244,10 +244,15 @@ const coreFeedback={
 
 async function load() {
  const requestedMonth = month;
+ /* Programações: uma chamada só (throttle interno); backend antigo cai no
+    comportamento atual. Não bloqueia a leitura do mês. */
+ if (typeof refreshSchedules === 'function') void refreshSchedules(false);
  coreFeedback.status(navigator.onLine === false ? 'Offline · carregando dados salvos' : 'Carregando dados…', true);
  const res = await dataServiceLoad(requestedMonth, cached => {
   if (month !== requestedMonth || !cached) return;
-  entries = cached.rows;
+  entries = typeof withDrawnOccurrences === 'function'
+   ? withDrawnOccurrences(cached.rows, requestedMonth) : cached.rows;
+  window.__mdEntriesLoaded = true;
   monthExists = cached.exists;
   window.__uiBridge.notify('load');
  });
@@ -275,7 +280,9 @@ async function load() {
 
  if (month !== requestedMonth) return true;
  monthExists = res.exists;
- entries = res.rows;
+ entries = typeof withDrawnOccurrences === 'function'
+  ? withDrawnOccurrences(res.rows, requestedMonth) : res.rows;
+ window.__mdEntriesLoaded = true;
  if (res.offline) {
   document.body?.classList.add('is-offline');
   setLastSyncLabel('Salvo neste aparelho', 'Aguardando conexão para sincronizar');
@@ -409,6 +416,10 @@ function monthKeysBetween(start,end,maxMonths=60){
 async function checkDeferredInstallments(targetMonth,currentRows){
  try{
   if(!api())return;
+  if(typeof refreshSchedules==='function')await refreshSchedules(false);
+  /* Depois da migração conferida, acabam as 35 chamadas de conferência. */
+  if(typeof schedulesSupported==='function'&&schedulesSupported()&&
+     typeof isLegacyMigrationChecked==='function'&&isLegacyMigrationChecked())return;
   const historyStart=monthOffset(targetMonth,-35);
   const historyEnd=monthOffset(targetMonth,-1);
   const historical=await fetchMonthRange(historyStart,historyEnd);
@@ -422,7 +433,16 @@ async function checkDeferredInstallments(targetMonth,currentRows){
    if(!previous||row.mes===category.installmentStart)schedules.set(category.seriesId,{row,category});
   });
 
-  const due=[...schedules.entries()].filter(([seriesId])=>
+  const knownSchedules=(typeof window!=='undefined'&&window.__scheduleStore)
+   ?window.__scheduleStore.schedules:[];
+  const due=[...schedules.entries()].filter(([seriesId,schedule])=>
+   /* Já migrada/programação nova: a ocorrência desenhada cuida, sem perguntar
+      nem duplicar. Equivalente desenhada também suprime a pergunta antiga. */
+   !knownSchedules.some(s=>s.id===seriesId)&&
+   !knownSchedules.some(s=>MD_SCHEDULES.scheduleCovers(s,targetMonth)&&
+     String(s.tipo||'Gasto')===String(schedule.row.tipo||'Gasto')&&
+     MD_SCHEDULES.normText(MD_SCHEDULES.baseDescription(s.descricao))===
+      MD_SCHEDULES.normText(MD_SCHEDULES.baseDescription(schedule.category.description)))&&
    !currentRows.some(row=>decodeCategory(row.categoria).seriesId===seriesId)
   );
   if(!due.length)return;
@@ -574,7 +594,8 @@ async function loadAnalyticsHistory(force = false) {
  try {
   const loaded = await fetchMonthsMap(historyMonths);
   loaded.forEach((rows, key) => {
-   analyticsHistory.set(key, rows);
+   analyticsHistory.set(key, typeof withDrawnOccurrences === 'function'
+    ? withDrawnOccurrences(rows, key) : rows);
   });
 
   // Re-renderiza os perfis após preencher o histórico.

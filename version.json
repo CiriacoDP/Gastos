@@ -1,8 +1,9 @@
 {
-  "version": "2.26.12",
+  "version": "2.26.13",
   "ready": true,
   "releasedAt": "2026-12-11",
   "notes": [
+    "Parcelas e repetir mensalmente por programação: com o Apps Script novo, as próximas ocorrências aparecem desenhadas no mês (contando no saldo, pendentes e PDF) sem criar abas nem perguntar a cada mês; pagar cria o lançamento de verdade. Repetir pode ir até 10 anos. Com o script antigo, tudo continua exatamente como antes. Em Ajustes > Dados, Parcelas antigas verifica e migra os parcelados existentes com a sua confirmação, sem duplicar.",
     "Atualização mais segura: a nova versão só substitui a atual depois de baixar e validar todos os arquivos e confirmar que está ativa; se falhar, a versão atual continua funcionando offline, sem apagar nada.",
     "Corrige a barra de navegação inferior que tinha abaixado: o respiro da área segura do iPhone volta ao normal.",
     "Corrige o botão Atualizar: a nova versão ativa de verdade, limpa o cache antigo e recarrega uma vez já na versão nova, sem o aviso voltar.",

@@ -262,6 +262,8 @@ function notifyOutboxQueued(type) {
    ? 'Sem internet. Anexo salvo no aparelho e será enviado após a sincronização do lançamento.'
    : type === 'delete'
    ? 'Exclusão salva neste aparelho. Será sincronizada quando a conexão voltar.'
+   : type === 'saveSchedule' || type === 'deleteSchedule'
+   ? 'Sem internet. Programação salva no aparelho e será sincronizada quando a conexão voltar.'
    : 'Sem internet. Lançamento salvo no aparelho. Sincronizaremos quando a conexão voltar.';
  setTimeout(() => notifyOutboxToast(message), 180);
 }
@@ -278,6 +280,8 @@ function operationIdFor(type, body) {
  if (type === 'payment') return 'payment:' + String(body.id);
  if (type === 'uploadDocument') return 'document:' + String(body.documentId);
  if (type === 'delete') return 'delete:' + String(body.id);
+ if (type === 'saveSchedule') return 'saveSchedule:' + String(body.schedule?.id || '');
+ if (type === 'deleteSchedule') return 'deleteSchedule:' + String(body.id || '');
  return type + ':' + createEntryUuid();
 }
 
@@ -403,6 +407,8 @@ async function hydrateOutboxState() {
    });
   } else if (operation.type === 'delete') {
    locallyDeletedEntries.add(String(operation.body.id));
+  } else if (operation.type === 'saveSchedule' || operation.type === 'deleteSchedule') {
+   if (typeof window.applyQueuedScheduleOperation === 'function') window.applyQueuedScheduleOperation(operation);
   } else if (operation.type === 'save') {
    const item = { ...operation.body };
    delete item.action;
@@ -492,6 +498,10 @@ async function syncOutboxUnlocked() {
       conflictNotified: true,
       lastError: data.error || 'Registro alterado por outra pessoa.'
      });
+     if ((operation.type === 'saveSchedule' || operation.type === 'deleteSchedule') &&
+         typeof window.onScheduleOperationConflict === 'function') {
+      window.onScheduleOperationConflict(operation);
+     }
      pendingIds.add(operation.operationId);
      pendingById.set(operation.operationId, { ...operation, status: 'conflict' });
      conflicts++;
@@ -501,6 +511,8 @@ async function syncOutboxUnlocked() {
         ? 'Pagamento alterado por outra pessoa. Sua alteração offline não foi aplicada.'
         : operation.type === 'delete'
          ? 'O lançamento mudou desde a solicitação de exclusão. Nada foi apagado; o registro foi restaurado para conferência.'
+         : operation.type === 'saveSchedule' || operation.type === 'deleteSchedule'
+         ? 'A programação mudou em outro aparelho. Sua alteração offline não foi aplicada; confira a lista atual.'
          : 'Lançamento alterado por outra pessoa. Sua edição offline não foi enviada.',
        true
       );
@@ -522,6 +534,10 @@ async function syncOutboxUnlocked() {
     if (operation.type === 'delete') {
      locallyDeletedEntries.delete(String(operation.body.id));
      try { await deleteLocalEntry(operation.body.id); } catch (error) { console.error('[IndexedDB] Falha ao confirmar exclusão local:', error); }
+    }
+    if ((operation.type === 'saveSchedule' || operation.type === 'deleteSchedule') &&
+        typeof window.onScheduleOperationSynced === 'function') {
+     window.onScheduleOperationSynced(operation, data);
     }
     sent++;
    } catch (error) {
