@@ -1,4 +1,5 @@
 @layer legacy {
+@layer legacy {
 /* Perfil exclusivamente mobile. Nenhuma regra deste arquivo é aplicada ao desktop. */
 @media (max-width:979px){
 
@@ -4571,5 +4572,7 @@ html[data-app-update-handoff="true"] #mobileUpdateInstallOverlay
 body.mobile-visual-inspection-active{cursor:crosshair}
 body.mobile-visual-inspection-active *{touch-action:manipulation}
 
+
+}
 
 }
