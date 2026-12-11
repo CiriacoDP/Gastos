@@ -192,11 +192,11 @@
   width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;
   stroke-linecap:round;stroke-linejoin:round;
  }
- #mobileNavigation .quick-add-scrim{
+ #quickAddScrim{
   position:fixed;inset:0;z-index:119;background:rgba(0,0,0,.28);
   opacity:0;pointer-events:none;transition:opacity .2s ease;
  }
- #mobileNavigation .quick-add-scrim.open{opacity:1;pointer-events:auto}
+ #quickAddScrim.open{opacity:1;pointer-events:auto}
 }
 @media(prefers-reduced-motion:reduce){
  #mobileNavigation .app-nav button[data-view],
