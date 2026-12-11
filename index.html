@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="2.26.1" />
+<meta name="app-version" content="2.26.2" />
 <meta name="theme-color" content="#093642" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro" />
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./app/app.css?v=2.26.1" />
+<link rel="stylesheet" href="./app/app.css?v=2.26.2" />
 </head>
 <body>
 
@@ -259,7 +259,7 @@
             <div class="set-row"><div class="set-main"><div class="set-name">Reduzir animações</div></div><label class="switch"><input type="checkbox" id="screenMotionSetting" /><span class="track"></span></label></div>
             <div class="set-row"><div class="set-main"><div class="set-name">Ocultar valores ao abrir</div><div class="set-desc">Começa com os saldos escondidos, no olhinho do cabeçalho</div></div><label class="switch"><input type="checkbox" id="privacyStartupSetting" /><span class="track"></span></label></div>
             <div class="set-row"><div class="set-main"><div class="set-name">Resumo de pendências ao abrir</div></div><label class="switch"><input type="checkbox" id="pendingReminderSetting" checked /><span class="track"></span></label></div>
-            <div class="set-row"><div class="set-main"><div class="set-name">Notificações de atualização</div><div class="set-desc">Indisponíveis no modo online atual</div></div><span class="badge">Indisponível</span></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Notificações de atualização</div><div class="set-desc">Aviso discreto dentro do app, sem sair da tela</div></div><span class="badge">Ativas</span></div>
           </div>
 
           <h3 class="set-group-title">Conta</h3>
@@ -293,7 +293,7 @@
 
           <h3 class="set-group-title">Aplicativo</h3>
           <div class="list-card">
-            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.1</span></div></div></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.2</span></div></div></div>
             <button class="set-row" id="manualUpdateCheck"><div class="set-main"><div class="set-name">Atualizações</div><div class="set-desc" id="updateDesc">Toque para verificar</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
           </div>
         </section>
@@ -396,19 +396,30 @@
 
     
 <div class="overlay" id="appDialogOverlay" hidden role="dialog" aria-modal="true"><div class="sheet" style="max-width:440px"><h2 id="appDialogTitle">Meu dinheiro</h2><p id="appDialogMessage" style="white-space:pre-line;font-weight:600;color:var(--muted)"></p><div id="appDialogActions" class="btn-row"></div></div></div>
-<div class="overlay" id="updateOverlay" hidden role="dialog" aria-modal="true"><div class="sheet update-card" style="max-width:440px"><h2>Atualização disponível</h2><p style="font-weight:600;color:var(--muted)">Versão atual <strong id="updateCurrentVersion"></strong> · nova <strong id="updateNewVersion"></strong></p><div id="updateReleaseNotes" style="font-weight:600;color:var(--muted)"></div><p id="updateActionFeedback" hidden style="font-weight:700;color:var(--petrol)"></p><div class="btn-row" style="margin-top:14px"><button class="btn btn-ghost" id="updateLaterBtn" type="button">Depois</button><button class="btn btn-primary" id="updateNowBtn" type="button">Atualizar agora</button></div></div></div>
+<div class="update-banner" id="updateBanner" hidden role="status" aria-live="polite">
+  <div class="update-banner-main">
+    <strong>Nova versão disponível</strong>
+    <span><span id="updateCurrentVersion"></span> → <span id="updateNewVersion"></span></span>
+    <small id="updateReleaseNotes"></small>
+    <small id="updateActionFeedback" hidden></small>
+  </div>
+  <div class="update-banner-actions">
+    <button class="btn btn-primary" id="updateNowBtn" type="button">Atualizar</button>
+    <button class="btn btn-ghost" id="updateLaterBtn" type="button" aria-label="Dispensar aviso de atualização">Depois</button>
+  </div>
+</div>
 <p id="manualUpdateMessage" role="status" style="display:none"></p>
 <div id="printArea" aria-hidden="true"></div>
     <div class="toast" id="toast" role="status"></div>
 
     
-<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.1';</script>
-<script src="./core.js?v=2.26.1"></script>
-<script src="./data-service.js?v=2.26.1"></script>
-<script src="./bridge.js?v=2.26.1"></script>
-<script src="./app/ui.js?v=2.26.1"></script>
-<script src="./app/form.js?v=2.26.1"></script>
-<script src="./app/scanner.js?v=2.26.1"></script>
-<script src="./app.js?v=2.26.1"></script>
+<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.2';</script>
+<script src="./core.js?v=2.26.2"></script>
+<script src="./data-service.js?v=2.26.2"></script>
+<script src="./bridge.js?v=2.26.2"></script>
+<script src="./app/ui.js?v=2.26.2"></script>
+<script src="./app/form.js?v=2.26.2"></script>
+<script src="./app/scanner.js?v=2.26.2"></script>
+<script src="./app.js?v=2.26.2"></script>
 </body>
 </html>

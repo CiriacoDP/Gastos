@@ -341,3 +341,34 @@ body.sheet-open{overflow:hidden}
   }
   .overlay .sheet>div:first-child::before{display:none}
 }
+
+/* Aviso discreto de atualização: sobe por cima da tela atual, sem modal e sem sair dela.
+   No celular fica à esquerda do botão flutuante e acima da navegação inferior. */
+.update-banner{
+  position:fixed;z-index:65;left:12px;right:88px;
+  bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  display:flex;align-items:center;gap:12px;
+  background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);border-left:4px solid var(--petrol);
+  border-radius:16px;padding:12px 14px;
+  box-shadow:0 14px 36px rgba(9,54,66,.22);
+  opacity:0;transform:translateY(16px);transition:opacity .2s,transform .2s;
+}
+.update-banner[hidden]{display:none!important}
+.update-banner.show{opacity:1;transform:translateY(0)}
+.update-banner-main{display:grid;gap:1px;min-width:0;flex:1}
+.update-banner-main strong{font-size:15px;line-height:1.2}
+.update-banner-main span{font-size:13px;font-weight:700;color:var(--petrol)}
+.update-banner-main small{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#updateActionFeedback{color:var(--petrol);white-space:normal}
+.update-banner-actions{display:flex;gap:8px;flex:none}
+.update-banner-actions .btn{min-height:40px;padding:0 14px;border-radius:11px}
+@media (max-width:480px){
+  .update-banner{right:12px;bottom:calc(148px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .update-banner-main small{display:none}
+  #updateActionFeedback{display:block}
+}
+@media (min-width:960px){
+  .update-banner{left:auto;right:24px;bottom:24px;width:min(420px,calc(100vw - 48px))}
+}
+@media print{.update-banner{display:none!important}}

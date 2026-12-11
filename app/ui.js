@@ -975,16 +975,24 @@ function renderGoogleAccount(account){
   }
 }
 /* ===== Atualizações ===== */
-function showAppUpdate(release){
-  if(appUpdatePending&&appUpdatePending.key===release.key)return;
+function appUpdateDismissed(key){
+  if(appUpdateDismissedVersion===key)return true;
+  try{return sessionStorage.getItem('md-update-dismissed')===key;}catch(_){return false;}
+}
+function showAppUpdate(release,force=false){
   appUpdatePending=release;
+  if(!force&&appUpdateDismissed(release.key))return;
   if($('updateCurrentVersion'))$('updateCurrentVersion').textContent='v'+APP_VERSION;
   if($('updateNewVersion'))$('updateNewVersion').textContent='v'+release.version;
   const notes=$('updateReleaseNotes');
   if(notes){const raw=Array.isArray(release.notes)?release.notes[0]:release.notes;notes.textContent=raw||'Melhorias e ajustes no aplicativo.';}
-  const ov=$('updateOverlay'); if(ov){ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('open'));}
+  const banner=$('updateBanner');
+  if(banner&&banner.hidden){banner.hidden=false;requestAnimationFrame(()=>banner.classList.add('show'));}
 }
-function closeAppUpdate(){const ov=$('updateOverlay');if(ov){ov.classList.remove('open');setTimeout(()=>ov.hidden=true,180);}}
+function closeAppUpdate(){
+  const banner=$('updateBanner');
+  if(banner){banner.classList.remove('show');setTimeout(()=>banner.hidden=true,180);}
+}
 async function checkForAppUpdate(manual=false){
   if(appUpdateCheckRunning)return;
   appUpdateCheckRunning=true;
@@ -997,7 +1005,7 @@ async function checkForAppUpdate(manual=false){
     if(!release||release.ready!==true||!validAppVersion(release.version))throw new Error('versão não pronta');
     if(compareAppVersions(release.version,APP_VERSION)>0){
       if(desc)desc.textContent='Nova versão v'+release.version+' disponível';
-      showAppUpdate({type:'shared',version:release.version,notes:release.notes,key:'shared:'+release.version});
+      showAppUpdate({type:'shared',version:release.version,notes:release.notes,key:'shared:'+release.version},manual);
     }else if(desc)desc.textContent='Você já está na versão mais recente (v'+APP_VERSION+')';
   }catch(_){if(desc)desc.textContent='Não foi possível verificar agora. Confira a conexão.';}
   finally{appUpdateCheckRunning=false;}
@@ -1005,7 +1013,13 @@ async function checkForAppUpdate(manual=false){
 function initAppUpdateChecker(){
   if($('updateDesc'))$('updateDesc').textContent='Versão atual v'+APP_VERSION+' · toque para verificar';
   $('manualUpdateCheck')?.addEventListener('click',()=>checkForAppUpdate(true));
-  $('updateLaterBtn')?.addEventListener('click',()=>{if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;closeAppUpdate();});
+  $('updateLaterBtn')?.addEventListener('click',()=>{
+    if(appUpdatePending){
+      appUpdateDismissedVersion=appUpdatePending.key;
+      try{sessionStorage.setItem('md-update-dismissed',appUpdatePending.key);}catch(_){}
+    }
+    closeAppUpdate();
+  });
   $('updateNowBtn')?.addEventListener('click',async()=>{
     const fb=$('updateActionFeedback'); if(fb){fb.hidden=false;fb.textContent='Atualizando…';}
     try{
@@ -1014,6 +1028,19 @@ function initAppUpdateChecker(){
       window.location.replace(url.toString());
     }catch(err){if(fb)fb.textContent='Não foi possível atualizar: '+err.message;}
   });
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.getRegistration().then(reg=>{
+      if(!reg)return;
+      if(reg.waiting&&navigator.serviceWorker.controller)checkForAppUpdate(false);
+      reg.addEventListener('updatefound',()=>{
+        const worker=reg.installing;
+        worker?.addEventListener('statechange',()=>{
+          if(worker.state==='installed'&&navigator.serviceWorker.controller)checkForAppUpdate(false);
+        });
+      });
+    }).catch(()=>{});
+  }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForAppUpdate(false);});
   setTimeout(()=>checkForAppUpdate(false),4000);
   setInterval(()=>{if(!document.hidden)checkForAppUpdate(false);},5*60*1000);
 }
