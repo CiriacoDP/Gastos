@@ -1,7 +1,5 @@
 @layer tokens, legacy, layout;
 @layer tokens {
-@layer tokens, legacy, layout;
-@layer tokens {
 /* Aparência base exclusiva do perfil mobile (sem dependência de appearance.css). */
 :root {
   color-scheme: light dark;
@@ -22,6 +20,12 @@
   --safe-area-right: env(safe-area-inset-right, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-left: env(safe-area-inset-left, 0px);
+  --layout-gutter: 1rem;
+  --layout-gap: 1rem;
+  --layout-space-5: 2rem;
+  --layout-content-max: 90rem;
+  --layout-sidebar: 14rem;
+  --layout-radius-card: 1rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -159,8 +163,6 @@ body.is-offline::before {
   text-align: center;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   pointer-events: none;
-}
-
 }
 
 }
