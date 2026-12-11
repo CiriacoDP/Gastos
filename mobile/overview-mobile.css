@@ -2725,7 +2725,7 @@ header .brand .status>.status-pill i
 }
 
 .settings-home
-{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px;max-width:1180px}
+{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start;gap:18px;max-width:1180px}
 
 .settings-group
 {overflow:hidden;background:var(--card);border:1px solid var(--sep);border-radius:18px;box-shadow:var(--shadow)}
@@ -3295,7 +3295,7 @@ body.settings-detail-open
 
 
 /* Em dispositivos touch,mantém o cabeçalho e o espaçamento próprios do celular. */
-@media(hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
  body
 {padding-left:0!important;padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
@@ -3366,7 +3366,7 @@ main.shell
 }
 
 /* Em telas móveis,neutraliza qualquer recuo desktop declarado por breakpoints largos. */
-@media(max-width:979px),(max-device-width:767px){
+@media(max-width:979px){
 
  html,
 body
