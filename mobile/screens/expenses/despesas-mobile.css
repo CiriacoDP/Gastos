@@ -1,6 +1,5 @@
-@layer legacy {
 /* Estilos exclusivos da tela Despesas no perfil mobile. */
-@media (max-width:979px){
+@media (max-width:979px), (hover:none) and (pointer:coarse){
 
 .sheet-open #transactions .transaction-search
 {display:none!important}
@@ -991,7 +990,7 @@
 
 
 /* Card de resumo mensal de despesas — somente Mobile. */
-@media(max-width:979px){
+@media(max-width:979px), (hover:none) and (pointer:coarse){
 
  .overview-mobile #transactions .expense-month-summary
 {
@@ -1043,7 +1042,7 @@
 
 
 /* Ajuste mobile: card de despesas segue a mesma composição do card de entradas. */
-@media(max-width:979px){
+@media(max-width:979px), (hover:none) and (pointer:coarse){
 
  #transactions .expense-month-summary
 {
@@ -1157,7 +1156,7 @@
 
 
 /* Card de despesas: composição alinhada ao resumo de Entradas e paleta de dívidas. */
-@media(max-width:979px){
+@media(max-width:979px), (hover:none) and (pointer:coarse){
 
  .overview-mobile #transactions .expense-month-summary
 {
@@ -1327,7 +1326,7 @@
 
 
 /* Correção definitiva: #transactions é irmão de .overview-mobile, não descendente. */
-@media(max-width:979px){
+@media(max-width:979px), (hover:none) and (pointer:coarse){
 
  #transactions .expense-month-summary
 {
@@ -1412,8 +1411,6 @@
 
  #transactions .expense-month-summary .income-summary-forecast span
 {max-width:64%!important}
-
-}
 
 }
 
