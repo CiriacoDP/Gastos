@@ -43,7 +43,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
 
 <script>
 (function(){
- const mobile=window.matchMedia('(max-width:979px)').matches;
+ const mobile=true;
  const handoff=new URLSearchParams(location.search).has('_app_update');
  if(mobile&&handoff){
   document.documentElement.dataset.appUpdateHandoff='true';
@@ -78,8 +78,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
  }
 
  const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
- const mobileQuery=window.matchMedia('(max-width:979px)');
- const profile=mobileQuery.matches?'mobile':'desktop';
+ const profile='mobile';
  window.__appProfile=profile;
  window.__overviewProfile=profile;
  const styleVersion=encodeURIComponent(indexVersion);
@@ -381,10 +380,6 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
 
   await loadScript('./data-service.js?v='+styleVersion,'Não foi possível carregar o serviço de dados.');
 
-
-  const reloadOnProfileChange=()=>{if(mobileQuery.matches!==(profile==='mobile'))window.location.reload();};
-  if(mobileQuery.addEventListener)mobileQuery.addEventListener('change',reloadOnProfileChange);
-  else if(mobileQuery.addListener)mobileQuery.addListener(reloadOnProfileChange);
 
   if(profile==='mobile'){
    await Promise.all([
