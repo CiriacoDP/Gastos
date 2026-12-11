@@ -1,4 +1,5 @@
 @layer legacy {
+@layer legacy {
 /* Estilos exclusivos da tela Visão geral no perfil mobile. */
 @media (max-width:979px){
 
@@ -2080,5 +2081,7 @@ body.privacy-mode .category-breakdown
 }
 
 
+
+}
 
 }
