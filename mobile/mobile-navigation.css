@@ -170,10 +170,33 @@
  }
  #mobileNavigation .app-nav .quick-add-button svg{width:20px;height:20px}
  #mobileNavigation .app-nav .quick-add-menu{
-  right:0;bottom:calc(100% + 12px);z-index:5;gap:9px;
+  position:absolute;right:0;bottom:calc(100% + 12px);z-index:5;
+  display:flex;flex-direction:column;align-items:flex-end;gap:9px;
+  margin:0;padding:0;list-style:none;
  }
- #mobileNavigation .app-nav .quick-add-option b{font-size:12px}
- #mobileNavigation .quick-add-scrim{z-index:119}
+ #mobileNavigation .app-nav .quick-add-option{
+  display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;
+  color:var(--ink);font:inherit;opacity:0;transform:translateY(10px) scale(.96);
+  transform-origin:right bottom;transition:opacity .18s ease,transform .22s ease;
+ }
+ #mobileNavigation .app-nav .quick-add-menu.open .quick-add-option{opacity:1;transform:none}
+ #mobileNavigation .app-nav .quick-add-option b{
+  padding:8px 13px;border-radius:999px;background:var(--card);color:var(--ink);
+  box-shadow:0 4px 12px rgba(0,0,0,.16);font-size:12px;font-weight:700;white-space:nowrap;
+ }
+ #mobileNavigation .app-nav .quick-add-option i{
+  display:grid;place-items:center;width:42px;height:42px;border-radius:50%;
+  background:var(--card);color:var(--blue);box-shadow:0 4px 12px rgba(0,0,0,.16);font-style:normal;
+ }
+ #mobileNavigation .app-nav .quick-add-option svg{
+  width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;
+ }
+ #mobileNavigation .quick-add-scrim{
+  position:fixed;inset:0;z-index:119;background:rgba(0,0,0,.28);
+  opacity:0;pointer-events:none;transition:opacity .2s ease;
+ }
+ #mobileNavigation .quick-add-scrim.open{opacity:1;pointer-events:auto}
 }
 @media(prefers-reduced-motion:reduce){
  #mobileNavigation .app-nav button[data-view],
