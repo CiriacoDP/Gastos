@@ -1,10 +1,10 @@
 'use strict';
-const APP_VERSION='2.24.52';
+const APP_VERSION='2.25.0';
 const CACHE_PREFIX='gastos-app-shell-';
 const CACHE_NAME=CACHE_PREFIX+APP_VERSION;
 let activeCacheName=CACHE_NAME;
 const APP_SHELL=[
-'./','./index.html','./app.js','./core.js','./data-service.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png',
+'./','./index.html','./redesign.css','./redesign.js','./app.js','./core.js','./data-service.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png',
 './mobile/appearance-mobile.css','./mobile/mobile-navigation.css','./mobile/manual-light-theme.css','./mobile/overview-mobile.html','./mobile/overview-mobile.css','./mobile/mobile-ui.js','./mobile/payment-scanner.js',
 './mobile/screens/overview/inicio-mobile.html','./mobile/screens/overview/inicio-mobile.css','./mobile/screens/income/entradas-mobile.html','./mobile/screens/income/entradas-mobile.css','./mobile/screens/expenses/despesas-mobile.html','./mobile/screens/expenses/despesas-mobile.css',
 './mobile/screens/settings/configuracoes-mobile.html','./mobile/screens/settings/personalizacao-mobile.html','./mobile/screens/settings/personalizacao-mobile.css','./mobile/screens/settings/relatorio-semanal-mobile.html','./mobile/screens/settings/relatorio-semanal-mobile.css',
