@@ -8,10 +8,6 @@ on:
       - 'version.json'
       - 'index.html'
       - 'sw.js'
-      - 'mobile/overview-mobile.html'
-      - 'desktop/screens/settings/configuracoes-desktop.html'
-      - 'mobile/overview-mobile.css'
-      - 'desktop/overview-desktop.css'
       - '.github/workflows/synchronize-versions.yml'
       - '.github/scripts/synchronize-versions.js'
   workflow_dispatch:
@@ -54,7 +50,7 @@ jobs:
 
             sync_versions
 
-            git add index.html sw.js mobile/overview-mobile.html desktop/screens/settings/configuracoes-desktop.html mobile/overview-mobile.css desktop/overview-desktop.css
+            git add index.html sw.js
 
             if git diff --cached --quiet; then
               echo "Version markers are already synchronized."
