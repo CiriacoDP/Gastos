@@ -1044,9 +1044,9 @@ window.initProfileUIBindings=function(){
   $('syncRow')?.addEventListener('click',sync);
   $('pendingDismiss')?.addEventListener('click',()=>$('pendingBanner')?.classList.remove('show'));
   $('appBannerBtn')?.addEventListener('click',()=>{switchView('ajustes');$('apiUrl')?.focus();});
-  $('fabBtn')?.addEventListener('click',()=>openSheet(null,'Gasto'));
-  $('sideNew')?.addEventListener('click',()=>openSheet(null,'Gasto'));
-  document.querySelectorAll('[data-open-new]').forEach(b=>b.addEventListener('click',()=>openSheet(null,b.dataset.openNew==='in'?'Entrada':'Gasto')));
+  const openNew=()=>openSheet(null,activeView==='entradas'?'Entrada':'Gasto');
+  $('fabBtn')?.addEventListener('click',openNew);
+  $('sideNew')?.addEventListener('click',openNew);
   $('shortcutSearch')?.addEventListener('click',()=>{switchView('lancamentos');setTimeout(()=>$('searchInput')?.focus(),60);});
   $('shortcutPdf')?.addEventListener('click',exportMonthPdf);
   $('searchInput')?.addEventListener('input',()=>renderFullList());
