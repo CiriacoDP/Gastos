@@ -304,3 +304,40 @@ html,*{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
 /* Scanner por cima do formulário */
 #paymentScanner{z-index:70}
 #paymentScanner.open{display:flex}
+
+/* Formulário firme, tipo folha do iPhone (não solto/flutuando) */
+body.sheet-open{overflow:hidden}
+.overlay{background:rgba(3,20,27,.62)}
+.overlay .sheet{
+  border:1px solid var(--line);border-bottom:0;
+  box-shadow:0 -12px 40px rgba(4,34,44,.28);
+  max-height:calc(100dvh - 24px);overscroll-behavior:contain;
+}
+.overlay .sheet>div:first-child{
+  position:sticky;top:0;z-index:3;background:var(--surface);
+  margin:-22px -20px 14px;padding:18px 20px 12px;
+  border-bottom:1px solid var(--line);border-radius:20px 20px 0 0;
+}
+.overlay .sheet>div:first-child::before{
+  content:"";position:absolute;top:7px;left:50%;transform:translateX(-50%);
+  width:38px;height:4px;border-radius:99px;background:var(--line);
+}
+.sheet-actions{
+  position:sticky;bottom:0;z-index:3;background:var(--surface);
+  margin:20px -20px calc(-20px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  padding:12px 20px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  border-top:1px solid var(--line);
+}
+@media (max-width:699px){
+  .overlay{align-items:flex-end;padding:0}
+  .overlay .sheet{width:100%;max-width:none;border-radius:22px 22px 0 0}
+}
+@media (min-width:700px){
+  .overlay{align-items:center;padding:24px}
+  .overlay .sheet{
+    border-bottom:1px solid var(--line);border-radius:20px;
+    box-shadow:0 24px 60px rgba(4,34,44,.30);
+    max-height:calc(100dvh - 48px);
+  }
+  .overlay .sheet>div:first-child::before{display:none}
+}
