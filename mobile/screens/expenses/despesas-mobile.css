@@ -1,3 +1,4 @@
+@layer legacy {
 /* Estilos exclusivos da tela Despesas no perfil mobile. */
 @media (max-width:979px){
 
@@ -1411,6 +1412,8 @@
 
  #transactions .expense-month-summary .income-summary-forecast span
 {max-width:64%!important}
+
+}
 
 }
 
