@@ -1,3 +1,4 @@
+@layer legacy {
 /* Atualizações mobile — tela independente com Large Title no padrão iOS. */
 @media(max-width:979px),(hover:none) and (pointer:coarse){
  body.settings-updates-open{overflow:hidden!important}
@@ -54,4 +55,6 @@
   max-width:36ch;margin:0!important;color:var(--mut);font-size:calc(16px * var(--screen-font-scale, 1));line-height:1.45;
  }
  #settingsUpdates .model-update-card{margin:0 0 12px!important}
+}
+
 }
