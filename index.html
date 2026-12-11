@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="2.26.3" />
+<meta name="app-version" content="2.26.5" />
 <meta name="theme-color" content="#093642" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro" />
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./app/app.css?v=2.26.3" />
+<link rel="stylesheet" href="./app/app.css?v=2.26.5" />
 </head>
 <body>
 
@@ -51,11 +51,11 @@
       <div class="main">
         <div class="topbar-mobile">
           <div class="brand-mark">M</div>
-          <div>
+          <div class="top-title">
             <div class="brand-name">Meu dinheiro</div>
             <div class="brand-sub" id="topSubtitle">Visão geral</div>
           </div>
-          <span class="sync-pill synced" id="syncPill" role="status" aria-live="polite" title="Sincronização"><span class="dot" id="syncDotTop"></span><span id="syncPillText">Sincronizado</span></span>
+          <span class="sync-pill synced" id="syncPill" role="status" aria-live="polite" title="Sincronizado" aria-label="Sincronizado"><span class="sync-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></span><span class="dot" id="syncDotTop"></span><span id="syncPillText">Sincronizado</span></span>
           <div class="top-actions">
             <button class="icon-btn eye-toggle" type="button" aria-pressed="false" aria-label="Ocultar saldos" title="Ocultar saldos">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg>
@@ -90,12 +90,12 @@
               <div class="label">Saldo previsto</div>
               <div class="value num money" id="kpiBalance">R$ 0,00</div>
               <div class="hint">Entradas − despesas do mês (inclui pendentes)</div>
+              <div class="hero-available"><span>Disponível hoje</span><strong class="num money" id="kpiAvailableToday">R$ 0,00</strong></div>
             </div>
             <div class="card"><div class="label"><span style="color:var(--green)">●</span> Entradas</div><div class="value num money v-green" id="kpiIncome">R$ 0,00</div><div class="hint" id="kpiIncomeHint">0 lançamentos</div></div>
             <div class="card"><div class="label"><span style="color:var(--red)">●</span> Despesas</div><div class="value num money v-red" id="kpiExpense">R$ 0,00</div><div class="hint" id="kpiExpenseHint">0 lançamentos</div></div>
             <div class="card"><div class="label"><span style="color:var(--amber)">●</span> Pendentes</div><div class="value num money v-amber" id="kpiPending">R$ 0,00</div><div class="hint" id="kpiPendingHint">0 contas a pagar</div></div>
             <div class="card"><div class="label">Já pago no mês</div><div class="value num money" id="kpiPaid">R$ 0,00</div><div class="hint" id="kpiPaidHint">0 contas quitadas</div></div>
-            <div class="card"><div class="label">Disponível hoje</div><div class="value num money" id="kpiAvailableToday">R$ 0,00</div><div class="hint">Recebido − pago até agora</div></div>
           </div>
 
           <h2 class="section-title">Atalhos</h2>
@@ -294,7 +294,7 @@
 
           <h3 class="set-group-title">Aplicativo</h3>
           <div class="list-card">
-            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.3</span></div></div></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.5</span></div></div></div>
             <button class="set-row" id="manualUpdateCheck"><div class="set-main"><div class="set-name">Atualizações</div><div class="set-desc" id="updateDesc">Toque para verificar</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
           </div>
         </section>
@@ -414,13 +414,13 @@
     <div class="toast" id="toast" role="status"></div>
 
     
-<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.3';</script>
-<script src="./core.js?v=2.26.3"></script>
-<script src="./data-service.js?v=2.26.3"></script>
-<script src="./bridge.js?v=2.26.3"></script>
-<script src="./app/ui.js?v=2.26.3"></script>
-<script src="./app/form.js?v=2.26.3"></script>
-<script src="./app/scanner.js?v=2.26.3"></script>
-<script src="./app.js?v=2.26.3"></script>
+<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.5';</script>
+<script src="./core.js?v=2.26.5"></script>
+<script src="./data-service.js?v=2.26.5"></script>
+<script src="./bridge.js?v=2.26.5"></script>
+<script src="./app/ui.js?v=2.26.5"></script>
+<script src="./app/form.js?v=2.26.5"></script>
+<script src="./app/scanner.js?v=2.26.5"></script>
+<script src="./app.js?v=2.26.5"></script>
 </body>
 </html>

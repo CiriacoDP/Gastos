@@ -15,8 +15,9 @@ function setSyncSignal(state,label){
  const labels={synced:'Sincronizado',syncing:'Sincronizando…',pending:'Pendente',error:'Erro ao sincronizar'};
  const text=label||labels[state]||labels.synced;
  const pill=document.getElementById('syncPill');
- if(pill){pill.className='sync-pill '+state;pill.title=text;}
- const pillText=document.getElementById('syncPillText'); if(pillText)pillText.textContent=text;
+ if(pill){pill.className='sync-pill '+state;pill.title=text;pill.setAttribute('aria-label',text);}
+ /* Na pílula do cabeçalho vai só o texto curto; o detalhe fica no title/lateral. */
+ const pillText=document.getElementById('syncPillText'); if(pillText)pillText.textContent=state==='error'?'Erro':text;
  const side=document.getElementById('syncTextSide'); if(side)side.textContent=text;
  const dot=document.getElementById('syncDotSide'); if(dot)dot.className='dot '+(state==='synced'?'':state);
  const btn=document.getElementById('syncBtnTop'); if(btn)btn.classList.toggle('syncing',state==='syncing');

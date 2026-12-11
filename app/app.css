@@ -373,8 +373,19 @@ body.sheet-open{overflow:hidden}
 }
 @media print{.update-banner{display:none!important}}
 
-/* Sinal de sincronização no cabeçalho + toast com ação (Desfazer) */
-.sync-pill{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.10);color:#D7E8EC;font-size:11.5px;font-weight:700;white-space:nowrap}
+/* Sinal de sincronização no cabeçalho + toast com ação (Desfazer).
+   Sincronizado: só um ✓ discreto no canto direito, junto do
+   olhinho/atualizar, sem texto e sem fundo. O texto curto (pílula)
+   só aparece sincronizando, pendente ou com erro. */
+.topbar-mobile{gap:8px;padding-inline:12px}
+.topbar-mobile .top-title{flex:1 1 auto;min-width:0}
+.topbar-mobile .brand-name,.topbar-mobile .brand-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-mobile .top-actions{margin-left:0;flex:none;gap:2px}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.10);color:#D7E8EC;font-size:11px;font-weight:700;white-space:nowrap}
+.sync-check{display:none;width:21px;height:21px;border:1.5px solid rgba(92,196,138,.75);border-radius:50%;place-items:center;color:#5CC48A;flex:none}
+.sync-pill.synced{background:transparent;padding:0}
+.sync-pill.synced .sync-check{display:grid}
+.sync-pill.synced .dot,.sync-pill.synced #syncPillText{display:none}
 .sync-pill .dot{width:8px;height:8px}
 .sync-pill.synced .dot{background:#4CC38A}
 .sync-pill.syncing .dot{background:#7FD1D9;animation:syncPulse 1s ease-in-out infinite}
@@ -387,7 +398,25 @@ body.sheet-open{overflow:hidden}
 .dot.error{background:#FF8A8A}
 #syncBtnTop.syncing svg{animation:syncSpin 1s linear infinite}
 @keyframes syncSpin{to{transform:rotate(360deg)}}
-@media(max-width:430px){.sync-pill{padding:5px 7px}.sync-pill #syncPillText{display:none}.sync-pill.pending #syncPillText,.sync-pill.error #syncPillText{display:inline}}
+@media(max-width:430px){
+  .topbar-mobile{gap:7px}
+  .topbar-mobile .brand-mark{width:36px;height:36px}
+  .topbar-mobile .brand-name{font-size:15px}
+  .topbar-mobile .icon-btn{width:36px;height:36px;min-height:36px}
+  .sync-pill{padding:4px 7px;font-size:10.5px;gap:5px}
+  .sync-pill.synced{padding:0}
+}
+@media(max-width:359px){
+  .topbar-mobile .brand-mark{display:none}
+  .topbar-mobile .icon-btn{width:34px;height:34px;min-height:34px}
+}
+/* "Disponível hoje" como linha discreta dentro do Saldo previsto,
+   sem card órfão. Saldo em largura total; os outros 4 cards fecham
+   a grade (2x2 no celular, 4 numa linha em telas largas). */
+.card.hero{grid-column:1 / -1}
+.hero-available{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18);font-size:14px}
+.hero-available span{color:#A9CBD4;font-weight:600}
+.hero-available strong{color:#fff;font-size:16.5px;font-weight:800;white-space:nowrap}
 .toast{display:flex;align-items:center;gap:12px;justify-content:center}
 .toast.has-action{pointer-events:auto}
 .toast-action{flex:none;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer}
