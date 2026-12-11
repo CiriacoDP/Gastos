@@ -370,6 +370,10 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
    document.head.appendChild(testFont);
   }
 
+  if(profile==='mobile'){
+   await loadStyle('./mobile/app-layout.css?v='+verParam,'Não foi possível carregar a arquitetura responsiva do aplicativo.');
+  }
+
   // Mantém o tema claro manual após todas as folhas do perfil, para que seus tokens e ajustes prevaleçam na cascata.
   if(manualLightTheme)document.head.appendChild(manualLightTheme);
 
