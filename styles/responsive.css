@@ -1,0 +1,15 @@
+/* Fundação visual responsiva. Escopo novo: não substitui regras funcionais dos perfis legados. */
+:root{--app-surface:#fff;--app-surface-muted:#f6f7f9;--app-text:#17191d;--app-muted:#737985;--app-border:#e7e9ee;--app-border-strong:#d8dce4;--app-accent:#2678c8;--app-shadow-sm:0 2px 8px rgba(20,28,40,.045);--app-shadow-lg:0 18px 60px rgba(20,28,40,.18)}
+html[data-theme=dark]{--app-surface:#17191d;--app-surface-muted:#202329;--app-text:#f4f5f7;--app-muted:#a4aab5;--app-border:#30343c;--app-border-strong:#414752;--app-accent:#70b7ff;--app-shadow-sm:0 2px 8px rgba(0,0,0,.16);--app-shadow-lg:0 18px 60px rgba(0,0,0,.42)}
+main.shell{width:min(100%,var(--app-content-max));margin-inline:auto;box-sizing:border-box}
+main.shell>.view{min-width:0;box-sizing:border-box}
+.app-page{display:grid;gap:20px;min-width:0;padding:clamp(16px,2.2vw,28px)}
+.app-page__heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;min-width:0}
+.app-page__title{margin:0;color:var(--app-text);font-size:clamp(22px,2.4vw,30px);font-weight:760;letter-spacing:-.035em}
+.app-page__subtitle{margin:6px 0 0;color:var(--app-muted);font-size:13px;line-height:1.5}
+.app-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 15px;border:1px solid var(--app-border);border-radius:12px;background:var(--app-surface);color:var(--app-text);font:650 13px/1 var(--app-font-family);cursor:pointer;transition:transform var(--app-motion-fast),background var(--app-motion-fast)}
+.app-button:active{transform:scale(.98)}
+.app-button--primary{border-color:var(--app-accent);background:var(--app-accent);color:#fff}
+@media(max-width:979px){main.shell{width:100%;margin:0}.app-overview-grid>.app-card,.app-overview-grid>.app-card.is-wide{grid-column:span 6}.app-income-layout,.app-expenses-layout,.app-settings-layout{grid-template-columns:minmax(0,1fr)}.app-settings-layout{gap:12px}}
+@media(max-width:600px){.app-form-grid{grid-template-columns:minmax(0,1fr)}.app-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.app-overview-grid>.app-card,.app-overview-grid>.app-card.is-wide{grid-column:span 1}.app-overview-grid>.app-card.is-full{grid-column:1/-1}.app-card{padding:15px;border-radius:16px}.app-page{gap:14px;padding:16px}.app-page__heading{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.app-button,.app-navigation__item,.app-field__control{transition:none}}
