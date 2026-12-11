@@ -583,7 +583,7 @@ function message(id,t,err=false){
 
 let tt;
 let summaryToastTimer;
-function toast(t,err=false){
+function toast(t,err=false,action=null){
  const el=$('toast');
  el.replaceChildren();
  const icon=document.createElement('span');
@@ -593,10 +593,17 @@ function toast(t,err=false){
  text.className='toast-message';
  text.textContent=t;
  el.append(icon,text);
- el.className='toast show'+(err?' error':'');
+ if(action&&action.label&&typeof action.onClick==='function'){
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='toast-action';btn.textContent=action.label;
+  btn.addEventListener('click',()=>{clearTimeout(tt);el.className='toast';void action.onClick();});
+  el.appendChild(btn);
+ }
+ el.className='toast show'+(err?' error':'')+(action?' has-action':'');
  clearTimeout(tt);
- tt=setTimeout(()=>{el.className='toast'},err?7000:3600);
+ tt=setTimeout(()=>{el.className='toast'},action?.timeout||(err?7000:3600));
 }
+function toastUndo(message,onUndo,timeout=6500){toast(message,false,{label:'Desfazer',onClick:onUndo,timeout});}
 
 
 let appDialogResolver=null;
@@ -666,13 +673,18 @@ function switchView(name){
   window.scrollTo(0,0);
 }
 function setStatus(t,ok){
-  const side=$('syncTextSide'); if(side)side.textContent=t;
-  const dot=$('syncDotSide'); if(dot)dot.className='dot'+(ok?'':' off');
   const desc=$('lastSyncText'); if(desc&&ok)desc.textContent=t;
+  if(typeof setSyncSignal==='function'){
+    if(/sincronizando|salvando|carregando|atualizando/i.test(t))setSyncSignal('syncing','Sincronizando…');
+    else if(!ok&&/offline|aguardando/i.test(t))setSyncSignal('pending','Pendente');
+    else if(!ok)setSyncSignal('error','Erro ao sincronizar');
+    else if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
+    else setSyncSignal('synced','Sincronizado');
+  }
 }
 function setLastSyncLabel(text,headerText=text){
   if($('lastSyncText'))$('lastSyncText').textContent='Última sincronização: '+text;
-  if($('syncTextSide'))$('syncTextSide').textContent=headerText;
+  if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
 }
 function message(id,t,err=false){const el=$(id);if(!el)return;el.textContent=t;el.style.color=err?'var(--red)':'';}
 function showBanner(t,cfg){
@@ -749,9 +761,11 @@ function bindTxRows(container){
     e.stopPropagation();
     const item=entries.find(x=>String(x.id)===btn.dataset.pay); if(!item)return;
     const next=!item.pago;
-    item.pago=next; render();
-    try{await queuePaymentChange(item.id,next,!next,item.revision,next?new Date().toISOString():'');}
-    catch(err){toast('Não foi possível salvar o pagamento: '+err.message,true);void load();}
+    const prevPaid=item.pago, prevPagoEm=item.pagoEm, prevRevision=item.revision;
+    item.pago=next; item.pagoEm=next?new Date().toISOString():''; render();
+    if(typeof setSyncSignal==='function')setSyncSignal('syncing','Sincronizando…');
+    try{await queuePaymentChange(item.id,next,prevPaid,prevRevision,item.pagoEm);}
+    catch(err){item.pago=prevPaid;item.pagoEm=prevPagoEm;render();toast('Não foi possível salvar o pagamento: '+err.message,true);if(typeof refreshSyncSignal==='function')void refreshSyncSignal();}
   }));
   container.querySelectorAll('[data-edit]').forEach(row=>{
     const open=()=>{const item=entries.find(x=>String(x.id)===row.dataset.edit);if(item)openSheet(item);};
@@ -975,16 +989,24 @@ function renderGoogleAccount(account){
   }
 }
 /* ===== Atualizações ===== */
-function showAppUpdate(release){
-  if(appUpdatePending&&appUpdatePending.key===release.key)return;
+function appUpdateDismissed(key){
+  if(appUpdateDismissedVersion===key)return true;
+  try{return sessionStorage.getItem('md-update-dismissed')===key;}catch(_){return false;}
+}
+function showAppUpdate(release,force=false){
   appUpdatePending=release;
+  if(!force&&appUpdateDismissed(release.key))return;
   if($('updateCurrentVersion'))$('updateCurrentVersion').textContent='v'+APP_VERSION;
   if($('updateNewVersion'))$('updateNewVersion').textContent='v'+release.version;
   const notes=$('updateReleaseNotes');
   if(notes){const raw=Array.isArray(release.notes)?release.notes[0]:release.notes;notes.textContent=raw||'Melhorias e ajustes no aplicativo.';}
-  const ov=$('updateOverlay'); if(ov){ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('open'));}
+  const banner=$('updateBanner');
+  if(banner&&banner.hidden){banner.hidden=false;requestAnimationFrame(()=>banner.classList.add('show'));}
 }
-function closeAppUpdate(){const ov=$('updateOverlay');if(ov){ov.classList.remove('open');setTimeout(()=>ov.hidden=true,180);}}
+function closeAppUpdate(){
+  const banner=$('updateBanner');
+  if(banner){banner.classList.remove('show');setTimeout(()=>banner.hidden=true,180);}
+}
 async function checkForAppUpdate(manual=false){
   if(appUpdateCheckRunning)return;
   appUpdateCheckRunning=true;
@@ -997,7 +1019,7 @@ async function checkForAppUpdate(manual=false){
     if(!release||release.ready!==true||!validAppVersion(release.version))throw new Error('versão não pronta');
     if(compareAppVersions(release.version,APP_VERSION)>0){
       if(desc)desc.textContent='Nova versão v'+release.version+' disponível';
-      showAppUpdate({type:'shared',version:release.version,notes:release.notes,key:'shared:'+release.version});
+      showAppUpdate({type:'shared',version:release.version,notes:release.notes,key:'shared:'+release.version},manual);
     }else if(desc)desc.textContent='Você já está na versão mais recente (v'+APP_VERSION+')';
   }catch(_){if(desc)desc.textContent='Não foi possível verificar agora. Confira a conexão.';}
   finally{appUpdateCheckRunning=false;}
@@ -1005,7 +1027,13 @@ async function checkForAppUpdate(manual=false){
 function initAppUpdateChecker(){
   if($('updateDesc'))$('updateDesc').textContent='Versão atual v'+APP_VERSION+' · toque para verificar';
   $('manualUpdateCheck')?.addEventListener('click',()=>checkForAppUpdate(true));
-  $('updateLaterBtn')?.addEventListener('click',()=>{if(appUpdatePending)appUpdateDismissedVersion=appUpdatePending.key;closeAppUpdate();});
+  $('updateLaterBtn')?.addEventListener('click',()=>{
+    if(appUpdatePending){
+      appUpdateDismissedVersion=appUpdatePending.key;
+      try{sessionStorage.setItem('md-update-dismissed',appUpdatePending.key);}catch(_){}
+    }
+    closeAppUpdate();
+  });
   $('updateNowBtn')?.addEventListener('click',async()=>{
     const fb=$('updateActionFeedback'); if(fb){fb.hidden=false;fb.textContent='Atualizando…';}
     try{
@@ -1014,6 +1042,19 @@ function initAppUpdateChecker(){
       window.location.replace(url.toString());
     }catch(err){if(fb)fb.textContent='Não foi possível atualizar: '+err.message;}
   });
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.getRegistration().then(reg=>{
+      if(!reg)return;
+      if(reg.waiting&&navigator.serviceWorker.controller)checkForAppUpdate(false);
+      reg.addEventListener('updatefound',()=>{
+        const worker=reg.installing;
+        worker?.addEventListener('statechange',()=>{
+          if(worker.state==='installed'&&navigator.serviceWorker.controller)checkForAppUpdate(false);
+        });
+      });
+    }).catch(()=>{});
+  }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForAppUpdate(false);});
   setTimeout(()=>checkForAppUpdate(false),4000);
   setInterval(()=>{if(!document.hidden)checkForAppUpdate(false);},5*60*1000);
 }
@@ -1039,7 +1080,7 @@ window.initProfileUIBindings=function(){
   document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.nav)));
   document.querySelectorAll('[data-month-shift]').forEach(b=>b.addEventListener('click',()=>shiftMonth(Number(b.dataset.monthShift))));
   document.querySelectorAll('.eye-toggle').forEach(b=>b.addEventListener('click',()=>setPrivacyMode(!privacyMode)));
-  const sync=()=>{toast('Sincronizando…');void load();};
+  const sync=async()=>{if(typeof setSyncSignal==='function')setSyncSignal('syncing','Sincronizando…');try{if(typeof syncOutbox==='function')await syncOutbox();}catch(_){}void load();};
   $('syncBtnTop')?.addEventListener('click',sync);
   $('syncRow')?.addEventListener('click',sync);
   $('pendingDismiss')?.addEventListener('click',()=>$('pendingBanner')?.classList.remove('show'));
@@ -1178,8 +1219,11 @@ window.initProfileUIBindings=function(){
   $('fPaidEdit')?.addEventListener('change',async()=>{
     const item=entries.find(x=>String(x.id)===String(editingId)); if(!item)return;
     const next=$('fPaidEdit').checked;
-    try{await queuePaymentChange(item.id,next,item.pago,item.revision,next?new Date().toISOString():'');item.pago=next;render();}
-    catch(err){toast('Não foi possível salvar o pagamento: '+err.message,true);}
+    const prevPaid=item.pago, prevPagoEm=item.pagoEm, prevRevision=item.revision;
+    item.pago=next; item.pagoEm=next?new Date().toISOString():''; render();
+    if(typeof setSyncSignal==='function')setSyncSignal('syncing','Sincronizando…');
+    try{await queuePaymentChange(item.id,next,prevPaid,prevRevision,item.pagoEm);}
+    catch(err){item.pago=prevPaid;item.pagoEm=prevPagoEm;$('fPaidEdit').checked=prevPaid;render();toast('Não foi possível salvar o pagamento: '+err.message,true);}
   });
   $('closeSheet')?.addEventListener('click',closeSheet);
   window.initEntryFormBindings?.();

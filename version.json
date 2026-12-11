@@ -1,8 +1,12 @@
 {
-  "version": "2.26.0",
+  "version": "2.26.3",
   "ready": true,
   "releasedAt": "2026-12-11",
   "notes": [
+    "UI otimista: salvar, excluir (com Desfazer) e marcar pago aparecem na hora e sincronizam em segundo plano, com sinal de sincronização no cabeçalho.",
+    "Aviso discreto de nova versão dentro do app, sem sair da tela: Atualizar ou Depois.",
+    "Formulário ancorado tipo folha do iPhone, com cabeçalho e ações fixos.",
+    "Corrige a tela da câmera da Despesa rápida, que abria a câmera sem mostrar o vídeo no iPhone.",
     "Novo layout único responsivo azul petróleo (o da prévia aprovada): mesmo app no celular, tablet e computador, sem distinção mobile/desktop. Backend Google Apps Script inalterado."
   ]
 }

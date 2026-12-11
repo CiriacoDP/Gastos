@@ -209,6 +209,7 @@ function closePaymentScanner(){
  if(stream?.getTracks)stream.getTracks().forEach(track=>{try{track.stop();}catch(error){}});
  try{video.pause();}catch(error){}
  video.srcObject=null;
+ $('paymentScanner').classList.remove('open');
  $('paymentScanner').hidden=true;
  paymentScannerOpening=false;
  paymentScannerResultHandled=false;
@@ -274,7 +275,9 @@ async function startPaymentScanner(){
  paymentScannerOpening=true;
  paymentScannerResultHandled=false;
  const video=$('paymentScannerVideo');
- $('paymentScanner').hidden=false;
+ const scannerOverlay=$('paymentScanner');
+ scannerOverlay.hidden=false;
+ scannerOverlay.classList.add('open');
  $('paymentScannerStatus').textContent='Preparando a câmera traseira…';
  video.muted=true;
  video.autoplay=true;
@@ -311,13 +314,21 @@ async function startPaymentScanner(){
    return;
   }
   if(!paymentScannerControls)paymentScannerControls=controls;
+  try{await video.play();}catch(e){}
   updatePaymentScannerTorchAvailability();
   paymentScannerOpening=false;
   $('paymentScannerStatus').textContent='Aponte a câmera traseira para o QR Code Pix ou código de barras do boleto.';
  }catch(error){
   paymentScannerOpening=false;
   zxingLoadPromise=null;
-  closePaymentScanner();
+  try{paymentScannerControls?.stop();}catch(e){}
+  paymentScannerControls=null;
+  try{paymentScannerReader?.reset();}catch(e){}
+  paymentScannerReader=null;
+  const failedStream=video.srcObject;
+  if(failedStream?.getTracks)failedStream.getTracks().forEach(track=>{try{track.stop();}catch(e){}});
+  try{video.pause();}catch(e){}
+  video.srcObject=null;
   const message=error?.name==='NotAllowedError'
    ?'O iPhone bloqueou o acesso à câmera. Permita a câmera para o Safari nos Ajustes do iPhone e tente novamente.'
    :error?.name==='NotFoundError'
@@ -325,10 +336,18 @@ async function startPaymentScanner(){
     :error?.name==='NotReadableError'
      ?'A câmera está sendo usada por outro aplicativo. Feche-o e tente novamente.'
      :(error.message||'Não foi possível iniciar a leitura da câmera.');
-  toast(message+' Você também pode colar o código no campo abaixo.',true);
-  $('paymentCodeInput')?.scrollIntoView({block:'center',behavior:'smooth'});
+  // Mantém a tela do scanner visível com o aviso e a opção de colar o código.
+  $('paymentScannerStatus').textContent=message+' Você pode colar o código manualmente.';
+  toast(message,true);
  }
 }
+$('paymentScannerPaste')?.addEventListener('click',()=>{
+ closePaymentScanner();
+ setTimeout(()=>{
+  $('paymentPanel')?.scrollIntoView({block:'center',behavior:'smooth'});
+  $('paymentCodeInput')?.focus();
+ },80);
+});
 if(paymentScannerAvailable){
 $('scanPaymentBtn').addEventListener('click',startPaymentScanner);
 $('closePaymentScanner').addEventListener('click',closePaymentScanner);

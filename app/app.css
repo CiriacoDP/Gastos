@@ -300,3 +300,95 @@ html,*{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
 .fab{transition:transform .18s ease}
 .fab[aria-expanded="true"]{transform:rotate(45deg)}
 @media print{.quick-menu,.quick-scrim{display:none!important}}
+
+/* Scanner por cima do formulário */
+#paymentScanner{z-index:70}
+#paymentScanner.open{display:flex}
+
+/* Formulário firme, tipo folha do iPhone (não solto/flutuando) */
+body.sheet-open{overflow:hidden}
+.overlay{background:rgba(3,20,27,.62)}
+.overlay .sheet{
+  border:1px solid var(--line);border-bottom:0;
+  box-shadow:0 -12px 40px rgba(4,34,44,.28);
+  max-height:calc(100dvh - 24px);overscroll-behavior:contain;
+}
+.overlay .sheet>div:first-child{
+  position:sticky;top:0;z-index:3;background:var(--surface);
+  margin:-22px -20px 14px;padding:18px 20px 12px;
+  border-bottom:1px solid var(--line);border-radius:20px 20px 0 0;
+}
+.overlay .sheet>div:first-child::before{
+  content:"";position:absolute;top:7px;left:50%;transform:translateX(-50%);
+  width:38px;height:4px;border-radius:99px;background:var(--line);
+}
+.sheet-actions{
+  position:sticky;bottom:0;z-index:3;background:var(--surface);
+  margin:20px -20px calc(-20px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  padding:12px 20px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  border-top:1px solid var(--line);
+}
+@media (max-width:699px){
+  .overlay{align-items:flex-end;padding:0}
+  .overlay .sheet{width:100%;max-width:none;border-radius:22px 22px 0 0}
+}
+@media (min-width:700px){
+  .overlay{align-items:center;padding:24px}
+  .overlay .sheet{
+    border-bottom:1px solid var(--line);border-radius:20px;
+    box-shadow:0 24px 60px rgba(4,34,44,.30);
+    max-height:calc(100dvh - 48px);
+  }
+  .overlay .sheet>div:first-child::before{display:none}
+}
+
+/* Aviso discreto de atualização: sobe por cima da tela atual, sem modal e sem sair dela.
+   No celular fica à esquerda do botão flutuante e acima da navegação inferior. */
+.update-banner{
+  position:fixed;z-index:65;left:12px;right:88px;
+  bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  display:flex;align-items:center;gap:12px;
+  background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);border-left:4px solid var(--petrol);
+  border-radius:16px;padding:12px 14px;
+  box-shadow:0 14px 36px rgba(9,54,66,.22);
+  opacity:0;transform:translateY(16px);transition:opacity .2s,transform .2s;
+}
+.update-banner[hidden]{display:none!important}
+.update-banner.show{opacity:1;transform:translateY(0)}
+.update-banner-main{display:grid;gap:1px;min-width:0;flex:1}
+.update-banner-main strong{font-size:15px;line-height:1.2}
+.update-banner-main span{font-size:13px;font-weight:700;color:var(--petrol)}
+.update-banner-main small{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#updateActionFeedback{color:var(--petrol);white-space:normal}
+.update-banner-actions{display:flex;gap:8px;flex:none}
+.update-banner-actions .btn{min-height:40px;padding:0 14px;border-radius:11px}
+@media (max-width:480px){
+  .update-banner{right:12px;bottom:calc(148px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .update-banner-main small{display:none}
+  #updateActionFeedback{display:block}
+}
+@media (min-width:960px){
+  .update-banner{left:auto;right:24px;bottom:24px;width:min(420px,calc(100vw - 48px))}
+}
+@media print{.update-banner{display:none!important}}
+
+/* Sinal de sincronização no cabeçalho + toast com ação (Desfazer) */
+.sync-pill{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.10);color:#D7E8EC;font-size:11.5px;font-weight:700;white-space:nowrap}
+.sync-pill .dot{width:8px;height:8px}
+.sync-pill.synced .dot{background:#4CC38A}
+.sync-pill.syncing .dot{background:#7FD1D9;animation:syncPulse 1s ease-in-out infinite}
+.sync-pill.pending .dot{background:#E3B95C}
+.sync-pill.error{background:rgba(178,58,58,.28);color:#FFD9D9}
+.sync-pill.error .dot{background:#FF8A8A}
+@keyframes syncPulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.dot.syncing{background:#7FD1D9;animation:syncPulse 1s ease-in-out infinite}
+.dot.pending{background:#E3B95C}
+.dot.error{background:#FF8A8A}
+#syncBtnTop.syncing svg{animation:syncSpin 1s linear infinite}
+@keyframes syncSpin{to{transform:rotate(360deg)}}
+@media(max-width:430px){.sync-pill{padding:5px 7px}.sync-pill #syncPillText{display:none}.sync-pill.pending #syncPillText,.sync-pill.error #syncPillText{display:inline}}
+.toast{display:flex;align-items:center;gap:12px;justify-content:center}
+.toast.has-action{pointer-events:auto}
+.toast-action{flex:none;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer}
+.toast-action:active{background:rgba(255,255,255,.28)}
