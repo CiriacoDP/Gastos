@@ -100,7 +100,7 @@ function openSheet(item,defaultType='Gasto'){
  if(typeof updateScheduleUiHints==='function')updateScheduleUiHints();
  document.body.classList.add('sheet-open');
  $('overlay').hidden=false;
- $('overlay').querySelector('.sheet').scrollTop=0;
+ $('overlay').querySelector('.sheet').scrollTop=0;const ef=$('entryForm');if(ef)ef.scrollTop=0;
  requestAnimationFrame(()=>$('overlay').classList.add('open'));
 
  // O formulário abre sem foco automático para manter o teclado fechado.

@@ -497,3 +497,25 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
    (zoom continua bloqueado; tamanho é só pelo ajuste). */
 .field input,.field select,.field textarea,.search-input{font-size:max(16px,.9688rem)}
 .cat-rename-input{font-size:max(16px,.9062rem)}
+
+/* Formulário de lançamento: topo e baixo sem campo comido.
+   Causa: cabeçalho e botões eram sticky por cima da folha que rolava,
+   então o primeiro/último campo passava por baixo deles. Agora a folha
+   é coluna fixa: cabeçalho e Despesa/Entrada fora da rolagem, só os
+   campos rolam entre eles e os botões, com respiro nos dois extremos. */
+#overlay .sheet{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+#overlay .sheet>div:first-child{position:static;flex:none;margin:-1.375rem -1.25rem 0}
+#overlay #typeSeg{flex:none;margin-top:0.875rem}
+#overlay #entryForm{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  margin:0 -0.25rem;padding:0.25rem 0.25rem 0;
+  scroll-padding-top:0.25rem;scroll-padding-bottom:1rem;
+}
+#overlay .sheet-actions{
+  flex:none;margin:1.5rem -1.25rem 0;
+  padding:0.75rem 1.25rem calc(0.875rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+@media (min-width:700px){
+  #overlay .sheet-actions{border-radius:0 0 1.25rem 1.25rem}
+}
