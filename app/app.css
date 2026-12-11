@@ -266,3 +266,25 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast.error{background:var(--red)}
 @media(min-width:960px){.toast{bottom:40px}}
+
+/* Barra de rolagem discreta em azul petróleo (página, formulário/modal, listas e sidebar).
+   No computador ela continua visível, só fina e suave; no toque fica oculta. */
+:root{--scroll-thumb:rgba(14,77,94,.30);--scroll-thumb-hover:rgba(14,77,94,.52)}
+html[data-theme="dark"]{--scroll-thumb:rgba(111,189,210,.34);--scroll-thumb-hover:rgba(111,189,210,.58)}
+@media (prefers-color-scheme:dark){
+  html[data-theme="auto"]{--scroll-thumb:rgba(111,189,210,.34);--scroll-thumb-hover:rgba(111,189,210,.58)}
+}
+html,*{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+*:hover::-webkit-scrollbar-thumb,::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover);background-clip:padding-box}
+.sidebar{scrollbar-color:rgba(157,190,199,.38) transparent}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(157,190,199,.38);background-clip:padding-box}
+.sidebar:hover::-webkit-scrollbar-thumb,.sidebar::-webkit-scrollbar-thumb:hover{background:rgba(157,190,199,.62);background-clip:padding-box}
+@media (hover:none) and (pointer:coarse){
+  html,*{scrollbar-width:none}
+  ::-webkit-scrollbar{display:none;width:0;height:0}
+}
