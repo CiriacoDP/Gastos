@@ -1,0 +1,212 @@
+@layer layout {
+  :where(html) {
+    font-size: 100%;
+    scroll-padding-block: 1rem;
+  }
+
+  :where(body) {
+    min-width: 20rem;
+    box-sizing: border-box;
+  }
+
+  :where(*, *::before, *::after) {
+    box-sizing: inherit;
+  }
+
+  :where(.shell) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--layout-gap);
+    width: min(calc(100% - 2 * var(--layout-gutter)), var(--layout-content-max));
+    max-width: var(--layout-content-max);
+    margin-inline: auto;
+  }
+
+  :where(main.shell) {
+    align-content: start;
+    padding-block-end: calc(var(--layout-space-5) + env(safe-area-inset-bottom, 0rem));
+  }
+
+  :where(.view.active) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--layout-gap);
+    min-width: 0;
+  }
+
+  :where(.view-heading) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    min-width: 0;
+  }
+
+  :where(.view-heading > div) {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  :where(.overview-grid, .overview-analytics-grid, .overview-essentials) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--layout-gap);
+    min-width: 0;
+  }
+
+  :where(.overview-grid > *, .overview-analytics-grid > *, .overview-essentials > *) {
+    min-width: 0;
+  }
+
+  :where(.income-workspace, .transactions-layout) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--layout-gap);
+    min-width: 0;
+  }
+
+  :where(.income-list, .list) {
+    min-width: 0;
+  }
+
+  :where(.settings-home) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--layout-gap);
+    width: 100%;
+    max-width: none;
+  }
+
+  :where(.card, .settings-group, .settings-card, .analytics-card) {
+    min-width: 0;
+    border-radius: var(--layout-radius-card);
+  }
+
+  :where(button, input, select, textarea) {
+    font: inherit;
+  }
+
+  @media (min-width: 40rem) {
+    :where(.overview-grid, .overview-analytics-grid, .overview-essentials) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    :where(.settings-home) {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    }
+
+    :where(.income-workspace) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (min-width: 62rem) {
+    :where(#mobileNavigation) {
+      position: fixed;
+      inset: 1.5rem auto 1.5rem 1.5rem;
+      z-index: 120;
+      width: var(--layout-sidebar);
+      height: auto;
+      margin: 0;
+    }
+
+    :where(#mobileNavigation .app-nav) {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: .5rem;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      padding: 1.25rem .875rem;
+    }
+
+    :where(#mobileNavigation .app-nav button[data-view]) {
+      display: flex;
+      flex: 0 0 3rem;
+      align-items: center;
+      justify-content: flex-start;
+      gap: .8rem;
+      width: 100%;
+      min-width: 0;
+      min-height: 3rem;
+      padding-inline: .875rem;
+      border-radius: .8rem;
+      text-align: start;
+    }
+
+    :where(#mobileNavigation .app-nav .nav-label) {
+      display: block;
+      max-width: none;
+      opacity: 1;
+    }
+
+    :where(#mobileNavigation .app-nav .mobile-nav-shape, #mobileNavigation .app-nav .mobile-nav-pill) {
+      display: none;
+    }
+
+    :where(#mobileNavigation .app-nav .quick-add-button) {
+      position: relative;
+      inset: auto;
+      display: flex;
+      flex: 0 0 3rem;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 3rem;
+      margin-block-start: auto;
+    }
+
+    :where(main.shell) {
+      width: min(calc(100% - var(--layout-sidebar) - 5rem), var(--layout-content-max));
+      max-width: var(--layout-content-max);
+      margin: 1.5rem 2rem 2rem calc(var(--layout-sidebar) + 3rem);
+    }
+
+    :where(header.shell) {
+      width: min(calc(100% - var(--layout-sidebar) - 5rem), var(--layout-content-max));
+      margin: 1.5rem 2rem 0 calc(var(--layout-sidebar) + 3rem);
+    }
+
+    :where(.overview-grid) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    :where(.overview-analytics-grid, .overview-essentials) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    :where(.transactions-layout) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    :where(.settings-home) {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    }
+  }
+
+  @media (min-width: 82rem) {
+    :where(.overview-grid) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    :where(.overview-analytics-grid, .overview-essentials) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(*, *::before, *::after) {
+      scroll-behavior: auto !important;
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+  }
+}
