@@ -1,3 +1,4 @@
+@layer legacy {
 
     #settingsTest .settings-test-module {
       --bg: #000000;
@@ -402,4 +403,6 @@ body.settings-test-open #appHeader{display:none!important}
   #settingsTest .code-modal-panel { padding: 1rem; }
   #settingsTest .code-modal-header,
   #settingsTest .code-modal-toolbar { gap: .5rem; }
+}
+
 }
