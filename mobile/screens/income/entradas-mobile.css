@@ -1,5 +1,5 @@
 /* Estilos exclusivos da tela Entradas no perfil mobile. */
-@media (max-width:979px), (hover:none) and (pointer:coarse){
+@media (max-width:979px){
 
 .income-workspace
 {min-width:0}
