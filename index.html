@@ -20,7 +20,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
 @media(prefers-reduced-motion:reduce){#appStartup .startup-spinner{animation:none}}
 </style>
 
-<meta name="app-version" content="2.24.46">
+<meta name="app-version" content="2.24.47">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -124,7 +124,8 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
   const profileStyles=profile==='mobile'
    ? [
       loadStyle('./mobile/appearance-mobile.css?v='+profileAssetVersion,'Não foi possível carregar os estilos do perfil mobile.'),
-      loadStyle('./mobile/mobile-navigation.css?v='+profileAssetVersion,'Não foi possível carregar a navegação mobile.')
+      loadStyle('./mobile/mobile-navigation.css?v='+profileAssetVersion,'Não foi possível carregar a navegação mobile.'),
+      loadStyle('./mobile/app-layout.css?v='+profileAssetVersion,'Não foi possível carregar o layout responsivo mobile.')
      ]
    : [
       loadStyle('./desktop/appearance-desktop.css?v='+profileAssetVersion,'Não foi possível carregar os estilos desktop.'),
