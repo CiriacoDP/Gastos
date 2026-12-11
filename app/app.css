@@ -300,3 +300,7 @@ html,*{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
 .fab{transition:transform .18s ease}
 .fab[aria-expanded="true"]{transform:rotate(45deg)}
 @media print{.quick-menu,.quick-scrim{display:none!important}}
+
+/* Scanner por cima do formulário */
+#paymentScanner{z-index:70}
+#paymentScanner.open{display:flex}
