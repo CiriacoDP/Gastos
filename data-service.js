@@ -1102,7 +1102,7 @@ async function sendRawDelete(itemOrId) {
 
 async function fetchMonthRange(startMonth, endMonth) {
  if (startMonth > endMonth) return [];
- const keys = monthKeysBetween(startMonth, endMonth, 36);
+ const keys = monthKeysBetween(startMonth, endMonth, 72);
  const all = [];
  for (let offset = 0; offset < keys.length; offset += 6) {
   const batch = keys.slice(offset, offset + 6);

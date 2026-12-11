@@ -548,15 +548,9 @@ async function saveOverviewBudget(){
   $('budgetInput').focus();
   return;
  }
- if(!api()){
-  toast('Conecte o aplicativo à planilha para sincronizar a meta.',true);
-  return;
- }
- const saved=await post({action:'saveBudget',month,value:target},true);
- if(!saved)return;
- monthlyBudgets[month]=target;
+ saveMonthlyBudgetLocal(month,target);
  render();
- toast('Meta sincronizada com todos os dispositivos');
+ toast('Meta salva neste aparelho');
 }
 
 
@@ -1085,10 +1079,7 @@ window.initProfileUIBindings=function(){
   $('budgetSave')?.addEventListener('click',async()=>{
     const target=parseAmountField($('budgetInput')?.value||'');
     if(!(target>0)){toast('Informe uma meta maior que zero.',true);return;}
-    if(!api()){toast('Conecte o aplicativo à planilha para sincronizar a meta.',true);return;}
-    const saved=await post({action:'saveBudget',month,value:target},true);
-    if(!saved)return;
-    monthlyBudgets[month]=target; render(); toast('Meta sincronizada');
+    saveMonthlyBudgetLocal(month,target); render(); toast('Meta salva neste aparelho');
   });
   // tema (segmentado da prévia)
   document.querySelectorAll('[data-theme-set]').forEach(b=>b.addEventListener('click',()=>{

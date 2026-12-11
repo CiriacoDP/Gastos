@@ -201,7 +201,7 @@ $('entryForm').addEventListener('submit',async e=>{
   mes:$('fMonth').value,
   pessoa:old?old.pessoa:'',
   tipo:type,
-  categoria:encodeCategory($('description').value.trim(),nature,type,$('importantFlag').checked,seriesId,seriesEnd,$('expenseCategory').value,$('paymentCodeInput').value,$('paymentCodeInput').value.trim()?(String($('paymentCodeKind').textContent).toLowerCase().includes('boleto')?'BOLETO':'PIX'):'',installmentStart,installmentCount),
+  categoria:encodeCategory($('description').value.trim(),nature,type,$('importantFlag').checked,seriesId,seriesEnd,type==='Entrada'?'':$('expenseCategory').value,type==='Entrada'?'':$('paymentCodeInput').value,$('paymentCodeInput').value.trim()?(String($('paymentCodeKind').textContent).toLowerCase().includes('boleto')?'BOLETO':'PIX'):'',installmentStart,installmentCount),
   categoriaDespesa:type==='Entrada'?'':$('expenseCategory').value,
   valor:amountValue,
   pago:old?!!old.pago:(type!=='Entrada'&&$('paidOnCreate').checked)

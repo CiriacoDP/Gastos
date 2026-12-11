@@ -138,7 +138,7 @@ function normalizeEntry(x){
  const storedCategory=String(x.categoriaDespesa??x.CategoriaDespesa??'').trim();
  const categoriaDespesa=storedCategory||markerCategory;
  // Compatibilidade entre o formato antigo (marcador) e a coluna nova.
- if(categoriaDespesa&&!/\[!CAT:[A-Za-z]+!\]/.test(categoria)){
+ if(categoriaDespesa&&/^[A-Za-z]+$/.test(categoriaDespesa)&&!/\[!CAT:[A-Za-z]+!\]/.test(categoria)){
   categoria+=' [!CAT:'+categoriaDespesa+'!]';
  }
  return {
@@ -427,9 +427,9 @@ function decodeCategory(raw){
  const important=text.includes(IMPORTANT_MARKER);
  const seriesMatch=text.match(SERIES_MARKER_REGEX);
  const installmentMatch=text.match(INSTALLMENT_MARKER_REGEX);
- const categoryMatch=text.match(/\[!CAT:([A-Za-z]+)!\]/);
+ const categoryMatch=text.match(/\[!CAT:([^!\]]+)!\]/);
  const paymentMatch=text.match(/\[!PGTO:(PIX|BOLETO):([A-Za-z0-9_-]+)!\]/);
- const clean=text.replace(IMPORTANT_MARKER,'').replace(SERIES_MARKER_REGEX,'').replace(INSTALLMENT_MARKER_REGEX,'').replace(/\[!CAT:[A-Za-z]+!\]/,'').replace(/\[!PGTO:(?:PIX|BOLETO):[A-Za-z0-9_-]+!\]/,'').trim();
+ const clean=text.replace(IMPORTANT_MARKER,'').replace(SERIES_MARKER_REGEX,'').replace(INSTALLMENT_MARKER_REGEX,'').replace(/\[!CAT:[^!\]]+!\]/g,'').replace(/\[!PGTO:(?:PIX|BOLETO):[A-Za-z0-9_-]+!\]/,'').trim();
  const m=clean.match(/^\[(Fixa|Variável)\]\s*/);
  let paymentCode='';
  if(paymentMatch){try{paymentCode=decodeURIComponent(escape(atob(paymentMatch[2].replace(/-/g,'+').replace(/_/g,'/'))));}catch(error){}}
@@ -452,7 +452,7 @@ function encodeCategory(desc,nat,tp,important,seriesId='',seriesEnd='',category=
  const code=String(paymentCode||'').trim();
  const encoded=code?btoa(unescape(encodeURIComponent(code))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):'';
  return base
-  +(category?' [!CAT:'+category+'!]':'')
+  +(/^[A-Za-z]+$/.test(category||'')?' [!CAT:'+category+'!]':'')
   +(important?' '+IMPORTANT_MARKER:'')
   +(seriesId?' [!SERIE:'+seriesId+':'+seriesEnd+'!]':'')
   +(installmentStart&&installmentCount?' [!PARCELAS:'+installmentStart+':'+installmentCount+'!]':'')
@@ -512,6 +512,23 @@ async function loadAnalyticsHistory(force = false) {
 
 function getMonthlyBudget(monthKey){
  return Number(monthlyBudgets[monthKey]||0)||0;
+}
+
+/* O backend Apps Script não tem ação de meta/orçamento (sem saveBudget e
+   doGet não devolve budget): a meta fica salva só neste aparelho. */
+const MONTHLY_BUDGETS_KEY='meuDinheiro.monthlyBudgets.v1';
+try{
+ const savedBudgets=JSON.parse(localStorage.getItem(MONTHLY_BUDGETS_KEY)||'{}');
+ if(savedBudgets&&typeof savedBudgets==='object'){
+  Object.entries(savedBudgets).forEach(([key,value])=>{
+   const amount=Number(value)||0;
+   if(/^\d{4}-(0[1-9]|1[0-2])$/.test(key)&&amount>0)monthlyBudgets[key]=amount;
+  });
+ }
+}catch(error){}
+function saveMonthlyBudgetLocal(monthKey,value){
+ monthlyBudgets[monthKey]=value;
+ try{localStorage.setItem(MONTHLY_BUDGETS_KEY,JSON.stringify(monthlyBudgets));}catch(error){}
 }
 
 
