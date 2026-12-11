@@ -1,10 +1,11 @@
 {
-  "version": "2.24.46",
+  "version": "2.24.47",
   "desktop": "2.16.45",
-  "mobile": "2.19.79",
+  "mobile": "2.19.80",
   "ready": true,
   "releasedAt": "2026-12-10",
   "notes": [
+    "Conecta app-layout.css ao carregador mobile, libera pinch-zoom e atualiza os marcadores de versão.",
     "Organiza o CSS em camadas, centraliza tokens de layout, aplica Grid e Flexbox mobile-first e semantiza os contêineres principais.",
     "Adapta a interface Mobile para desktop com navegação lateral, melhor aproveitamento de largura e componentes responsivos, mantendo a mesma estrutura e os mesmos recursos.",
     "Fixa o carregamento da interface Mobile em qualquer largura de tela, removendo a seleção automática de perfil por breakpoint.",
@@ -269,6 +270,7 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
+      "Carrega a camada de layout responsivo e permite ampliar a tela com gesto de pinça.",
       "Sincroniza a cor da barra do navegador com o tema efetivo no Mobile, inclusive após alterações de aparência.",
       "Corrige o tema claro do resumo de Despesas no Mobile, ajustando os seletores ao DOM e removendo prioridades que impediam a paleta clara.",
       "Organiza o cabeçalho Mobile em linhas separadas, posicionando a versão abaixo do nome do aplicativo e preservando a pílula de conexão.",
