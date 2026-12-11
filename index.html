@@ -373,6 +373,9 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
    document.head.appendChild(testFont);
   }
 
+  // Fundação visual compartilhada: carregada depois do perfil e antes do tema manual.
+  await loadStyle('./styles/app.css?v='+styleVersion,'Não foi possível carregar a fundação visual responsiva.');
+
   // Mantém o tema claro manual após todas as folhas do perfil, para que seus tokens e ajustes prevaleçam na cascata.
   if(manualLightTheme)document.head.appendChild(manualLightTheme);
 
