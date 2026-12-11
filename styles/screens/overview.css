@@ -1,0 +1,5 @@
+/* Composição da tela inicial. */
+.app-overview-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.app-overview-grid>.app-card{grid-column:span 4}
+.app-overview-grid>.app-card.is-wide{grid-column:span 8}
+.app-overview-grid>.app-card.is-full{grid-column:1/-1}
