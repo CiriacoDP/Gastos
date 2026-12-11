@@ -33,7 +33,7 @@ async function refreshSyncSignal(){
   else if(active.length)setSyncSignal(navigator.onLine===false?'pending':'syncing',navigator.onLine===false?('Pendente · '+active.length):'Sincronizando…');
   else setSyncSignal('synced','Sincronizado');
   return {pending:active.length,conflict,failed};
- }catch(_){return {pending:0};}
+ }catch(_){setSyncSignal('error','Erro ao ler a fila');return {pending:null,error:true};}
 }
 
 const OUTBOX_DB_NAME = 'meu-dinheiro-outbox-v1';
@@ -44,6 +44,9 @@ const LOCAL_ENTRY_STORE_NAME = 'entries';
 let outboxDatabasePromise = null;
 let outboxSyncPromise = null;
 let outboxOfflineToastPending = false;
+let outboxEnqueuePromise = Promise.resolve();
+const outboxInFlightIds = new Set();
+let outboxReviewToastShown = false;
 
 function createEntryUuid() {
  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
@@ -240,7 +243,19 @@ async function getOutboxOperations() {
  return new Promise((resolve, reject) => {
   const tx = db.transaction(OUTBOX_STORE_NAME, 'readonly');
   const request = tx.objectStore(OUTBOX_STORE_NAME).getAll();
-  request.onsuccess = () => resolve((request.result || []).sort((a, b) => a.createdAt - b.createdAt));
+  request.onsuccess = () => resolve((request.result || []).sort((a, b) =>
+   (Number(a.seq || a.createdAt || 0) - Number(b.seq || b.createdAt || 0)) ||
+   (Number(a.createdAt || 0) - Number(b.createdAt || 0))));
+  request.onerror = () => reject(request.error || new Error('Não foi possível ler a fila offline.'));
+ });
+}
+
+async function getOutboxOperation(operationId) {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(OUTBOX_STORE_NAME, 'readonly');
+  const request = tx.objectStore(OUTBOX_STORE_NAME).get(String(operationId));
+  request.onsuccess = () => resolve(request.result || null);
   request.onerror = () => reject(request.error || new Error('Não foi possível ler a fila offline.'));
  });
 }
@@ -285,23 +300,189 @@ function operationIdFor(type, body) {
  return type + ':' + createEntryUuid();
 }
 
+/* Contrato de Programações: repetir vai com parcelas:null (nunca 0).
+   Operação antiga presa na fila é normalizada aqui e ao hidratar/tentar
+   de novo, então o retry não repete a recusa nem duplica. */
+function normalizeOutboxBody(type, body) {
+ const clean = body && typeof body === 'object' ? { ...body } : body;
+ if (type === 'saveSchedule' && clean?.schedule && typeof clean.schedule === 'object') {
+  clean.schedule = { ...clean.schedule };
+  if (clean.schedule.kind === 'repetir') clean.schedule.parcelas = null;
+  else if (clean.schedule.kind === 'parcela') {
+   clean.schedule.parcelas = Math.trunc(Number(clean.schedule.parcelas) || 0) || null;
+  }
+  delete clean.schedule._pending;
+  delete clean.schedule._pendingDelete;
+ }
+ if ((type === 'saveSchedule' || type === 'deleteSchedule') &&
+     clean && clean.expectedRevision !== undefined) {
+  clean.expectedRevision = Math.max(0, Number(clean.expectedRevision) || 0);
+ }
+ return clean;
+}
+function scheduleIdOfOperation(operation) {
+ if (!operation) return '';
+ if (operation.type === 'saveSchedule') return String(operation.body?.schedule?.id || '');
+ if (operation.type === 'deleteSchedule') return String(operation.body?.id || '');
+ return '';
+}
+function isScheduleOperation(operation) {
+ return operation?.type === 'saveSchedule' || operation?.type === 'deleteSchedule';
+}
+function relatedScheduleIdForEntry(body, snapshot) {
+ const category = String(body?.categoria || snapshot?.categoria || '');
+ const marker = category.match(/\[!SERIE:([A-Za-z0-9_-]{6,80})(?::[^!\]]*)?!\]/);
+ if (marker) return marker[1];
+ const id = String(body?.id || body?.uuid || snapshot?.id || '');
+ const occurrence = id.match(/^prog-(.+)-\d{4}-(?:0[1-9]|1[0-2])$/);
+ return occurrence ? occurrence[1] : '';
+}
+function nextOutboxSeq(operations) {
+ return (operations || []).reduce((max, operation) =>
+  Math.max(max, Number(operation.seq || operation.createdAt || 0)), 0) + 1;
+}
+function activeScheduleOperations(operations, scheduleId) {
+ return (operations || []).filter(operation =>
+  isScheduleOperation(operation) && scheduleIdOfOperation(operation) === scheduleId &&
+  operation.status !== 'failed' && operation.status !== 'conflict');
+}
 async function enqueueOutbox(type, url, body, dependencyId) {
- const id = operationIdFor(type, body);
- // O IndexedDB preserva o payload por structured clone, inclusive strings Base64 de anexos futuros.
- await putOutboxOperation({
+ const run = () => enqueueOutboxUnlocked(type, url, body, dependencyId);
+ const result = outboxEnqueuePromise.then(run, run);
+ outboxEnqueuePromise = result.catch(() => {});
+ return result;
+}
+async function enqueueOutboxUnlocked(type, url, body, dependencyId) {
+ const cleanBody = normalizeOutboxBody(type, body);
+ let operations = await getOutboxOperations();
+ const now = Date.now();
+
+ if (isScheduleOperation({ type })) {
+  const scheduleId = scheduleIdOfOperation({ type, body: cleanBody });
+  const active = activeScheduleOperations(operations, scheduleId);
+  const activeSave = active.filter(o => o.type === 'saveSchedule').pop();
+  const activeDelete = active.filter(o => o.type === 'deleteSchedule').pop();
+  const stuck = operations.filter(o =>
+   isScheduleOperation(o) && scheduleIdOfOperation(o) === scheduleId &&
+   (o.status === 'failed' || o.status === 'conflict'));
+
+  if (type === 'deleteSchedule') {
+   /* Criar -> excluir antes de sincronizar cancela os dois. Vale também
+      para a criação recusada antiga (parcelas:0): ela sai da revisão e
+      nenhuma exclusão desnecessária vai ao backend. */
+   const failedCreate = stuck.find(o => o.type === 'saveSchedule' &&
+    Number(o.body?.expectedRevision || 0) === 0);
+   if (failedCreate && !activeSave) {
+    for (const op of stuck) await deleteOutboxOperation(op.operationId);
+    void renderOutboxReview();
+    void refreshSyncSignal();
+    return { operationId: '', cancelled: true, queued: true };
+   }
+   if (activeSave && Number(activeSave.body?.expectedRevision || 0) === 0 &&
+       activeSave.status !== 'sending' &&
+       !outboxInFlightIds.has(activeSave.operationId)) {
+    await deleteOutboxOperation(activeSave.operationId);
+    for (const op of stuck) await deleteOutboxOperation(op.operationId);
+    void renderOutboxReview();
+    void refreshSyncSignal();
+    return { operationId: '', cancelled: true, queued: true };
+   }
+   if (activeDelete) {
+    return { operationId: activeDelete.operationId, queued: true, coalesced: true };
+   }
+   /* Excluir depois de criar/editar espera a confirmação e usa a
+      revisão real que aquela operação vai gerar. */
+   if (activeSave) {
+    cleanBody.expectedRevision = Number(activeSave.body?.expectedRevision || 0) + 1;
+    dependencyId = activeSave.operationId;
+   } else if (stuck.length) {
+    const stuckSave = stuck.filter(o => o.type === 'saveSchedule').pop();
+    if (stuckSave) cleanBody.expectedRevision = Number(stuckSave.body?.expectedRevision || 0);
+    for (const op of stuck) await deleteOutboxOperation(op.operationId);
+    operations = await getOutboxOperations();
+   }
+  }
+
+  if (type === 'saveSchedule') {
+   /* Edição nova substitui recusa/conflito antigo da mesma programação:
+      o estado final é um só, sem duplicar nem deixar revisão presa. */
+   if (stuck.length) {
+    for (const op of stuck) await deleteOutboxOperation(op.operationId);
+    operations = await getOutboxOperations();
+   }
+   if (activeSave && activeSave.status !== 'sending' && !outboxInFlightIds.has(activeSave.operationId)) {
+    const expectedRevision = Math.min(
+     Number(activeSave.body?.expectedRevision || 0),
+     Number(cleanBody.expectedRevision || 0)
+    );
+    const merged = {
+     ...activeSave,
+     url,
+     body: { ...cleanBody, expectedRevision },
+     attempts: 0,
+     nextAttemptAt: 0,
+     lastError: '',
+     updatedAt: now,
+     version: Number(activeSave.version || 0) + 1
+    };
+    delete merged.status;
+    await putOutboxOperation(merged);
+    notifyOutboxQueued(type);
+    void refreshSyncSignal();
+    if (navigator.onLine !== false) void syncOutbox();
+    return {
+     operationId: merged.operationId, queued: true, coalesced: true,
+     predictedRevision: expectedRevision + 1
+    };
+   }
+   if (activeSave) {
+    /* Criação/edição em voo: a próxima espera e já nasce com a revisão
+       que a anterior vai confirmar. */
+    dependencyId = activeSave.operationId;
+    cleanBody.expectedRevision = Number(activeSave.body?.expectedRevision || 0) + 1;
+   } else if (activeDelete) {
+    dependencyId = activeDelete.operationId;
+    cleanBody.expectedRevision = 0;
+   }
+  }
+ }
+
+ if (!dependencyId && (type === 'save' || type === 'delete' || type === 'payment')) {
+  const scheduleId = relatedScheduleIdForEntry(cleanBody);
+  if (scheduleId) {
+   const related = activeScheduleOperations(operations, scheduleId).pop();
+   if (related) dependencyId = related.operationId;
+  }
+ }
+
+ const baseId = operationIdFor(type, cleanBody);
+ const id = isScheduleOperation({ type })
+  ? baseId + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+  : baseId;
+ const operation = {
   operationId: id,
   type,
   url,
-  body,
+  body: cleanBody,
   dependencyId: dependencyId || '',
-  createdAt: Date.now(),
+  createdAt: now,
+  seq: nextOutboxSeq(operations),
+  updatedAt: now,
+  version: 1,
   attempts: 0,
   nextAttemptAt: 0,
   lastError: ''
- });
+ };
+ await putOutboxOperation(operation);
  notifyOutboxQueued(type);
  void refreshSyncSignal();
- return id;
+ if (navigator.onLine !== false) void syncOutbox();
+ return {
+  operationId: id,
+  queued: true,
+  predictedRevision: isScheduleOperation({ type })
+   ? Number(cleanBody.expectedRevision || 0) + 1 : undefined
+ };
 }
 
 async function requestWithOutbox(url, body, type, dependencyId) {
@@ -312,10 +493,20 @@ async function requestWithOutbox(url, body, type, dependencyId) {
    const previousItem = Array.isArray(entries)
     ? entries.find(item => String(item.id) === String(body.id || body.uuid))
     : null;
+   const existingOps = await getOutboxOperations().catch(() => []);
+   let resolvedDependency = dependencyId || '';
+   if (!resolvedDependency) {
+    const scheduleId = relatedScheduleIdForEntry(body, previousItem);
+    const related = scheduleId
+     ? activeScheduleOperations(existingOps, scheduleId).pop() : null;
+    if (related) resolvedDependency = related.operationId;
+   }
    const operation = {
-    operationId, type, url, body, dependencyId: dependencyId || '',
+    operationId, type, url, body, dependencyId: resolvedDependency,
     previousItem: previousItem ? { ...previousItem } : null,
-    createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
+    createdAt: Date.now(), seq: nextOutboxSeq(existingOps),
+    updatedAt: Date.now(), version: 1,
+    attempts: 0, nextAttemptAt: 0, lastError: ''
    };
    let localItem = null;
    if (body.id && body.mes) {
@@ -333,46 +524,33 @@ async function requestWithOutbox(url, body, type, dependencyId) {
   }
  }
  try {
-  if (navigator.onLine === false) throw new TypeError('offline');
-  const response = await fetch(url, {
-   method: 'POST',
-   headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-   body: JSON.stringify(body)
-  });
-  if (!response.ok) {
-   const error = new Error('A planilha respondeu com erro HTTP ' + response.status + '.');
-   error.status = response.status;
-   error.retryable = response.status >= 500;
-   throw error;
-  }
-  const data = await response.json();
-  if (data?.ok === false || data?.success === false) {
-   throw new Error(data.error || data.message || 'A planilha recusou a operação.');
-  }
-  await deleteOutboxOperation(operationIdFor(type, body));
-  return { ok: true, queued: false, data };
- } catch (error) {
-  if (!isRetryableNetworkError(error)) return { ok: false, queued: false, error };
-  try {
-   await enqueueOutbox(type, url, body, dependencyId);
-   return {
-    ok: true,
-    queued: true,
-    data: { ok: true, queued: true, id: body.id || body.uuid || body.documentId || '' }
-   };
-  } catch (storageError) {
-   return {
-    ok: false,
-    queued: false,
-    error: new Error('Não foi possível salvar a operação offline neste aparelho: ' + storageError.message)
-   };
-  }
+  const queued = await enqueueOutbox(type, url, body, dependencyId);
+  return {
+   ok: true,
+   queued: true,
+   cancelled: !!queued?.cancelled,
+   data: { ok: true, queued: true, cancelled: !!queued?.cancelled,
+    id: body.id || body.uuid || body.documentId || body.schedule?.id || '' }
+  };
+ } catch (storageError) {
+  return {
+   ok: false,
+   queued: false,
+   error: new Error('Não foi possível salvar a operação offline neste aparelho: ' + storageError.message)
+  };
  }
 }
 
 async function hydrateOutboxState() {
  const operations = await getOutboxOperations();
  for (const operation of operations) {
+  const normalizedBody = normalizeOutboxBody(operation.type, operation.body);
+  if (JSON.stringify(normalizedBody) !== JSON.stringify(operation.body)) {
+   operation.body = normalizedBody;
+   operation.updatedAt = Date.now();
+   operation.version = Number(operation.version || 0) + 1;
+   await putOutboxOperation(operation);
+  }
   if (operation.status === 'conflict') continue;
   const unsafeLegacyPayment = operation.type === 'payment' &&
    (operation.body.expectedPaid === undefined || operation.body.expectedRevision === undefined);
@@ -422,7 +600,7 @@ async function hydrateOutboxState() {
  return operations;
 }
 
-async function syncOutboxUnlocked() {
+async function syncOutboxUnlocked(options = {}) {
  if (navigator.onLine === false){void refreshSyncSignal();return { ok: false, sent: 0, reason: 'offline' };}
  setSyncSignal('syncing','Sincronizando…');
  return (async () => {
@@ -433,12 +611,21 @@ async function syncOutboxUnlocked() {
   const operations = await getOutboxOperations();
   const pendingIds = new Set(operations.map(operation => operation.operationId));
   const pendingById = new Map(operations.map(operation => [operation.operationId, operation]));
-  for (const operation of operations) {
+  for (const snapshotOperation of operations) {
+   /* Relê antes de enviar: edição feita durante a sincronização entra
+      com o corpo final, e operação cancelada não é enviada. */
+   const operation = await getOutboxOperation(snapshotOperation.operationId).catch(() => null);
+   if (!operation) { pendingIds.delete(snapshotOperation.operationId); continue; }
+   operation.body = normalizeOutboxBody(operation.type, operation.body);
+   delete operation._serverConfirmed;
+   pendingById.set(operation.operationId, operation);
    if (operation.status === 'conflict' || operation.status === 'failed') continue;
-   if (operation.nextAttemptAt && operation.nextAttemptAt > Date.now()) continue;
+   /* Ordem da fila é dura: quem está em espera segura as seguintes. */
+   if (operation.nextAttemptAt && operation.nextAttemptAt > Date.now()) break;
 
    const dependency = operation.dependencyId
-    ? pendingById.get(operation.dependencyId)
+    ? (await getOutboxOperation(operation.dependencyId).catch(() => null)) ||
+      pendingById.get(operation.dependencyId)
     : null;
    if (dependency && (dependency.status === 'failed' || dependency.status === 'conflict')) {
     const dependencyBlocked = {
@@ -456,13 +643,18 @@ async function syncOutboxUnlocked() {
     await putOutboxOperation(dependencyBlocked);
     pendingById.set(operation.operationId, dependencyBlocked);
     notifyOutboxToast(
-     'Uma operação offline foi isolada porque o lançamento do qual dependia não foi sincronizado.',
+     'Uma operação ficou aguardando revisão em Ajustes > Dados, porque a operação da qual dependia não sincronizou.',
      true
     );
     continue;
    }
-   if (operation.dependencyId && pendingIds.has(operation.dependencyId)) continue;
+   if (operation.dependencyId && dependency) continue;
+   outboxInFlightIds.add(operation.operationId);
    try {
+    /* 'sending' persistido distingue pendente de enviada aguardando
+       confirmação: se o app fechar no meio, ninguém cancela localmente;
+       a fila reconcilia reenviando (idempotente) antes de excluir. */
+    await putOutboxOperation({ ...operation, status: 'sending', sentAt: Date.now() });
     const response = await fetch(operation.url, {
      method: 'POST',
      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -512,7 +704,7 @@ async function syncOutboxUnlocked() {
         : operation.type === 'delete'
          ? 'O lançamento mudou desde a solicitação de exclusão. Nada foi apagado; o registro foi restaurado para conferência.'
          : operation.type === 'saveSchedule' || operation.type === 'deleteSchedule'
-         ? 'A programação mudou em outro aparelho. Sua alteração offline não foi aplicada; confira a lista atual.'
+         ? 'A programação mudou em outro aparelho. Sua alteração ficou para revisão em Ajustes > Dados.'
          : 'Lançamento alterado por outra pessoa. Sua edição offline não foi enviada.',
        true
       );
@@ -523,9 +715,27 @@ async function syncOutboxUnlocked() {
     if ((data?.ok === false || data?.success === false) && !alreadyDeleted) {
      throw new Error(data.error || data.message || 'A planilha recusou a operação.');
     }
-    await deleteOutboxOperation(operation.operationId);
-    pendingIds.delete(operation.operationId);
-    pendingById.delete(operation.operationId);
+    operation._serverConfirmed = true;
+    const currentAfterSend = await getOutboxOperation(operation.operationId).catch(() => null);
+    const changedDuringSend = currentAfterSend &&
+     Number(currentAfterSend.version || 0) !== Number(operation.version || 0);
+    if (changedDuringSend) {
+     const newer = { ...currentAfterSend, attempts: 0, nextAttemptAt: 0, lastError: '' };
+     delete newer.status;
+     if (newer.type === 'saveSchedule') {
+      newer.body = normalizeOutboxBody(newer.type, {
+       ...newer.body,
+       expectedRevision: Number(data?.schedule?.revision ??
+        (Number(operation.body?.expectedRevision || 0) + 1))
+      });
+     }
+     await putOutboxOperation(newer);
+     pendingById.set(operation.operationId, newer);
+    } else {
+     await deleteOutboxOperation(operation.operationId);
+     pendingIds.delete(operation.operationId);
+     pendingById.delete(operation.operationId);
+    }
     if (operation.type === 'payment') pendingPaymentChanges.delete(String(operation.body.id));
     if (operation.type === 'save') {
      locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
@@ -541,11 +751,41 @@ async function syncOutboxUnlocked() {
     }
     sent++;
    } catch (error) {
+    const currentAfterError = await getOutboxOperation(operation.operationId).catch(() => null);
+    const changedDuringSend = currentAfterError &&
+     Number(currentAfterError.version || 0) !== Number(operation.version || 0);
+    if (changedDuringSend && !isRetryableNetworkError(error)) {
+     /* O corpo final já é outro (ex.: parcelas corrigido): não marca a
+        versão nova como recusada por causa da antiga. */
+     const newer = {
+      ...currentAfterError,
+      body: normalizeOutboxBody(currentAfterError.type, currentAfterError.body),
+      attempts: 0, nextAttemptAt: 0, lastError: ''
+     };
+     delete newer.status;
+     await putOutboxOperation(newer);
+     pendingById.set(operation.operationId, newer);
+     continue;
+    }
+    if (operation._serverConfirmed) {
+     /* Servidor confirmou, falhou persistir aqui: continua pendente e
+        reconcilia no retry idempotente, nunca vira recusa permanente. */
+     failure = error;
+     const attempts = Number(operation.attempts || 0) + 1;
+     try {
+      await putOutboxOperation({
+       ...operation, status: 'sending', attempts,
+       lastError: 'Confirmado na planilha, aguardando reconciliar neste aparelho.',
+       nextAttemptAt: Date.now() + 1000
+      });
+     } catch (_) {}
+     break;
+    }
     if (isRetryableNetworkError(error)) {
      failure = error;
      const attempts = Number(operation.attempts || 0) + 1;
      await putOutboxOperation({
-      ...operation,
+      ...(changedDuringSend ? currentAfterError : operation),
       attempts,
       lastError: error?.message || String(error),
       nextAttemptAt: Date.now() + Math.min(15 * 60 * 1000, 1000 * Math.pow(2, Math.min(attempts, 9)))
@@ -567,15 +807,19 @@ async function syncOutboxUnlocked() {
     await putOutboxOperation(failedOperation);
     pendingById.set(operation.operationId, failedOperation);
     notifyOutboxToast(
-     'Uma operação offline foi recusada pela planilha e ficou preservada para revisão: ' +
+     'Uma operação foi recusada e ficou para revisão em Ajustes > Dados: ' +
       (error?.message || 'erro permanente.'),
      true
     );
+   } finally {
+    outboxInFlightIds.delete(operation.operationId);
    }
   }
-  if ((sent || hadConflict) && typeof load === 'function' && api()) {
+  if (options.reload !== false && (sent || hadConflict) &&
+      typeof load === 'function' && api()) {
    await load();
   }
+  void renderOutboxReview();
   const remaining = await getOutboxOperations();
   const activeRemaining = remaining.filter(operation =>
    operation.status !== 'conflict' && operation.status !== 'failed'
@@ -595,6 +839,7 @@ async function syncOutboxUnlocked() {
   return {
    ok: !failure && activeRemaining.length === 0 && isolatedConflicts.length === 0 && failedOperations.length === 0,
    sent,
+   hadConflict,
    pending: activeRemaining.length,
    conflicts: isolatedConflicts.length,
    failed: failedOperations.length,
@@ -675,13 +920,24 @@ async function releaseOutboxSyncLock(owner) {
 /* Operação criada durante uma sincronização não espera o próximo ciclo de 30s. */
 async function syncOutboxLoop(){
  let result;
+ let totalSent = 0;
+ let hadConflict = false;
  for(let i=0;i<5;i++){
-  result=await syncOutboxUnlocked();
+  result=await syncOutboxUnlocked({ reload: false });
+  totalSent += Number(result?.sent || 0);
+  hadConflict = hadConflict || !!result?.hadConflict;
   if(navigator.onLine===false)break;
   const ops=await getOutboxOperations().catch(()=>[]);
-  const due=ops.some(o=>o.status!=='conflict'&&o.status!=='failed'&&(!o.nextAttemptAt||o.nextAttemptAt<=Date.now()));
+  const firstActive=ops.find(o=>o.status!=='conflict'&&o.status!=='failed');
+  const due=!!firstActive&&(!firstActive.nextAttemptAt||firstActive.nextAttemptAt<=Date.now());
   if(!due)break;
  }
+ /* Um recarregamento só no fim da fila inteira, não a cada item/ciclo. */
+ if ((totalSent || hadConflict) && typeof load === 'function' && api()) {
+  await load();
+ }
+ if (result) result.sent = totalSent;
+ void renderOutboxReview();
  return result;
 }
 
@@ -723,21 +979,253 @@ async function syncOutbox() {
  return outboxSyncPromise;
 }
 
+
+/* ===== Revisão de operações recusadas (Ajustes > Dados) ===== */
+function outboxOperationTitle(operation) {
+ const body = operation.body || {};
+ const schedule = body.schedule || {};
+ const previous = operation.previousItem || {};
+ const rawDescription = schedule.descricao ||
+  (typeof decodeCategory === 'function' && (body.categoria || previous.categoria)
+   ? decodeCategory(body.categoria || previous.categoria).description : '') ||
+  body.descricao || previous.descricao || '';
+ const description = String(rawDescription || '').trim();
+ const monthKey = body.mes || previous.mes || schedule.mesInicial || '';
+ const monthText = monthKey && typeof monthLabel === 'function'
+  ? ' · ' + monthLabel(monthKey) : '';
+ const value = Number(body.valor ?? previous.valor ?? schedule.valor);
+ const valueText = Number.isFinite(value) && value > 0 && typeof money === 'function'
+  ? ' · ' + money(value) : '';
+ const labels = {
+  save: 'Salvar lançamento',
+  delete: 'Excluir lançamento',
+  payment: 'Alterar pagamento',
+  saveSchedule: schedule.kind === 'parcela' ? 'Salvar parcelado' : 'Salvar repetição mensal',
+  deleteSchedule: 'Excluir programação',
+  uploadDocument: 'Enviar anexo'
+ };
+ return (labels[operation.type] || 'Operação offline') +
+  (description ? ': ' + description : '') + monthText + valueText;
+}
+function outboxOperationReason(operation) {
+ const reason = String(operation.lastError || '').trim();
+ if (/parcelas inv/i.test(reason)) {
+  return 'A planilha recusou por um desencontro já corrigido no app ' +
+   '(parcelas da repetição mensal). Tentar de novo é seguro e não duplica.';
+ }
+ if (operation.failureCode === 'DEPENDENCY_FAILED' ||
+     operation.failureCode === 'DEPENDENCY_CONFLICT') {
+  return 'Não foi enviada porque a operação da qual ela depende foi recusada. ' +
+   'Tentar de novo reenvia as duas na ordem certa.';
+ }
+ if (operation.status === 'conflict') {
+  return (reason || 'O registro mudou em outro aparelho.') +
+   ' Tentar de novo só envia se a planilha aceitar a revisão atual.';
+ }
+ return reason || 'A planilha recusou esta operação.';
+}
+async function renderOutboxReview() {
+ const panel = typeof document !== 'undefined'
+  ? document.getElementById('outboxReviewPanel') : null;
+ if (!panel) return;
+ let operations = [];
+ try { operations = await getOutboxOperations(); } catch (_) {
+  panel.hidden = false;
+  const listEl = document.getElementById('outboxReviewList');
+  if (listEl) listEl.textContent = 'Não consegui ler a fila offline neste aparelho. Nada foi descartado.';
+  return;
+ }
+ const review = operations.filter(o => o.status === 'failed' || o.status === 'conflict');
+ const list = document.getElementById('outboxReviewList');
+ const count = document.getElementById('outboxReviewCount');
+ panel.hidden = review.length === 0;
+ if (count) count.textContent = review.length ? String(review.length) : '';
+ if (!list) return;
+ list.replaceChildren();
+ for (const operation of review) {
+  const row = document.createElement('div');
+  row.className = 'outbox-review-row';
+  const main = document.createElement('div');
+  main.className = 'set-main';
+  const title = document.createElement('div');
+  title.className = 'set-name';
+  title.textContent = outboxOperationTitle(operation);
+  const reason = document.createElement('div');
+  reason.className = 'set-desc';
+  reason.textContent = outboxOperationReason(operation);
+  main.append(title, reason);
+  const actions = document.createElement('div');
+  actions.className = 'outbox-review-actions';
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'mini-btn solid';
+  retry.textContent = 'Tentar de novo';
+  retry.dataset.outboxRetry = operation.operationId;
+  const discard = document.createElement('button');
+  discard.type = 'button';
+  discard.className = 'mini-btn danger';
+  discard.textContent = 'Descartar';
+  discard.dataset.outboxDiscard = operation.operationId;
+  actions.append(retry, discard);
+  row.append(main, actions);
+  list.appendChild(row);
+ }
+ if (!panel.dataset.bound) {
+  panel.dataset.bound = '1';
+  panel.addEventListener('click', event => {
+   const retryBtn = event.target.closest('[data-outbox-retry]');
+   const discardBtn = event.target.closest('[data-outbox-discard]');
+   if (retryBtn) void retryOutboxOperation(retryBtn.dataset.outboxRetry);
+   if (discardBtn) void discardOutboxOperation(discardBtn.dataset.outboxDiscard);
+  });
+ }
+}
+function outboxDependents(operations, operationId) {
+ const result = [];
+ const queue = [operationId];
+ const seen = new Set(queue);
+ while (queue.length) {
+  const current = queue.shift();
+  for (const operation of operations) {
+   if (operation.dependencyId === current && !seen.has(operation.operationId)) {
+    seen.add(operation.operationId);
+    result.push(operation);
+    queue.push(operation.operationId);
+   }
+  }
+ }
+ return result;
+}
+async function retryOutboxOperation(operationId) {
+ const operations = await getOutboxOperations();
+ const operation = operations.find(o => o.operationId === operationId);
+ if (!operation) { void renderOutboxReview(); return; }
+ /* REPARADOR LEGADO (remover quando não houver operação antiga presa):
+    criação de programação recusada pelo desencontro parcelas:0, já
+    excluída localmente. Não reenvia (ressuscitaria o teste): confirma no
+    servidor e localmente; ausente nos dois, descarta a operação presa.
+    Presente no servidor, enfileira a exclusão com a revisão real. */
+ if (operation.type === 'saveSchedule' && operation.status === 'failed' &&
+     Number(operation.body?.expectedRevision || 0) === 0 &&
+     window.__scheduleStore && navigator.onLine !== false) {
+  const scheduleId = scheduleIdOfOperation(operation);
+  const local = window.__scheduleStore.getSchedule(scheduleId);
+  if (!local || local._pendingDelete) {
+   const listed = await window.__scheduleStore.list().catch(() => null);
+   if (listed?.ok) {
+    const server = (listed.schedules || []).find(s => s.id === scheduleId);
+    await deleteOutboxOperation(operation.operationId);
+    if (server) {
+     await enqueueOutbox('deleteSchedule', operation.url,
+      { action: 'deleteSchedule', id: scheduleId, expectedRevision: server.revision });
+    }
+    notifyOutboxToast('Operação antiga resolvida, sem duplicar nem ressuscitar.');
+    void renderOutboxReview();
+    void refreshSyncSignal();
+    return;
+   }
+  }
+ }
+ /* Dependentes recusados por dependência voltam junto, na ordem. */
+ const toRetry = [operation, ...outboxDependents(operations, operationId)
+  .filter(o => o.status === 'failed' || o.status === 'conflict')];
+ for (const op of toRetry) {
+  const reset = {
+   ...op,
+   body: normalizeOutboxBody(op.type, op.body),
+   attempts: 0,
+   nextAttemptAt: 0,
+   lastError: '',
+   updatedAt: Date.now(),
+   version: Number(op.version || 0) + 1
+  };
+  delete reset.status;
+  delete reset.failedAt;
+  delete reset.conflictAt;
+  delete reset.failureCode;
+  delete reset.failureNotified;
+  delete reset.conflictNotified;
+  delete reset.dependencyBlockedAt;
+  await putOutboxOperation(reset);
+  if (isScheduleOperation(reset) &&
+      typeof window.applyQueuedScheduleOperation === 'function') {
+   window.applyQueuedScheduleOperation(reset);
+  } else if (reset.type === 'delete') {
+   locallyDeletedEntries.add(String(reset.body.id));
+  } else if (reset.type === 'save' && reset.body.id && reset.body.mes) {
+   const item = { ...reset.body };
+   ['action', 'uuid', 'expectedFingerprint', 'expectedRevision', 'isCreate']
+    .forEach(key => delete item[key]);
+   locallySavedEntries.set(String(item.id), item);
+  }
+ }
+ notifyOutboxToast('Tentando de novo, na ordem certa…');
+ void renderOutboxReview();
+ void refreshSyncSignal();
+ const result = await syncOutbox();
+ void renderOutboxReview();
+ if (result?.ok) notifyOutboxToast('Operação sincronizada. Nada foi duplicado.');
+ else if (navigator.onLine === false) {
+  notifyOutboxToast('Sem internet. A operação continua guardada para sincronizar depois.', true);
+ }
+}
+async function discardOutboxOperation(operationId) {
+ const operations = await getOutboxOperations();
+ const operation = operations.find(o => o.operationId === operationId);
+ if (!operation) { void renderOutboxReview(); return; }
+ const dependents = outboxDependents(operations, operationId);
+ const message = 'Descartar "' + outboxOperationTitle(operation) + '"?\n\n' +
+  'Ela não será enviada à planilha.' +
+  (dependents.length
+   ? ' As ' + dependents.length + ' operação(ões) que dependem dela também serão descartadas.'
+   : '') +
+  '\n\nO que já está na planilha não é apagado por este descarte.';
+ const confirmed = typeof appConfirm === 'function'
+  ? await appConfirm(message)
+  : window.confirm(message);
+ if (!confirmed) return;
+ for (const op of [operation, ...dependents]) {
+  await deleteOutboxOperation(op.operationId);
+  if (isScheduleOperation(op) &&
+      typeof window.onScheduleOperationDiscarded === 'function') {
+   window.onScheduleOperationDiscarded(op);
+  } else if (op.type === 'save') {
+   const id = String(op.body.id || op.body.uuid || '');
+   locallySavedEntries.delete(id);
+   try {
+    if (op.previousItem) await putLocalEntry(op.previousItem);
+    else if (op.body.isCreate) await deleteLocalEntry(id);
+   } catch (_) {}
+  } else if (op.type === 'delete') {
+   locallyDeletedEntries.delete(String(op.body.id));
+   if (op.previousItem) {
+    try { await putLocalEntry(op.previousItem); } catch (_) {}
+    locallySavedEntries.set(String(op.previousItem.id), op.previousItem);
+   }
+  } else if (op.type === 'payment') {
+   pendingPaymentChanges.delete(String(op.body.id));
+   if (op.previousItem) {
+    try { await putLocalEntry(op.previousItem); } catch (_) {}
+   }
+  }
+ }
+ notifyOutboxToast('Operação descartada. Nada foi enviado à planilha.');
+ void renderOutboxReview();
+ void refreshSyncSignal();
+ if (typeof load === 'function' && api()) void load();
+}
+
 async function initDataServiceOutbox() {
  try {
   const operations = await hydrateOutboxState();
   const conflicts = operations.filter(operation => operation.status === 'conflict').length;
   const failed = operations.filter(operation => operation.status === 'failed').length;
-  if (conflicts) {
+  void renderOutboxReview();
+  if ((conflicts || failed) && !outboxReviewToastShown) {
+   outboxReviewToastShown = true;
    notifyOutboxToast(
-    conflicts + ' alteração(ões) offline não foram aplicadas por conflito. Confira os dados atuais na planilha antes de refazê-las.',
-    true
-   );
-  }
-  if (failed) {
-   notifyOutboxToast(
-    failed + ' operação(ões) offline foram recusadas e permanecem preservadas para revisão.',
-    true
+    (conflicts + failed) + ' operação(ões) aguardando revisão em Ajustes > Dados. ' +
+    'Lá dá para tentar de novo ou descartar, sem duplicar.'
    );
   }
   if (navigator.onLine !== false) await syncOutbox();
@@ -1180,14 +1668,14 @@ async function restoreDeletedEntries(items){
   const ops=await getOutboxOperations().catch(()=>[]);
   const delOp=ops.find(o=>o.type==='delete'&&String(o.body?.id)===key);
   locallyDeletedEntries.delete(key);
-  if(delOp){
+  if(delOp&&delOp.status!=='sending'&&!outboxInFlightIds.has(delOp.operationId)){
    await deleteOutboxOperation(delOp.operationId);
    try{await putLocalEntry(item);}catch(_){}
   }else{
    const url=api();
    if(url){
     const body={action:'save',...item,uuid:key,isCreate:true};
-    const result=await requestWithOutbox(url,body,'save');
+    const result=await requestWithOutbox(url,body,'save',delOp?delOp.operationId:'');
     if(!result.ok)throw new Error(result.error?.message||'Não foi possível desfazer a exclusão.');
    }else{
     try{await putLocalEntry(item);}catch(_){}

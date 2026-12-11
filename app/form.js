@@ -261,7 +261,7 @@ $('entryForm').addEventListener('submit',async e=>{
       refreshEntriesWithDrawn();
      }catch(error){
       toast('A exclusão ficou pendente: '+error.message,true);
-      void refreshSchedules(true);
+      refreshEntriesWithDrawn();
      }
     })();
     return;
@@ -272,12 +272,28 @@ $('entryForm').addEventListener('submit',async e=>{
    if(navigator.onLine!==false){
     toast('Conferindo ocorrências futuras…');
     try{
-     let cursor=target.mes;
-     while(cursor<=linkedSchedule.mesFinal){
-      const chunkEnd=MD_SCHEDULES.addMonths(cursor,59)<linkedSchedule.mesFinal
-       ?MD_SCHEDULES.addMonths(cursor,59):linkedSchedule.mesFinal;
-      scanned.push(...await fetchMonthRange(cursor,chunkEnd));
-      cursor=MD_SCHEDULES.addMonths(chunkEnd,1);
+     const info=typeof scheduleMaterializedInfo==='function'
+      ?scheduleMaterializedInfo(linkedSchedule.id):{known:false,months:[]};
+     if(info.known){
+      /* Só meses que já viraram linha real: sem varrer a série inteira. */
+      const months=info.months.filter(m=>m>=target.mes&&m<=linkedSchedule.mesFinal);
+      const groups=await Promise.all(months.map(async m=>{
+       const res=await fetchMonthEntriesRaw(m);
+       if(!res.ok)throw new Error(res.error||('Não consegui consultar '+monthLabel(m)+'.'));
+       return res.rows;
+      }));
+      scanned.push(...groups.flat());
+     }else{
+      /* LEGADO isolado: programação sem registro local de materialização
+         (antiga/migrada em outro aparelho) varre uma vez, nomeado aqui.
+         Remover quando toda programação tiver registro conhecido. */
+      let cursor=target.mes;
+      while(cursor<=linkedSchedule.mesFinal){
+       const chunkEnd=MD_SCHEDULES.addMonths(cursor,59)<linkedSchedule.mesFinal
+        ?MD_SCHEDULES.addMonths(cursor,59):linkedSchedule.mesFinal;
+       scanned.push(...await fetchMonthRange(cursor,chunkEnd));
+       cursor=MD_SCHEDULES.addMonths(chunkEnd,1);
+      }
      }
     }catch(error){
      toast('Não consegui conferir as ocorrências futuras ('+error.message+'). Nada foi apagado.',true);
@@ -299,7 +315,7 @@ $('entryForm').addEventListener('submit',async e=>{
      refreshEntriesWithDrawn();
     }catch(error){
      toast('A exclusão da série ficou pendente: '+error.message,true);
-     void refreshSchedules(true);
+     refreshEntriesWithDrawn();
     }
    })();
    return;
@@ -368,7 +384,7 @@ $('entryForm').addEventListener('submit',async e=>{
    toast(error&&error.conflict
     ?'A programação mudou em outro aparelho. Confira a lista atual e tente de novo.'
     :'Programação salva neste aparelho, sincronização pendente: '+(error?.message||error),true);
-   void refreshSchedules(true);
+   refreshEntriesWithDrawn();
    if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
   };
   if(!linkedSchedule){
@@ -380,7 +396,7 @@ $('entryForm').addEventListener('submit',async e=>{
    const schedule=MD_SCHEDULES.normalizeSchedule({
     id:seriesId,kind,...scheduleChanges,
     mesInicial:item.mes,mesFinal:seriesEnd,
-    parcelas:wantsDeferred?installmentCount:0,mesesPulados:[],revision:0
+    parcelas:wantsDeferred?installmentCount:null,mesesPulados:[],revision:0
    });
    /* 1ª parcela é linha real; repetir só vira linha se já paga ou se está
       transformando um lançamento existente. O resto é desenhado. */
@@ -400,7 +416,7 @@ $('entryForm').addEventListener('submit',async e=>{
     :'Repetição criada até '+monthLabel(seriesEnd)+'. As ocorrências aparecem desenhadas em cada mês.');
    void (async()=>{
     try{
-     await saveScheduleFlow(schedule,0);
+     await saveScheduleFlow(schedule,0,initialReal?{materializedMonths:[initialReal.mes]}:{});
      if(initialReal)await sendRawSave(cleanEntryForSave(initialReal),editingAtSubmit?snapshotAtSubmit:null);
      refreshEntriesWithDrawn();
     }catch(error){scheduleError(error);}
@@ -439,6 +455,7 @@ $('entryForm').addEventListener('submit',async e=>{
     try{
      /* Mês pulado: a desenhada não renasce se a linha real sair depois. */
      await saveScheduleFlow(MD_SCHEDULES.planSkipMonth(linkedSchedule,old.mes),linkedSchedule.revision);
+     if(typeof registerMaterializedMonth==='function')registerMaterializedMonth(linkedSchedule.id,realItem.mes);
      await sendRawSave(cleanEntryForSave(realItem),old._virtual?null:snapshotAtSubmit);
      refreshEntriesWithDrawn();
     }catch(error){scheduleError(error);}
@@ -451,7 +468,7 @@ $('entryForm').addEventListener('submit',async e=>{
   const validation=MD_SCHEDULES.validateScheduleInput({
    kind:linkedSchedule.kind,mesInicial:old.mes,mesFinal:nextFinal,
    parcelas:linkedSchedule.kind==='parcela'
-    ?MD_SCHEDULES.monthDiff(old.mes,nextFinal)+1:0
+    ?MD_SCHEDULES.monthDiff(old.mes,nextFinal)+1:null
   });
   if(validation||nextFinal<old.mes){
    toast(validation||'O mês final não pode ser anterior a esta ocorrência.',true);
@@ -474,7 +491,7 @@ $('entryForm').addEventListener('submit',async e=>{
   void (async()=>{
    try{
     if(plan.truncated)await saveScheduleFlow(plan.truncated,linkedSchedule.revision);
-    await saveScheduleFlow(plan.created,plan.truncated?0:linkedSchedule.revision);
+    await saveScheduleFlow(plan.created,plan.truncated?0:linkedSchedule.revision,{materializedMonths:[currentReal.mes]});
     await sendRawSave(cleanEntryForSave(currentReal),old._virtual?null:snapshotAtSubmit);
     refreshEntriesWithDrawn();
    }catch(error){scheduleError(error);}

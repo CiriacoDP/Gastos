@@ -160,6 +160,8 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .mini-btn.danger{color:var(--red)}
       .mini-btn.danger:hover{border-color:var(--red)}
       .mini-btn.solid{background:var(--petrol);border-color:var(--petrol);color:#fff}
+      .outbox-review-row{display:flex;align-items:center;gap:0.875rem;padding:1rem;border-bottom:1px solid var(--line)}
+      .outbox-review-actions{display:flex;gap:0.5rem;flex:none;flex-wrap:wrap;justify-content:flex-end}
       html[data-theme="dark"] .mini-btn.solid{color:#06222B}
       .cat-rename-input{flex:1;min-width:10rem;border:1px solid var(--line);background:var(--surface);border-radius:0.5625rem;padding:0.5rem 0.6875rem;min-height:2.375rem;font-size:0.9062rem;color:var(--ink)}
       .cat-rename-input:focus{outline:2px solid var(--petrol);outline-offset:-1px;border-color:transparent}

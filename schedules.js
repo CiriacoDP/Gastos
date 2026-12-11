@@ -74,7 +74,7 @@ const MD_SCHEDULES = (() => {
    importante: raw.importante === true || raw.importante === 1 || String(raw.importante).toLowerCase() === 'true',
    mesInicial: raw.mesInicial,
    mesFinal: raw.mesFinal,
-   parcelas: kind === 'parcela' ? Math.max(0, Math.trunc(Number(raw.parcelas) || 0)) : 0,
+   parcelas: kind === 'parcela' ? Math.max(0, Math.trunc(Number(raw.parcelas) || 0)) : null,
    mesesPulados: skipped,
    revision: Math.max(0, Math.trunc(Number(raw.revision) || 0)),
    updatedAt: String(raw.updatedAt || ''),
@@ -209,14 +209,14 @@ const MD_SCHEDULES = (() => {
    ...schedule,
    mesFinal: truncatedFinal,
    mesesPulados: (schedule.mesesPulados || []).filter(m => m < fromMonth),
-   parcelas: schedule.kind === 'parcela' ? monthDiff(schedule.mesInicial, truncatedFinal) + 1 : 0
+   parcelas: schedule.kind === 'parcela' ? monthDiff(schedule.mesInicial, truncatedFinal) + 1 : null
   });
   const created = normalizeSchedule({
    ...merged,
    id: newId,
    mesInicial: fromMonth,
    mesesPulados: (schedule.mesesPulados || []).filter(m => m >= fromMonth),
-   parcelas: schedule.kind === 'parcela' ? monthDiff(fromMonth, merged.mesFinal) + 1 : 0,
+   parcelas: schedule.kind === 'parcela' ? monthDiff(fromMonth, merged.mesFinal) + 1 : null,
    revision: 0
   });
   return { truncated, created };
@@ -314,7 +314,6 @@ const MD_SCHEDULES = (() => {
   const post = deps.post;
   const storage = deps.storage;
   const enqueue = deps.enqueue || (async () => { throw new Error('Fila offline indisponível.'); });
-  const isOnline = deps.isOnline || (() => true);
   let supported = null; /* null = ainda não sabe; true = backend novo; false = antigo */
   let schedules = [];
   let urlKey = '';
@@ -372,67 +371,51 @@ const MD_SCHEDULES = (() => {
   async function save(schedule, expectedRevision) {
    const clean = scheduleForBackend(schedule);
    if (!clean) throw new Error('Programação inválida.');
+   const expected = Math.max(0, Number(expectedRevision) || 0);
+   const predictedRevision = expected + 1;
    const previous = schedules.find(s => s.id === clean.id) || null;
-   upsertLocal({ ...clean, _pending: true });
+   /* Sempre pela fila offline: ordem/dependência com a 1ª parcela e com
+      uma exclusão em seguida ficam garantidas, online ou offline. */
+   upsertLocal({ ...clean, revision: predictedRevision, _pending: true });
    persist();
-   const body = { action: 'saveSchedule', schedule: clean, expectedRevision: Math.max(0, Number(expectedRevision) || 0) };
-   const rollback = () => {
+   const body = { action: 'saveSchedule', schedule: clean, expectedRevision: expected };
+   try {
+    const queued = await enqueue('saveSchedule', body);
+    const revision = Number(queued?.predictedRevision) || predictedRevision;
+    const current = schedules.find(s => s.id === clean.id);
+    if (current && current._pending && !current._pendingDelete) {
+     upsertLocal({ ...current, revision });
+     persist();
+    }
+    return { ok: true, queued: true, schedule: { ...clean, revision }, operationId: queued?.operationId || queued };
+   } catch (error) {
     schedules = schedules.filter(s => s.id !== clean.id);
     if (previous) schedules.push(previous);
     persist();
-   };
-   if (!isOnline()) {
-    try { await enqueue('saveSchedule', body); return { ok: true, queued: true, schedule: clean }; }
-    catch (error) { rollback(); throw error; }
-   }
-   let data;
-   try {
-    data = await post(body);
-   } catch (error) {
-    try { await enqueue('saveSchedule', body); return { ok: true, queued: true, schedule: clean }; }
-    catch (_) { rollback(); throw error; }
-   }
-   if (!data || data.ok !== true) {
-    rollback();
-    const error = new Error((data && data.error) || 'A planilha recusou a programação.');
-    if (data && (data.conflict === true || data.code === 'CONFLICT')) error.conflict = true;
     throw error;
    }
-   const confirmed = normalizeSchedule(data.schedule) || { ...clean, revision: clean.revision };
-   upsertLocal(confirmed);
-   persist();
-   return { ok: true, queued: false, schedule: confirmed, data };
   }
   async function remove(id, expectedRevision) {
    const previous = schedules.find(s => s.id === id) || null;
    if (previous) upsertLocal({ ...previous, _pendingDelete: true });
    persist();
    const body = { action: 'deleteSchedule', id, expectedRevision: Math.max(0, Number(expectedRevision) || 0) };
-   const rollback = () => {
+   try {
+    const queued = await enqueue('deleteSchedule', body);
+    if (queued?.cancelled) {
+     /* Criar -> excluir antes de sincronizar: cancela os dois, nada
+        chega ao backend e nada ressuscita depois. */
+     schedules = schedules.filter(s => s.id !== id);
+     persist();
+     return { ok: true, queued: true, cancelled: true };
+    }
+    return { ok: true, queued: true, operationId: queued?.operationId || queued };
+   } catch (error) {
     schedules = schedules.filter(s => s.id !== id);
     if (previous) schedules.push(previous);
     persist();
-   };
-   if (!isOnline()) {
-    try { await enqueue('deleteSchedule', body); return { ok: true, queued: true }; }
-    catch (error) { rollback(); throw error; }
-   }
-   let data;
-   try {
-    data = await post(body);
-   } catch (error) {
-    try { await enqueue('deleteSchedule', body); return { ok: true, queued: true }; }
-    catch (_) { rollback(); throw error; }
-   }
-   if (!data || data.ok !== true) {
-    rollback();
-    const error = new Error((data && data.error) || 'A planilha recusou a exclusão da programação.');
-    if (data && (data.conflict === true || data.code === 'CONFLICT')) error.conflict = true;
     throw error;
    }
-   schedules = schedules.filter(s => s.id !== id);
-   persist();
-   return { ok: true, queued: false, data };
   }
   return {
    setUrlKey, list, save, remove,
@@ -451,11 +434,24 @@ const MD_SCHEDULES = (() => {
    },
    confirmQueued(operation, data) {
     if (!operation || !operation.body) return;
+    const id = operation.body.schedule?.id || operation.body.id;
+    const local = schedules.find(s => s.id === id);
     if (operation.type === 'saveSchedule') {
+     /* Se já existe edição/exclusão mais nova pendente, ela manda:
+        confirmar a antiga não pode apagar a intenção atual. */
+     if (local && local._pendingDelete) { persist(); return; }
+     if (local && local._pending) {
+      const localClean = scheduleForBackend(local);
+      const opClean = scheduleForBackend(operation.body.schedule);
+      const sameContent = JSON.stringify({ ...localClean, revision: 0, updatedAt: '' }) ===
+       JSON.stringify({ ...opClean, revision: 0, updatedAt: '' });
+      if (!sameContent) { persist(); return; }
+     }
      const confirmed = normalizeSchedule(data && data.schedule) ||
       normalizeSchedule(operation.body.schedule);
      if (confirmed) upsertLocal(confirmed);
     } else if (operation.type === 'deleteSchedule') {
+     if (local && local._pending && !local._pendingDelete) { persist(); return; }
      schedules = schedules.filter(s => s.id !== operation.body.id);
     }
     persist();
@@ -484,6 +480,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MD_SCHEDUL
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
  const SCHEDULES_STORAGE_KEY = 'meuDinheiro.schedules.v1';
  const MIGRATION_CHECKED_KEY = 'meuDinheiro.schedules.migrationChecked.v1';
+ const MATERIALIZED_KEY = 'meuDinheiro.schedules.materialized.v1';
  const hashUrl = url => {
   let h = 5381;
   const text = String(url || '');
@@ -511,8 +508,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
    read: () => { try { return JSON.parse(localStorage.getItem(SCHEDULES_STORAGE_KEY) || 'null'); } catch (_) { return null; } },
    write: value => { try { localStorage.setItem(SCHEDULES_STORAGE_KEY, JSON.stringify(value)); } catch (_) {} }
   },
-  enqueue: (type, body) => enqueueOutbox(type, api(), body),
-  isOnline: () => navigator.onLine !== false
+  enqueue: (type, body) => enqueueOutbox(type, api(), body)
  });
  window.__scheduleStore = scheduleStore;
 
@@ -547,16 +543,48 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
    ? 'O mês selecionado será a primeira parcela. As seguintes aparecem desenhadas, sem pergunta e sem criar abas.'
    : 'O mês selecionado será a primeira parcela.';
  }
+ /* Registro local dos meses que já viraram linha real nesta programação.
+    Serve para excluir a série sem varrer mês a mês: só conferimos os
+    meses que podem ter linha. known=false = nunca conferido neste
+    aparelho (ex.: programação antiga/migrada), aí varre uma vez. */
+ function readMaterializedRegistry() {
+  try { return JSON.parse(localStorage.getItem(MATERIALIZED_KEY) || '{}') || {}; }
+  catch (_) { return {}; }
+ }
+ function writeMaterializedRegistry(registry) {
+  try { localStorage.setItem(MATERIALIZED_KEY, JSON.stringify(registry)); } catch (_) {}
+ }
+ function scheduleMaterializedInfo(id) {
+  const entry = readMaterializedRegistry()[id];
+  if (!entry || entry.known !== true) return { known: false, months: [] };
+  return { known: true, months: Array.isArray(entry.months) ? entry.months.filter(MD_SCHEDULES.isMonth) : [] };
+ }
+ function markScheduleMaterializedKnown(id, months = []) {
+  if (!id) return;
+  const registry = readMaterializedRegistry();
+  const current = new Set(scheduleMaterializedInfo(id).months);
+  (months || []).forEach(m => { if (MD_SCHEDULES.isMonth(m)) current.add(m); });
+  registry[id] = { known: true, months: [...current].sort() };
+  writeMaterializedRegistry(registry);
+ }
+ function registerMaterializedMonth(id, monthKey) {
+  if (!id || !MD_SCHEDULES.isMonth(monthKey)) return;
+  const info = scheduleMaterializedInfo(id);
+  markScheduleMaterializedKnown(id, [...info.months, monthKey]);
+ }
+ function forgetScheduleMaterialized(id) {
+  const registry = readMaterializedRegistry();
+  if (registry[id]) { delete registry[id]; writeMaterializedRegistry(registry); }
+ }
  async function refreshSchedules(force = false) {
   if (typeof api !== 'function' || !api()) return false;
   scheduleStore.setUrlKey(hashUrl(api()));
-  const now = Date.now();
-  const throttle = scheduleStore.supported === true ? 10000 : 60000;
-  if (!force && schedulesLastProbeAt && now - schedulesLastProbeAt < throttle) {
-   return scheduleStore.supported === true;
-  }
+  /* listSchedules só ao abrir o app (primeira sonda da sessão) ou quando
+     forçado (sincronizar manual / mudar programação / erro). Carregar ou
+     trocar de mês não chama o backend de novo. */
+  if (!force && schedulesLastProbeAt) return scheduleStore.supported === true;
   if (schedulesProbePromise) return schedulesProbePromise;
-  schedulesLastProbeAt = now;
+  schedulesLastProbeAt = Date.now();
   schedulesProbePromise = (async () => {
    const result = await scheduleStore.list();
    updateScheduleUiHints();
@@ -600,17 +628,28 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   if (!entries.some(row => String(row.id) === String(real.id))) entries.push(real);
   if (typeof locallySavedEntries !== 'undefined') locallySavedEntries.set(String(real.id), real);
   if (window.__uiBridge) window.__uiBridge.notify('load');
+  registerMaterializedMonth(schedule.id, monthKey);
   await sendRawSave(cleanEntryForSave(real));
   return real;
  }
- async function saveScheduleFlow(schedule, expectedRevision) {
+ async function saveScheduleFlow(schedule, expectedRevision, options = {}) {
   const result = await scheduleStore.save(schedule, expectedRevision);
+  if (options.materializedMonths) {
+   markScheduleMaterializedKnown(schedule.id, options.materializedMonths);
+  } else if (!expectedRevision && !options.legacyExisting) {
+   /* Programação nova: nenhuma linha real além da que o fluxo criar e
+      registrar. Excluir a série depois não precisa varrer meses. */
+   if (!scheduleMaterializedInfo(schedule.id).known) {
+    markScheduleMaterializedKnown(schedule.id, []);
+   }
+  }
   refreshEntriesWithDrawn();
   if (typeof refreshSyncSignal === 'function') void refreshSyncSignal();
   return result;
  }
  async function deleteScheduleFlow(schedule) {
   const result = await scheduleStore.remove(schedule.id, schedule.revision);
+  if (result.cancelled) forgetScheduleMaterialized(schedule.id);
   refreshEntriesWithDrawn();
   if (typeof refreshSyncSignal === 'function') void refreshSyncSignal();
   return result;
@@ -713,7 +752,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
    );
    if (!ok) { declined++; continue; }
    try {
-    await saveScheduleFlow(s, 0);
+    await saveScheduleFlow(s, 0, { legacyExisting: true, materializedMonths: candidate.existingMonths || [] });
     created++;
    } catch (error) {
     toast('Não consegui migrar "' + s.descricao + '": ' + error.message, true);
@@ -750,6 +789,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   if (id) scheduleStore.clearPending(id);
   void refreshSchedules(true);
  };
+ window.onScheduleOperationDiscarded = operation => {
+  const id = operation?.body?.schedule?.id || operation?.body?.id;
+  if (id) scheduleStore.clearPending(id);
+  void refreshSchedules(true);
+ };
 
  window.schedulesSupported = schedulesSupported;
  window.refreshSchedules = refreshSchedules;
@@ -765,5 +809,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
  window.offerLegacyMigration = offerLegacyMigration;
  window.updateScheduleUiHints = updateScheduleUiHints;
  window.refreshEntriesWithDrawn = refreshEntriesWithDrawn;
+ window.scheduleMaterializedInfo = scheduleMaterializedInfo;
+ window.registerMaterializedMonth = registerMaterializedMonth;
+ window.markScheduleMaterializedKnown = markScheduleMaterializedKnown;
  window.cleanEntryForSave = cleanEntryForSave;
 }

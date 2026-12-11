@@ -417,9 +417,10 @@ async function checkDeferredInstallments(targetMonth,currentRows){
  try{
   if(!api())return;
   if(typeof refreshSchedules==='function')await refreshSchedules(false);
-  /* Depois da migração conferida, acabam as 35 chamadas de conferência. */
-  if(typeof schedulesSupported==='function'&&schedulesSupported()&&
-     typeof isLegacyMigrationChecked==='function'&&isLegacyMigrationChecked())return;
+  /* LEGADO (remover quando o backend antigo sair de uso): com
+     Programações ativo, trocar de mês NÃO confere 35 meses. Parcelado
+     antigo só entra pela migração manual em Ajustes > Dados. */
+  if(typeof schedulesSupported==='function'&&schedulesSupported())return;
   const historyStart=monthOffset(targetMonth,-35);
   const historyEnd=monthOffset(targetMonth,-1);
   const historical=await fetchMonthRange(historyStart,historyEnd);

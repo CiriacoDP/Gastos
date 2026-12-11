@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="2.26.14" />
+<meta name="app-version" content="2.26.15" />
 <meta name="theme-color" content="#093642" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro" />
@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script>try{var __sz=JSON.parse(localStorage.getItem('gastos2026_preferences_v1')||'{}').screenFont;if(__sz)document.documentElement.dataset.font=__sz;}catch(e){}</script>
-<link rel="stylesheet" href="./app/app.css?v=2.26.14" />
+<link rel="stylesheet" href="./app/app.css?v=2.26.15" />
 </head>
 <body>
 
@@ -297,13 +297,17 @@
           <div class="list-card">
             <button class="set-row" id="exportCsvBtn"><div class="set-main"><div class="set-name">Exportar CSV</div><div class="set-desc">Lançamentos do mês selecionado</div></div></button>
             <button class="set-row" id="backupJsonBtn"><div class="set-main"><div class="set-name">Backup JSON</div><div class="set-desc">Lançamentos do mês selecionado</div></div></button>
+            <div id="outboxReviewPanel" hidden>
+              <div class="set-row"><div class="set-main"><div class="set-name">Operações aguardando revisão <span id="outboxReviewCount"></span></div><div class="set-desc">Recusadas pela planilha e guardadas neste aparelho. Tentar de novo não duplica; descartar não apaga nada da planilha.</div></div></div>
+              <div id="outboxReviewList"></div>
+            </div>
             <button class="set-row" id="legacyMigrationBtn" hidden><div class="set-main"><div class="set-name">Parcelas antigas</div><div class="set-desc">Verificar e transformar em programação, com sua confirmação</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
             <button class="set-row" id="exportMonthPdfBtn"><div class="set-main"><div class="set-name">Gerar PDF do mês</div><div class="set-desc">Relatório com entradas, despesas e pendências</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
           </div>
 
           <h3 class="set-group-title">Aplicativo</h3>
           <div class="list-card">
-            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.14</span></div></div></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.15</span></div></div></div>
             <button class="set-row" id="manualUpdateCheck"><div class="set-main"><div class="set-name">Atualizações</div><div class="set-desc" id="updateDesc">Toque para verificar</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
           </div>
         </section>
@@ -423,14 +427,14 @@
     <div class="toast" id="toast" role="status"></div>
 
     
-<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.14';</script>
-<script src="./core.js?v=2.26.14"></script>
-<script src="./data-service.js?v=2.26.14"></script>
-<script src="./schedules.js?v=2.26.14"></script>
-<script src="./bridge.js?v=2.26.14"></script>
-<script src="./app/ui.js?v=2.26.14"></script>
-<script src="./app/form.js?v=2.26.14"></script>
-<script src="./app/scanner.js?v=2.26.14"></script>
-<script src="./app.js?v=2.26.14"></script>
+<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.15';</script>
+<script src="./core.js?v=2.26.15"></script>
+<script src="./data-service.js?v=2.26.15"></script>
+<script src="./schedules.js?v=2.26.15"></script>
+<script src="./bridge.js?v=2.26.15"></script>
+<script src="./app/ui.js?v=2.26.15"></script>
+<script src="./app/form.js?v=2.26.15"></script>
+<script src="./app/scanner.js?v=2.26.15"></script>
+<script src="./app.js?v=2.26.15"></script>
 </body>
 </html>

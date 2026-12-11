@@ -1,8 +1,9 @@
 {
-  "version": "2.26.14",
+  "version": "2.26.15",
   "ready": true,
   "releasedAt": "2026-12-11",
   "notes": [
+    "Sincronização de programações pela mesma fila dos lançamentos, sem duplicar nem ressuscitar ao criar e excluir em seguida; operação recusada ganha revisão em Ajustes > Dados (tentar de novo ou descartar). Trocar de mês não confere mais 35 meses com programações ativo, então sincroniza mais rápido; parcelados antigos migram só pela ação manual em Ajustes.",
     "Corrige o formulário de lançamento: primeiro e último campo não ficam mais cortados pelo cabeçalho nem pelos botões Cancelar/Salvar, com respiro no topo e embaixo em todos os tamanhos.",
     "Parcelas e repetir mensalmente por programação: com o Apps Script novo, as próximas ocorrências aparecem desenhadas no mês (contando no saldo, pendentes e PDF) sem criar abas nem perguntar a cada mês; pagar cria o lançamento de verdade. Repetir pode ir até 10 anos. Com o script antigo, tudo continua exatamente como antes. Em Ajustes > Dados, Parcelas antigas verifica e migra os parcelados existentes com a sua confirmação, sem duplicar.",
     "Atualização mais segura: a nova versão só substitui a atual depois de baixar e validar todos os arquivos e confirmar que está ativa; se falhar, a versão atual continua funcionando offline, sem apagar nada.",
