@@ -5,6 +5,7 @@ const CACHE_NAME=CACHE_PREFIX+APP_VERSION;
 let activeCacheName=CACHE_NAME;
 const APP_SHELL=[
 './','./index.html','./app.js','./core.js','./data-service.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png',
+'./styles/app.css','./styles/responsive.css','./styles/components/header.css','./styles/components/navigation.css','./styles/components/cards.css','./styles/components/forms.css','./styles/components/lists.css','./styles/components/dialogs.css','./styles/components/charts.css','./styles/screens/overview.css','./styles/screens/income.css','./styles/screens/expenses.css','./styles/screens/settings.css',
 './mobile/appearance-mobile.css','./mobile/mobile-navigation.css','./mobile/manual-light-theme.css','./mobile/overview-mobile.html','./mobile/overview-mobile.css','./mobile/mobile-ui.js','./mobile/payment-scanner.js',
 './mobile/screens/overview/inicio-mobile.html','./mobile/screens/overview/inicio-mobile.css','./mobile/screens/income/entradas-mobile.html','./mobile/screens/income/entradas-mobile.css','./mobile/screens/expenses/despesas-mobile.html','./mobile/screens/expenses/despesas-mobile.css',
 './mobile/screens/settings/configuracoes-mobile.html','./mobile/screens/settings/personalizacao-mobile.html','./mobile/screens/settings/personalizacao-mobile.css','./mobile/screens/settings/relatorio-semanal-mobile.html','./mobile/screens/settings/relatorio-semanal-mobile.css',
