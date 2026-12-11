@@ -1,8 +1,9 @@
 {
-  "version": "2.26.7",
+  "version": "2.26.8",
   "ready": true,
   "releasedAt": "2026-12-11",
   "notes": [
+    "Categorias em Ajustes ficam ocultas: só a linha Editar categorias; ao tocar abre a lista compacta, uma linha por categoria.",
     "Corrige o ícone gigante do botão Flash na tela de escanear código: agora fica pequeno e proporcional.",
     "Corrige o formulário que deslizava para os lados no celular: agora nada rola na horizontal, só na vertical.",
     "Cabeçalho limpo: sincronizado é só um ✓ discreto no canto (texto só sincronizando, pendente ou erro) e Disponível hoje virou linha dentro do Saldo previsto, sem card órfão na Visão geral.",

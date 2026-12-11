@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="2.26.7" />
+<meta name="app-version" content="2.26.8" />
 <meta name="theme-color" content="#093642" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro" />
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./app/app.css?v=2.26.6" />
+<link rel="stylesheet" href="./app/app.css?v=2.26.8" />
 </head>
 <body>
 
@@ -238,12 +238,20 @@
 
           <h3 class="set-group-title">Categorias</h3>
           <div class="list-card">
-            <div style="padding:16px">
-              <p style="margin:0 0 12px;color:var(--muted);font-weight:600;font-size:14px">Gestão de categorias de despesa — as 14 da main mais “Sem categoria”. Renomear ou excluir atualiza os lançamentos afetados em todos os meses; ao excluir, eles vão para “Sem categoria”.</p>
-              <div id="catManageList"></div>
-              <div class="two" style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px">
-                <div class="field"><label for="newCatInput">Nova categoria</label><input id="newCatInput" type="text" placeholder="Nome da categoria" maxlength="30" /></div>
-                <button class="btn btn-primary" id="addCatBtn" style="width:auto;align-self:end">Adicionar</button>
+            <button type="button" class="set-row cat-toggle-row" id="catToggle" aria-expanded="false" aria-controls="catPanel">
+              <span class="set-main"><span class="set-name">Editar categorias</span></span>
+              <span class="cat-count" id="catCount"></span>
+              <svg class="cat-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+            <div id="catPanel" hidden>
+              <div class="cat-panel-body">
+                <div class="cat-panel-head"><strong>Editar categorias</strong><button type="button" class="cat-close" id="catClose">Fechar</button></div>
+                <p class="cat-panel-hint">Toque numa categoria para renomear ou excluir. Ao excluir, os lançamentos vão para “Sem categoria”.</p>
+                <div id="catManageList"></div>
+                <div class="two" style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px">
+                  <div class="field"><label for="newCatInput">Nova categoria</label><input id="newCatInput" type="text" placeholder="Nome da categoria" maxlength="30" /></div>
+                  <button class="btn btn-primary" id="addCatBtn" style="width:auto;align-self:end">Adicionar</button>
+                </div>
               </div>
             </div>
           </div>
@@ -294,7 +302,7 @@
 
           <h3 class="set-group-title">Aplicativo</h3>
           <div class="list-card">
-            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.6</span></div></div></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.8</span></div></div></div>
             <button class="set-row" id="manualUpdateCheck"><div class="set-main"><div class="set-name">Atualizações</div><div class="set-desc" id="updateDesc">Toque para verificar</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
           </div>
         </section>
@@ -414,13 +422,13 @@
     <div class="toast" id="toast" role="status"></div>
 
     
-<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.6';</script>
-<script src="./core.js?v=2.26.6"></script>
-<script src="./data-service.js?v=2.26.6"></script>
-<script src="./bridge.js?v=2.26.6"></script>
-<script src="./app/ui.js?v=2.26.6"></script>
-<script src="./app/form.js?v=2.26.6"></script>
-<script src="./app/scanner.js?v=2.26.6"></script>
-<script src="./app.js?v=2.26.6"></script>
+<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.8';</script>
+<script src="./core.js?v=2.26.8"></script>
+<script src="./data-service.js?v=2.26.8"></script>
+<script src="./bridge.js?v=2.26.8"></script>
+<script src="./app/ui.js?v=2.26.8"></script>
+<script src="./app/form.js?v=2.26.8"></script>
+<script src="./app/scanner.js?v=2.26.8"></script>
+<script src="./app.js?v=2.26.8"></script>
 </body>
 </html>

@@ -905,26 +905,45 @@ function renderCatSelect(){
   sel.innerHTML='<option value="">Sem categoria</option>'+allCategories().filter(c=>c!=='Sem categoria').map(c=>'<option value="'+safe(c)+'">'+safe(catDisplay(c))+'</option>').join('');
   if(current)sel.value=current;
 }
-let renamingCat='', deletingCat='';
+let renamingCat='', deletingCat='', expandedCat='', catPanelOpen=false;
 function renderCatManage(monthEntries){
   renderCatSelect();
   const host=$('catManageList'); if(!host)return;
+  const cats=allCategories();
+  const countEl=$('catCount');
+  if(countEl)countEl.textContent=(cats.length-1)+' categorias';
+  const panel=$('catPanel'), toggle=$('catToggle');
+  if(panel)panel.hidden=!catPanelOpen;
+  if(toggle)toggle.setAttribute('aria-expanded',catPanelOpen?'true':'false');
   monthEntries=monthEntries||entries.filter(x=>x.mes===month);
-  host.innerHTML=allCategories().map(cat=>{
+  host.innerHTML=cats.map(cat=>{
     const rows=monthEntries.filter(x=>x.tipo!=='Entrada'&&catLabel(x)===cat);
     const total=rows.reduce((s,x)=>s+Number(x.valor),0);
     const protectedCat=cat==='Sem categoria';
+    const expanded=!protectedCat&&(expandedCat===cat||renamingCat===cat||deletingCat===cat);
     let actions='';
-    if(!protectedCat){
+    if(expanded){
       if(renamingCat===cat)actions='<input class="cat-rename-input" id="catRenameInput" value="'+safe(catDisplay(cat))+'" maxlength="30"><button type="button" class="mini-btn solid" data-cat-rename-save="'+safe(cat)+'">Salvar</button><button type="button" class="mini-btn" data-cat-cancel>Cancelar</button>';
       else if(deletingCat===cat)actions='<span style="font-weight:700;color:var(--red)">Excluir e mover lançamentos para “Sem categoria”?</span><button type="button" class="mini-btn danger" data-cat-delete-confirm="'+safe(cat)+'">Confirmar exclusão</button><button type="button" class="mini-btn" data-cat-cancel>Cancelar</button>';
       else actions='<button type="button" class="mini-btn" data-cat-rename="'+safe(cat)+'">Renomear</button><button type="button" class="mini-btn danger" data-cat-delete="'+safe(cat)+'">Excluir</button>';
     }
-    return '<div class="cat-manage-row"><div><div class="set-name">'+safe(catDisplay(cat))+'</div><div class="cat-manage-meta">'+rows.length+' no mês · <span class="money" data-v="'+total+'">'+(privacyMode?'R$ •••••':money(total))+'</span></div></div>'
+    const meta='<span class="cat-manage-meta">'+rows.length+' · <span class="money" data-v="'+total+'">'+(privacyMode?'R$ •••••':money(total))+'</span></span>';
+    const head=protectedCat
+      ? '<div class="cat-manage-head"><span class="set-name">'+safe(catDisplay(cat))+'</span>'+meta+'</div>'
+      : '<button type="button" class="cat-manage-head" data-cat-expand="'+safe(cat)+'" aria-expanded="'+(expanded?'true':'false')+'"><span class="set-name">'+safe(catDisplay(cat))+'</span>'+meta+'<svg class="cat-chevron'+(expanded?' open':'')+'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
+    return '<div class="cat-manage-row">'+head
       +(actions?'<div class="cat-manage-actions">'+actions+'</div>':'')+'</div>';
   }).join('');
-  host.querySelectorAll('[data-cat-rename]').forEach(b=>b.addEventListener('click',()=>{renamingCat=b.dataset.catRename;deletingCat='';render();$('catRenameInput')?.focus();}));
-  host.querySelectorAll('[data-cat-delete]').forEach(b=>b.addEventListener('click',()=>{deletingCat=b.dataset.catDelete;renamingCat='';render();}));
+  host.querySelectorAll('[data-cat-expand]').forEach(b=>b.addEventListener('click',()=>{
+    const cat=b.dataset.catExpand;
+    if(expandedCat===cat&&renamingCat!==cat&&deletingCat!==cat)expandedCat='';
+    else expandedCat=cat;
+    if(renamingCat&&renamingCat!==cat)renamingCat='';
+    if(deletingCat&&deletingCat!==cat)deletingCat='';
+    render();
+  }));
+  host.querySelectorAll('[data-cat-rename]').forEach(b=>b.addEventListener('click',()=>{renamingCat=b.dataset.catRename;deletingCat='';expandedCat=renamingCat;render();$('catRenameInput')?.focus();}));
+  host.querySelectorAll('[data-cat-delete]').forEach(b=>b.addEventListener('click',()=>{deletingCat=b.dataset.catDelete;renamingCat='';expandedCat=deletingCat;render();}));
   host.querySelectorAll('[data-cat-cancel]').forEach(b=>b.addEventListener('click',()=>{renamingCat='';deletingCat='';render();}));
   host.querySelectorAll('[data-cat-rename-save]').forEach(b=>b.addEventListener('click',()=>renameCategory(b.dataset.catRenameSave,$('catRenameInput')?.value||'')));
   host.querySelectorAll('[data-cat-delete-confirm]').forEach(b=>b.addEventListener('click',()=>deleteCategory(b.dataset.catDeleteConfirm)));
@@ -960,7 +979,7 @@ async function renameCategory(oldName,newRaw){
     const custom=customCategories().filter(c=>c!==oldName);
     if(!EXPENSE_CATEGORY_META[newName])custom.push(newName);
     saveCustomCategories(custom);
-    renamingCat='';
+    renamingCat=''; expandedCat='';
     toast('Categoria renomeada. '+changed+' lançamento(s) atualizado(s).');
     await load();
   }catch(err){toast('Não foi possível renomear: '+err.message,true);}
@@ -970,7 +989,7 @@ async function deleteCategory(name){
     toast('Excluindo categoria…');
     const changed=await reclassifyCategory(name,'Sem categoria');
     saveCustomCategories(customCategories().filter(c=>c!==name));
-    deletingCat='';
+    deletingCat=''; expandedCat='';
     toast('Categoria excluída. '+changed+' lançamento(s) movido(s) para “Sem categoria”.');
     await load();
   }catch(err){toast('Não foi possível excluir: '+err.message,true);}
@@ -1179,6 +1198,8 @@ window.initProfileUIBindings=function(){
   }));
   $('connectBtn')?.addEventListener('click',saveConnection);
   $('apiTestBtn')?.addEventListener('click',testConnection);
+  $('catToggle')?.addEventListener('click',()=>{catPanelOpen=!catPanelOpen;if(!catPanelOpen){expandedCat='';renamingCat='';deletingCat='';}render();});
+  $('catClose')?.addEventListener('click',()=>{catPanelOpen=false;expandedCat='';renamingCat='';deletingCat='';render();$('catToggle')?.focus();});
   $('addCatBtn')?.addEventListener('click',()=>{
     const name=($('newCatInput')?.value||'').trim().slice(0,30);
     if(!name){toast('Informe o nome da categoria.',true);return;}
@@ -1186,7 +1207,7 @@ window.initProfileUIBindings=function(){
     const custom=customCategories(); custom.push(name); saveCustomCategories(custom);
     if($('newCatInput'))$('newCatInput').value='';
     const adv=$('advCats'); if(adv)adv.innerHTML='';
-    render(); toast('Categoria adicionada.');
+    expandedCat=name; render(); toast('Categoria adicionada.');
   });
   $('voiceBtn')?.addEventListener('click',startVoiceEntry);
   // pagamento: copiar/limpar/detectar tipo
