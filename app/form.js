@@ -179,262 +179,183 @@ $('entryForm').addEventListener('submit',async e=>{
   $('amount').focus();
   return;
  }
-
- if(pendingPaymentChanges.size&&!await flushPaymentChanges()){
-  toast('Finalize a sincronização dos pagamentos antes de salvar.',true);
-  return;
- }
-
+ if(typeof api==='function'&&!api()){toast('Configure a conexão com a planilha primeiro.',true);return;}
  const old=editingId?entries.find(x=>String(x.id)===String(editingId)):null;
  const oldCategory=old?decodeCategory(old.categoria):null;
  const wasSeriesId=oldCategory?.seriesId||'';
  const wantsMonthly=type!=='Entrada'&&$('repeatMonthly').checked;
  const wantsDeferred=type!=='Entrada'&&$('deferredInstallments').checked;
- if(wantsMonthly&&wantsDeferred){toast('Escolha repetição mensal ou parcelas progressivas, não as duas opções.');$('saveBtn').disabled=false;return;}
+ if(wantsMonthly&&wantsDeferred){toast('Escolha repetição mensal ou parcelas progressivas, não as duas opções.');return;}
  const installmentCount=wantsDeferred?Number($('installmentCount').value):0;
  if(wantsDeferred&&(!Number.isInteger(installmentCount)||installmentCount<2||installmentCount>36)){toast('Informe entre 2 e 36 parcelas.',true);$('installmentCount').focus();return;}
  const installmentStart=wantsDeferred?(oldCategory?.installmentStart||$('fMonth').value):'';
  const seriesId=(wantsMonthly||wantsDeferred)?(wasSeriesId||createSeriesId()):'';
  const seriesEnd=wantsDeferred?monthOffset(installmentStart,installmentCount-1):(wantsMonthly?$('repeatUntil').value:'');
+ const expenseCategoryValue=type==='Entrada'?'':$('expenseCategory').value;
  const item={
-  id:editingId||undefined,
+  id:editingId||createEntryUuid(),
   mes:$('fMonth').value,
   pessoa:old?old.pessoa:'',
   tipo:type,
-  categoria:encodeCategory($('description').value.trim(),nature,type,$('importantFlag').checked,seriesId,seriesEnd,type==='Entrada'?'':$('expenseCategory').value,type==='Entrada'?'':$('paymentCodeInput').value,$('paymentCodeInput').value.trim()?(String($('paymentCodeKind').textContent).toLowerCase().includes('boleto')?'BOLETO':'PIX'):'',installmentStart,installmentCount),
-  categoriaDespesa:type==='Entrada'?'':$('expenseCategory').value,
+  categoria:encodeCategory($('description').value.trim(),nature,type,$('importantFlag').checked,seriesId,seriesEnd,expenseCategoryValue,type==='Entrada'?'':$('paymentCodeInput').value,$('paymentCodeInput').value.trim()?(String($('paymentCodeKind').textContent).toLowerCase().includes('boleto')?'BOLETO':'PIX'):'',installmentStart,installmentCount),
+  categoriaDespesa:expenseCategoryValue,
   valor:amountValue,
-  pago:old?!!old.pago:(type!=='Entrada'&&$('paidOnCreate').checked)
+  pago:old?!!old.pago:(type!=='Entrada'&&$('paidOnCreate').checked),
+  revision:old?Number(old.revision)||0:0
  };
-
  let repeatMonths=[];
  if(wantsMonthly){
   try{repeatMonths=monthKeysBetween(item.mes,$('repeatUntil').value,36);}
   catch(error){toast(error.message,true);$('repeatUntil').focus();return;}
  }
-
- $('saveBtn').disabled=true;
- const unchanged=await validateEditingSnapshot();
- if(!unchanged){
-  $('saveBtn').disabled=false;
-  return;
- }
-
- // Só uma escolha manual ensina o classificador. Mudanças corrigem a regra anterior.
  if(!pendingDelete&&type!=='Entrada'&&categoryManuallySelected&&
-    $('expenseCategory').value&&
-    (!oldCategory||oldCategory.category!==$('expenseCategory').value)){
-  learnExpenseCategory($('description').value.trim(),$('expenseCategory').value);
+    expenseCategoryValue&&
+    (!oldCategory||oldCategory.category!==expenseCategoryValue)){
+  learnExpenseCategory($('description').value.trim(),expenseCategoryValue);
  }
+ const snapshotAtSubmit=editingSnapshot?{...editingSnapshot}:null;
+ const editingAtSubmit=editingId;
+ const signalSyncing=()=>{if(typeof setSyncSignal==='function')setSyncSignal(navigator.onLine===false?'pending':'syncing',navigator.onLine===false?'Pendente':'Sincronizando…');};
 
+ /* Excluir: some da tela na hora, com Desfazer; sincroniza atrás. */
  if(pendingDelete){
   const target=old;
-  if(!target){
-   toast('Não encontrei o lançamento para excluir. Atualize a lista e tente novamente.',true);
-   $('saveBtn').disabled=false;
-   return;
-  }
-
+  if(!target){toast('Não encontrei o lançamento para excluir. Atualize a lista e tente novamente.',true);return;}
   const category=decodeCategory(target.categoria);
-  const seriesId=category.seriesId;
-  const description=category.description||'despesa';
-  month=target.mes;
-  saveCurrentMonth();
-  closeSheet();
-  toast(seriesId?'Excluindo sequência mensal…':'Excluindo lançamento…');
-  writeInFlight=true;
-  let deleted=0;
-  let total=1;
-  try{
-   if(seriesId){
-    const seriesEnd=category.seriesEnd||monthOffset(target.mes,35);
-    const past=await fetchSeriesRange(monthOffset(target.mes,-35),monthOffset(target.mes,-1),seriesId);
-    const future=await fetchSeriesRange(monthOffset(target.mes,1),seriesEnd,seriesId);
-    const linked=[...new Map([...past,...future]
-     .filter(row=>String(row.id)!==String(target.id))
-     .map(row=>[String(row.id),row])).values()];
-    total=linked.length+1;
-
-    // Remove as outras ocorrências primeiro e a atual por último.
-    for(const linkedItem of linked){
-     await sendRawDelete(linkedItem);
-     deleted++;
+  const delSeriesId=category.seriesId;
+  month=target.mes; saveCurrentMonth();
+  const knownLocal=delSeriesId
+   ?entries.filter(x=>decodeCategory(x.categoria).seriesId===delSeriesId)
+   :[target];
+  const removedIds=new Set(knownLocal.map(x=>String(x.id)));
+  entries=entries.filter(x=>!removedIds.has(String(x.id)));
+  knownLocal.forEach(x=>locallySavedEntries.delete(String(x.id)));
+  closeSheet(); render(); signalSyncing();
+  let undone=false;
+  const collected=new Map(knownLocal.map(x=>[String(x.id),{...x}]));
+  toastUndo(delSeriesId?'Sequência excluída.':'Lançamento excluído.',async()=>{
+   undone=true;
+   try{
+    await restoreDeletedEntries([...collected.values()]);
+    toast('Exclusão desfeita.');
+   }catch(error){toast('Não foi possível desfazer: '+error.message,true);}
+  });
+  void (async()=>{
+   try{
+    let linked=[];
+    if(delSeriesId){
+     const end=category.seriesEnd||monthOffset(target.mes,35);
+     const past=await fetchSeriesRange(monthOffset(target.mes,-35),monthOffset(target.mes,-1),delSeriesId).catch(()=>[]);
+     const future=await fetchSeriesRange(monthOffset(target.mes,1),end,delSeriesId).catch(()=>[]);
+     linked=[...new Map([...past,...future].filter(r=>String(r.id)!==String(target.id)).map(r=>[String(r.id),r])).values()];
+     linked.forEach(r=>collected.set(String(r.id),{...r}));
     }
+    if(undone)return;
+    for(const linkedItem of linked){if(undone)return;await sendRawDelete(linkedItem,{undoWindowMs:6500});}
+    if(undone)return;
+    await sendRawDelete(target,{undoWindowMs:6500});
+   }catch(error){
+    if(!undone)toast('A exclusão ficou pendente: '+error.message,true);
+    if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
    }
-
-   await sendRawDelete(target);
-   deleted++;
-   toast(seriesId
-    ?'Sequência excluída: '+deleted+' de '+total+' lançamento(s) removido(s).'
-    :'Lançamento excluído.');
-  }catch(error){
-   toast('A exclusão parou após '+deleted+' de '+total+' lançamento(s). '+error.message,true);
-  }finally{
-   writeInFlight=false;
-   $('saveBtn').disabled=false;
-   void load();
-  }
+  })();
   return;
  }
 
- month=item.mes;
- saveCurrentMonth();
-
- // A retirada da recorrência exige uma confirmação antes de fechar e excluir os próximos meses.
+ month=item.mes; saveCurrentMonth();
  const removingMonthlySeries=!!(wasSeriesId&&!wantsMonthly&&!wantsDeferred);
- let cancelledSeriesRemoval=false;
- if(!removingMonthlySeries){
-  closeSheet();
-  toast(wantsMonthly?'Salvando despesas mensais…':'Salvando…');
+
+ /* Retirar repetição: confirmação continua antes, o resto é otimista. */
+ if(removingMonthlySeries){
+  let future=[];
+  try{
+   const futureEnd=oldCategory.seriesEnd||monthOffset(item.mes,36);
+   future=await fetchSeriesRange(monthOffset(item.mes,1),futureEnd,wasSeriesId);
+  }catch(error){toast('Não consegui conferir as despesas futuras: '+error.message,true);return;}
+  if(future.length){
+   const confirmed=await appConfirm(
+    'Desativar a repetição e EXCLUIR '+future.length+' ocorrência(s) futura(s) desta despesa?\n\n'+
+    'A despesa de '+monthLabel(item.mes)+' será mantida. Todas as ocorrências dos meses seguintes serão removidas da planilha.\n\n'+
+    'Esta ação não pode ser desfeita.'
+   );
+   if(!confirmed){
+    $('repeatMonthly').checked=true;
+    $('recurrenceUntilWrap').hidden=false;
+    toast('Alteração cancelada. A despesa continua mensal.');
+    return;
+   }
+  }
+  removeLocalSeriesEntries(wasSeriesId,item.mes);
+  applySavedEntryLocally(item);
+  closeSheet(); render(); signalSyncing();
+  toast(future.length?'Repetição desativada.':'Repetição desativada. Não havia ocorrências futuras.');
+  void (async()=>{
+   try{
+    for(const futureItem of future)await sendRawDelete(futureItem);
+    await sendRawSave(item,snapshotAtSubmit);
+   }catch(error){toast('Alteração ficou pendente: '+error.message,true);if(typeof refreshSyncSignal==='function')void refreshSyncSignal();}
+  })();
+  return;
  }
 
- try{
-  writeInFlight=true;
+ /* Salvar/editar/parcelas/mensal: mostra na hora, sincroniza atrás.
+    Conflito é detectado pelo backend (fingerprint/revisão) na fila. */
+ if(wantsMonthly&&!editingAtSubmit){
+  const occurrences=repeatMonths.map(monthKey=>monthKey===item.mes?item:{...item,id:createEntryUuid(),mes:monthKey,pago:false,revision:0});
+  applySavedEntriesLocally(occurrences);
+  closeSheet(); render(); signalSyncing();
+  toast('Despesa mensal criada.');
+  void (async()=>{
+   try{for(const occurrence of occurrences)await sendRawSave(occurrence);}
+   catch(error){toast('Despesa mensal ficou pendente: '+error.message,true);if(typeof refreshSyncSignal==='function')void refreshSyncSignal();}
+  })();
+  return;
+ }
 
-  if(removingMonthlySeries){
-   setStatus('Verificando despesas futuras…',true);
-   const futureEnd=oldCategory.seriesEnd||monthOffset(item.mes,36);
-   const future=await fetchSeriesRange(monthOffset(item.mes,1),futureEnd,wasSeriesId);
+ applySavedEntryLocally(item);
+ closeSheet(); render(); signalSyncing();
+ toast(wantsDeferred
+  ?(editingAtSubmit?'Programação de parcelas atualizada.':'Primeira parcela salva. O aplicativo perguntará antes de cadastrar cada mês seguinte.')
+  :wantsMonthly?'Despesa mensal atualizada.'
+  :editingAtSubmit?'Despesa salva':'Salvo');
 
-   if(future.length){
-    const confirmed=await appConfirm(
-     'Desativar a repetição e EXCLUIR '+future.length+' ocorrência(s) futura(s) desta despesa?\\n\\n'+
-     'A despesa de '+monthLabel(item.mes)+' será mantida. Todas as ocorrências dos meses seguintes serão removidas da planilha.\\n\\n'+
-     'Esta ação não pode ser desfeita.'
-    );
-    if(!confirmed){
-     cancelledSeriesRemoval=true;
-     $('repeatMonthly').checked=true;
-     $('recurrenceUntilWrap').hidden=false;
-     toast('Alteração cancelada. A despesa continua mensal.');
-     return;
-    }
-   }
-
-   closeSheet();
-   toast(future.length?'Excluindo despesas futuras…':'Desativando repetição…');
-   let deleted=0;
-   for(const futureItem of future){
-    await sendRawDelete(futureItem);
-    deleted++;
-   }
-   await sendRawSave(item, editingSnapshot);
-   removeLocalSeriesEntries(wasSeriesId,item.mes);
-   applySavedEntryLocally(item);
-   toast(deleted
-    ?'Repetição desativada. '+deleted+' ocorrência(s) futura(s) excluída(s).'
-    :'Repetição desativada. Não havia ocorrências futuras.');
-   return;
-  }
-
-  if(wantsDeferred){
-   setStatus('Salvando programação de parcelas…',true);
-   await sendRawSave(item, editingSnapshot);
-   applySavedEntryLocally(item);
-   toast(editingId?'Programação de parcelas atualizada.':'Primeira parcela salva. O aplicativo perguntará antes de cadastrar cada mês seguinte.');
-   return;
-  }
-
-  if(wantsMonthly){
-   setStatus('Conferindo ocorrências mensais…',true);
-   const futureStart=monthOffset(item.mes,1);
-   const futureEnd=repeatMonths.length>1?repeatMonths[repeatMonths.length-1]:futureStart;
-   const futureRows=repeatMonths.length>1
-    ?await fetchMonthRange(futureStart,futureEnd)
-    :[];
-   const existingFuture=futureRows.filter(x=>decodeCategory(x.categoria).seriesId===seriesId);
-   const coveredMonths=new Set(existingFuture.map(x=>x.mes));
-   const legacyMatches=[];
-   const ambiguousMonths=[];
-
-   // Reaproveita ocorrências antigas ainda sem identificador de série, mas só quando há uma candidata única por mês.
-   if(editingId){
+ void (async()=>{
+  try{
+   if(wantsMonthly&&editingAtSubmit){
+    const futureStart=monthOffset(item.mes,1);
+    const futureEnd=repeatMonths.length>1?repeatMonths[repeatMonths.length-1]:futureStart;
+    const futureRows=repeatMonths.length>1?await fetchMonthRange(futureStart,futureEnd):[];
+    const existingFuture=futureRows.filter(x=>decodeCategory(x.categoria).seriesId===seriesId);
+    const coveredMonths=new Set(existingFuture.map(x=>x.mes));
+    const legacyMatches=[]; const ambiguousMonths=[];
     const reference=old||item;
-    const monthsToCheck=repeatMonths.filter(key=>key!==item.mes&&!coveredMonths.has(key));
-    for(const monthKey of monthsToCheck){
-     const candidates=futureRows.filter(x=>
-      x.mes===monthKey &&
-      !decodeCategory(x.categoria).seriesId &&
-      sameExpenseIdentity(x,reference)
-     );
-     if(candidates.length===1){
-      legacyMatches.push(candidates[0]);
-      coveredMonths.add(monthKey);
-     }else if(candidates.length>1){
-      ambiguousMonths.push(monthKey);
+    for(const monthKey of repeatMonths.filter(k=>k!==item.mes&&!coveredMonths.has(k))){
+     const candidates=futureRows.filter(x=>x.mes===monthKey&&!decodeCategory(x.categoria).seriesId&&sameExpenseIdentity(x,reference));
+     if(candidates.length===1){legacyMatches.push(candidates[0]);coveredMonths.add(monthKey);}
+     else if(candidates.length>1)ambiguousMonths.push(monthKey);
+    }
+    await sendRawSave(item,snapshotAtSubmit);
+    if(ambiguousMonths.length){
+     toast('Não vinculei os meses '+ambiguousMonths.map(monthLabel).join(', ')+' por haver despesas iguais. Diferencie e tente de novo.',true);
+    }
+    for(const existingItem of [...existingFuture,...legacyMatches]){
+     const c=decodeCategory(existingItem.categoria);
+     const category=encodeCategory(c.description,c.nature||'Fixa',existingItem.tipo,c.important,seriesId,seriesEnd,expenseCategoryValue,c.paymentCode,c.paymentKind);
+     if(category!==existingItem.categoria||existingItem.categoriaDespesa!==expenseCategoryValue){
+      await sendRawSave({...existingItem,categoria:category,categoriaDespesa:expenseCategoryValue},existingItem);
      }
     }
-   }
-
-   if(ambiguousMonths.length){
-    await appAlert('Encontrei mais de uma despesa com a mesma descrição nos meses '+ambiguousMonths.map(monthLabel).join(', ')+'. Não vou vincular nem criar nada nesses meses para evitar alterar o lançamento errado. Diferencie as despesas e tente novamente.');
-    $('saveBtn').disabled=false;
+    for(const monthKey of repeatMonths.filter(k=>k!==item.mes&&!coveredMonths.has(k)&&!ambiguousMonths.includes(k))){
+     await sendRawSave({...item,id:createEntryUuid(),mes:monthKey,pago:false,revision:0});
+    }
     return;
    }
-
-   const linkedFuture=[...existingFuture,...legacyMatches];
-   const missingMonths=repeatMonths.filter(key=>key!==item.mes&&!coveredMonths.has(key));
-
-   // A opção mensal e o mês final já foram escolhidos no formulário; criar apenas as ocorrências ausentes sem popup.
-
-   if(editingId)await sendRawSave(item, editingSnapshot);
-   for(const existingItem of linkedFuture){
-    const c=decodeCategory(existingItem.categoria);
-    const category=encodeCategory(c.description,c.nature||'Fixa',existingItem.tipo,c.important,seriesId,seriesEnd,$('expenseCategory').value,c.paymentCode,c.paymentKind);
-    if(category!==existingItem.categoria||existingItem.categoriaDespesa!==$('expenseCategory').value)await sendRawSave({...existingItem,categoria:category,categoriaDespesa:$('expenseCategory').value}, existingItem);
-   }
-
-   const localSeriesEntries=[];
-   if(editingId){
-    localSeriesEntries.push(item);
-    for(const existingItem of linkedFuture){
-     const c=decodeCategory(existingItem.categoria);
-     const category=encodeCategory(c.description,c.nature||'Fixa',existingItem.tipo,c.important,seriesId,seriesEnd,$('expenseCategory').value,c.paymentCode,c.paymentKind);
-     localSeriesEntries.push({...existingItem,categoria:category,categoriaDespesa:$('expenseCategory').value});
-    }
-   }
-   let saved=0;
-   try{
-    const monthsToCreate=editingId?missingMonths:repeatMonths;
-    for(const monthKey of monthsToCreate){
-     const occurrence={...item,id:undefined,mes:monthKey,pago:monthKey===item.mes?item.pago:false};
-     await sendRawSave(occurrence);
-     localSeriesEntries.push(occurrence);
-     saved++;
-    }
-   }catch(error){
-    if(localSeriesEntries.length)applySavedEntriesLocally(localSeriesEntries);
-    toast('Foram criadas '+saved+' ocorrência(s). '+error.message,true);
-    throw error;
-   }
-   if(localSeriesEntries.length)applySavedEntriesLocally(localSeriesEntries);
-
-   toast(editingId?'Despesa mensal atualizada.':'Despesa mensal criada.');
-   return;
-  }
-
-  if(editingId){
-   await sendRawSave(item, editingSnapshot);
-   applySavedEntryLocally(item);
-   toast('Despesa salva');
-  }else{
-   const result=await post({action:'save',item},false);
-   if(result){
-    applySavedEntryLocally(item);
-    toast('Salvo');
-   }else{
-    render();
-    return;
-   }
-  }
+   await sendRawSave(item,editingAtSubmit?snapshotAtSubmit:null);
   }catch(error){
-  toast('Não foi possível concluir a alteração: '+error.message,true);
- }finally{
-  writeInFlight=false;
-  $('saveBtn').disabled=false;
-  // Cancelar a confirmação não alterou a planilha; nos demais casos, atualizar em segundo plano.
-  if(!cancelledSeriesRemoval)void load();
- }
+   toast('Lançamento salvo neste aparelho, sincronização pendente: '+error.message,true);
+   if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
+  }
+ })();
 });
 
 

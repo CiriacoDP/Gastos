@@ -372,3 +372,23 @@ body.sheet-open{overflow:hidden}
   .update-banner{left:auto;right:24px;bottom:24px;width:min(420px,calc(100vw - 48px))}
 }
 @media print{.update-banner{display:none!important}}
+
+/* Sinal de sincronização no cabeçalho + toast com ação (Desfazer) */
+.sync-pill{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.10);color:#D7E8EC;font-size:11.5px;font-weight:700;white-space:nowrap}
+.sync-pill .dot{width:8px;height:8px}
+.sync-pill.synced .dot{background:#4CC38A}
+.sync-pill.syncing .dot{background:#7FD1D9;animation:syncPulse 1s ease-in-out infinite}
+.sync-pill.pending .dot{background:#E3B95C}
+.sync-pill.error{background:rgba(178,58,58,.28);color:#FFD9D9}
+.sync-pill.error .dot{background:#FF8A8A}
+@keyframes syncPulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.dot.syncing{background:#7FD1D9;animation:syncPulse 1s ease-in-out infinite}
+.dot.pending{background:#E3B95C}
+.dot.error{background:#FF8A8A}
+#syncBtnTop.syncing svg{animation:syncSpin 1s linear infinite}
+@keyframes syncSpin{to{transform:rotate(360deg)}}
+@media(max-width:430px){.sync-pill{padding:5px 7px}.sync-pill #syncPillText{display:none}.sync-pill.pending #syncPillText,.sync-pill.error #syncPillText{display:inline}}
+.toast{display:flex;align-items:center;gap:12px;justify-content:center}
+.toast.has-action{pointer-events:auto}
+.toast-action{flex:none;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer}
+.toast-action:active{background:rgba(255,255,255,.28)}

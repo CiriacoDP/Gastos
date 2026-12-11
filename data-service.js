@@ -7,6 +7,34 @@ let paymentQueueWritePromise = Promise.resolve();
 const locallySavedEntries = new Map();
 const locallyDeletedEntries = new Set();
 
+/* Sinal discreto de sincronização (cabeçalho celular + lateral computador) */
+let syncSignalState='synced';
+function setSyncSignal(state,label){
+ syncSignalState=state;
+ if(typeof document==='undefined')return;
+ const labels={synced:'Sincronizado',syncing:'Sincronizando…',pending:'Pendente',error:'Erro ao sincronizar'};
+ const text=label||labels[state]||labels.synced;
+ const pill=document.getElementById('syncPill');
+ if(pill){pill.className='sync-pill '+state;pill.title=text;}
+ const pillText=document.getElementById('syncPillText'); if(pillText)pillText.textContent=text;
+ const side=document.getElementById('syncTextSide'); if(side)side.textContent=text;
+ const dot=document.getElementById('syncDotSide'); if(dot)dot.className='dot '+(state==='synced'?'':state);
+ const btn=document.getElementById('syncBtnTop'); if(btn)btn.classList.toggle('syncing',state==='syncing');
+}
+async function refreshSyncSignal(){
+ try{
+  const ops=await getOutboxOperations();
+  const conflict=ops.some(o=>o.status==='conflict');
+  const failed=ops.some(o=>o.status==='failed');
+  const active=ops.filter(o=>o.status!=='conflict'&&o.status!=='failed');
+  if(conflict)setSyncSignal('error','Conflito ao sincronizar');
+  else if(failed)setSyncSignal('error','Erro ao sincronizar');
+  else if(active.length)setSyncSignal(navigator.onLine===false?'pending':'syncing',navigator.onLine===false?('Pendente · '+active.length):'Sincronizando…');
+  else setSyncSignal('synced','Sincronizado');
+  return {pending:active.length,conflict,failed};
+ }catch(_){return {pending:0};}
+}
+
 const OUTBOX_DB_NAME = 'meu-dinheiro-outbox-v1';
 const OUTBOX_DB_VERSION = 4;
 const OUTBOX_STORE_NAME = 'operations';
@@ -267,6 +295,7 @@ async function enqueueOutbox(type, url, body, dependencyId) {
   lastError: ''
  });
  notifyOutboxQueued(type);
+ void refreshSyncSignal();
  return id;
 }
 
@@ -291,8 +320,8 @@ async function requestWithOutbox(url, body, type, dependencyId) {
    }
    await commitLocalOperation(operation, localItem); 
    if (localItem) locallySavedEntries.set(String(localItem.id), localItem);
-   if (navigator.onLine === false) notifyOutboxQueued(type);
-   else void syncOutbox();
+   if (navigator.onLine === false){notifyOutboxQueued(type);void refreshSyncSignal();}
+   else {setSyncSignal('syncing','Sincronizando…');void syncOutbox();}
    return { ok: true, queued: true, data: { ok: true, queued: true, id: body.id || body.uuid || '' } };
   } catch (storageError) {
    return { ok: false, queued: false, error: new Error('Não foi possível registrar o lançamento neste aparelho: ' + storageError.message) };
@@ -387,7 +416,8 @@ async function hydrateOutboxState() {
 }
 
 async function syncOutboxUnlocked() {
- if (navigator.onLine === false) return { ok: false, sent: 0, reason: 'offline' };
+ if (navigator.onLine === false){void refreshSyncSignal();return { ok: false, sent: 0, reason: 'offline' };}
+ setSyncSignal('syncing','Sincronizando…');
  return (async () => {
   let sent = 0;
   let failure = null;
@@ -541,6 +571,10 @@ async function syncOutboxUnlocked() {
    outboxOfflineToastPending = false;
    notifyOutboxToast('Dados sincronizados com sucesso!');
   }
+  if(isolatedConflicts.length)setSyncSignal('error','Conflito ao sincronizar');
+  else if(failedOperations.length||failure)setSyncSignal(failure?'pending':'error',failure?'Pendente':'Erro ao sincronizar');
+  else if(activeRemaining.length)setSyncSignal('pending','Pendente · '+activeRemaining.length);
+  else setSyncSignal('synced','Sincronizado');
   return {
    ok: !failure && activeRemaining.length === 0 && isolatedConflicts.length === 0 && failedOperations.length === 0,
    sent,
@@ -621,6 +655,19 @@ async function releaseOutboxSyncLock(owner) {
  });
 }
 
+/* Operação criada durante uma sincronização não espera o próximo ciclo de 30s. */
+async function syncOutboxLoop(){
+ let result;
+ for(let i=0;i<5;i++){
+  result=await syncOutboxUnlocked();
+  if(navigator.onLine===false)break;
+  const ops=await getOutboxOperations().catch(()=>[]);
+  const due=ops.some(o=>o.status!=='conflict'&&o.status!=='failed'&&(!o.nextAttemptAt||o.nextAttemptAt<=Date.now()));
+  if(!due)break;
+ }
+ return result;
+}
+
 async function syncOutbox() {
  if (outboxSyncPromise) return outboxSyncPromise;
  if (navigator.onLine === false) return { ok: false, sent: 0, reason: 'offline' };
@@ -637,7 +684,7 @@ async function syncOutbox() {
       console.error('[Outbox] Falha ao renovar o bloqueio entre abas:', error)
      );
     }, 15000);
-    return await syncOutboxUnlocked();
+    return await syncOutboxLoop();
    } finally {
     if (heartbeat) clearInterval(heartbeat);
     if (acquired) {
@@ -652,7 +699,7 @@ async function syncOutbox() {
  outboxSyncPromise = navigator.locks.request(
   'gastos-offline-outbox-sync',
   { mode: 'exclusive', ifAvailable: true },
-  lock => lock ? syncOutboxUnlocked() : ({
+  lock => lock ? syncOutboxLoop() : ({
    ok: true, sent: 0, reason: 'already_running'
   })
  ).finally(() => { outboxSyncPromise = null; });
@@ -677,6 +724,7 @@ async function initDataServiceOutbox() {
    );
   }
   if (navigator.onLine !== false) await syncOutbox();
+  await refreshSyncSignal();
  } catch (error) {
   console.error('[Outbox] Não foi possível inicializar a fila:', error);
  }
@@ -695,7 +743,7 @@ window.addEventListener('online', async () => {
   notifyOutboxToast('Não foi possível sincronizar alguns dados. Tentaremos novamente.', true);
  }
 });
-window.addEventListener('offline', updateOfflineIndicator);
+window.addEventListener('offline',()=>{updateOfflineIndicator();void refreshSyncSignal();});
 window.addEventListener('pageshow', () => {
  updateOfflineIndicator();
  if (navigator.onLine !== false) void syncOutbox();
@@ -922,6 +970,7 @@ async function queuePaymentChange(id, pago, expectedPaid, expectedRevision, pago
   if (typeof toast === 'function') toast('Não foi possível guardar a alteração de pagamento neste aparelho.', true);
   throw new Error('Não foi possível guardar o pagamento neste aparelho: ' + error.message);
  }
+ setSyncSignal(navigator.onLine===false?'pending':'syncing',navigator.onLine===false?'Pendente':'Sincronizando…');
  schedulePaymentSync();
 }
 function schedulePaymentSync() {
@@ -1004,13 +1053,14 @@ async function dataServicePost(payload) {
 async function sendRawSave(item, expectedSnapshot) {
  const url = api();
  if (!url) throw new Error('URL da planilha não configurada.');
- const isCreate = !item.id;
  if (!item.id) item.id = createEntryUuid();
  item.uuid = item.id;
  const snapshot = expectedSnapshot || (
-  !isCreate && typeof editingSnapshot !== 'undefined' &&
+  typeof editingSnapshot !== 'undefined' &&
   String(editingSnapshot?.id) === String(item.id) ? editingSnapshot : null
  );
+ // UI otimista já atribui UUID à criação; quem distingue criar/editar é o snapshot.
+ const isCreate = !snapshot;
  const expectedFingerprint = snapshot && typeof entryFingerprint === 'function'
   ? entryFingerprint(snapshot)
   : undefined;
@@ -1042,7 +1092,7 @@ async function sendRawDocumentUpload(payload) {
  return result.data;
 }
 
-async function sendRawDelete(itemOrId) {
+async function sendRawDelete(itemOrId, options = {}) {
  const url = api();
  if (!url) throw new Error('URL da planilha não configurada.');
  const suppliedItem = itemOrId && typeof itemOrId === 'object' ? itemOrId : null;
@@ -1088,16 +1138,52 @@ async function sendRawDelete(itemOrId) {
    body,
    dependencyId: hasPendingSave ? pendingSave.operationId : '',
    previousItem,
-   createdAt: Date.now(), attempts: 0, nextAttemptAt: 0, lastError: ''
+   createdAt: Date.now(), attempts: 0,
+   nextAttemptAt: options.undoWindowMs ? Date.now() + options.undoWindowMs : 0,
+   lastError: ''
   }, null, key);
  } catch (error) {
   locallyDeletedEntries.delete(key);
   throw new Error('Não foi possível registrar a exclusão neste aparelho: ' + error.message);
  }
  if (typeof window.__uiBridge?.notify === 'function') window.__uiBridge.notify('load');
- if (navigator.onLine === false) notifyOutboxQueued('delete');
- else void syncOutbox();
+ if (navigator.onLine === false){notifyOutboxQueued('delete');void refreshSyncSignal();}
+ else if(options.undoWindowMs){setSyncSignal('pending','Pendente');setTimeout(()=>{void syncOutbox();},options.undoWindowMs+50);}
+ else {setSyncSignal('syncing','Sincronizando…');void syncOutbox();}
  return { ok: true, queued: true, id: key };
+}
+
+/* Desfazer exclusão: cancela a operação ainda na fila; se já foi enviada, recria com o mesmo ID. */
+async function restoreDeletedEntries(items){
+ const list=(Array.isArray(items)?items:[items]).filter(Boolean);
+ let restored=0;
+ for(const raw of list){
+  const item={...raw}; const key=String(item.id||''); if(!key)continue;
+  ['action','uuid','expectedFingerprint','expectedDeleteFingerprint','expectedRevision','isCreate'].forEach(f=>delete item[f]);
+  const ops=await getOutboxOperations().catch(()=>[]);
+  const delOp=ops.find(o=>o.type==='delete'&&String(o.body?.id)===key);
+  locallyDeletedEntries.delete(key);
+  if(delOp){
+   await deleteOutboxOperation(delOp.operationId);
+   try{await putLocalEntry(item);}catch(_){}
+  }else{
+   const url=api();
+   if(url){
+    const body={action:'save',...item,uuid:key,isCreate:true};
+    const result=await requestWithOutbox(url,body,'save');
+    if(!result.ok)throw new Error(result.error?.message||'Não foi possível desfazer a exclusão.');
+   }else{
+    try{await putLocalEntry(item);}catch(_){}
+   }
+  }
+  locallySavedEntries.set(key,item);
+  if(Array.isArray(entries)&&!entries.some(x=>String(x.id)===key))entries.push(item);
+  restored++;
+ }
+ if(typeof window.__uiBridge?.notify==='function')window.__uiBridge.notify('load');
+ void refreshSyncSignal();
+ if(navigator.onLine!==false)void syncOutbox();
+ return restored;
 }
 
 async function fetchMonthRange(startMonth, endMonth) {

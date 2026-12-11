@@ -583,7 +583,7 @@ function message(id,t,err=false){
 
 let tt;
 let summaryToastTimer;
-function toast(t,err=false){
+function toast(t,err=false,action=null){
  const el=$('toast');
  el.replaceChildren();
  const icon=document.createElement('span');
@@ -593,10 +593,17 @@ function toast(t,err=false){
  text.className='toast-message';
  text.textContent=t;
  el.append(icon,text);
- el.className='toast show'+(err?' error':'');
+ if(action&&action.label&&typeof action.onClick==='function'){
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='toast-action';btn.textContent=action.label;
+  btn.addEventListener('click',()=>{clearTimeout(tt);el.className='toast';void action.onClick();});
+  el.appendChild(btn);
+ }
+ el.className='toast show'+(err?' error':'')+(action?' has-action':'');
  clearTimeout(tt);
- tt=setTimeout(()=>{el.className='toast'},err?7000:3600);
+ tt=setTimeout(()=>{el.className='toast'},action?.timeout||(err?7000:3600));
 }
+function toastUndo(message,onUndo,timeout=6500){toast(message,false,{label:'Desfazer',onClick:onUndo,timeout});}
 
 
 let appDialogResolver=null;
@@ -666,13 +673,18 @@ function switchView(name){
   window.scrollTo(0,0);
 }
 function setStatus(t,ok){
-  const side=$('syncTextSide'); if(side)side.textContent=t;
-  const dot=$('syncDotSide'); if(dot)dot.className='dot'+(ok?'':' off');
   const desc=$('lastSyncText'); if(desc&&ok)desc.textContent=t;
+  if(typeof setSyncSignal==='function'){
+    if(/sincronizando|salvando|carregando|atualizando/i.test(t))setSyncSignal('syncing','Sincronizando…');
+    else if(!ok&&/offline|aguardando/i.test(t))setSyncSignal('pending','Pendente');
+    else if(!ok)setSyncSignal('error','Erro ao sincronizar');
+    else if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
+    else setSyncSignal('synced','Sincronizado');
+  }
 }
 function setLastSyncLabel(text,headerText=text){
   if($('lastSyncText'))$('lastSyncText').textContent='Última sincronização: '+text;
-  if($('syncTextSide'))$('syncTextSide').textContent=headerText;
+  if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
 }
 function message(id,t,err=false){const el=$(id);if(!el)return;el.textContent=t;el.style.color=err?'var(--red)':'';}
 function showBanner(t,cfg){
@@ -749,9 +761,11 @@ function bindTxRows(container){
     e.stopPropagation();
     const item=entries.find(x=>String(x.id)===btn.dataset.pay); if(!item)return;
     const next=!item.pago;
-    item.pago=next; render();
-    try{await queuePaymentChange(item.id,next,!next,item.revision,next?new Date().toISOString():'');}
-    catch(err){toast('Não foi possível salvar o pagamento: '+err.message,true);void load();}
+    const prevPaid=item.pago, prevPagoEm=item.pagoEm, prevRevision=item.revision;
+    item.pago=next; item.pagoEm=next?new Date().toISOString():''; render();
+    if(typeof setSyncSignal==='function')setSyncSignal('syncing','Sincronizando…');
+    try{await queuePaymentChange(item.id,next,prevPaid,prevRevision,item.pagoEm);}
+    catch(err){item.pago=prevPaid;item.pagoEm=prevPagoEm;render();toast('Não foi possível salvar o pagamento: '+err.message,true);if(typeof refreshSyncSignal==='function')void refreshSyncSignal();}
   }));
   container.querySelectorAll('[data-edit]').forEach(row=>{
     const open=()=>{const item=entries.find(x=>String(x.id)===row.dataset.edit);if(item)openSheet(item);};
@@ -1066,7 +1080,7 @@ window.initProfileUIBindings=function(){
   document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.nav)));
   document.querySelectorAll('[data-month-shift]').forEach(b=>b.addEventListener('click',()=>shiftMonth(Number(b.dataset.monthShift))));
   document.querySelectorAll('.eye-toggle').forEach(b=>b.addEventListener('click',()=>setPrivacyMode(!privacyMode)));
-  const sync=()=>{toast('Sincronizando…');void load();};
+  const sync=async()=>{if(typeof setSyncSignal==='function')setSyncSignal('syncing','Sincronizando…');try{if(typeof syncOutbox==='function')await syncOutbox();}catch(_){}void load();};
   $('syncBtnTop')?.addEventListener('click',sync);
   $('syncRow')?.addEventListener('click',sync);
   $('pendingDismiss')?.addEventListener('click',()=>$('pendingBanner')?.classList.remove('show'));
@@ -1205,8 +1219,11 @@ window.initProfileUIBindings=function(){
   $('fPaidEdit')?.addEventListener('change',async()=>{
     const item=entries.find(x=>String(x.id)===String(editingId)); if(!item)return;
     const next=$('fPaidEdit').checked;
-    try{await queuePaymentChange(item.id,next,item.pago,item.revision,next?new Date().toISOString():'');item.pago=next;render();}
-    catch(err){toast('Não foi possível salvar o pagamento: '+err.message,true);}
+    const prevPaid=item.pago, prevPagoEm=item.pagoEm, prevRevision=item.revision;
+    item.pago=next; item.pagoEm=next?new Date().toISOString():''; render();
+    if(typeof setSyncSignal==='function')setSyncSignal('syncing','Sincronizando…');
+    try{await queuePaymentChange(item.id,next,prevPaid,prevRevision,item.pagoEm);}
+    catch(err){item.pago=prevPaid;item.pagoEm=prevPagoEm;$('fPaidEdit').checked=prevPaid;render();toast('Não foi possível salvar o pagamento: '+err.message,true);}
   });
   $('closeSheet')?.addEventListener('click',closeSheet);
   window.initEntryFormBindings?.();
