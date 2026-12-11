@@ -1,6 +1,6 @@
 @layer legacy {
 /* Estilos exclusivos da tela Visão geral no perfil mobile. */
-@media (max-width:979px){
+
 
 .summary
 {padding:22px}
@@ -1960,7 +1960,7 @@ body.privacy-mode .category-breakdown
 #overview .overview-essentials
 {margin-top:16px}
 
-}
+
 
 
 
