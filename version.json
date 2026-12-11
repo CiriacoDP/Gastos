@@ -1,8 +1,9 @@
 {
-  "version": "2.26.8",
+  "version": "2.26.9",
   "ready": true,
   "releasedAt": "2026-12-11",
   "notes": [
+    "Novo ajuste Tamanho em Ajustes (Pequeno, Normal, Grande, Maior): fonte, botões, cards e espaçamentos do app inteiro escalam juntos, igual no celular, e a escolha fica salva no aparelho.",
     "Categorias em Ajustes ficam ocultas: só a linha Editar categorias; ao tocar abre a lista compacta, uma linha por categoria.",
     "Corrige o ícone gigante do botão Flash na tela de escanear código: agora fica pequeno e proporcional.",
     "Corrige o formulário que deslizava para os lados no celular: agora nada rola na horizontal, só na vertical.",

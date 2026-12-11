@@ -55,6 +55,7 @@ function applyScreenSettings() {
   const r = document.documentElement;
   r.dataset.font = appSettings.screenFont || 'normal';
   r.dataset.density = appSettings.screenDensity || 'normal';
+  document.querySelectorAll('[data-size-set]').forEach(b=>b.classList.toggle('on',b.dataset.sizeSet===(appSettings.screenFont||'normal')));
   if (appSettings.screenBold) r.dataset.bold='on'; else delete r.dataset.bold;
   if (appSettings.screenContrast) r.dataset.contrast='high'; else delete r.dataset.contrast;
   if (appSettings.screenReduceMotion) r.dataset.motion='reduce'; else delete r.dataset.motion;
@@ -142,22 +143,17 @@ function initAppSettings() {
   applyAppearance();
   applyScreenSettings();
 
-  if ($('screenFontSetting')) $('screenFontSetting').value = appSettings.screenFont || 'normal';
-  if ($('screenDensitySetting')) $('screenDensitySetting').value = appSettings.screenDensity || 'normal';
   if ($('screenBoldSetting')) $('screenBoldSetting').checked = !!appSettings.screenBold;
   if ($('screenContrastSetting')) $('screenContrastSetting').checked = !!appSettings.screenContrast;
   if ($('screenMotionSetting')) $('screenMotionSetting').checked = !!appSettings.screenReduceMotion;
 
-  $('screenFontSetting')?.addEventListener('change', () => {
-    appSettings.screenFont = $('screenFontSetting').value;
+  /* Tamanho do app: aplica na hora, sem sair de Ajustes, e salva no aparelho. */
+  document.querySelectorAll('[data-size-set]').forEach(b=>b.addEventListener('click', () => {
+    appSettings.screenFont = b.dataset.sizeSet;
+    appSettings.screenDensity = 'normal';
     applyScreenSettings();
     saveAppSettings();
-  });
-  $('screenDensitySetting')?.addEventListener('change', () => {
-    appSettings.screenDensity = $('screenDensitySetting').value;
-    applyScreenSettings();
-    saveAppSettings();
-  });
+  }));
   $('screenBoldSetting')?.addEventListener('change', () => {
     appSettings.screenBold = $('screenBoldSetting').checked;
     applyScreenSettings();
@@ -833,7 +829,7 @@ function render(){
     const keys=[-5,-4,-3,-2,-1,0].map(o=>monthOffset(month,o));
     const data=keys.map(k=>{const rows=k===month?monthEntries:(analyticsHistory.get(k)||[]);const t=calculateMonthlyTotals(rows);return{k,income:t.incomeTotal,expense:t.expenseTotal};});
     const maxE=Math.max(...data.flatMap(d=>[d.income,d.expense]),1);
-    $('evolChart').innerHTML=data.map(d=>'<div class="evol-col"><div class="evol-bars"><i class="ei" style="height:'+Math.max(2,Math.round(d.income/maxE*84))+'px"></i><i class="eo" style="height:'+Math.max(2,Math.round(d.expense/maxE*84))+'px"></i></div><span class="evol-lab">'+safe(monthShort(d.k))+'</span></div>').join('');
+    $('evolChart').innerHTML=data.map(d=>'<div class="evol-col"><div class="evol-bars"><i class="ei" style="height:'+Math.max(3,Math.round(d.income/maxE*100))+'%"></i><i class="eo" style="height:'+Math.max(3,Math.round(d.expense/maxE*100))+'%"></i></div><span class="evol-lab">'+safe(monthShort(d.k))+'</span></div>').join('');
   }
   renderFullList(monthEntries);
   renderIncome(monthEntries,totals);
