@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='2.24.47';
+const APP_VERSION='2.24.48';
 const CACHE_PREFIX='gastos-app-shell-';
 const CACHE_NAME=CACHE_PREFIX+APP_VERSION;
 let activeCacheName=CACHE_NAME;
@@ -78,11 +78,10 @@ self.addEventListener('fetch',event=>{
  if(!['document','script','style','image','font','manifest',''].includes(request.destination))return;
  const cacheName=activeCacheName;
  const refresh=fetchAndStore(request,cacheName).catch(()=>null);
- event.waitUntil(refresh);
  event.respondWith((async()=>{
-  const cache=await caches.open(cacheName),cached=await cache.match(keyFor(request));
-  if(cached)return cached;
   const response=await refresh;
-  return response||new Response('Conteúdo indisponível offline.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+  if(response)return response;
+  const cache=await caches.open(cacheName),cached=await cache.match(keyFor(request));
+  return cached||new Response('Conteúdo indisponível online e sem cópia local.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
  })());
 });
