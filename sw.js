@@ -5,7 +5,7 @@ const CACHE_NAME=CACHE_PREFIX+APP_VERSION;
 let activeCacheName=CACHE_NAME;
 const APP_SHELL=[
 './','./index.html','./app.js','./core.js','./data-service.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png',
-'./mobile/appearance-mobile.css','./mobile/mobile-navigation.css','./mobile/manual-light-theme.css','./mobile/overview-mobile.html','./mobile/overview-mobile.css','./mobile/mobile-ui.js','./mobile/payment-scanner.js',
+'./mobile/appearance-mobile.css','./mobile/mobile-navigation.css','./mobile/app-layout.css','./mobile/manual-light-theme.css','./mobile/overview-mobile.html','./mobile/overview-mobile.css','./mobile/mobile-ui.js','./mobile/payment-scanner.js',
 './mobile/screens/overview/inicio-mobile.html','./mobile/screens/overview/inicio-mobile.css','./mobile/screens/income/entradas-mobile.html','./mobile/screens/income/entradas-mobile.css','./mobile/screens/expenses/despesas-mobile.html','./mobile/screens/expenses/despesas-mobile.css',
 './mobile/screens/settings/configuracoes-mobile.html','./mobile/screens/settings/personalizacao-mobile.html','./mobile/screens/settings/personalizacao-mobile.css','./mobile/screens/settings/relatorio-semanal-mobile.html','./mobile/screens/settings/relatorio-semanal-mobile.css',
 './mobile/screens/updates/atualizacoes-mobile.html','./mobile/screens/updates/atualizacoes-mobile.css','./mobile/screens/updates/atualizacoes-mobile.js','./mobile/screens/test/teste-mobile.html','./mobile/screens/test/teste-mobile.css','./mobile/screens/test/teste-mobile.js','./mobile/forms/lancamento-mobile.js',
