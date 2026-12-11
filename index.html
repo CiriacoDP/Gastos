@@ -20,7 +20,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
 @media(prefers-reduced-motion:reduce){#appStartup .startup-spinner{animation:none}}
 </style>
 
-<meta name="app-version" content="2.24.52">
+<meta name="app-version" content="2.25.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -43,7 +43,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
 
 <script>
 (function(){
- const mobile=true;
+ const mobile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches;
  const handoff=new URLSearchParams(location.search).has('_app_update');
  if(mobile&&handoff){
   document.documentElement.dataset.appUpdateHandoff='true';
@@ -78,7 +78,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
  }
 
  const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
- const profile='mobile';
+ const profile=window.matchMedia('(max-width:979px), (hover:none) and (pointer:coarse)').matches?'mobile':'desktop';
  window.__appProfile=profile;
  window.__overviewProfile=profile;
  const styleVersion=encodeURIComponent(indexVersion);
@@ -372,6 +372,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
 
   // Mantém o tema claro manual após todas as folhas do perfil, para que seus tokens e ajustes prevaleçam na cascata.
   if(manualLightTheme)document.head.appendChild(manualLightTheme);
+  await loadStyle('./redesign.css?v='+styleVersion,'Não foi possível carregar o novo layout.');
 
   loadStage='carregamento do núcleo e serviço de dados';
   for(const [src,errorMsg] of [
@@ -400,6 +401,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
   if(profile==='desktop')await loadScript('./desktop/navigation/navegacao-desktop.js?v='+profileAssetVersion,'Não foi possível iniciar o menu lateral desktop.');
   if(profile==='mobile')await loadScript('./mobile/payment-scanner.js?v='+profileAssetVersion,'Não foi possível carregar o scanner de pagamentos mobile.');
 
+  await loadScript('./redesign.js?v='+styleVersion,'Não foi possível carregar voz e categorias do novo layout.');
   loadStage='inicialização do aplicativo';
   const app=document.createElement('script');
   app.src='./app.js?v='+styleVersion;
