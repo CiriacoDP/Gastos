@@ -138,7 +138,7 @@ button {
 /* Bloqueia zoom por gestos apenas no perfil mobile. */
 @media (max-width:979px) {
   html, body {
-    touch-action: pan-x pan-y;
+    touch-action: pan-x pan-y pinch-zoom;
   }
 }
 
