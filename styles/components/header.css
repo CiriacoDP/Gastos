@@ -1,0 +1,7 @@
+/* Cabeçalho compartilhado da nova interface. */
+.app-header{position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--app-space-4);min-height:64px;padding:12px 20px;background:var(--app-surface);border:1px solid var(--app-border);border-radius:var(--app-radius-lg);box-shadow:var(--app-shadow-sm)}
+.app-header__brand{display:flex;align-items:center;gap:12px;min-width:0}
+.app-header__logo{width:40px;height:40px;flex:0 0 40px;border-radius:12px;object-fit:cover}
+.app-header__title{margin:0;font-size:16px;font-weight:700;line-height:1.25}
+.app-header__meta{margin:3px 0 0;color:var(--app-muted);font-size:12px}
+.app-header__actions{display:flex;align-items:center;gap:8px}
