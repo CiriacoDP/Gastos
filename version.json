@@ -1,10 +1,11 @@
 {
-  "version": "2.24.45",
+  "version": "2.24.46",
   "desktop": "2.16.45",
-  "mobile": "2.19.78",
+  "mobile": "2.19.79",
   "ready": true,
   "releasedAt": "2026-12-10",
   "notes": [
+    "Organiza o CSS em camadas, centraliza tokens de layout, aplica Grid e Flexbox mobile-first e semantiza os contêineres principais.",
     "Adapta a interface Mobile para desktop com navegação lateral, melhor aproveitamento de largura e componentes responsivos, mantendo a mesma estrutura e os mesmos recursos.",
     "Fixa o carregamento da interface Mobile em qualquer largura de tela, removendo a seleção automática de perfil por breakpoint.",
     "Melhora o feedback visual da verificação manual de atualizações no Desktop.",
