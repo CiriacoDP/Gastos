@@ -367,7 +367,7 @@ body
 }
 
 .shell
-{width:min(calc(100% - 48px),1220px)}
+{width:min(calc(100% - 320px),1500px);margin:24px 40px 32px 280px}
 
 .bar
 {min-height:48px}
@@ -2725,7 +2725,7 @@ header .brand .status>.status-pill i
 }
 
 .settings-home
-{display:grid;gap:16px;max-width:850px}
+{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px;max-width:1180px}
 
 .settings-group
 {overflow:hidden;background:var(--card);border:1px solid var(--sep);border-radius:18px;box-shadow:var(--shadow)}
@@ -2987,7 +2987,7 @@ header .brand .status>.status-pill i
 {
  grid-column:auto!important;
  width:100%!important;
- max-width:850px!important;
+ max-width:1180px!important;
  min-width:0!important;
  height:auto!important;
  margin:0 0 13px!important;
@@ -2997,7 +2997,7 @@ header .brand .status>.status-pill i
 
 
 #connection .settings-subpage
-{display:block!important;width:100%!important;max-width:850px!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important}
+{display:block!important;width:100%!important;max-width:1180px!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important}
 
 #connection .settings-subpage[hidden]
 {display:none!important}
@@ -3006,7 +3006,7 @@ header .brand .status>.status-pill i
 {display:block!important;width:100%!important;margin:0 0 14px!important}
 
 #connection .settings-subpage>.settings-card
-{display:block!important;width:100%!important;max-width:850px!important;min-width:0!important;height:auto!important;margin:0!important;box-sizing:border-box!important}
+{display:block!important;width:100%!important;max-width:1180px!important;min-width:0!important;height:auto!important;margin:0!important;box-sizing:border-box!important}
 
 
 
@@ -3021,13 +3021,13 @@ header .brand .status>.status-pill i
 }
 
 .settings-connection-screen
-{max-width:850px}
+{max-width:1180px}
 
 .settings-connection-screen .settings-detail-header
 {margin-bottom:14px}
 
 .settings-connection-screen .settings-card
-{width:100%;max-width:850px;margin:0;padding:22px}
+{width:100%;max-width:1180px;margin:0;padding:24px}
 
 .settings-connection-screen .settings-card .last-sync-line
 {margin-top:12px}
@@ -3334,7 +3334,7 @@ body.settings-detail-open
 }
 
 /* Correção definitiva do espaço lateral desktop em telas móveis/touch. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
  html,
 body
@@ -3350,7 +3350,7 @@ body
 }
 
 /* Em aparelhos com tela física de celular,nunca reservar a coluna da sidebar desktop. */
-@media(max-device-width:767px){
+@media(max-width:767px){
 
  html,
 body
@@ -3366,7 +3366,7 @@ main.shell
 }
 
 /* Em telas móveis,neutraliza qualquer recuo desktop declarado por breakpoints largos. */
-@media(max-width:979px),(max-device-width:767px),(hover:none) and (pointer:coarse){
+@media(max-width:979px),(max-device-width:767px){
 
  html,
 body
@@ -3461,7 +3461,7 @@ html.screen-reduce-motion *::after
 
 
 /* Ajustes visuais do fragmento mobile carregado isoladamente. */
-@media(max-width:979px), (hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
 
 }
@@ -3684,14 +3684,14 @@ html.screen-reduce-motion *::after
 
 
 /* Análise financeira — componentes completos no perfil mobile. */
-@media(max-width:979px), (hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
 
 }
 
 
 /* Card de resumo mensal de despesas — somente Mobile. */
-@media(max-width:979px), (hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
 
 }
@@ -3699,7 +3699,7 @@ html.screen-reduce-motion *::after
 
 
 /* Ajuste mobile: card de despesas segue a mesma composição do card de entradas. */
-@media(max-width:979px), (hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
 
 }
@@ -3717,7 +3717,7 @@ html.screen-reduce-motion *::after
 
 
 /* Card de despesas: composição alinhada ao resumo de Entradas e paleta de dívidas. */
-@media(max-width:979px), (hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
 
 }
@@ -3735,7 +3735,7 @@ html.screen-reduce-motion *::after
 
 
 /* Correção definitiva: #transactions é irmão de .overview-mobile, não descendente. */
-@media(max-width:979px), (hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
 
 }
@@ -3748,7 +3748,7 @@ html.screen-reduce-motion *::after
 
 
 /* Remove a iluminação que parte do topo da tela no mobile. */
-@media(max-width:979px), (hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
  body
 {background:var(--bg)!important;}
@@ -3840,7 +3840,7 @@ html.screen-reduce-motion *::after
 
 
 /* Cabeçalho fixo e proteção da área segura superior no mobile. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
  :root
 {padding-top:env(safe-area-inset-top,0px)}
@@ -4417,7 +4417,7 @@ html.screen-reduce-motion *::after
 
 
 /* Cada tela mantém seu próprio cabeçalho; o container compartilhado não participa do perfil mobile. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
  #appHeader
 {display:none!important;min-height:0!important;height:0!important}
@@ -4448,7 +4448,7 @@ html.screen-reduce-motion *::after
 
  
 /* Visão geral mobile — cards alinhados, legíveis e consistentes. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
 
 }
@@ -4460,7 +4460,7 @@ html.screen-reduce-motion *::after
 
 
 /* Correção mobile 2.19.9: remove posicionamentos absolutos conflitantes da Visão geral. */
-@media (max-width:979px), (hover:none) and (pointer:coarse){
+@media (max-width:979px){
 
  #appHeader>.app-header-view-heading
 {
@@ -4504,7 +4504,7 @@ html.screen-reduce-motion *::after
 
 
 /* Respiro inferior e reserva real de espaço para os valores próximos ao botão flutuante — mobile. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
  body
 {padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
