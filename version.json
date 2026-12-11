@@ -1,8 +1,9 @@
 {
-  "version": "2.26.5",
+  "version": "2.26.6",
   "ready": true,
   "releasedAt": "2026-12-11",
   "notes": [
+    "Corrige o formulário que deslizava para os lados no celular: agora nada rola na horizontal, só na vertical.",
     "Cabeçalho limpo: sincronizado é só um ✓ discreto no canto (texto só sincronizando, pendente ou erro) e Disponível hoje virou linha dentro do Saldo previsto, sem card órfão na Visão geral.",
     "UI otimista: salvar, excluir (com Desfazer) e marcar pago aparecem na hora e sincronizam em segundo plano, com sinal de sincronização no cabeçalho.",
     "Aviso discreto de nova versão dentro do app, sem sair da tela: Atualizar ou Depois.",

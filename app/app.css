@@ -421,3 +421,31 @@ body.sheet-open{overflow:hidden}
 .toast.has-action{pointer-events:auto}
 .toast-action{flex:none;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer}
 .toast-action:active{background:rgba(255,255,255,.28)}
+
+/* Sem rolagem lateral no celular: só vertical.
+   Causa: a folha (.sheet) tinha overflow:auto e a grade do formulário
+   sem minmax(0,1fr); campo com largura mínima intrínseca grande
+   (ex.: mês no iOS) esticava a grade além da tela e a folha deslizava
+   para os lados. Correção na raiz: grades e campos podem encolher
+   (min-width:0), folha e página cortam o eixo X e o toque só rola
+   na vertical (zoom continua bloqueado). */
+html,body{overflow-x:clip;max-width:100%}
+body{touch-action:pan-y}
+.app,.main{min-width:0;max-width:100%}
+.overlay{overflow:hidden}
+.overlay .sheet{overflow-x:hidden;overflow-y:auto;touch-action:pan-y;max-width:100%}
+.form-grid{grid-template-columns:minmax(0,1fr)}
+.form-grid>*,.form-grid .two>*,.field{min-width:0}
+@media (min-width:560px){.form-grid .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.field input,.field select,.field textarea{min-width:0;max-width:100%}
+.seg button,.seg-3 button{min-width:0}
+.sheet-actions{grid-template-columns:auto minmax(0,1fr)}
+.btn-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (min-width:700px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.adv-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.shortcuts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cat-row{grid-template-columns:110px minmax(0,1fr) auto}
+.evol{grid-template-columns:repeat(6,minmax(0,1fr))}
+.bottomnav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cat-rename-input{min-width:0}
+img,video{max-width:100%}
