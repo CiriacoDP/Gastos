@@ -81,7 +81,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
  }
 
  const indexVersion=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
- const profile='mobile';
+ const profile=window.matchMedia('(min-width: 980px)').matches?'desktop':'mobile';
  window.__appProfile=profile;
  window.__overviewProfile=profile;
  const styleVersion=encodeURIComponent(indexVersion);
