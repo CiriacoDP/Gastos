@@ -1,5 +1,4 @@
 @layer legacy {
-@layer legacy {
 #settingsWeeklyReport .weekly-report-card .preference-field{margin-top:15px}
 
 #settingsWeeklyReport .weekly-report-card .preference-field>label{display:block;margin:0 0 7px;color:var(--mut);font-size:calc(12px * var(--screen-font-scale, 1));font-weight:650;letter-spacing:.1px}
@@ -75,7 +74,5 @@
 #settingsWeeklyReport .weekly-report-card .weekly-report-history-title{margin-top:18px!important}
 
 #settingsWeeklyReport .weekly-report-card:last-child{padding-bottom:24px!important}
-
-}
 
 }
