@@ -168,6 +168,9 @@
  #mobileNavigation .app-nav .quick-add-button::after{
   content:"Adicionar lançamento";font-size:13px;font-weight:750;letter-spacing:.1px;
  }
+ #mobileNavigation .app-nav .quick-add-button:disabled{
+  opacity:.38;filter:grayscale(.35);cursor:not-allowed;box-shadow:none;
+ }
  #mobileNavigation .app-nav .quick-add-button svg{width:20px;height:20px}
  #mobileNavigation .app-nav .quick-add-menu{
   position:absolute;right:0;bottom:calc(100% + 12px);z-index:5;
