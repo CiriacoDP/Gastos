@@ -1,0 +1,6 @@
+/* Campos padronizados para os novos formulários. */
+.app-field{display:grid;gap:7px;min-width:0}
+.app-field__label{color:var(--app-muted);font-size:12px;font-weight:650}
+.app-field__control{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--app-border-strong);border-radius:12px;background:var(--app-surface);color:var(--app-text);font:500 14px/1.4 var(--app-font-family);transition:border-color var(--app-motion-fast),box-shadow var(--app-motion-fast)}
+.app-field__control:focus{border-color:var(--app-accent);outline:0;box-shadow:var(--app-focus-ring)}
+.app-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
