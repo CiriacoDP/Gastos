@@ -1,10 +1,11 @@
 {
-  "version": "2.24.52",
+  "version": "2.25.0",
   "desktop": "2.16.45",
   "mobile": "2.19.85",
   "ready": true,
   "releasedAt": "2026-12-11",
   "notes": [
+    "Redesign azul petróleo elegante, sem fluflu: layout responsivo único (navegação inferior no celular, menu lateral em telas largas), cabeçalho fixo no celular, ocultar só no olhinho do cabeçalho mantendo a chave Ocultar valores ao abrir em Ajustes, botão de voz no formulário e gestão de categorias em Ajustes. Backend continua sendo a URL externa do Google Apps Script; zoom mobile continua bloqueado.",
     "Restaura a interface e os arquivos ao estado anterior às etapas de transferência e reorganização, preservando as alterações anteriores. Versão incrementada para atualizar os dispositivos.",
     "Fixa o carregamento da interface Mobile em qualquer largura de tela, removendo a seleção automática de perfil por breakpoint.",
     "Melhora o feedback visual da verificação manual de atualizações no Desktop.",
