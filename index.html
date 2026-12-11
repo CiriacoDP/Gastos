@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f2f2f7" id="appThemeColor">
 <style>
 html,body{margin:0;min-height:100%;background:#f2f2f7;color:#17191d}
@@ -20,7 +20,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
 @media(prefers-reduced-motion:reduce){#appStartup .startup-spinner{animation:none}}
 </style>
 
-<meta name="app-version" content="2.24.51">
+<meta name="app-version" content="2.24.52">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -124,7 +124,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
   const profileStyles=profile==='mobile'
    ? [
       loadStyle('./mobile/appearance-mobile.css?v='+profileAssetVersion,'Não foi possível carregar os estilos do perfil mobile.'),
-      loadStyle('./mobile/mobile-navigation.css?v='+profileAssetVersion,'Não foi possível carregar a navegação mobile.'),
+      loadStyle('./mobile/mobile-navigation.css?v='+profileAssetVersion,'Não foi possível carregar a navegação mobile.')
      ]
    : [
       loadStyle('./desktop/appearance-desktop.css?v='+profileAssetVersion,'Não foi possível carregar os estilos desktop.'),
@@ -370,10 +370,6 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
    document.head.appendChild(testFont);
   }
 
-  if(profile==='mobile'){
-   await loadStyle('./mobile/app-layout.css?v='+verParam,'Não foi possível carregar a arquitetura responsiva do aplicativo.');
-  }
-
   // Mantém o tema claro manual após todas as folhas do perfil, para que seus tokens e ajustes prevaleçam na cascata.
   if(manualLightTheme)document.head.appendChild(manualLightTheme);
 
@@ -412,34 +408,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
   document.body.appendChild(app);
  }catch(error){
   console.error('[Gastos] Falha durante '+loadStage,error);
-  const detail='Falha em '+loadStage+': '+(error?.message||String(error));
-  setTargetsMessage(detail);
-  const startup=document.getElementById('appStartup');
-  if(startup){
-   startup.setAttribute('role','alert');
-   const label=startup.querySelector('span');
-   if(label)label.textContent='Não foi possível carregar o aplicativo.';
-   const spinner=startup.querySelector('.startup-spinner');
-   if(spinner)spinner.remove();
-   let errorText=startup.querySelector('[data-startup-error]');
-   if(!errorText){
-    errorText=document.createElement('span');
-    errorText.dataset.startupError='true';
-    errorText.style.cssText='max-width: min(520px, calc(100vw - 48px)); text-align:center; font-size:12px; font-weight:400; opacity:.8; overflow-wrap:anywhere;';
-    startup.appendChild(errorText);
-   }
-   errorText.textContent=detail;
-   let retry=startup.querySelector('[data-startup-retry]');
-   if(!retry){
-    retry=document.createElement('button');
-    retry.type='button';
-    retry.dataset.startupRetry='true';
-    retry.textContent='Tentar novamente';
-    retry.style.cssText='margin-top:8px;padding:10px 18px;border:0;border-radius:999px;background:#2688ff;color:#fff;font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
-    retry.addEventListener('click',()=>window.location.reload());
-    startup.appendChild(retry);
-   }
-  }
+  setTargetsMessage('Falha em '+loadStage+': '+(error?.message||String(error)));
  }
 })();
 </script>
