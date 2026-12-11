@@ -1,10 +1,11 @@
 {
-  "version": "2.24.43",
+  "version": "2.24.44",
   "desktop": "2.16.45",
-  "mobile": "2.19.76",
+  "mobile": "2.19.77",
   "ready": true,
-  "releasedAt": "2026-12-09",
+  "releasedAt": "2026-12-10",
   "notes": [
+    "Fixa o carregamento da interface Mobile em qualquer largura de tela, removendo a seleção automática de perfil por breakpoint.",
     "Melhora o feedback visual da verificação manual de atualizações no Desktop.",
     "Corrige o retorno visual da verificação de atualizações quando não há uma versão nova.",
     "Remove versão fixa obsoleta da tela Atualizações Desktop; a versão exibida agora vem do perfil carregado.",
