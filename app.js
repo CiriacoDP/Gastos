@@ -4,54 +4,131 @@ let appServiceWorkerPromise=null;
 let appServiceWorkerRegistration=null;
 let appServiceWorkerLastCheck=0;
 let appServiceWorkerRefreshTimer=null;
+let appUpdateFlight=null;
+let appUpdateGeneration=0;
 
 function initAppServiceWorker(){
  if(appServiceWorkerPromise)return appServiceWorkerPromise;
  appServiceWorkerPromise=(async()=>{
   if(!('serviceWorker' in navigator))return null;
   try{
-   const version=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
    appServiceWorkerRegistration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
    return appServiceWorkerRegistration;
   }catch(error){console.error('[App Shell] Falha ao registrar Service Worker:',error);return null;}
  })();
  return appServiceWorkerPromise;
 }
-async function applyAppUpdateThroughServiceWorker(release){
- const version=String(release?.version||document.querySelector('meta[name="app-version"]')?.content||'');
+function readAppUpdateFailures(version){
+ try{
+  const saved=JSON.parse(localStorage.getItem('md-update-failures')||'null');
+  if(saved&&saved.version===version)return Math.max(0,Number(saved.count)||0);
+ }catch(error){}
+ return 0;
+}
+function writeAppUpdateFailures(version,count){
+ // Auxiliar não bloqueante: se persistir falhar, retry continua livre.
+ try{
+  if(count>0)localStorage.setItem('md-update-failures',JSON.stringify({version,count}));
+  else localStorage.removeItem('md-update-failures');
+ }catch(error){}
+}
+function sendServiceWorkerMessage(worker,message,timeoutMs){
+ return new Promise((resolve,reject)=>{
+  if(!worker||typeof MessageChannel==='undefined'){reject(new Error('Service Worker indisponível.'));return;}
+  let finished=false;
+  const channel=new MessageChannel();
+  const finish=(fn,value)=>{
+   if(finished)return;
+   finished=true;
+   clearTimeout(timer);
+   try{channel.port1.close();channel.port2.close()}catch(error){}
+   fn(value);
+  };
+  const timer=setTimeout(()=>finish(reject,new Error('Service Worker não respondeu a tempo.')),timeoutMs);
+  channel.port1.onmessage=event=>finish(resolve,event.data||{});
+  try{worker.postMessage(message,[channel.port2]);}
+  catch(error){finish(reject,error);}
+ });
+}
+async function runAppUpdateAttempt(version,generation,deadline){
  let registration=appServiceWorkerRegistration||await initAppServiceWorker();
  if(!registration)throw new Error('Service Worker indisponível.');
- // Busca o script novo com a versão alvo na URL: sem isso, cache (CDN/navegador)
- // pode devolver o sw.js antigo e a nova versão nunca ativa.
  try{
   registration=await navigator.serviceWorker.register('./sw.js?v='+encodeURIComponent(version),{scope:'./',updateViaCache:'none'});
   appServiceWorkerRegistration=registration;
  }catch(error){try{await registration.update()}catch(_){}}
- if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
- const deadline=Date.now()+15000;
+ let worker=null;
  while(Date.now()<deadline){
+  if(generation!==appUpdateGeneration)throw new Error('Tentativa de atualização expirada.');
   if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
-  const worker=navigator.serviceWorker.controller||registration.active;
-  if(await askServiceWorkerVersion(worker)===version)break;
+  worker=navigator.serviceWorker.controller||registration.active;
+  if(worker&&await askServiceWorkerVersion(worker)===version)break;
+  worker=null;
   await new Promise(resolve=>setTimeout(resolve,250));
  }
- // Limpa caches antigos: o reload seguinte busca a versão nova na rede,
- // mesmo se a ativação demorar. Nunca deixa o card travado.
- try{
-  const keys=await caches.keys();
-  await Promise.all(keys.filter(key=>key.startsWith('gastos-app-shell-')&&!key.endsWith(version)).map(key=>caches.delete(key)));
- }catch(error){}
- const worker=navigator.serviceWorker.controller||registration.active;
- if(worker&&await askServiceWorkerVersion(worker)===version){
-  await new Promise(resolve=>{
-   const channel=new MessageChannel();
-   const timer=setTimeout(()=>{try{channel.port1.close()}catch(_){}resolve();},20000);
-   channel.port1.onmessage=()=>{clearTimeout(timer);try{channel.port1.close()}catch(_){}resolve();};
-   try{worker.postMessage({type:'APPLY_APP_UPDATE',version},[channel.port2]);}
-   catch(error){clearTimeout(timer);resolve();}
-  });
+ if(!worker)throw new Error('A nova versão não confirmou que está ativa.');
+ const remaining=Math.max(1,deadline-Date.now());
+ const applied=await sendServiceWorkerMessage(worker,{type:'APPLY_APP_UPDATE',version,generation},remaining+5000);
+ if(generation!==appUpdateGeneration)throw new Error('Tentativa de atualização expirada.');
+ if(!applied||applied.ok!==true||applied.version!==version){
+  throw new Error(applied?.error||'A atualização não foi concluída.');
  }
+ // Só anuncia sucesso com a versão esperada respondendo de novo.
+ if(await askServiceWorkerVersion(worker)!==version){
+  throw new Error('A nova versão não confirmou que está ativa.');
+ }
+ if(generation!==appUpdateGeneration)throw new Error('Tentativa de atualização expirada.');
+ // Confirmado: agora o SW pode apagar o cache antigo.
+ const confirmed=await sendServiceWorkerMessage(worker,{type:'CONFIRM_APP_UPDATE',version},Math.max(1,deadline-Date.now())+5000);
+ if(!confirmed||confirmed.ok!==true)throw new Error(confirmed?.error||'Não foi possível concluir a atualização.');
  return true;
+}
+async function applyAppUpdateOnce(version,advanced){
+ const generation=++appUpdateGeneration;
+ const deadline=Date.now()+15000;
+ let timer=null;
+ try{
+  const timeout=new Promise((_,reject)=>{
+   timer=setTimeout(()=>{
+    // Invalida a tentativa: conclusão tardia não anuncia sucesso.
+    if(generation===appUpdateGeneration)appUpdateGeneration++;
+    const worker=navigator.serviceWorker?.controller||appServiceWorkerRegistration?.active;
+    try{worker?.postMessage({type:'CANCEL_APP_UPDATE',generation});}catch(error){}
+    reject(new Error('A atualização demorou demais e foi cancelada. Nada foi apagado.'));
+   },15000);
+  });
+  await Promise.race([runAppUpdateAttempt(version,generation,deadline),timeout]);
+  writeAppUpdateFailures(version,0);
+  return true;
+ }catch(error){
+  const failures=readAppUpdateFailures(version)+1;
+  writeAppUpdateFailures(version,failures);
+  // Recuperação nível 2: recarregar sem apagar nada.
+  if(!advanced&&failures===2&&typeof window.confirm==='function'&&
+     window.confirm('A atualização não concluiu. Quer recarregar o app sem apagar nada e tentar de novo?')){
+   try{sessionStorage.setItem('md-update-tried',version);}catch(_){}
+   window.location.reload();
+   throw new Error('Recarregando sem apagar nada…');
+  }
+  // Recuperação avançada: só após 3 falhas, com internet e confirmação.
+  // Mesmo nela, o shell novo inteiro valida antes de substituir o antigo.
+  if(!advanced&&failures>=3&&navigator.onLine!==false&&typeof window.confirm==='function'&&
+     window.confirm('A atualização falhou '+failures+' vezes. Quer tentar a recuperação avançada? Ela baixa e valida a nova versão inteira antes de substituir a atual, sem tocar nos seus dados.')){
+   return applyAppUpdateOnce(version,true);
+  }
+  // Marca como tentada para a tela não apagar caches nem recarregar
+  // por conta própria: erro recuperável, botão liberado, retry livre.
+  try{sessionStorage.setItem('md-update-tried',version);}catch(_){}
+  throw error instanceof Error?error:new Error('Não foi possível atualizar.');
+ }finally{
+  if(timer)clearTimeout(timer);
+ }
+}
+function applyAppUpdateThroughServiceWorker(release){
+ const version=String(release?.version||document.querySelector('meta[name="app-version"]')?.content||'');
+ if(appUpdateFlight)return appUpdateFlight;
+ appUpdateFlight=applyAppUpdateOnce(version,false).finally(()=>{appUpdateFlight=null;});
+ return appUpdateFlight;
 }
 window.applyAppUpdateThroughServiceWorker=applyAppUpdateThroughServiceWorker;
 
@@ -77,7 +154,6 @@ function askServiceWorkerVersion(worker){
 
 async function waitForAppServiceWorker(registration,maxWait=20000){
  if(!registration||!navigator.serviceWorker)return false;
- // Força uma consulta ao script do Service Worker antes de aguardar a ativação.
  try{await registration.update()}catch(error){}
  const deadline=Date.now()+maxWait;
  while(Date.now()<deadline){
