@@ -1,5 +1,5 @@
 /* Estilos exclusivos da tela Visão geral no perfil mobile. */
-@media (max-width:979px), (hover:none) and (pointer:coarse){
+@media (max-width:979px){
 
 .summary
 {padding:22px}
@@ -1422,7 +1422,7 @@ body.privacy-mode .category-breakdown
   margin-top:18px;
 }
 
-@media(max-width:979px),(hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
  .overview-mobile .months
  {
@@ -1478,7 +1478,7 @@ body.privacy-mode .category-breakdown
 
 
 /* Ajustes visuais do fragmento mobile carregado isoladamente. */
-@media(max-width:979px), (hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
   .overview-mobile #mobile-balance
 {
@@ -1559,7 +1559,7 @@ body.privacy-mode .category-breakdown
 
 
 /* Análise financeira — componentes completos no perfil mobile. */
-@media(max-width:calc(calc(979px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))), (hover:none) and (pointer:coarse){
+@media(max-width:calc(calc(979px * var(--screen-font-scale, 1)) * var(--screen-font-scale, 1))){
 
  .overview-mobile .analytics-heading
 {
@@ -1723,7 +1723,7 @@ body.privacy-mode .category-breakdown
 
 
 /* Cabeçalho Home mobile: edge-to-edge, conteúdo interno alinhado em 24px. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
+@media(max-width:979px){
  #overview .overview-sticky-shell{
   position:sticky;top:env(safe-area-inset-top,0px);left:0;z-index:120;
   box-sizing:border-box;width:100vw;max-width:none;min-width:0;
@@ -1822,7 +1822,7 @@ body.privacy-mode .category-breakdown
 }
 
 /* Visão geral mobile — cards alinhados, legíveis e consistentes. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
  #overview .summary-topline
 {align-items:center;gap:10px}
@@ -1964,7 +1964,7 @@ body.privacy-mode .category-breakdown
 
 
 /* Correção mobile 2.19.9: remove posicionamentos absolutos conflitantes da Visão geral. */
-@media (max-width:979px), (hover:none) and (pointer:coarse){
+@media (max-width:979px){
 
  #overview>.view-heading
 {
@@ -2064,7 +2064,7 @@ body.privacy-mode .category-breakdown
 
 
 /* Respiro inferior e reserva real de espaço para os valores próximos ao botão flutuante — mobile. */
-@media(max-width:979px),(hover:none) and (pointer:coarse){
+@media(max-width:979px){
 
  #overview .quick-card #mobile-quickExpense,
 #overview .quick-card #mobile-quickDue
