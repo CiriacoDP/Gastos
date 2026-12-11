@@ -36,6 +36,9 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
 <title>Meu dinheiro</title>
 
 <link rel="stylesheet" id="manualLightTheme" disabled>
+<link rel="stylesheet" href="./styles/tokens.css">
+<link rel="stylesheet" href="./styles/reset.css">
+<link rel="stylesheet" href="./styles/layout.css">
 
 
 </head>
@@ -43,7 +46,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
 
 <script>
 (function(){
- const mobile=true;
+ const mobile=window.matchMedia('(max-width: 979px)').matches;
  const handoff=new URLSearchParams(location.search).has('_app_update');
  if(mobile&&handoff){
   document.documentElement.dataset.appUpdateHandoff='true';
@@ -57,7 +60,7 @@ html[data-theme="light"] #appStartup{background:#f2f2f7;color:#17191d}
  <span>Preparando seu aplicativo…</span>
  <span class="startup-spinner" aria-hidden="true"></span>
 </div>
-<main class="shell">
+<main class="shell" data-app-shell>
  <section class="view active" id="overview"></section>
  <section class="view" id="income"></section>
  <section class="view" id="transactions"></section>
