@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='2.26.10';
+const APP_VERSION='2.26.11';
 const CACHE_PREFIX='gastos-app-shell-';
 const CACHE_NAME=CACHE_PREFIX+APP_VERSION;
 let activeCacheName=CACHE_NAME;

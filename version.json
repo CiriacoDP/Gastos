@@ -1,8 +1,9 @@
 {
-  "version": "2.26.10",
+  "version": "2.26.11",
   "ready": true,
   "releasedAt": "2026-12-11",
   "notes": [
+    "Corrige a barra de navegação inferior que tinha abaixado: o respiro da área segura do iPhone volta ao normal.",
     "Corrige o botão Atualizar: a nova versão ativa de verdade, limpa o cache antigo e recarrega uma vez já na versão nova, sem o aviso voltar.",
     "Novo ajuste Tamanho em Ajustes (Pequeno, Normal, Grande, Maior): fonte, botões, cards e espaçamentos do app inteiro escalam juntos, igual no celular, e a escolha fica salva no aparelho.",
     "Categorias em Ajustes ficam ocultas: só a linha Editar categorias; ao tocar abre a lista compacta, uma linha por categoria.",
