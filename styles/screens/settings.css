@@ -1,0 +1,2 @@
+/* Preferências e configurações. */
+.app-settings-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
