@@ -1,6 +1,5 @@
-@layer legacy {
 /* Estilos exclusivos da tela Entradas no perfil mobile. */
-@media (max-width:979px){
+@media (max-width:979px), (hover:none) and (pointer:coarse){
 
 .income-workspace
 {min-width:0}
@@ -536,8 +535,6 @@
   height:42px!important;
   min-height:42px!important;
  }
-
-}
 
 }
 
