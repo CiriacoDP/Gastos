@@ -656,7 +656,7 @@ let activeView='inicio';
 let chipFilter='all';
 let incomeChipFilter='all';
 let appUpdatePending=null, appUpdateCheckRunning=false, appUpdateDismissedVersion='';
-const VIEW_TITLES={inicio:'Visão geral',lancamentos:'Lançamentos',entradas:'Entradas',ajustes:'Ajustes',overview:'Visão geral',transactions:'Lançamentos',income:'Entradas',connection:'Ajustes',settings:'Ajustes'};
+const VIEW_TITLES={inicio:'Visão geral',lancamentos:'Despesas',entradas:'Entradas',ajustes:'Ajustes',overview:'Visão geral',transactions:'Despesas',income:'Entradas',connection:'Ajustes',settings:'Ajustes'};
 function normView(name){return {overview:'inicio',transactions:'lancamentos',income:'entradas',connection:'ajustes',settings:'ajustes'}[name]||name;}
 function switchView(name){
   activeView=normView(name);
@@ -835,9 +835,9 @@ function renderFullList(monthEntries){
   const adv=advState();
   let list=monthEntries.filter(item=>{
     const info=decodeCategory(item.categoria);
-    if(chipFilter==='in'&&item.tipo!=='Entrada')return false;
-    if(chipFilter==='out'&&item.tipo==='Entrada')return false;
+    if(item.tipo==='Entrada')return false; // tela Despesas: entradas ficam na tela Entradas
     if(chipFilter==='pend'&&item.pago)return false;
+    if(chipFilter==='paid'&&!item.pago)return false;
     if(chipFilter==='star'&&!info.important)return false;
     if(adv.nature&&info.nature.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')!==adv.nature)return false;
     if(adv.maxOn&&Number(item.valor)>adv.max)return false;
@@ -854,8 +854,8 @@ function renderFullList(monthEntries){
       return text.includes(q)||(digits.length>=2&&text.replace(/\D/g,'').includes(digits));
     });
   }
-  if($('visibleCount'))$('visibleCount').textContent=list.length+' lançamento(s) visível(is) em '+monthLabel(month);
-  if($('fullList')){$('fullList').innerHTML=listHTML(list,'Nenhum lançamento encontrado.');bindTxRows($('fullList'));}
+  if($('visibleCount'))$('visibleCount').textContent=list.length+' despesa(s) visível(is) em '+monthLabel(month);
+  if($('fullList')){$('fullList').innerHTML=listHTML(list,'Nenhuma despesa encontrada.');bindTxRows($('fullList'));}
   const count=(adv.nature?1:0)+(adv.maxOn?1:0)+adv.cats.length+(adv.starOnly?1:0);
   const badge=$('advCount'); if(badge){badge.hidden=!count;badge.style.display=count?'':'none';badge.textContent=count;}
   if($('filterSummary'))$('filterSummary').textContent=count?count+' filtro(s) avançado(s) ativo(s).':'';
@@ -1044,9 +1044,59 @@ window.initProfileUIBindings=function(){
   $('syncRow')?.addEventListener('click',sync);
   $('pendingDismiss')?.addEventListener('click',()=>$('pendingBanner')?.classList.remove('show'));
   $('appBannerBtn')?.addEventListener('click',()=>{switchView('ajustes');$('apiUrl')?.focus();});
-  const openNew=()=>openSheet(null,activeView==='entradas'?'Entrada':'Gasto');
-  $('fabBtn')?.addEventListener('click',openNew);
-  $('sideNew')?.addEventListener('click',openNew);
+  /* Menu rápido: flutuante no celular e "+ Novo lançamento" na lateral abrem o mesmo menu. */
+  let quickTrigger=null;
+  const quickMenu=$('quickMenu'),quickScrim=$('quickScrim');
+  const closeQuickMenu=(returnFocus=false)=>{
+    if(!quickMenu||quickMenu.hidden)return;
+    quickMenu.hidden=true;
+    if(quickScrim)quickScrim.hidden=true;
+    [$('fabBtn'),$('sideNew')].forEach(b=>b?.setAttribute('aria-expanded','false'));
+    if(returnFocus)quickTrigger?.focus();
+  };
+  const openQuickMenu=trigger=>{
+    if(!quickMenu)return;
+    if(!quickMenu.hidden&&quickTrigger===trigger){closeQuickMenu(true);return;}
+    quickTrigger=trigger;
+    quickMenu.hidden=false;
+    if(quickScrim)quickScrim.hidden=false;
+    [$('fabBtn'),$('sideNew')].forEach(b=>b?.setAttribute('aria-expanded',String(b===trigger)));
+    const r=trigger.getBoundingClientRect(),w=quickMenu.offsetWidth,h=quickMenu.offsetHeight;
+    const isFab=trigger.id==='fabBtn';
+    let left=isFab?r.right-w:r.left;
+    left=Math.max(12,Math.min(left,window.innerWidth-w-12));
+    let top=isFab?r.top-h-12:r.bottom+10;
+    if(top+h>window.innerHeight-12)top=Math.max(12,r.top-h-10);
+    quickMenu.style.left=left+'px';
+    quickMenu.style.top=top+'px';
+    quickMenu.querySelector('button')?.focus();
+  };
+  window.closeQuickMenu=closeQuickMenu;
+  $('fabBtn')?.addEventListener('click',e=>openQuickMenu(e.currentTarget));
+  $('sideNew')?.addEventListener('click',e=>openQuickMenu(e.currentTarget));
+  quickScrim?.addEventListener('click',()=>closeQuickMenu(true));
+  quickMenu?.addEventListener('click',e=>{
+    const b=e.target.closest('[data-quick]');
+    if(!b)return;
+    const action=b.dataset.quick;
+    closeQuickMenu(false);
+    if(action==='expense')openSheet(null,'Gasto');
+    else if(action==='income')openSheet(null,'Entrada');
+    else if(action==='quick-expense'){openSheet(null,'Gasto');window.startQuickExpense?.();}
+    else if(action==='report')exportMonthPdf();
+  });
+  quickMenu?.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+    e.preventDefault();
+    const items=[...quickMenu.querySelectorAll('button')];
+    const i=items.indexOf(document.activeElement);
+    const next=e.key==='ArrowDown'?(i+1)%items.length:(i-1+items.length)%items.length;
+    items[next]?.focus();
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&quickMenu&&!quickMenu.hidden)closeQuickMenu(true);
+  });
+  window.addEventListener('resize',()=>closeQuickMenu(false));
   $('shortcutSearch')?.addEventListener('click',()=>{switchView('lancamentos');setTimeout(()=>$('searchInput')?.focus(),60);});
   $('shortcutPdf')?.addEventListener('click',exportMonthPdf);
   $('searchInput')?.addEventListener('input',()=>renderFullList());
@@ -1112,7 +1162,7 @@ window.initProfileUIBindings=function(){
     try{await navigator.clipboard.writeText(code);toast('Código copiado.');}
     catch(_){$('paymentCodeInput').select();toast('Selecione e copie o código.',true);}
   });
-  $('clearPaymentBtn')?.addEventListener('click',()=>{if($('paymentCodeInput'))$('paymentCodeInput').value='';updatePayKind();});
+  $('clearPaymentBtn')?.addEventListener('click',()=>{const i=$('paymentCodeInput');if(i){i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));}updatePayKind();});
   // formulário: toggles de repetição/parcelas
   const syncRecur=()=>{
     const repeat=!!$('repeatMonthly')?.checked, parc=!!$('deferredInstallments')?.checked;

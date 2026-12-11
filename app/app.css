@@ -287,3 +287,16 @@ html,*{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
   html,*{scrollbar-width:none}
   ::-webkit-scrollbar{display:none;width:0;height:0}
 }
+
+/* Menu rápido do botão flutuante / lateral (speed dial, sem fluflu) */
+.quick-scrim{position:fixed;inset:0;z-index:42;background:rgba(4,22,29,.24)}
+.quick-scrim[hidden],.quick-menu[hidden]{display:none!important}
+.quick-menu{position:fixed;z-index:43;width:min(300px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 14px 36px rgba(9,54,66,.22);display:grid;gap:2px}
+.quick-menu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);border-radius:12px;padding:10px 12px;min-height:56px}
+.quick-menu button:hover,.quick-menu button:focus-visible{background:var(--surface-2)}
+.quick-menu strong{display:block;font-size:15px;line-height:1.2}
+.quick-menu small{display:block;color:var(--muted);font-size:12.5px;font-weight:600;margin-top:2px}
+.quick-ic{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--petrol-soft);color:var(--petrol)}
+.fab{transition:transform .18s ease}
+.fab[aria-expanded="true"]{transform:rotate(45deg)}
+@media print{.quick-menu,.quick-scrim{display:none!important}}
