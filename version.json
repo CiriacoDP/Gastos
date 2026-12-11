@@ -1,10 +1,11 @@
 {
-  "version": "2.24.49",
+  "version": "2.24.50",
   "desktop": "2.16.45",
-  "mobile": "2.19.82",
+  "mobile": "2.19.83",
   "ready": true,
   "releasedAt": "2026-12-10",
   "notes": [
+    "Aplica a estrutura e os estilos compartilhados da interface Mobile também em telas Desktop, mantendo os ajustes responsivos por largura.",
     "Exibe o erro real e a opção de tentar novamente quando algum módulo falha durante a inicialização.",
     "Prioriza respostas atuais da rede no carregamento dos arquivos do aplicativo; mantém o cache apenas como contingência e preserva IndexedDB e Outbox.",
     "Conecta app-layout.css ao carregador mobile, libera pinch-zoom e atualiza os marcadores de versão.",
