@@ -1,10 +1,11 @@
 {
-  "version": "2.24.47",
+  "version": "2.24.48",
   "desktop": "2.16.45",
-  "mobile": "2.19.80",
+  "mobile": "2.19.81",
   "ready": true,
   "releasedAt": "2026-12-10",
   "notes": [
+    "Prioriza respostas atuais da rede no carregamento dos arquivos do aplicativo; mantém o cache apenas como contingência e preserva IndexedDB e Outbox.",
     "Conecta app-layout.css ao carregador mobile, libera pinch-zoom e atualiza os marcadores de versão.",
     "Organiza o CSS em camadas, centraliza tokens de layout, aplica Grid e Flexbox mobile-first e semantiza os contêineres principais.",
     "Adapta a interface Mobile para desktop com navegação lateral, melhor aproveitamento de largura e componentes responsivos, mantendo a mesma estrutura e os mesmos recursos.",
