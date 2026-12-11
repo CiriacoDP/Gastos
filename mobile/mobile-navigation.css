@@ -1,6 +1,5 @@
-@layer legacy {
 /* Navegação Prism original — exclusiva para celulares. */
-@media(max-width:979px){
+@media(max-width:979px), (hover:none) and (pointer:coarse){
  :root{
   --prism-glass-track:rgba(255,255,255,.11);
   --prism-glass-border:rgba(255,255,255,.24);
@@ -111,107 +110,11 @@
 
 }
 @keyframes prismGlowIn{from{opacity:0;transform:scale(.9)}to{opacity:.88;transform:scale(1)}}
-@media(max-width:979px){#mobileNavigation{display:block!important}.app-sidebar{display:none!important}}
-@media(min-width:980px){
- #mobileNavigation{
-  position:fixed;z-index:120;left:24px;top:24px;right:auto;bottom:24px;
-  width:232px;height:auto;min-height:0;max-height:none;margin:0;padding:0;
-  transform:none;overflow:visible;display:block!important;
- }
- #mobileNavigation .app-nav{
-  position:relative;left:auto;right:auto;top:auto;display:flex;
-  flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;
-  width:100%;height:100%;min-height:0;margin:0;padding:20px 14px;
-  overflow:visible;border:1px solid var(--sep);border-radius:22px;
-  background:var(--card);box-shadow:var(--shadow);
- }
- #mobileNavigation .app-nav::before{
-  content:"Meu dinheiro";display:block;padding:8px 12px 24px;
-  color:var(--ink);font-size:19px;font-weight:800;letter-spacing:-.55px;
- }
- #mobileNavigation .app-nav .mobile-nav-shape,
- #mobileNavigation .app-nav .mobile-nav-pill{display:none!important}
- #mobileNavigation .app-nav button[data-view]{
-  position:relative;z-index:1;flex:0 0 48px;width:100%;height:48px;min-height:48px;
-  min-width:0;padding:0 14px;border:0;border-radius:13px;background:transparent;
-  color:var(--mut);font-size:14px;font-weight:650;display:flex;align-items:center;
-  justify-content:flex-start;gap:13px;white-space:nowrap;box-shadow:none;
-  transition:background-color .18s ease,color .18s ease,transform .18s ease;
- }
- #mobileNavigation .app-nav button[data-view]:hover{background:var(--fill);color:var(--ink)}
- #mobileNavigation .app-nav button[data-view]:active{transform:scale(.985)}
- #mobileNavigation .app-nav button[data-view] .nav-icon{
-  display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;
-  margin:0;padding:0;background:none;color:inherit;
- }
- #mobileNavigation .app-nav button[data-view] .nav-icon .ico{
-  display:block;width:21px;height:21px;fill:none;stroke:currentColor;
-  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
- }
- #mobileNavigation .app-nav .nav-label{
-  display:block;max-width:none;overflow:visible;opacity:1;color:inherit;
-  font-size:13px;font-weight:650;letter-spacing:.05px;
- }
- #mobileNavigation .app-nav button[data-view].active{
-  flex:0 0 48px;padding:0 14px;color:var(--blue);
-  background:color-mix(in srgb,var(--blue) 12%,var(--card));
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 18%,transparent);
- }
- #mobileNavigation .app-nav button[data-view].active::before,
- #mobileNavigation .app-nav button[data-view].active::after{content:none!important}
- #mobileNavigation .app-nav .quick-add-button{
-  position:relative;right:auto;top:auto;z-index:4;order:10;display:flex;
-  align-items:center;justify-content:center;gap:10px;flex:0 0 48px;
-  width:100%;height:48px;min-height:48px;margin-top:auto;padding:0 12px;
-  border:0;border-radius:13px;color:#fff;background:linear-gradient(135deg,#63aaff,#176fc1);
-  box-shadow:0 8px 18px rgba(23,111,193,.25);opacity:1;
- }
- #mobileNavigation .app-nav .quick-add-button::after{
-  content:"Adicionar lançamento";font-size:13px;font-weight:750;letter-spacing:.1px;
- }
- #mobileNavigation .app-nav .quick-add-button:disabled{
-  opacity:.38;filter:grayscale(.35);cursor:not-allowed;box-shadow:none;
- }
- #mobileNavigation .app-nav .quick-add-button svg{width:20px;height:20px}
- #mobileNavigation .app-nav .quick-add-menu{
-  position:absolute;right:0;bottom:calc(100% + 12px);z-index:5;
-  display:flex;flex-direction:column;align-items:flex-end;gap:9px;
-  margin:0;padding:0;list-style:none;
- }
- #mobileNavigation .app-nav .quick-add-option{
-  display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;
-  color:var(--ink);font:inherit;opacity:0;transform:translateY(10px) scale(.96);
-  transform-origin:right bottom;transition:opacity .18s ease,transform .22s ease;
- }
- #mobileNavigation .app-nav .quick-add-menu.open .quick-add-option{opacity:1;transform:none}
- #mobileNavigation .app-nav .quick-add-option b{
-  padding:8px 13px;border-radius:999px;background:var(--card);color:var(--ink);
-  box-shadow:0 4px 12px rgba(0,0,0,.16);font-size:12px;font-weight:700;white-space:nowrap;
- }
- #mobileNavigation .app-nav .quick-add-option i{
-  display:grid;place-items:center;width:42px;height:42px;border-radius:50%;
-  background:var(--card);color:var(--blue);box-shadow:0 4px 12px rgba(0,0,0,.16);font-style:normal;
- }
- #mobileNavigation .app-nav .quick-add-option svg{
-  width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;
-  stroke-linecap:round;stroke-linejoin:round;
- }
- #quickAddScrim{
-  position:fixed;inset:0;z-index:119;background:rgba(0,0,0,.28);
-  opacity:0;pointer-events:none;transition:opacity .2s ease;
- }
- #quickAddScrim.open{opacity:1;pointer-events:auto}
-}
-@media(prefers-reduced-motion:reduce){
- #mobileNavigation .app-nav button[data-view],
- #mobileNavigation .app-nav .quick-add-button,
- #mobileNavigation .app-nav .quick-add-button svg,
- .quick-add-option,.quick-add-scrim{transition:none!important;animation:none!important}
-}
+@media(max-width:979px), (hover:none) and (pointer:coarse){#mobileNavigation{display:block!important}.app-sidebar{display:none!important}}
+@media(min-width:980px) and (hover:hover) and (pointer:fine){#mobileNavigation{display:none!important}}
 @media(prefers-reduced-motion:reduce){
  #mobileNavigation .app-nav button[data-view],#mobileNavigation .app-nav .nav-label,
  #mobileNavigation .app-nav button[data-view].active::before,
  #mobileNavigation .app-nav .quick-add-button,#mobileNavigation .app-nav .quick-add-button svg,
  .quick-add-option,.quick-add-scrim{transition:none!important;animation:none!important}
-}
 }
