@@ -1,17 +1,11 @@
 {
-  "version": "2.24.51",
+  "version": "2.24.52",
   "desktop": "2.16.45",
-  "mobile": "2.19.84",
+  "mobile": "2.19.85",
   "ready": true,
-  "releasedAt": "2026-12-10",
+  "releasedAt": "2026-12-11",
   "notes": [
-    "Restaura os estilos originais exclusivos da interface Mobile; desfaz a aplicação global desses estilos em telas Desktop.",
-    "Aplica a estrutura e os estilos compartilhados da interface Mobile também em telas Desktop, mantendo os ajustes responsivos por largura.",
-    "Exibe o erro real e a opção de tentar novamente quando algum módulo falha durante a inicialização.",
-    "Prioriza respostas atuais da rede no carregamento dos arquivos do aplicativo; mantém o cache apenas como contingência e preserva IndexedDB e Outbox.",
-    "Conecta app-layout.css ao carregador mobile, libera pinch-zoom e atualiza os marcadores de versão.",
-    "Organiza o CSS em camadas, centraliza tokens de layout, aplica Grid e Flexbox mobile-first e semantiza os contêineres principais.",
-    "Adapta a interface Mobile para desktop com navegação lateral, melhor aproveitamento de largura e componentes responsivos, mantendo a mesma estrutura e os mesmos recursos.",
+    "Restaura a interface e os arquivos ao estado anterior às etapas de transferência e reorganização, preservando as alterações anteriores. Versão incrementada para atualizar os dispositivos.",
     "Fixa o carregamento da interface Mobile em qualquer largura de tela, removendo a seleção automática de perfil por breakpoint.",
     "Melhora o feedback visual da verificação manual de atualizações no Desktop.",
     "Corrige o retorno visual da verificação de atualizações quando não há uma versão nova.",
@@ -274,7 +268,6 @@
       "Ajusta posicionamento das telas de configurações, cabeçalho e elementos do menu lateral conforme inspeção visual."
     ],
     "mobile": [
-      "Carrega a camada de layout responsivo e permite ampliar a tela com gesto de pinça.",
       "Sincroniza a cor da barra do navegador com o tema efetivo no Mobile, inclusive após alterações de aparência.",
       "Corrige o tema claro do resumo de Despesas no Mobile, ajustando os seletores ao DOM e removendo prioridades que impediam a paleta clara.",
       "Organiza o cabeçalho Mobile em linhas separadas, posicionando a versão abaixo do nome do aplicativo e preservando a pílula de conexão.",
