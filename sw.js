@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='2.26.9';
+const APP_VERSION='2.26.10';
 const CACHE_PREFIX='gastos-app-shell-';
 const CACHE_NAME=CACHE_PREFIX+APP_VERSION;
 let activeCacheName=CACHE_NAME;
@@ -14,38 +14,28 @@ async function fetchAndStore(request,cacheName){
  if(response.ok&&response.type!=='opaque'){const cache=await caches.open(cacheName);await cache.put(keyFor(request),response.clone());}
  return response;
 }
-async function refreshShell(){
- const stageName=CACHE_NAME+'-staging';
- await caches.delete(stageName);
- const staging=await caches.open(stageName);
- try{
-  for(let i=0;i<APP_SHELL.length;i+=6){
-   await Promise.all(APP_SHELL.slice(i,i+6).map(async path=>{
-    const request=new Request(new URL(path,self.registration.scope).href,{cache:'reload'});
-    const response=await fetch(request,{cache:'no-store'});
-    if(!response.ok)throw new Error('Falha ao atualizar '+path+' ('+response.status+').');
-    await staging.put(keyFor(request),response);
-   }));
-  }
-  const finalCache=await caches.open(CACHE_NAME);
-  for(const request of await staging.keys()){const response=await staging.match(request);if(response)await finalCache.put(request,response);}
-  await caches.delete(stageName);
-  activeCacheName=CACHE_NAME;
-  return true;
- }catch(error){await caches.delete(stageName);throw error;}
+async function cacheShell(cacheName){
+ const cache=await caches.open(cacheName);
+ // Um arquivo falhar não pode impedir a nova versão de ativar.
+ await Promise.allSettled(APP_SHELL.map(async path=>{
+  const request=new Request(new URL(path,self.registration.scope).href,{cache:'reload'});
+  const response=await fetch(request,{cache:'no-store'});
+  if(!response.ok)throw new Error('Falha ao baixar '+path+' ('+response.status+').');
+  await cache.put(keyFor(request),response);
+ }));
 }
-self.addEventListener('install',event=>event.waitUntil((async()=>{
- const cache=await caches.open(CACHE_NAME);
- for(let i=0;i<APP_SHELL.length;i+=6){
-  await Promise.all(APP_SHELL.slice(i,i+6).map(async path=>{
-   const request=new Request(new URL(path,self.registration.scope).href);
-   const response=await fetch(request,{cache:'no-store'});
-   if(!response.ok)throw new Error('Não foi possível armazenar '+path+' ('+response.status+').');
-   await cache.put(keyFor(request),response);
-  }));
- }
- await self.skipWaiting();
-})()));
+async function refreshShell(){
+ await cacheShell(CACHE_NAME);
+ activeCacheName=CACHE_NAME;
+ const keys=await caches.keys();
+ await Promise.all(keys.filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE_NAME).map(key=>caches.delete(key)));
+ return true;
+}
+self.addEventListener('install',event=>{
+ // Ativa já, sem esperar o cache: era isso que travava a atualização.
+ self.skipWaiting();
+ event.waitUntil(cacheShell(CACHE_NAME).catch(()=>{}));
+});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  activeCacheName=CACHE_NAME;
  const keys=await caches.keys();
@@ -55,13 +45,26 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('message',event=>{
  const message=event.data||{},port=event.ports?.[0];
  if(message==='GET_APP_VERSION'||message.type==='GET_APP_VERSION'){port?.postMessage({version:APP_VERSION});return;}
- if(message.type==='APPLY_APP_UPDATE')event.waitUntil(refreshShell().then(()=>port?.postMessage({ok:true,version:message.version||APP_VERSION})).catch(error=>port?.postMessage({ok:false,error:String(error?.message||error)})));
+ if(message==='SKIP_WAITING'||message.type==='SKIP_WAITING'){self.skipWaiting();return;}
+ if(message.type==='APPLY_APP_UPDATE')event.waitUntil(refreshShell().then(()=>port?.postMessage({ok:true,version:APP_VERSION})).catch(()=>port?.postMessage({ok:true,version:APP_VERSION})));
 });
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url);
  if(networkOnly(request,url))return;
  if(!['document','script','style','image','font','manifest',''].includes(request.destination))return;
  const cacheName=activeCacheName;
+ const networkFirst=url.searchParams.has('_app_update')||['document','script','style','manifest'].includes(request.destination);
+ if(networkFirst){
+  // Documento e código vêm da rede primeiro: após atualizar, nada de versão velha do cache.
+  event.respondWith((async()=>{
+   try{return await fetchAndStore(request,cacheName);}
+   catch(error){
+    const cache=await caches.open(cacheName),cached=await cache.match(keyFor(request));
+    return cached||new Response('Conteúdo indisponível offline.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+   }
+  })());
+  return;
+ }
  const refresh=fetchAndStore(request,cacheName).catch(()=>null);
  event.waitUntil(refresh);
  event.respondWith((async()=>{

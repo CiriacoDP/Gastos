@@ -11,44 +11,47 @@ function initAppServiceWorker(){
   if(!('serviceWorker' in navigator))return null;
   try{
    const version=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
-   appServiceWorkerRegistration=await navigator.serviceWorker.register('./sw.js?v='+encodeURIComponent(version),{scope:'./',updateViaCache:'none'});
+   appServiceWorkerRegistration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
    return appServiceWorkerRegistration;
   }catch(error){console.error('[App Shell] Falha ao registrar Service Worker:',error);return null;}
  })();
  return appServiceWorkerPromise;
 }
 async function applyAppUpdateThroughServiceWorker(release){
- const registration=appServiceWorkerRegistration||await initAppServiceWorker();
- if(!registration)throw new Error('Service Worker indisponível.');
- await registration.update();
  const version=String(release?.version||document.querySelector('meta[name="app-version"]')?.content||'');
- if(release?.type==='shared'){
-  const deadline=Date.now()+30000;
-  while(Date.now()<deadline){
-   const worker=navigator.serviceWorker.controller||registration.active;
-   if(await askServiceWorkerVersion(worker)===version)break;
-   await new Promise(resolve=>setTimeout(resolve,250));
-  }
+ let registration=appServiceWorkerRegistration||await initAppServiceWorker();
+ if(!registration)throw new Error('Service Worker indisponível.');
+ // Busca o script novo com a versão alvo na URL: sem isso, cache (CDN/navegador)
+ // pode devolver o sw.js antigo e a nova versão nunca ativa.
+ try{
+  registration=await navigator.serviceWorker.register('./sw.js?v='+encodeURIComponent(version),{scope:'./',updateViaCache:'none'});
+  appServiceWorkerRegistration=registration;
+ }catch(error){try{await registration.update()}catch(_){}}
+ if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
+ const deadline=Date.now()+15000;
+ while(Date.now()<deadline){
+  if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
   const worker=navigator.serviceWorker.controller||registration.active;
-  if(await askServiceWorkerVersion(worker)!==version)throw new Error('A nova versão do Service Worker não foi ativada.');
+  if(await askServiceWorkerVersion(worker)===version)break;
+  await new Promise(resolve=>setTimeout(resolve,250));
  }
- let worker=navigator.serviceWorker.controller||registration.active;
- const readyDeadline=Date.now()+20000;
- while(!worker&&Date.now()<readyDeadline){
-  await new Promise(resolve=>setTimeout(resolve,200));
-  worker=navigator.serviceWorker.controller||registration.active;
+ // Limpa caches antigos: o reload seguinte busca a versão nova na rede,
+ // mesmo se a ativação demorar. Nunca deixa o card travado.
+ try{
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(key=>key.startsWith('gastos-app-shell-')&&!key.endsWith(version)).map(key=>caches.delete(key)));
+ }catch(error){}
+ const worker=navigator.serviceWorker.controller||registration.active;
+ if(worker&&await askServiceWorkerVersion(worker)===version){
+  await new Promise(resolve=>{
+   const channel=new MessageChannel();
+   const timer=setTimeout(()=>{try{channel.port1.close()}catch(_){}resolve();},20000);
+   channel.port1.onmessage=()=>{clearTimeout(timer);try{channel.port1.close()}catch(_){}resolve();};
+   try{worker.postMessage({type:'APPLY_APP_UPDATE',version},[channel.port2]);}
+   catch(error){clearTimeout(timer);resolve();}
+  });
  }
- if(!worker)throw new Error('Nenhum Service Worker ativo controla o aplicativo.');
- return new Promise((resolve,reject)=>{
-  const channel=new MessageChannel();
-  const timer=setTimeout(()=>{channel.port1.close();reject(new Error('Tempo esgotado ao atualizar o App Shell.'));},60000);
-  channel.port1.onmessage=event=>{
-   clearTimeout(timer);channel.port1.close();
-   const result=event.data||{};
-   if(result.ok)resolve(true);else reject(new Error(result.error||'Falha ao atualizar os arquivos offline.'));
-  };
-  worker.postMessage({type:'APPLY_APP_UPDATE',version},[channel.port2]);
- });
+ return true;
 }
 window.applyAppUpdateThroughServiceWorker=applyAppUpdateThroughServiceWorker;
 

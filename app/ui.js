@@ -1006,7 +1006,7 @@ function renderGoogleAccount(account){
 /* ===== Atualizações ===== */
 function appUpdateDismissed(key){
   if(appUpdateDismissedVersion===key)return true;
-  try{return sessionStorage.getItem('md-update-dismissed')===key;}catch(_){return false;}
+  try{return localStorage.getItem('md-update-dismissed')===key;}catch(_){return false;}
 }
 function showAppUpdate(release,force=false){
   appUpdatePending=release;
@@ -1045,17 +1045,26 @@ function initAppUpdateChecker(){
   $('updateLaterBtn')?.addEventListener('click',()=>{
     if(appUpdatePending){
       appUpdateDismissedVersion=appUpdatePending.key;
-      try{sessionStorage.setItem('md-update-dismissed',appUpdatePending.key);}catch(_){}
+      try{localStorage.setItem('md-update-dismissed',appUpdatePending.key);}catch(_){}
     }
     closeAppUpdate();
   });
   $('updateNowBtn')?.addEventListener('click',async()=>{
+    const btn=$('updateNowBtn'); if(btn)btn.disabled=true;
     const fb=$('updateActionFeedback'); if(fb){fb.hidden=false;fb.textContent='Atualizando…';}
+    const target=appUpdatePending?.version||'';
     try{
       if(appUpdatePending)await window.applyAppUpdateThroughServiceWorker?.(appUpdatePending);
-      const url=new URL(window.location.href);url.searchParams.set('_app_update','1');
-      window.location.replace(url.toString());
-    }catch(err){if(fb)fb.textContent='Não foi possível atualizar: '+err.message;}
+    }catch(err){
+      // Uma tentativa forçada por versão: limpa o cache e recarrega,
+      // em vez de deixar o card travado. Sem loop.
+      let tried=''; try{tried=sessionStorage.getItem('md-update-tried')||'';}catch(_){}
+      if(tried===target){if(fb)fb.textContent='Não foi possível atualizar: '+err.message;if(btn)btn.disabled=false;return;}
+      try{sessionStorage.setItem('md-update-tried',target);}catch(_){}
+      try{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('gastos-app-shell-')).map(k=>caches.delete(k)));}catch(_){}
+    }
+    const url=new URL(window.location.href);url.searchParams.set('_app_update',target||'1');
+    window.location.replace(url.toString());
   });
   if('serviceWorker' in navigator){
     navigator.serviceWorker.getRegistration().then(reg=>{
