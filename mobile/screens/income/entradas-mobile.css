@@ -1,4 +1,5 @@
 @layer legacy {
+@layer legacy {
 /* Estilos exclusivos da tela Entradas no perfil mobile. */
 @media (max-width:979px){
 
@@ -536,6 +537,8 @@
   height:42px!important;
   min-height:42px!important;
  }
+
+}
 
 }
 
