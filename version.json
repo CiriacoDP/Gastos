@@ -1,8 +1,9 @@
 {
-  "version": "2.26.3",
+  "version": "2.26.4",
   "ready": true,
   "releasedAt": "2026-12-11",
   "notes": [
+    "Sinal de sincronização como pílula no canto do cabeçalho, com texto, e card Disponível hoje sem buraco ao lado na Visão geral.",
     "UI otimista: salvar, excluir (com Desfazer) e marcar pago aparecem na hora e sincronizam em segundo plano, com sinal de sincronização no cabeçalho.",
     "Aviso discreto de nova versão dentro do app, sem sair da tela: Atualizar ou Depois.",
     "Formulário ancorado tipo folha do iPhone, com cabeçalho e ações fixos.",
