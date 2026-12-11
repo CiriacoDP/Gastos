@@ -728,7 +728,7 @@ button:focus-visible,
 input:focus-visible
 {outline:2px solid rgba(99,170,255,.8);outline-offset:3px}
 
-@media(min-width:760px){
+@media(min-width:760px) and (max-width:979px){
 .shell
 {width:min(calc(100% - 72px),1220px)}
 
