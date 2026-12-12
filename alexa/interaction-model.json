@@ -1,0 +1,87 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "intents": [
+        {
+          "name": "SaldoIntent",
+          "samples": [
+            "qual é meu saldo",
+            "quanto eu tenho",
+            "meu saldo",
+            "saldo do mês",
+            "quanto sobrou esse mês"
+          ],
+          "slots": []
+        },
+        {
+          "name": "ContasIntent",
+          "samples": [
+            "quais contas vencem",
+            "contas a pagar",
+            "o que tenho para pagar",
+            "contas vencendo essa semana",
+            "minhas contas"
+          ],
+          "slots": []
+        },
+        {
+          "name": "ResumoIntent",
+          "samples": [
+            "resumo do dia",
+            "me passa o resumo",
+            "como está meu dia",
+            "resumo de hoje"
+          ],
+          "slots": []
+        },
+        {
+          "name": "AdicionarDespesaIntent",
+          "samples": [
+            "adiciona despesa de {valor} reais",
+            "lança despesa de {valor} reais",
+            "gastei {valor} reais",
+            "adiciona {valor} reais"
+          ],
+          "slots": [
+            {
+              "name": "valor",
+              "type": "AMAZON.NUMBER"
+            }
+          ]
+        },
+        {
+          "name": "DescricaoDespesaIntent",
+          "slots": [
+            {
+              "name": "descricao",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "foi {descricao}",
+            "de {descricao}",
+            "descrição {descricao}"
+          ]
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        }
+      ],
+      "invocationName": "meu muse",
+      "types": []
+    }
+  }
+}
