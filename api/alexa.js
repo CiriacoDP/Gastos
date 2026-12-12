@@ -207,6 +207,92 @@ async function dadosOuErro(i) {
   try { return await fetchEntries(); } catch (e) { console.error('planilha', e.message); return undefined; }
 }
 
+
+// ---- Lembrete da próxima conta (Reminders API, grátis) ----
+// Requer no console: Build > Permissions > Reminders ligado, e o consentimento
+// do Diego no app Alexa. Sem consentimento, a skill manda o cartão de permissão.
+const REMINDER_PERMISSION = 'alexa::alerts:reminders:skill:readwrite';
+function spNowParts() {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  const get = (t) => Number(parts.find(p => p.type === t).value);
+  return { year: get('year'), month: get('month'), day: get('day'), hour: get('hour') % 24, minute: get('minute') };
+}
+// Lembra 1 dia antes do vencimento, às 9h (SP). Se já passou, no dia, às 9h;
+// se também passou, amanhã às 9h.
+function reminderWhen(conta) {
+  const now = spNowParts();
+  let { year, month } = now;
+  if (conta.dia < now.day) { month += 1; if (month > 12) { month = 1; year += 1; } }
+  const pad = (n) => String(n).padStart(2, '0');
+  const asLocal = (y, m, d) => `${y}-${pad(m)}-${pad(d)}T09:00:00.000`;
+  const toMs = (y, m, d) => Date.UTC(y, m - 1, d, 12, 0, 0); // 9h SP = 12h UTC
+  const dueMs = toMs(year, month, conta.dia);
+  let whenMs = dueMs - 24 * 3600 * 1000;
+  if (whenMs <= Date.now() + 5 * 60 * 1000) whenMs = dueMs;
+  if (whenMs <= Date.now() + 5 * 60 * 1000) whenMs = toMs(now.year, now.month, now.day) + 24 * 3600 * 1000;
+  const d = new Date(whenMs + 3 * 3600 * 1000); // volta pra SP pra rotular
+  const label = `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)} às 9h`;
+  return { scheduledTime: asLocal(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()), label };
+}
+function offerReminder(i, t) {
+  const p = proximaConta(t.abertos);
+  if (!p || !p.dia) return '';
+  const attrs = i.attributesManager.getSessionAttributes();
+  attrs.pendingReminder = { categoria: p.categoria, valor: p.valor, dia: p.dia };
+  i.attributesManager.setSessionAttributes(attrs);
+  return ' Quer que eu crie um lembrete dela?';
+}
+const YesHandler = intentHandler('AMAZON.YesIntent', async (i) => {
+  const attrs = i.attributesManager.getSessionAttributes();
+  const conta = attrs.pendingReminder;
+  if (!conta) return speak(i, 'Sim pra quê? Pede saldo, contas ou resumo que eu ajudo.', 'Saldo, contas ou resumo?');
+  attrs.pendingReminder = null;
+  i.attributesManager.setSessionAttributes(attrs);
+  const system = i.requestEnvelope?.context?.System || {};
+  const token = system.apiAccessToken;
+  const endpoint = system.apiEndpoint || 'https://api.amazonalexa.com';
+  const consent = () => i.responseBuilder
+    .speak(voice('Pra criar o lembrete, preciso da sua permissão de lembretes. Te mandei um cartão no app Alexa: abre a skill e libera os lembretes, depois pede de novo.'))
+    .withAskForPermissionsConsentCard([REMINDER_PERMISSION])
+    .withShouldEndSession(true).getResponse();
+  if (!token) return consent();
+  const when = reminderWhen(conta);
+  const text = `Pagar ${conta.categoria}, ${money(conta.valor)}, dia ${conta.dia}.`;
+  try {
+    // Não duplica: se já existe lembrete igual ativo, só confirma.
+    const list = await fetch(`${endpoint}/v1/alerts/reminders`, { headers: { authorization: `Bearer ${token}` } });
+    if (list.status === 401 || list.status === 403) return consent();
+    if (list.ok) {
+      const data = await list.json().catch(() => ({}));
+      const jaTem = (data.alerts || []).some(a => a.status === 'ON' &&
+        (a.alertInfo?.spokenInfo?.content || []).some(c => c.text === text));
+      if (jaTem) return speak(i, `Esse lembrete já existe: ${conta.categoria}, dia ${conta.dia}.`);
+    }
+    const r = await fetch(`${endpoint}/v1/alerts/reminders`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        requestTime: new Date().toISOString(),
+        trigger: { type: 'SCHEDULED_ABSOLUTE', scheduledTime: when.scheduledTime, timeZoneId: 'America/Sao_Paulo' },
+        alertInfo: { spokenInfo: { content: [{ locale: 'pt-BR', text }] } },
+        pushNotification: { status: 'ENABLED' }
+      })
+    });
+    if (r.status === 401 || r.status === 403) return consent();
+    if (!r.ok) { console.error('Reminders HTTP', r.status); return speak(i, 'Não consegui criar o lembrete agora. Tenta de novo daqui a pouquinho.'); }
+    return speak(i, `Pronto: lembrete criado pra ${when.label}, pra pagar ${conta.categoria}, ${money(conta.valor)}.`);
+  } catch (e) {
+    console.error('Reminders', e.message);
+    return speak(i, 'Não consegui criar o lembrete agora. Tenta de novo daqui a pouquinho.');
+  }
+});
+const NoHandler = intentHandler('AMAZON.NoIntent', (i) => {
+  const attrs = i.attributesManager.getSessionAttributes();
+  attrs.pendingReminder = null;
+  i.attributesManager.setSessionAttributes(attrs);
+  return speak(i, 'Beleza, sem lembrete.');
+});
+
 const SaldoHandler = intentHandler('SaldoIntent', async (i) => {
   const rows = await dadosOuErro(i);
   if (rows === undefined) return speak(i, SEM_PLANILHA);
@@ -227,8 +313,11 @@ const ContasHandler = intentHandler('ContasIntent', async (i) => {
   }
   const ordenadas = [...t.abertos].sort((a, b) => (a.dia || 99) - (b.dia || 99));
   const p = proximaConta(t.abertos);
-  const fala = `Você tem ${t.abertos.length} ${t.abertos.length === 1 ? 'conta' : 'contas'} em aberto, somando ${money(t.aberto)}. A próxima é ${p.categoria}, ${money(p.valor)}${p.dia ? `, dia ${p.dia}` : ''}.`;
-  const b = i.responseBuilder.speak(voice(fala)).withShouldEndSession(true);
+  const oferta = offerReminder(i, t);
+  const fala = `Você tem ${t.abertos.length} ${t.abertos.length === 1 ? 'conta' : 'contas'} em aberto, somando ${money(t.aberto)}. A próxima é ${p.categoria}, ${money(p.valor)}${p.dia ? `, dia ${p.dia}` : ''}.${oferta}`;
+  const b = oferta
+    ? i.responseBuilder.speak(voice(fala)).reprompt(voice('Quer o lembrete da próxima conta? Sim ou não?'))
+    : i.responseBuilder.speak(voice(fala)).withShouldEndSession(true);
   return comTela(i, b, 'Contas a pagar', money(t.aberto),
     ordenadas.slice(0, 5).map(r => `${r.dia ? `Dia ${r.dia} · ` : ''}${r.categoria} · ${money(r.valor)}`)).getResponse();
 });
@@ -237,8 +326,11 @@ const ResumoHandler = intentHandler('ResumoIntent', async (i) => {
   if (rows === undefined) return speak(i, SEM_PLANILHA);
   if (!rows) return speak(i, NOT_CONNECTED);
   const t = totals(rows); updateWidget(i, rows);
-  const fala = `Saldo previsto de ${money(t.saldo)}. ${t.abertos.length ? `${t.abertos.length} ${t.abertos.length === 1 ? 'conta' : 'contas'} em aberto, ${money(t.aberto)}.` : 'Nenhuma conta em aberto.'}`;
-  const b = i.responseBuilder.speak(voice(fala)).withShouldEndSession(true);
+  const oferta = offerReminder(i, t);
+  const fala = `Saldo previsto de ${money(t.saldo)}. ${t.abertos.length ? `${t.abertos.length} ${t.abertos.length === 1 ? 'conta' : 'contas'} em aberto, ${money(t.aberto)}.` : 'Nenhuma conta em aberto.'}${oferta}`;
+  const b = oferta
+    ? i.responseBuilder.speak(voice(fala)).reprompt(voice('Quer o lembrete da próxima conta? Sim ou não?'))
+    : i.responseBuilder.speak(voice(fala)).withShouldEndSession(true);
   return comTela(i, b, 'Resumo do mês', money(t.saldo),
     [`Entradas: ${money(t.entradas)} · Gastos: ${money(t.gastos)}`, contasTexto(t)]).getResponse();
 });
@@ -302,7 +394,7 @@ const ErrorHandler = {
 };
 
 const skill = Alexa.SkillBuilders.custom()
-  .addRequestHandlers(LaunchHandler, SaldoHandler, ContasHandler, ResumoHandler, AdicionarDespesaHandler, DescricaoDespesaHandler, HelpHandler, StopHandler, FallbackHandler, UserEventHandler, WidgetLifecycleHandler, SessionEndedHandler)
+  .addRequestHandlers(LaunchHandler, SaldoHandler, ContasHandler, ResumoHandler, AdicionarDespesaHandler, DescricaoDespesaHandler, YesHandler, NoHandler, HelpHandler, StopHandler, FallbackHandler, UserEventHandler, WidgetLifecycleHandler, SessionEndedHandler)
   .addErrorHandlers(ErrorHandler)
   .create();
 
