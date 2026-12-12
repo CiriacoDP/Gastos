@@ -25,7 +25,8 @@ function speakMixed(handlerInput, audioName, text) {
 }
 const LaunchHandler = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'LaunchRequest',
-  handle: (i) => {
+  handle: async (i) => {
+    await refreshWidget(i).catch(() => {});
     const b = i.responseBuilder.speak(voice('Oi, Diego. Quer saldo, contas, resumo ou lançar uma despesa?')).reprompt(voice('Saldo, contas, resumo ou lançar despesa?'));
     return comTela(i, b, 'Meus gastos', 'Oi, Diego', ['Peça saldo, contas, resumo', 'ou lance uma despesa pelo valor.']).getResponse();
   }
@@ -67,6 +68,8 @@ async function fetchEntries(force = false) {
     const data = await r.json();
     const rows = data.rows || data.entries || data.items || (Array.isArray(data) ? data : []);
     const mapped = rows.map(x => ({
+      id: String(x.id ?? x.ID ?? ''),
+      revision: Number(x.revision ?? x.Revision ?? 0),
       tipo: String(x.tipo ?? x.Tipo ?? x.type ?? 'Gasto'),
       categoria: cleanDesc(x.categoria ?? x.Categoria ?? x.category ?? ''),
       valor: Number(x.valor ?? x.Valor ?? x.value ?? 0),
@@ -99,7 +102,7 @@ async function lwaToken() {
   if (lwaCache.token && Date.now() < lwaCache.expires) return lwaCache.token;
   const body = new URLSearchParams({ grant_type: 'client_credentials', client_id: id, client_secret: secret, scope: 'alexa::datastore' });
   const r = await fetch('https://api.amazon.com/auth/o2/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body });
-  if (!r.ok) throw new Error('LWA HTTP ' + r.status);
+  if (!r.ok) throw new Error('LWA HTTP ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 200));
   const data = await r.json();
   lwaCache = { token: data.access_token, expires: Date.now() + (Number(data.expires_in || 3600) - 60) * 1000 };
   return lwaCache.token;
@@ -131,8 +134,11 @@ async function updateWidget(handlerInput, rows) {
   try {
     const userId = handlerInput.requestEnvelope?.context?.System?.user?.userId;
     const token = userId && await lwaToken();
-    if (!token) return;
-    const endpoint = process.env.ALEXA_API_ENDPOINT || 'https://api.amazonalexa.com';
+    if (!token) { console.error('DataStore sem token LWA (envs ALEXA_CLIENT_ID/SECRET?) ou sem userId'); return; }
+    // Endpoint regional vem no envelope (pt-BR nem sempre e api.amazonalexa.com).
+    const endpoint = process.env.ALEXA_API_ENDPOINT
+      || handlerInput.requestEnvelope?.context?.System?.apiEndpoint
+      || 'https://api.amazonalexa.com';
     const r = await fetch(`${endpoint}/v1/datastore/commands`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -142,8 +148,9 @@ async function updateWidget(handlerInput, rows) {
         attemptDeliveryUntil: new Date(Date.now() + 24 * 3600 * 1000).toISOString()
       })
     });
-    if (!r.ok) console.error('DataStore HTTP', r.status);
-  } catch (e) { console.error('DataStore', e.message); }
+    if (!r.ok) console.error('DataStore HTTP', r.status, (await r.text().catch(() => '')).slice(0, 300));
+    else console.log('DataStore OK', DS_NAMESPACE, DS_KEY, endpoint);
+  } catch (e) { console.error('DataStore erro', e.message); }
 }
 async function refreshWidget(handlerInput) {
   const rows = await fetchEntries().catch(() => null);
@@ -172,7 +179,7 @@ function screenDoc(titulo, destaque, linhas) {
   const cartao = (txt, spacing, grow) => ({
     type: 'Frame', ...(grow ? { grow: 1 } : { width: '100%' }), spacing,
     borderRadius: '@cardRadius', backgroundColor: '#103F52', borderColor: '#1E5A72', borderWidth: '2dp',
-    item: { type: 'Container', direction: 'row', width: '100%', height: '100%', alignItems: 'center',
+    item: { type: 'Container', direction: 'row', width: '100%', alignItems: 'center',
       paddingLeft: '@cardPad', paddingRight: '@cardPad', paddingTop: '@cardPadV', paddingBottom: '@cardPadV',
       items: [{ type: 'Text', text: txt, color: '#EAF6FA', fontSize: '@linhaSize', fontWeight: '700', width: '100%', maxLines: 2 }] }
   });
@@ -191,6 +198,8 @@ function screenDoc(titulo, destaque, linhas) {
     resources: [
       // Echo Show 15 landscape (tela grande): tudo proporcional, sem espaço morto.
       { dimensions: { pad: '64dp', titleSize: '40dp', labelSize: '28dp', destaqueSize: '112dp', linhaSize: '36dp', btnH: '96dp', btnFont: '32dp', btnRadius: '24dp', cardRadius: '24dp', cardPad: '36dp', cardPadV: '28dp', gapTop: '48dp', gapCards: '36dp' } },
+      { when: '${viewport.width >= 1400}', dimensions: { pad: '110dp', titleSize: '64dp', labelSize: '44dp', destaqueSize: '210dp', linhaSize: '58dp', btnH: '150dp', btnFont: '50dp', btnRadius: '36dp', cardRadius: '36dp', cardPad: '56dp', cardPadV: '44dp', gapTop: '70dp', gapCards: '56dp' } },
+      { when: '${viewport.width >= 1000 && viewport.width < 1400}', dimensions: { pad: '84dp', titleSize: '52dp', labelSize: '36dp', destaqueSize: '160dp', linhaSize: '46dp', btnH: '120dp', btnFont: '40dp', btnRadius: '30dp', cardRadius: '30dp', cardPad: '44dp', cardPadV: '36dp', gapTop: '56dp', gapCards: '44dp' } },
       { when: '${viewport.width < 900 || viewport.height < 600}', dimensions: { pad: '44dp', titleSize: '32dp', labelSize: '22dp', destaqueSize: '84dp', linhaSize: '28dp', btnH: '84dp', btnFont: '27dp', btnRadius: '20dp', cardRadius: '20dp', cardPad: '28dp', cardPadV: '22dp', gapTop: '36dp', gapCards: '28dp' } },
       { when: '${viewport.width < 700 || viewport.height < 440}', dimensions: { pad: '28dp', titleSize: '24dp', labelSize: '17dp', destaqueSize: '56dp', linhaSize: '21dp', btnH: '68dp', btnFont: '21dp', btnRadius: '16dp', cardRadius: '16dp', cardPad: '20dp', cardPadV: '16dp', gapTop: '24dp', gapCards: '20dp' } },
       { when: '${viewport.height < 300}', dimensions: { pad: '18dp', titleSize: '19dp', labelSize: '14dp', destaqueSize: '38dp', linhaSize: '17dp', btnH: '52dp', btnFont: '17dp', btnRadius: '14dp', cardRadius: '14dp', cardPad: '16dp', cardPadV: '12dp', gapTop: '14dp', gapCards: '14dp' } }
@@ -266,6 +275,7 @@ function offerReminder(i, t) {
 }
 const YesHandler = intentHandler('AMAZON.YesIntent', async (i) => {
   const attrs = i.attributesManager.getSessionAttributes();
+  if (attrs.pendingPaid) return confirmarPagamento(i, attrs);
   const conta = attrs.pendingReminder;
   if (!conta) return speak(i, 'Sim pra quê? Pede saldo, contas ou resumo que eu ajudo.', 'Saldo, contas ou resumo?');
   attrs.pendingReminder = null;
@@ -310,16 +320,18 @@ const YesHandler = intentHandler('AMAZON.YesIntent', async (i) => {
 });
 const NoHandler = intentHandler('AMAZON.NoIntent', (i) => {
   const attrs = i.attributesManager.getSessionAttributes();
+  const eraPagamento = !!attrs.pendingPaid;
   attrs.pendingReminder = null;
+  attrs.pendingPaid = null;
   i.attributesManager.setSessionAttributes(attrs);
-  return speak(i, 'Beleza, sem lembrete.');
+  return speak(i, eraPagamento ? 'Beleza, não marquei nada como pago.' : 'Beleza, sem lembrete.');
 });
 
 const SaldoHandler = intentHandler('SaldoIntent', async (i) => {
   const rows = await dadosOuErro(i);
   if (rows === undefined) return speak(i, SEM_PLANILHA);
   if (!rows) return speak(i, NOT_CONNECTED);
-  const t = totals(rows); updateWidget(i, rows);
+  const t = totals(rows); await updateWidget(i, rows);
   const b = i.responseBuilder.speak(voice(`Seu saldo previsto é ${money(t.saldo)}. Falta pagar ${money(t.aberto)}.`)).withShouldEndSession(true);
   return comTela(i, b, 'Saldo previsto', money(t.saldo),
     [`Entradas: ${money(t.entradas)}`, `Gastos: ${money(t.gastos)}`, `Falta pagar: ${money(t.aberto)}`]).getResponse();
@@ -328,7 +340,7 @@ const ContasHandler = intentHandler('ContasIntent', async (i) => {
   const rows = await dadosOuErro(i);
   if (rows === undefined) return speak(i, SEM_PLANILHA);
   if (!rows) return speak(i, NOT_CONNECTED);
-  const t = totals(rows); updateWidget(i, rows);
+  const t = totals(rows); await updateWidget(i, rows);
   if (!t.abertos.length) {
     const b = i.responseBuilder.speak(voice('Boa notícia: nenhuma conta em aberto.')).withShouldEndSession(true);
     return comTela(i, b, 'Contas a pagar', 'Tudo pago', ['Nenhuma conta em aberto neste mês.']).getResponse();
@@ -347,7 +359,7 @@ const ResumoHandler = intentHandler('ResumoIntent', async (i) => {
   const rows = await dadosOuErro(i);
   if (rows === undefined) return speak(i, SEM_PLANILHA);
   if (!rows) return speak(i, NOT_CONNECTED);
-  const t = totals(rows); updateWidget(i, rows);
+  const t = totals(rows); await updateWidget(i, rows);
   const oferta = offerReminder(i, t);
   const fala = `Saldo previsto de ${money(t.saldo)}. ${t.abertos.length ? `${t.abertos.length} ${t.abertos.length === 1 ? 'conta' : 'contas'} em aberto, ${money(t.aberto)}.` : 'Nenhuma conta em aberto.'}${oferta}`;
   const b = oferta
@@ -381,6 +393,82 @@ const DescricaoDespesaHandler = intentHandler('DescricaoDespesaIntent', async (i
 });
 
 
+
+// ---- Marcar conta como paga por voz (com confirmação) ----
+// Reaproveita a ação togglePaid do Meu dinheiro (mesmo caminho do app):
+// exige id, expectedPaid e expectedRevision; conflito não grava nada.
+function normTxt(t) {
+  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function acharConta(abertos, termo) {
+  const q = normTxt(termo).replace(/^(a|o|as|os|de|da|do|conta de|conta do|conta da) /, '');
+  if (!q || q === 'proxima' || q === 'proxima conta' || q === 'a proxima') return proximaConta(abertos);
+  const tokens = q.split(' ').filter(w => w.length > 2 && !['conta', 'paga', 'pago'].includes(w));
+  let melhor = null, melhorNota = 0, empate = false;
+  for (const r of abertos) {
+    const nome = normTxt(r.categoria);
+    let nota = 0;
+    if (nome === q) nota = 100;
+    else if (nome.includes(q) || q.includes(nome)) nota = 80;
+    else nota = tokens.filter(w => nome.includes(w)).length * 10;
+    if (nota > melhorNota) { melhor = r; melhorNota = nota; empate = false; }
+    else if (nota === melhorNota && nota > 0) empate = true;
+  }
+  return melhorNota > 0 && !empate ? melhor : null;
+}
+const MarcarPagaHandler = intentHandler('MarcarPagaIntent', async (i) => {
+  const rows = await dadosOuErro(i);
+  if (rows === undefined) return speak(i, SEM_PLANILHA);
+  if (!rows) return speak(i, NOT_CONNECTED);
+  const t = totals(rows);
+  if (!t.abertos.length) return speak(i, 'Boa notícia: nenhuma conta em aberto pra marcar.');
+  const termo = Alexa.getSlotValue(i.requestEnvelope, 'conta');
+  const conta = acharConta(t.abertos, termo);
+  if (!conta) {
+    const lista = [...t.abertos].sort((a, b) => (a.dia || 99) - (b.dia || 99)).slice(0, 5)
+      .map(r => `${r.categoria}, ${money(r.valor)}`).join('; ');
+    return speak(i, `Não achei essa conta em aberto. As que faltam são: ${lista}. Fala de novo, por exemplo: marca a próxima conta como paga.`,
+      'Qual conta eu marco como paga?');
+  }
+  const attrs = i.attributesManager.getSessionAttributes();
+  attrs.pendingReminder = null;
+  attrs.pendingPaid = { id: conta.id, categoria: conta.categoria, valor: conta.valor, dia: conta.dia, revision: conta.revision };
+  i.attributesManager.setSessionAttributes(attrs);
+  const fala = `Marco a conta ${conta.categoria}, de ${money(conta.valor)}${conta.dia ? `, dia ${conta.dia}` : ''}, como paga?`;
+  const b = i.responseBuilder.speak(voice(fala)).reprompt(voice('Marco como paga? Sim ou não?'));
+  return comTela(i, b, 'Marcar como paga', money(conta.valor),
+    [conta.categoria, conta.dia ? `Vence dia ${conta.dia}` : 'Sem dia de vencimento', 'Confirma falando sim']).getResponse();
+});
+async function confirmarPagamento(i, attrs) {
+  const conta = attrs.pendingPaid;
+  attrs.pendingPaid = null;
+  i.attributesManager.setSessionAttributes(attrs);
+  if (!MEU_DINHEIRO_URL) return speak(i, NOT_CONNECTED);
+  if (!conta.id) return speak(i, 'Não consegui identificar essa conta na planilha. Marca pelo Meu dinheiro, por favor.');
+  try {
+    const body = { action: 'togglePaid', id: conta.id, pago: true, pagoEm: new Date().toISOString(), expectedPaid: false, expectedRevision: conta.revision };
+    const r = await fetch(MEU_DINHEIRO_URL, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.ok === false || data.conflict) {
+      return speak(i, `A planilha não aceitou marcar ${conta.categoria} como paga, pode ter mudado por lá. Confere no Meu dinheiro.`);
+    }
+  } catch (e) {
+    console.error('togglePaid', e.message);
+    return speak(i, SEM_PLANILHA);
+  }
+  entriesCache = { rows: null, expires: 0, pending: null };
+  const rows = await fetchEntries(true).catch(() => null);
+  if (rows) await updateWidget(i, rows);
+  const resto = rows ? totals(rows) : null;
+  const extra = resto ? (resto.abertos.length
+    ? ` Ainda faltam ${resto.abertos.length} ${resto.abertos.length === 1 ? 'conta' : 'contas'}, ${money(resto.aberto)}.`
+    : ' Agora não falta nenhuma conta.') : '';
+  const b = i.responseBuilder.speak(voice(`Pronto: ${conta.categoria}, ${money(conta.valor)}, marcada como paga.${extra}`)).withShouldEndSession(true);
+  return comTela(i, b, 'Conta paga', money(conta.valor),
+    [conta.categoria, resto ? contasTexto(resto) : 'Widget atualizado']).getResponse();
+}
+
 const UserEventHandler = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'Alexa.Presentation.APL.UserEvent',
   handle: (i) => {
@@ -397,9 +485,9 @@ const WidgetLifecycleHandler = {
 };
 
 const HelpHandler = intentHandler('AMAZON.HelpIntent', (i) => {
-  const fala = 'Você pode pedir: qual meu saldo, quais contas faltam, resumo do mês, ou lançar uma despesa falando o valor. O que você quer?';
+  const fala = 'Você pode pedir: qual meu saldo, quais contas faltam, resumo do mês, lançar uma despesa falando o valor, ou marcar uma conta como paga. O que você quer?';
   const b = i.responseBuilder.speak(voice(fala)).reprompt(voice('Saldo, contas, resumo ou lançar despesa?'));
-  return comTela(i, b, 'Como usar', 'Meus gastos', ['“Qual meu saldo?”', '“Quais contas faltam?”', '“Resumo do mês”', '“Lança despesa de 50 reais”']).getResponse();
+  return comTela(i, b, 'Como usar', 'Meus gastos', ['“Qual meu saldo?”', '“Quais contas faltam?”', '“Resumo do mês”', '“Lança despesa de 50 reais”', '“Marca a próxima conta como paga”']).getResponse();
 });
 const StopHandler = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'IntentRequest' && ['AMAZON.CancelIntent', 'AMAZON.StopIntent'].includes(Alexa.getIntentName(i.requestEnvelope)),
@@ -416,7 +504,7 @@ const ErrorHandler = {
 };
 
 const skill = Alexa.SkillBuilders.custom()
-  .addRequestHandlers(LaunchHandler, SaldoHandler, ContasHandler, ResumoHandler, AdicionarDespesaHandler, DescricaoDespesaHandler, YesHandler, NoHandler, HelpHandler, StopHandler, FallbackHandler, UserEventHandler, WidgetLifecycleHandler, SessionEndedHandler)
+  .addRequestHandlers(LaunchHandler, SaldoHandler, ContasHandler, ResumoHandler, AdicionarDespesaHandler, DescricaoDespesaHandler, MarcarPagaHandler, YesHandler, NoHandler, HelpHandler, StopHandler, FallbackHandler, UserEventHandler, WidgetLifecycleHandler, SessionEndedHandler)
   .addErrorHandlers(ErrorHandler)
   .create();
 
