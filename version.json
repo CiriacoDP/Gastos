@@ -1,8 +1,9 @@
 {
-  "version": "2.26.19",
+  "version": "2.26.20",
   "ready": true,
   "releasedAt": "2026-12-12",
   "notes": [
+    "Sidebar do desktop: título numa linha só e Sincronizado movido para cima como botão clicável junto do olhinho.",
     "Relatório semanal novo, igual à prévia aprovada: frase-resumo, cartões, atrasadas, pendentes do mês, pagas na semana, entradas e resumo do mês com barra. O teste mostra bastante coisa sempre — semana vazia, mostra o mês inteiro.",
     "Botão Enviar teste no relatório semanal (Ajustes > Automação): manda agora um relatório de teste, com os dados atuais, para o e-mail já salvo e confirmado.",
     "Relatório semanal por e-mail conectado: em Ajustes > Automação, salvar com o relatório ativo cadastra no serviço e manda e-mail de confirmação; os lançamentos sincronizam sozinhos, agrupados, e desligar apaga a cópia no serviço. Períodos: semana anterior, últimos 7 dias ou semana atual.",
