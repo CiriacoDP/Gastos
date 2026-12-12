@@ -158,22 +158,42 @@ function aplSupported(i) {
   return !!i.requestEnvelope?.context?.System?.device?.supportedInterfaces?.['Alexa.Presentation.APL'];
 }
 function screenDoc(titulo, destaque, linhas) {
-  const linha = (txt, size, color, weight, spacing) => ({ type: 'Text', text: txt, fontSize: size, color, fontWeight: weight, spacing, width: '100%', maxLines: 3 });
   const botao = (id, label, arg, filled, spacing) => ({
     id, type: 'TouchWrapper', grow: 1, spacing,
     onPress: [{ type: 'SendEvent', arguments: [arg], flags: { interactionMode: 'STANDARD' } }],
-    item: { type: 'Frame', width: '100%', height: '@btnH', borderRadius: '16dp',
+    item: { type: 'Frame', width: '100%', height: '@btnH', borderRadius: '@btnRadius',
       backgroundColor: filled ? '#1E88A8' : '#0A3040',
-      ...(filled ? {} : { borderColor: '#35C4B5', borderWidth: '2dp' }),
+      ...(filled ? {} : { borderColor: '#35C4B5', borderWidth: '3dp' }),
       item: { type: 'Container', direction: 'row', height: '100%', width: '100%', alignItems: 'center', justifyContent: 'center',
         items: [{ type: 'Text', text: label, color: filled ? '#FFFFFF' : '#D7EEF5', fontSize: '@btnFont', fontWeight: '800', textAlign: 'center', maxLines: 1 }] } }
   });
+  // Cada detalhe vira um cartão que preenche a largura; em tela larga e com
+  // poucos itens, os cartões ficam lado a lado (landscape do Echo Show 15).
+  const cartao = (txt, spacing, grow) => ({
+    type: 'Frame', ...(grow ? { grow: 1 } : { width: '100%' }), spacing,
+    borderRadius: '@cardRadius', backgroundColor: '#103F52', borderColor: '#1E5A72', borderWidth: '2dp',
+    item: { type: 'Container', direction: 'row', width: '100%', height: '100%', alignItems: 'center',
+      paddingLeft: '@cardPad', paddingRight: '@cardPad', paddingTop: '@cardPadV', paddingBottom: '@cardPadV',
+      items: [{ type: 'Text', text: txt, color: '#EAF6FA', fontSize: '@linhaSize', fontWeight: '700', width: '100%', maxLines: 2 }] }
+  });
+  const poucos = linhas.length <= 3;
+  const detalhes = poucos ? [
+    { type: 'Container', when: '${viewport.width >= 700}', direction: 'row', width: '100%', spacing: '@gapCards',
+      items: linhas.map((l, idx) => cartao(l, idx === 0 ? undefined : '20dp', true)) },
+    { type: 'Container', when: '${viewport.width < 700}', direction: 'column', width: '100%', spacing: '@gapCards',
+      items: linhas.map((l, idx) => cartao(l, idx === 0 ? undefined : '16dp', false)) }
+  ] : [
+    { type: 'Container', direction: 'column', width: '100%', spacing: '@gapCards',
+      items: linhas.map((l, idx) => cartao(l, idx === 0 ? undefined : '14dp', false)) }
+  ];
   return {
     type: 'APL', version: '2024.2', theme: 'dark',
     resources: [
-      { dimensions: { pad: '36dp', titleSize: '26dp', destaqueSize: '54dp', linhaSize: '24dp', btnH: '64dp', btnFont: '21dp' } },
-      { when: '${viewport.width < 700 || viewport.height < 420}', dimensions: { pad: '24dp', titleSize: '21dp', destaqueSize: '40dp', linhaSize: '19dp', btnH: '54dp', btnFont: '18dp' } },
-      { when: '${viewport.height < 300}', dimensions: { pad: '16dp', titleSize: '18dp', destaqueSize: '30dp', linhaSize: '16dp', btnH: '46dp', btnFont: '16dp' } }
+      // Echo Show 15 landscape (tela grande): tudo proporcional, sem espaço morto.
+      { dimensions: { pad: '64dp', titleSize: '40dp', labelSize: '28dp', destaqueSize: '112dp', linhaSize: '36dp', btnH: '96dp', btnFont: '32dp', btnRadius: '24dp', cardRadius: '24dp', cardPad: '36dp', cardPadV: '28dp', gapTop: '48dp', gapCards: '36dp' } },
+      { when: '${viewport.width < 900 || viewport.height < 600}', dimensions: { pad: '44dp', titleSize: '32dp', labelSize: '22dp', destaqueSize: '84dp', linhaSize: '28dp', btnH: '84dp', btnFont: '27dp', btnRadius: '20dp', cardRadius: '20dp', cardPad: '28dp', cardPadV: '22dp', gapTop: '36dp', gapCards: '28dp' } },
+      { when: '${viewport.width < 700 || viewport.height < 440}', dimensions: { pad: '28dp', titleSize: '24dp', labelSize: '17dp', destaqueSize: '56dp', linhaSize: '21dp', btnH: '68dp', btnFont: '21dp', btnRadius: '16dp', cardRadius: '16dp', cardPad: '20dp', cardPadV: '16dp', gapTop: '24dp', gapCards: '20dp' } },
+      { when: '${viewport.height < 300}', dimensions: { pad: '18dp', titleSize: '19dp', labelSize: '14dp', destaqueSize: '38dp', linhaSize: '17dp', btnH: '52dp', btnFont: '17dp', btnRadius: '14dp', cardRadius: '14dp', cardPad: '16dp', cardPadV: '12dp', gapTop: '14dp', gapCards: '14dp' } }
     ],
     mainTemplate: { parameters: ['payload'], items: [{
       type: 'Frame', width: '100%', height: '100%', backgroundColor: '#0B3B4D',
@@ -181,17 +201,19 @@ function screenDoc(titulo, destaque, linhas) {
       item: { type: 'Container', direction: 'column', width: '100%', height: '100%',
         paddingLeft: '@pad', paddingRight: '@pad', paddingTop: '@pad', paddingBottom: '@pad',
         items: [
-          { type: 'Container', direction: 'row', alignItems: 'center', items: [
-            { type: 'Frame', width: '12dp', height: '12dp', borderRadius: '6dp', backgroundColor: '#35C4B5' },
-            { type: 'Text', text: 'Meu dinheiro', spacing: '10dp', color: '#FFFFFF', fontSize: '@titleSize', fontWeight: '800' }] },
-          linha(titulo.toUpperCase(), '15dp', '#9FD8E8', '700', '28dp'),
-          linha(destaque, '@destaqueSize', '#FFFFFF', '800', '6dp'),
-          ...linhas.map((l, idx) => linha(l, '@linhaSize', '#D7EEF5', '600', idx === 0 ? '18dp' : '8dp')),
-          { type: 'Container', grow: 1 },
-          { type: 'Container', direction: 'row', width: '100%', spacing: '20dp', items: [
+          { type: 'Container', direction: 'row', alignItems: 'center', width: '100%', items: [
+            { type: 'Frame', width: '18dp', height: '18dp', borderRadius: '9dp', backgroundColor: '#35C4B5' },
+            { type: 'Text', text: 'Meu dinheiro', spacing: '14dp', color: '#FFFFFF', fontSize: '@titleSize', fontWeight: '800', maxLines: 1 }] },
+          // Bloco central cresce e centraliza: nada de 80% de tela vazia.
+          { type: 'Container', direction: 'column', width: '100%', grow: 1, justifyContent: 'center', items: [
+            { type: 'Text', text: titulo.toUpperCase(), color: '#9FD8E8', fontSize: '@labelSize', fontWeight: '700', letterSpacing: '2dp', width: '100%', maxLines: 1 },
+            { type: 'Text', text: destaque, spacing: '10dp', color: '#FFFFFF', fontSize: '@destaqueSize', fontWeight: '800', width: '100%', maxLines: 1 },
+            ...detalhes
+          ] },
+          { type: 'Container', direction: 'row', width: '100%', spacing: '@gapCards', items: [
             botao('btnSaldo', 'Saldo', 'verSaldo', false),
-            botao('btnGastos', 'Ver gastos', 'verGastos', true, '16dp'),
-            botao('btnContas', 'Contas a pagar', 'contasAPagar', false, '16dp')] }
+            botao('btnGastos', 'Ver gastos', 'verGastos', true, '20dp'),
+            botao('btnContas', 'Contas a pagar', 'contasAPagar', false, '20dp')] }
         ] }
     }] }
   };
