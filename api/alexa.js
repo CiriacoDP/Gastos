@@ -165,21 +165,31 @@ function aplSupported(i) {
   return !!i.requestEnvelope?.context?.System?.device?.supportedInterfaces?.['Alexa.Presentation.APL'];
 }
 function screenDoc(titulo, destaque, linhas) {
+  // Layout à prova de viewport: coluna única, larguras percentuais explícitas
+  // e alturas/fontes em vh. Sem `grow` e sem height:100% em filho de linha —
+  // era isso que colapsava o saldo e empurrava os botões para fora da tela
+  // no Echo Show 15 (card vazio enorme à direita).
   const negativo = /^-\s*R\$/.test(String(destaque));
   const corDestaque = negativo ? '#FF9E8A' : '#FFFFFF';
-  const botao = (id, label, arg, filled, spacing) => ({
-    id, type: 'TouchWrapper', grow: 1, spacing,
+  const lista = linhas.length > 3;
+  const mes = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', month: 'long', year: 'numeric' }).format(new Date());
+
+  const botao = (id, label, arg, filled) => ({
+    id, type: 'TouchWrapper', width: '32.5%',
     onPress: [{ type: 'SendEvent', arguments: [arg], flags: { interactionMode: 'STANDARD' } }],
     item: { type: 'Frame', width: '100%', height: '@btnH', borderRadius: '@btnRadius',
       backgroundColor: filled ? '#1593B4' : '#0A2E40',
       ...(filled ? { background: { type: 'linear', angle: 90, colorRange: ['#1FA8C9', '#127A9C'], inputRange: [0, 1] } }
-                 : { borderColor: '#35C4B5', borderWidth: '3dp' }),
+                 : { borderColor: '#35C4B5', borderWidth: '0.35vh' }),
       shadowColor: '#03141D', shadowOffset: '0dp 8dp', shadowRadius: '18dp',
-      item: { type: 'Container', direction: 'row', height: '100%', width: '100%', alignItems: 'center', justifyContent: 'center',
-        items: [{ type: 'Text', text: label, color: filled ? '#FFFFFF' : '#CFF3EC', fontSize: '@btnFont', fontWeight: '800', textAlign: 'center', maxLines: 1 }] } }
+      item: { type: 'Container', direction: 'column', width: '100%', height: '100%',
+        alignItems: 'center', justifyContent: 'center',
+        items: [{ type: 'Text', text: label, width: '100%', color: filled ? '#FFFFFF' : '#CFF3EC',
+          fontSize: '@btnFont', fontWeight: '800', textAlign: 'center', maxLines: 1 }] } }
   });
+
   // "Entradas: R$ X" / "Dia 5 · Luz · R$ X" viram cartão com rótulo pequeno
-  // e valor grande colorido — hierarquia de verdade, não texto corrido.
+  // e valor grande colorido.
   const parse = (txt) => {
     const s = String(txt);
     const cor = /entrada/i.test(s) ? '#4ADE9E' : /gasto/i.test(s) ? '#FF9E8A'
@@ -191,73 +201,96 @@ function screenDoc(titulo, destaque, linhas) {
     if (partes.length === 2) return { rotulo: partes[0], valor: partes[1], cor };
     return { rotulo: null, valor: s, cor };
   };
-  const cartao = (txt, spacing) => {
+
+  const larguraCartao = linhas.length === 1 ? '100%' : linhas.length === 2 ? '49%' : '32.5%';
+  const cartao = (txt) => {
     const p = parse(txt);
     return {
-      type: 'Frame', width: '100%', spacing, grow: 1,
-      borderRadius: '@cardRadius', backgroundColor: '#0E4258', borderColor: '#256E88', borderWidth: '2dp',
+      type: 'Frame', width: larguraCartao, height: '@cardH',
+      borderRadius: '@cardRadius', backgroundColor: '#0E4258', borderColor: '#256E88', borderWidth: '0.25vh',
       shadowColor: '#03141D', shadowOffset: '0dp 6dp', shadowRadius: '16dp',
-      item: { type: 'Container', direction: 'row', width: '100%', height: '100%', alignItems: 'center',
-        paddingLeft: '@cardPad', paddingRight: '@cardPad', paddingTop: '@cardPadV', paddingBottom: '@cardPadV',
+      item: { type: 'Container', direction: 'column', width: '100%', height: '100%', justifyContent: 'center',
+        paddingLeft: '2vw', paddingRight: '2vw', paddingTop: '2vh', paddingBottom: '2vh',
         items: [
-          { type: 'Frame', width: '@accentW', height: '72%', borderRadius: '@accentW', backgroundColor: p.cor },
-          { type: 'Container', direction: 'column', grow: 1, spacing: '@cardPad', justifyContent: 'center', items: [
-            ...(p.rotulo ? [{ type: 'Text', text: p.rotulo.toUpperCase(), color: '#9FD8E8', fontSize: '@rotuloSize', fontWeight: '700', letterSpacing: '1.5dp', width: '100%', maxLines: 1 }] : []),
-            { type: 'Text', text: p.valor, spacing: p.rotulo ? '4dp' : undefined, color: p.cor, fontSize: '@linhaSize', fontWeight: '800', width: '100%', maxLines: 2 }
-          ] }
+          { type: 'Frame', width: '22%', height: '0.8vh', borderRadius: '0.4vh', backgroundColor: p.cor },
+          ...(p.rotulo ? [{ type: 'Text', text: p.rotulo.toUpperCase(), spacing: '1.6vh', width: '100%',
+            color: '#9FD8E8', fontSize: '@rotuloSize', fontWeight: '700', letterSpacing: '0.2vh', maxLines: 1 }] : []),
+          { type: 'Text', text: p.valor, spacing: p.rotulo ? '0.6vh' : '1.6vh', width: '100%',
+            color: p.cor, fontSize: '@linhaSize', fontWeight: '800', maxLines: 2 }
         ] }
     };
   };
-  const cards = (gap) => linhas.map((l, idx) => cartao(l, idx === 0 ? undefined : gap));
-  const hero = (align) => ([
-    { type: 'Container', direction: 'row', alignItems: 'center', width: '100%', justifyContent: align, items: [
-      { type: 'Frame', width: '@pillDot', height: '@pillDot', borderRadius: '@pillDot', backgroundColor: negativo ? '#FF9E8A' : '#35C4B5' },
-      { type: 'Text', text: titulo.toUpperCase(), spacing: '14dp', color: '#9FD8E8', fontSize: '@labelSize', fontWeight: '700', letterSpacing: '2.5dp', maxLines: 1 }] },
-    { type: 'Text', text: destaque, spacing: '14dp', color: corDestaque, fontSize: '@destaqueSize', fontWeight: '800', width: '100%', textAlign: align === 'center' ? 'center' : 'left', maxLines: 1 },
-    { type: 'Frame', spacing: '22dp', width: '@ruleW', height: '6dp', borderRadius: '3dp', backgroundColor: '#35C4B5', alignSelf: align === 'center' ? 'center' : 'start' }
-  ]);
+
+  // Mais de 3 linhas (contas/ajuda): lista de faixas cheias, rótulo à
+  // esquerda e valor à direita, larguras explícitas somando 100%.
+  const faixa = (txt) => {
+    const p = parse(txt);
+    return {
+      type: 'Frame', width: '100%', height: '@faixaH',
+      borderRadius: '@cardRadius', backgroundColor: '#0E4258', borderColor: '#256E88', borderWidth: '0.25vh',
+      item: { type: 'Container', direction: 'row', width: '100%', height: '100%', alignItems: 'center',
+        paddingLeft: '2.5vw', paddingRight: '2.5vw',
+        items: [
+          { type: 'Frame', width: '0.6vw', height: '55%', borderRadius: '0.3vw', backgroundColor: p.cor },
+          { type: 'Text', text: (p.rotulo || p.valor), spacing: '1.5vw', width: p.rotulo ? '52%' : '90%',
+            color: '#EAF6FA', fontSize: '@faixaSize', fontWeight: '700', maxLines: 1 },
+          ...(p.rotulo ? [{ type: 'Text', text: p.valor, width: '40%', color: p.cor,
+            fontSize: '@faixaSize', fontWeight: '800', textAlign: 'right', maxLines: 1 }] : [])
+        ] }
+    };
+  };
+
+  const blocoCartoes = lista
+    ? { type: 'Container', direction: 'column', width: '100%', items:
+        linhas.map((l, idx) => ({ ...faixa(l), ...(idx ? { spacing: '1.4vh' } : {}) })) }
+    : { type: 'Container', direction: 'row', width: '100%', justifyContent: 'spaceBetween',
+        items: linhas.map(cartao) };
+
   return {
     type: 'APL', version: '2024.2', theme: 'dark',
     resources: [
-      { dimensions: { pad: '56dp', padV: '44dp', titleSize: '36dp', labelSize: '26dp', destaqueSize: '104dp', linhaSize: '38dp', rotuloSize: '22dp', btnH: '92dp', btnFont: '31dp', btnRadius: '24dp', cardRadius: '26dp', cardPad: '34dp', cardPadV: '24dp', gapCards: '26dp', accentW: '8dp', pillDot: '16dp', ruleW: '120dp' } },
-      { when: '${viewport.width >= 1400}', dimensions: { pad: '96dp', padV: '72dp', titleSize: '54dp', labelSize: '40dp', destaqueSize: '176dp', linhaSize: '60dp', rotuloSize: '34dp', btnH: '136dp', btnFont: '46dp', btnRadius: '34dp', cardRadius: '38dp', cardPad: '52dp', cardPadV: '38dp', gapCards: '40dp', accentW: '12dp', pillDot: '24dp', ruleW: '180dp' } },
-      { when: '${viewport.width >= 1000 && viewport.width < 1400}', dimensions: { pad: '76dp', padV: '56dp', titleSize: '46dp', labelSize: '33dp', destaqueSize: '140dp', linhaSize: '48dp', rotuloSize: '28dp', btnH: '112dp', btnFont: '38dp', btnRadius: '28dp', cardRadius: '32dp', cardPad: '42dp', cardPadV: '30dp', gapCards: '32dp', accentW: '10dp', pillDot: '20dp', ruleW: '150dp' } },
-      { when: '${viewport.width < 900 || viewport.height < 600}', dimensions: { pad: '42dp', padV: '34dp', titleSize: '30dp', labelSize: '21dp', destaqueSize: '78dp', linhaSize: '29dp', rotuloSize: '18dp', btnH: '80dp', btnFont: '26dp', btnRadius: '20dp', cardRadius: '22dp', cardPad: '27dp', cardPadV: '19dp', gapCards: '20dp', accentW: '7dp', pillDot: '14dp', ruleW: '96dp' } },
-      { when: '${viewport.width < 700 || viewport.height < 440}', dimensions: { pad: '27dp', padV: '22dp', titleSize: '23dp', labelSize: '16dp', destaqueSize: '52dp', linhaSize: '21dp', rotuloSize: '14dp', btnH: '64dp', btnFont: '20dp', btnRadius: '16dp', cardRadius: '17dp', cardPad: '19dp', cardPadV: '13dp', gapCards: '14dp', accentW: '6dp', pillDot: '11dp', ruleW: '72dp' } },
-      { when: '${viewport.height < 300}', dimensions: { pad: '17dp', padV: '14dp', titleSize: '18dp', labelSize: '13dp', destaqueSize: '36dp', linhaSize: '16dp', rotuloSize: '11dp', btnH: '50dp', btnFont: '16dp', btnRadius: '14dp', cardRadius: '14dp', cardPad: '15dp', cardPadV: '10dp', gapCards: '10dp', accentW: '5dp', pillDot: '9dp', ruleW: '54dp' } }
+      // Landscape (Echo Show 15 e afins): tudo proporcional à altura.
+      { dimensions: { titleSize: '4.4vh', labelSize: '3vh', destaqueSize: lista ? '9.5vh' : '13vh',
+        linhaSize: '5vh', rotuloSize: '2.8vh', faixaSize: '3.8vh', faixaH: '8.6vh',
+        cardH: '21vh', cardRadius: '3vh', btnH: '11vh', btnFont: '3.8vh', btnRadius: '2.6vh', pillDot: '1.8vh' } },
+      // Portrait/estreito: fontes menores para caber na largura.
+      { when: '${viewport.width < viewport.height}',
+        dimensions: { titleSize: '3.2vh', labelSize: '2.2vh', destaqueSize: lista ? '6vh' : '7.5vh',
+          linhaSize: '3.4vh', rotuloSize: '2vh', faixaSize: '2.6vh', faixaH: '7.5vh',
+          cardH: '16vh', cardRadius: '2.2vh', btnH: '8.5vh', btnFont: '2.6vh', btnRadius: '2vh', pillDot: '1.3vh' } }
     ],
     mainTemplate: { parameters: ['payload'], items: [{
       type: 'Frame', width: '100%', height: '100%', backgroundColor: '#08303F',
       background: { type: 'linear', angle: 145, colorRange: ['#11607C', '#0B3B4D', '#05202C'], inputRange: [0, 0.5, 1] },
       item: { type: 'Container', direction: 'column', width: '100%', height: '100%',
-        paddingLeft: '@pad', paddingRight: '@pad', paddingTop: '@padV', paddingBottom: '@padV',
+        justifyContent: 'spaceBetween',
+        paddingLeft: '5vw', paddingRight: '5vw', paddingTop: '4vh', paddingBottom: '4vh',
         items: [
           // Cabeçalho: marca à esquerda, mês à direita.
           { type: 'Container', direction: 'row', alignItems: 'center', width: '100%', items: [
             { type: 'Frame', width: '@pillDot', height: '@pillDot', borderRadius: '@pillDot', backgroundColor: '#35C4B5' },
-            { type: 'Text', text: 'Meu dinheiro', spacing: '14dp', color: '#FFFFFF', fontSize: '@titleSize', fontWeight: '800', maxLines: 1 },
-            { type: 'Container', grow: 1 },
-            { type: 'Text', text: new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', month: 'long', year: 'numeric' }).format(new Date()),
-              color: '#9FD8E8', fontSize: '@labelSize', fontWeight: '600', maxLines: 1 }] },
-          // Landscape (Echo Show 15): saldo gigante à esquerda, cartões
-          // preenchendo a direita — tela cheia, sem vazio.
-          { type: 'Container', when: '${viewport.width >= 900}', direction: 'row', width: '100%', grow: 1,
-            spacing: '@gapCards', alignItems: 'center', items: [
-              { type: 'Container', direction: 'column', grow: 1.15, justifyContent: 'center', items: hero('start') },
-              { type: 'Container', direction: 'column', grow: 1, height: '100%', spacing: '@pad', justifyContent: 'center',
-                items: cards('@gapCards') }
-            ] },
-          // Portrait/estreito: saldo centralizado em cima, cartões embaixo.
-          { type: 'Container', when: '${viewport.width < 900}', direction: 'column', width: '100%', grow: 1,
-            spacing: '@gapCards', justifyContent: 'center', items: [
-              ...hero('center'),
-              { type: 'Container', direction: 'column', width: '100%', spacing: '@gapCards', items: cards('@gapCards') }
-            ] },
+            { type: 'Text', text: 'Meu dinheiro', spacing: '1.2vw', width: '55%', color: '#FFFFFF',
+              fontSize: '@titleSize', fontWeight: '800', maxLines: 1 },
+            { type: 'Text', text: mes, width: '40%', color: '#9FD8E8', fontSize: '@labelSize',
+              fontWeight: '600', textAlign: 'right', maxLines: 1 }] },
+          // Destaque: rótulo + valor gigante + régua.
+          { type: 'Container', direction: 'column', width: '100%', items: [
+            { type: 'Container', direction: 'row', alignItems: 'center', width: '100%', items: [
+              { type: 'Frame', width: '@pillDot', height: '@pillDot', borderRadius: '@pillDot',
+                backgroundColor: negativo ? '#FF9E8A' : '#35C4B5' },
+              { type: 'Text', text: titulo.toUpperCase(), spacing: '1.2vw', width: '90%', color: '#9FD8E8',
+                fontSize: '@labelSize', fontWeight: '700', letterSpacing: '0.35vh', maxLines: 1 }] },
+            { type: 'Text', text: destaque, spacing: '1vh', width: '100%', color: corDestaque,
+              fontSize: '@destaqueSize', fontWeight: '800', maxLines: 1 },
+            { type: 'Frame', spacing: '2vh', width: '12%', height: '0.7vh', borderRadius: '0.35vh',
+              backgroundColor: '#35C4B5' }
+          ] },
+          blocoCartoes,
           // Botões sempre visíveis no rodapé.
-          { type: 'Container', direction: 'row', width: '100%', spacing: '@gapCards', items: [
+          { type: 'Container', direction: 'row', width: '100%', justifyContent: 'spaceBetween', items: [
             botao('btnSaldo', 'Saldo', 'verSaldo', false),
-            botao('btnGastos', 'Ver gastos', 'verGastos', true, '@gapCards'),
-            botao('btnContas', 'Contas a pagar', 'contasAPagar', false, '@gapCards')] }
+            botao('btnGastos', 'Ver gastos', 'verGastos', true),
+            botao('btnContas', 'Contas a pagar', 'contasAPagar', false)] }
         ] }
     }] }
   };
