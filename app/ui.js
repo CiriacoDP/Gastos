@@ -139,6 +139,14 @@ function initWeeklyReportSettings() {
   });
 }
 function initAppSettings() {
+  /* Ajustes recolhidos: cada grupo abre ao tocar no cabeçalho, igual ao filtro. */
+  document.querySelectorAll('.set-group-head').forEach(head=>head.addEventListener('click',()=>{
+    const panel=document.getElementById(head.getAttribute('aria-controls'));
+    if(!panel)return;
+    const open=head.getAttribute('aria-expanded')==='true';
+    head.setAttribute('aria-expanded',String(!open));
+    panel.hidden=open;
+  }));
   readAppSettings();
   applyAppearance();
   applyScreenSettings();

@@ -207,7 +207,14 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .set-main{flex:1;min-width:0}
       .set-name{font-weight:700;font-size:0.9688rem}
       .set-desc{font-size:0.8125rem;color:var(--muted);font-weight:500}
-      .set-group-title{font-size:0.7812rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:1.5rem 0 0.625rem;scroll-margin-top:calc(6rem + env(safe-area-inset-top, 0px))}
+      .set-group{margin-bottom:0.75rem;scroll-margin-top:calc(6rem + env(safe-area-inset-top, 0px))}
+      .set-group-head{display:flex;align-items:center;gap:0.875rem;width:100%;padding:1rem;background:transparent;border:0;color:var(--ink);text-align:left;min-height:4rem;cursor:pointer}
+      button.set-group-head:hover{background:var(--surface-2)}
+      .set-group-name{display:block;font-weight:800;font-size:1.0625rem}
+      .set-group-head .set-desc{display:block;margin-top:0.125rem}
+      .set-group-chevron{color:var(--petrol);flex:none;transition:transform .15s}
+      .set-group-head[aria-expanded="true"] .set-group-chevron{transform:rotate(180deg)}
+      .set-group-panel{border-top:1px solid var(--line)}
       html{scroll-padding-top:calc(6rem + env(safe-area-inset-top, 0px))}
       .switch{position:relative;width:3.125rem;height:1.875rem;flex:none}
       .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
