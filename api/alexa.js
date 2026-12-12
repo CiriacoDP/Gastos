@@ -164,7 +164,7 @@ const NOT_CONNECTED = 'Ainda falta ligar a planilha do Meu dinheiro na skill. As
 function aplSupported(i) {
   return !!i.requestEnvelope?.context?.System?.device?.supportedInterfaces?.['Alexa.Presentation.APL'];
 }
-function screenDoc(titulo, destaque, linhas) {
+function screenDoc(titulo, destaque, linhas, ativo = 'verSaldo') {
   // Layout à prova de viewport: coluna única, larguras percentuais explícitas
   // e alturas/fontes em vh. Sem `grow` e sem height:100% em filho de linha —
   // era isso que colapsava o saldo e empurrava os botões para fora da tela
@@ -175,8 +175,11 @@ function screenDoc(titulo, destaque, linhas) {
   const mes = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', month: 'long', year: 'numeric' }).format(new Date());
 
   const botao = (id, label, arg, filled) => ({
-    id, type: 'TouchWrapper', width: '32.5%',
-    onPress: [{ type: 'SendEvent', arguments: [arg], flags: { interactionMode: 'STANDARD' } }],
+    id, type: 'TouchWrapper', width: '24%',
+    // SendEvent puro, sem `flags` (campo inválido no comando APL: o toque
+    // era descartado em silêncio). A sessão também precisa ficar aberta
+    // (reprompt) para o UserEvent voltar pra skill.
+    onPress: [{ type: 'SendEvent', arguments: [arg] }],
     item: { type: 'Frame', width: '100%', height: '@btnH', borderRadius: '@btnRadius',
       backgroundColor: filled ? '#1593B4' : '#0A2E40',
       ...(filled ? { background: { type: 'linear', angle: 90, colorRange: ['#1FA8C9', '#127A9C'], inputRange: [0, 1] } }
@@ -191,6 +194,7 @@ function screenDoc(titulo, destaque, linhas) {
   // "Entradas: R$ X" / "Dia 5 · Luz · R$ X" viram cartão com rótulo pequeno
   // e valor grande colorido.
   const parse = (txt) => {
+    if (txt && typeof txt === 'object') return { rotulo: txt.rotulo || null, valor: txt.valor, cor: txt.cor || '#EAF6FA' };
     const s = String(txt);
     const cor = /entrada/i.test(s) ? '#4ADE9E' : /gasto/i.test(s) ? '#FF9E8A'
       : /falta|conta|vence|próxima/i.test(s) ? '#FFC978' : '#EAF6FA';
@@ -250,9 +254,9 @@ function screenDoc(titulo, destaque, linhas) {
     type: 'APL', version: '2024.2', theme: 'dark',
     resources: [
       // Landscape (Echo Show 15 e afins): tudo proporcional à altura.
-      { dimensions: { titleSize: '4.4vh', labelSize: '3vh', destaqueSize: lista ? '9.5vh' : '13vh',
-        linhaSize: '5vh', rotuloSize: '2.8vh', faixaSize: '3.8vh', faixaH: '8.6vh',
-        cardH: '21vh', cardRadius: '3vh', btnH: '11vh', btnFont: '3.8vh', btnRadius: '2.6vh', pillDot: '1.8vh' } },
+      { dimensions: { titleSize: '4.4vh', labelSize: '3vh', destaqueSize: lista ? '8.5vh' : '13vh',
+        linhaSize: '5vh', rotuloSize: '2.8vh', faixaSize: linhas.length > 5 ? '3.2vh' : '3.8vh', faixaH: linhas.length > 5 ? '6.4vh' : '8.6vh',
+        cardH: '21vh', cardRadius: '3vh', btnH: '11vh', btnFont: '3.3vh', btnRadius: '2.6vh', pillDot: '1.8vh' } },
       // Portrait/estreito: fontes menores para caber na largura.
       { when: '${viewport.width < viewport.height}',
         dimensions: { titleSize: '3.2vh', labelSize: '2.2vh', destaqueSize: lista ? '6vh' : '7.5vh',
@@ -288,18 +292,25 @@ function screenDoc(titulo, destaque, linhas) {
           blocoCartoes,
           // Botões sempre visíveis no rodapé.
           { type: 'Container', direction: 'row', width: '100%', justifyContent: 'spaceBetween', items: [
-            botao('btnSaldo', 'Saldo', 'verSaldo', false),
-            botao('btnGastos', 'Ver gastos', 'verGastos', true),
-            botao('btnContas', 'Contas a pagar', 'contasAPagar', false)] }
+            botao('btnSaldo', 'Saldo', 'verSaldo', ativo === 'verSaldo'),
+            botao('btnGastos', 'Ver gastos', 'verGastos', ativo === 'verGastos'),
+            botao('btnEntradas', 'Entradas', 'verEntradas', ativo === 'verEntradas'),
+            botao('btnContas', 'Contas a pagar', 'contasAPagar', ativo === 'contasAPagar')] }
         ] }
     }] }
   };
 }
-function comTela(i, builder, titulo, destaque, linhas) {
+function comTela(i, builder, titulo, destaque, linhas, ativo) {
   if (aplSupported(i)) {
-    builder.addDirective({ type: 'Alexa.Presentation.APL.RenderDocument', token: 'meuDinheiroTela', document: screenDoc(titulo, destaque, linhas), datasources: {} });
+    builder.addDirective({ type: 'Alexa.Presentation.APL.RenderDocument', token: 'meuDinheiroTela', document: screenDoc(titulo, destaque, linhas, ativo), datasources: {} });
   }
   return builder;
+}
+// Tela com botões: sessão ABERTA (reprompt), senão o toque não volta pra
+// skill como UserEvent e os botões parecem mortos.
+function builderTela(i, fala) {
+  return i.responseBuilder.speak(voice(fala))
+    .reprompt(voice('Toque em Saldo, Ver gastos, Entradas ou Contas a pagar. Ou peça por voz.'));
 }
 const SEM_PLANILHA = 'Não consegui falar com a planilha agora. Tenta de novo daqui a pouquinho.';
 async function dadosOuErro(i) {
@@ -400,9 +411,9 @@ const SaldoHandler = intentHandler('SaldoIntent', async (i) => {
   if (rows === undefined) return speak(i, SEM_PLANILHA);
   if (!rows) return speak(i, NOT_CONNECTED);
   const t = totals(rows); await updateWidget(i, rows);
-  const b = i.responseBuilder.speak(voice(`Seu saldo previsto é ${money(t.saldo)}. Falta pagar ${money(t.aberto)}.`)).withShouldEndSession(true);
+  const b = builderTela(i, `Seu saldo previsto é ${money(t.saldo)}. Falta pagar ${money(t.aberto)}.`);
   return comTela(i, b, 'Saldo previsto', money(t.saldo),
-    [`Entradas: ${money(t.entradas)}`, `Gastos: ${money(t.gastos)}`, `Falta pagar: ${money(t.aberto)}`]).getResponse();
+    [`Entradas: ${money(t.entradas)}`, `Gastos: ${money(t.gastos)}`, `Falta pagar: ${money(t.aberto)}`], 'verSaldo').getResponse();
 });
 const ContasHandler = intentHandler('ContasIntent', async (i) => {
   const rows = await dadosOuErro(i);
@@ -410,18 +421,22 @@ const ContasHandler = intentHandler('ContasIntent', async (i) => {
   if (!rows) return speak(i, NOT_CONNECTED);
   const t = totals(rows); await updateWidget(i, rows);
   if (!t.abertos.length) {
-    const b = i.responseBuilder.speak(voice('Boa notícia: nenhuma conta em aberto.')).withShouldEndSession(true);
-    return comTela(i, b, 'Contas a pagar', 'Tudo pago', ['Nenhuma conta em aberto neste mês.']).getResponse();
+    const b = builderTela(i, 'Boa notícia: nenhuma conta em aberto.');
+    return comTela(i, b, 'Contas a pagar', 'Tudo pago', ['Nenhuma conta em aberto neste mês.'], 'contasAPagar').getResponse();
   }
   const ordenadas = [...t.abertos].sort((a, b) => (a.dia || 99) - (b.dia || 99));
   const p = proximaConta(t.abertos);
   const oferta = offerReminder(i, t);
   const fala = `Você tem ${t.abertos.length} ${t.abertos.length === 1 ? 'conta' : 'contas'} em aberto, somando ${money(t.aberto)}. A próxima é ${p.categoria}, ${money(p.valor)}${p.dia ? `, dia ${p.dia}` : ''}.${oferta}`;
   const b = oferta
-    ? i.responseBuilder.speak(voice(fala)).reprompt(voice('Quer o lembrete da próxima conta? Sim ou não?'))
-    : i.responseBuilder.speak(voice(fala)).withShouldEndSession(true);
-  return comTela(i, b, 'Contas a pagar', money(t.aberto),
-    ordenadas.slice(0, 5).map(r => `${r.dia ? `Dia ${r.dia} · ` : ''}${r.categoria} · ${money(r.valor)}`)).getResponse();
+    ? i.responseBuilder.speak(voice(fala)).reprompt(voice('Quer o lembrete da próxima conta? Sim ou não? Ou toque numa opção da tela.'))
+    : builderTela(i, fala);
+  const linhasContas = ordenadas.slice(0, 7).map(r => ({ rotulo: `${r.dia ? `Dia ${r.dia} · ` : ''}${r.categoria}`, valor: money(r.valor), cor: '#FFC978' }));
+  if (ordenadas.length > 7) {
+    const resto = ordenadas.slice(7);
+    linhasContas.push({ rotulo: `+ ${resto.length} contas`, valor: money(resto.reduce((a, r) => a + r.valor, 0)), cor: '#FFC978' });
+  }
+  return comTela(i, b, 'Contas a pagar', money(t.aberto), linhasContas, 'contasAPagar').getResponse();
 });
 const ResumoHandler = intentHandler('ResumoIntent', async (i) => {
   const rows = await dadosOuErro(i);
@@ -431,11 +446,62 @@ const ResumoHandler = intentHandler('ResumoIntent', async (i) => {
   const oferta = offerReminder(i, t);
   const fala = `Saldo previsto de ${money(t.saldo)}. ${t.abertos.length ? `${t.abertos.length} ${t.abertos.length === 1 ? 'conta' : 'contas'} em aberto, ${money(t.aberto)}.` : 'Nenhuma conta em aberto.'}${oferta}`;
   const b = oferta
-    ? i.responseBuilder.speak(voice(fala)).reprompt(voice('Quer o lembrete da próxima conta? Sim ou não?'))
-    : i.responseBuilder.speak(voice(fala)).withShouldEndSession(true);
+    ? i.responseBuilder.speak(voice(fala)).reprompt(voice('Quer o lembrete da próxima conta? Sim ou não? Ou toque numa opção da tela.'))
+    : builderTela(i, fala);
   return comTela(i, b, 'Resumo do mês', money(t.saldo),
-    [`Entradas: ${money(t.entradas)}`, `Gastos: ${money(t.gastos)}`, `Falta pagar: ${money(t.aberto)}`]).getResponse();
+    [`Entradas: ${money(t.entradas)}`, `Gastos: ${money(t.gastos)}`, `Falta pagar: ${money(t.aberto)}`], 'verSaldo').getResponse();
 });
+
+
+// ---- Telas de lista: gastos discriminados e entradas recebidas/a receber ----
+async function mostrarGastos(i) {
+  const rows = await dadosOuErro(i);
+  if (rows === undefined) return speak(i, SEM_PLANILHA);
+  if (!rows) return speak(i, NOT_CONNECTED);
+  const t = totals(rows); await updateWidget(i, rows);
+  const gastos = rows.filter(r => r.tipo !== 'Entrada').sort((a, b) => b.valor - a.valor);
+  if (!gastos.length) {
+    return comTela(i, builderTela(i, 'Nenhum gasto lançado neste mês.'), 'Gastos do mês', money(0),
+      ['Nenhum gasto neste mês.'], 'verGastos').getResponse();
+  }
+  const pago = gastos.filter(r => r.pago).reduce((a, r) => a + r.valor, 0);
+  const linhas = gastos.slice(0, 7).map(r => ({
+    rotulo: `${r.pago ? '✓' : '●'} ${r.categoria}${r.dia ? ` · dia ${r.dia}` : ''} · ${r.pago ? 'pago' : 'pendente'}`,
+    valor: money(r.valor), cor: r.pago ? '#4ADE9E' : '#FFC978'
+  }));
+  if (gastos.length > 7) {
+    const resto = gastos.slice(7);
+    linhas.push({ rotulo: `+ ${resto.length} gastos`, valor: money(resto.reduce((a, r) => a + r.valor, 0)), cor: '#FF9E8A' });
+  }
+  const fala = `Gastos do mês: ${money(t.gastos)}. Já pago: ${money(pago)}. Pendente: ${money(t.aberto)}.`;
+  return comTela(i, builderTela(i, fala), 'Gastos do mês', money(t.gastos), linhas, 'verGastos').getResponse();
+}
+async function mostrarEntradas(i) {
+  const rows = await dadosOuErro(i);
+  if (rows === undefined) return speak(i, SEM_PLANILHA);
+  if (!rows) return speak(i, NOT_CONNECTED);
+  const t = totals(rows); await updateWidget(i, rows);
+  const entradas = rows.filter(r => r.tipo === 'Entrada').sort((a, b) => b.valor - a.valor);
+  if (!entradas.length) {
+    return comTela(i, builderTela(i, 'Nenhuma entrada lançada neste mês.'), 'Entradas do mês', money(0),
+      ['Nenhuma entrada neste mês.'], 'verEntradas').getResponse();
+  }
+  const recebidas = entradas.filter(r => r.pago);
+  const aReceber = entradas.filter(r => !r.pago);
+  const sub = (lista) => lista.reduce((a, r) => a + r.valor, 0);
+  const linhas = [
+    { rotulo: `✓ Recebidas (${recebidas.length})`, valor: money(sub(recebidas)), cor: '#4ADE9E' },
+    ...recebidas.slice(0, 3).map(r => ({ rotulo: `✓ ${r.categoria}${r.dia ? ` · dia ${r.dia}` : ''}`, valor: money(r.valor), cor: '#4ADE9E' })),
+    ...(recebidas.length > 3 ? [{ rotulo: `+ ${recebidas.length - 3} recebidas`, valor: money(sub(recebidas.slice(3))), cor: '#4ADE9E' }] : []),
+    { rotulo: `● A receber (${aReceber.length})`, valor: money(sub(aReceber)), cor: '#FFC978' },
+    ...aReceber.slice(0, 3).map(r => ({ rotulo: `● ${r.categoria}${r.dia ? ` · dia ${r.dia}` : ''}`, valor: money(r.valor), cor: '#FFC978' })),
+    ...(aReceber.length > 3 ? [{ rotulo: `+ ${aReceber.length - 3} a receber`, valor: money(sub(aReceber.slice(3))), cor: '#FFC978' }] : [])
+  ].slice(0, 8);
+  const fala = `Entradas do mês: ${money(t.entradas)}. Já recebido: ${money(sub(recebidas))}. A receber: ${money(sub(aReceber))}.`;
+  return comTela(i, builderTela(i, fala), 'Entradas do mês', money(t.entradas), linhas, 'verEntradas').getResponse();
+}
+const GastosHandler = intentHandler('GastosIntent', mostrarGastos);
+const EntradasHandler = intentHandler('EntradasIntent', mostrarEntradas);
 
 const AdicionarDespesaHandler = intentHandler('AdicionarDespesaIntent', (i) => {
   const valor = Alexa.getSlotValue(i.requestEnvelope, 'valor');
@@ -541,7 +607,10 @@ const UserEventHandler = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'Alexa.Presentation.APL.UserEvent',
   handle: (i) => {
     const action = (i.requestEnvelope.request.arguments || [])[0];
+    console.log('APL UserEvent', action);
     if (action === 'contasAPagar') return ContasHandler.handle(i);
+    if (action === 'verGastos') return mostrarGastos(i);
+    if (action === 'verEntradas') return mostrarEntradas(i);
     if (action === 'verSaldo') return SaldoHandler.handle(i);
     return ResumoHandler.handle(i);
   }
@@ -572,7 +641,7 @@ const ErrorHandler = {
 };
 
 const skill = Alexa.SkillBuilders.custom()
-  .addRequestHandlers(LaunchHandler, SaldoHandler, ContasHandler, ResumoHandler, AdicionarDespesaHandler, DescricaoDespesaHandler, MarcarPagaHandler, YesHandler, NoHandler, HelpHandler, StopHandler, FallbackHandler, UserEventHandler, WidgetLifecycleHandler, SessionEndedHandler)
+  .addRequestHandlers(LaunchHandler, SaldoHandler, ContasHandler, ResumoHandler, GastosHandler, EntradasHandler, AdicionarDespesaHandler, DescricaoDespesaHandler, MarcarPagaHandler, YesHandler, NoHandler, HelpHandler, StopHandler, FallbackHandler, UserEventHandler, WidgetLifecycleHandler, SessionEndedHandler)
   .addErrorHandlers(ErrorHandler)
   .create();
 
