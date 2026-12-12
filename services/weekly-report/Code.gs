@@ -143,8 +143,12 @@ function testReport_(data) {
   const entries = Array.isArray(data.entries) ? validateEntries_(data.entries) : JSON.parse(String(record[9] || '[]'));
   const period = ['previous_week','last_7_days','current_week'].includes(data.period) ? data.period : String(record[8]);
   const timezone = validTimezone_(data.timezone || record[7]);
-  const report = buildReport_(entries, period, timezone, new Date(), String(record[13] || ''), true);
-  MailApp.sendEmail({to:String(record[2]),subject:report.subject,body:report.text,htmlBody:report.html});
+  const now = new Date();
+  const attachment = monthPdfAttachment_(entries, timezone, now);
+  const report = buildReport_(entries, period, timezone, now, String(record[13] || ''), true, !!attachment);
+  const message = {to:String(record[2]),subject:report.subject,body:report.text,htmlBody:report.html};
+  if (attachment) message.attachments = [attachment];
+  MailApp.sendEmail(message);
   cache.put(rateKey, '1', 120);
   /* Atualiza a cópia com os dados atuais, sem mexer no envio agendado. */
   record[9] = JSON.stringify(entries);
@@ -204,9 +208,12 @@ function processWeeklyReports() {
       const periodKey = Utilities.formatDate(now, String(r[7]), 'yyyy-ww');
       if (r[12] === periodKey) return;
       const entries = JSON.parse(String(r[9] || '[]'));
-      const report = buildReport_(entries, String(r[8]), String(r[7]), now, String(r[13] || ''));
+      const attachment = monthPdfAttachment_(entries, String(r[7]), now);
+      const report = buildReport_(entries, String(r[8]), String(r[7]), now, String(r[13] || ''), false, !!attachment);
       if (MailApp.getRemainingDailyQuota() < 1) throw new Error('Cota diária de e-mails esgotada.');
-      MailApp.sendEmail({to:String(r[2]),subject:report.subject,body:report.text,htmlBody:report.html});
+      const message = {to:String(r[2]),subject:report.subject,body:report.text,htmlBody:report.html};
+      if (attachment) message.attachments = [attachment];
+      MailApp.sendEmail(message);
       r[11] = now.toISOString();
       r[12] = periodKey;
       r[10] = now.toISOString();
@@ -217,7 +224,7 @@ function processWeeklyReports() {
   });
 }
 
-function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest) {
+function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest, hasAttachment) {
   const localDate = Utilities.formatDate(now, timezone, 'yyyy-MM-dd');
   const weekday = Number(Utilities.formatDate(now, timezone, 'u'));
   let startOffset = 1 - weekday;
@@ -246,6 +253,9 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest) 
     description:String(x.description || ''),
     category:String(x.category || ''),
     scheduled:x.scheduled === true,
+    person:String(x.person || ''),
+    nature:String(x.nature || ''),
+    important:x.important === true,
     value:Math.max(0,Number(x.value)||0)
   })).filter(x => x.date && x.month);
 
@@ -295,8 +305,8 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest) 
   const row = (x, badge, badgeBg, valueColor) =>
     '<tr>' +
     '<td style="padding:9px 8px 9px 0;border-bottom:1px solid #e3ebef;vertical-align:top;width:52px"><span style="display:inline-block;background:#e8f1f4;color:#0f4c5c;font-weight:bold;font-size:12px;border-radius:7px;padding:4px 7px">' + dayLabel(x) + '</span></td>' +
-    '<td style="padding:9px 8px;border-bottom:1px solid #e3ebef;vertical-align:top"><div style="font-weight:bold;color:#16303a">' + escapeHtml_(x.description || x.category || x.type) + '</div>' +
-    '<div style="color:#7a8b93;font-size:12px">' + escapeHtml_([x.category, x.scheduled ? 'programada' : '', x.month < currentMonth ? 'de ' + monthNames[Number(x.month.slice(5,7))-1] : ''].filter(Boolean).join(' · ')) + '</div></td>' +
+    '<td style="padding:9px 8px;border-bottom:1px solid #e3ebef;vertical-align:top"><div style="font-weight:bold;color:#16303a">' + escapeHtml_(x.description || x.category || x.type) + (x.important ? ' ★' : '') + '</div>' +
+    '<div style="color:#7a8b93;font-size:12px">' + escapeHtml_([x.category, x.nature, x.person, x.scheduled ? 'programada' : '', x.month < currentMonth ? 'de ' + monthNames[Number(x.month.slice(5,7))-1] : ''].filter(Boolean).join(' · ')) + '</div></td>' +
     (badge ? '<td style="padding:9px 4px;border-bottom:1px solid #e3ebef;vertical-align:top;text-align:right"><span style="display:inline-block;background:' + badgeBg + ';color:#ffffff;font-weight:bold;font-size:10px;border-radius:999px;padding:3px 9px">' + badge + '</span></td>' : '') +
     '<td style="padding:9px 0 9px 8px;border-bottom:1px solid #e3ebef;vertical-align:top;text-align:right;font-weight:bold;color:' + valueColor + ';white-space:nowrap">' + brl(x.value) + '</td></tr>';
   const section = (dot, title, rowsHtml, totalLabel, totalValue, totalColor) => rowsHtml
@@ -341,6 +351,7 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest) 
     '</table>';
 
   const unsubscribeUrl = unsubscribeToken ? ScriptApp.getService().getUrl() + '?action=unsubscribe&token=' + encodeURIComponent(unsubscribeToken) : '';
+  const attachmentNote = hasAttachment ? '<p style="background:#e8f1f4;border-radius:10px;padding:10px 12px;color:#0f4c5c">📎 Em anexo vai o <b>relatório completo de ' + monthName + ' em PDF</b>, com todas as despesas e entradas do mês e o que ainda falta pagar.</p>' : '';
   const testNote = isTest ? '<p style="background:#fdf3e0;border:1px solid #f0d9a8;border-radius:10px;padding:10px 12px;color:#7a5510">Este é um <b>e-mail de teste</b>, enviado agora pelo botão Enviar teste do aplicativo. O relatório de verdade continua saindo no dia e horário escolhidos.</p>' : '';
   const periodLabel = 'Semana de ' + from.slice(8,10) + '/' + from.slice(5,7) + ' a ' + to.slice(8,10) + '/' + to.slice(5,7) + '/' + to.slice(0,4);
 
@@ -353,6 +364,7 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest) 
     '<div style="color:#dcebf0;margin-top:8px;font-size:13px">' + periodLabel + '</div></div>' +
     '<div style="padding:18px 22px 22px">' +
     testNote +
+    attachmentNote +
     '<p style="font-size:16px;font-weight:bold;color:#16303a;line-height:1.45;margin:4px 0 0">' + escapeHtml_(summary) + '</p>' +
     cards +
     section('#c0392b','Atrasadas — resolver primeiro', cap(overdue,10).map(x=>row(x,'ATRASADA','#c0392b','#c0392b')).join('') + moreNote(overdue,10), overdue.length ? 'Total atrasado' : '', overdueTotal, '#c0392b') +
@@ -387,9 +399,130 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest) 
   textSection('Pendentes de ' + monthName, pendingMonth);
   textSection(paidTitle, paidList);
   textSection('Entradas de ' + monthName, incomeMonth);
+  if (hasAttachment) textLines.push('', 'Em anexo: relatório completo de ' + monthName + ' em PDF, com todas as despesas e entradas do mês.');
   if (unsubscribeUrl) textLines.push('', 'Cancelar recebimento: ' + unsubscribeUrl);
 
   return {subject:(isTest ? '[Teste] ' : '') + 'Seu relatório semanal — Meu Dinheiro',html:html,text:textLines.join('\n')};
+}
+
+/* PDF do mês corrente completo, no mesmo estilo do relatório do app:
+   faixa petróleo, cartões de totais, bloco âmbar "Ainda falta pagar" e
+   todas as despesas e entradas do mês. Se a conversão falhar, devolve
+   null e o e-mail sai sem anexo, em vez de perder o relatório. */
+function monthPdfAttachment_(entries, timezone, now) {
+  try {
+    const localDate = Utilities.formatDate(now, timezone, 'yyyy-MM-dd');
+    const currentMonth = localDate.slice(0, 7);
+    const monthNames = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    const monthSlugs = ['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    const monthIndex = Number(currentMonth.slice(5, 7)) - 1;
+    const monthName = monthNames[monthIndex];
+    const year = currentMonth.slice(0, 4);
+    const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    const sum = list => list.reduce((s,x)=>s+x.value,0);
+    const all = (entries || []).map(x => ({
+      month:/^\d{4}-\d{2}$/.test(String(x.month || '')) ? String(x.month) : String(x.date || '').slice(0,7),
+      paid:x.paid === undefined ? true : x.paid === true,
+      type:String(x.type || 'Gasto'),
+      description:String(x.description || ''),
+      category:String(x.category || ''),
+      scheduled:x.scheduled === true,
+      person:String(x.person || ''),
+      nature:String(x.nature || ''),
+      important:x.important === true,
+      value:Math.max(0,Number(x.value)||0)
+    })).filter(x => x.month === currentMonth);
+    const isIncome = x => x.type === 'Entrada';
+    const expenses = all.filter(x => !isIncome(x)).sort((a,b)=>a.description.localeCompare(b.description,'pt-BR'));
+    const incomes = all.filter(isIncome).sort((a,b)=>a.description.localeCompare(b.description,'pt-BR'));
+    const pending = expenses.filter(x => !x.paid).sort((a,b)=>b.value-a.value);
+    const totalIncome = sum(incomes);
+    const totalExpenses = sum(expenses);
+    const paidExpenses = sum(expenses.filter(x => x.paid));
+    const pendingTotal = sum(pending);
+    const paidIncome = sum(incomes.filter(x => x.paid));
+    const pendingIncome = totalIncome - paidIncome;
+    const balance = totalIncome - totalExpenses;
+    const generatedAt = Utilities.formatDate(now, timezone, 'dd/MM/yyyy HH:mm');
+
+    const row = x => {
+      const meta = [x.category, x.nature, x.person, x.scheduled ? 'programada' : ''].filter(Boolean).join(' · ');
+      const status = x.paid ? (isIncome(x) ? 'Recebida' : 'Paga') : (isIncome(x) ? 'A receber' : 'Pendente');
+      return '<tr><td><b>' + escapeHtml_(x.description || x.category || x.type) + (x.important ? ' ★' : '') + '</b>' +
+        (meta ? '<br/><span class="meta">' + escapeHtml_(meta) + '</span>' : '') + '</td>' +
+        '<td><span class="badge ' + (x.paid ? 'paid' : 'pending') + '">' + status + '</span></td>' +
+        '<td class="amount' + (isIncome(x) ? ' positive' : '') + '">' + (isIncome(x) ? '+ ' : '− ') + brl(x.value) + '</td></tr>';
+    };
+    const table = (list, emptyText) => list.length
+      ? '<table><thead><tr><th>Descrição</th><th>Status</th><th class="amount">Valor</th></tr></thead><tbody>' +
+        list.map(row).join('') + '</tbody></table>'
+      : '<p class="empty">' + emptyText + '</p>';
+    const totalLine = (label, value) => '<p class="total">' + label + ': <b>' + brl(value) + '</b></p>';
+    const card = (cls, label, value, sub) =>
+      '<td class="cardcell"><div class="card ' + cls + '"><div class="cardlabel">' + label + '</div>' +
+      '<div class="cardvalue">' + brl(value) + '</div><div class="cardsub">' + sub + '</div></div></td>';
+    const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+    const pendingBlock = pending.length
+      ? '<div class="pendingbox"><h2 class="pendingtitle">⚠ Ainda falta pagar <span class="count">' + plural(pending.length,'conta','contas') + '</span></h2>' +
+        '<table><tbody>' + pending.map(row).join('') + '</tbody></table>' +
+        totalLine('Total que falta pagar', pendingTotal) + '</div>'
+      : '<div class="pendingbox done"><h2 class="donetitle">✓ Nada falta pagar</h2>' +
+        '<p class="donenote">Todas as despesas de ' + monthName + ' estão pagas.</p></div>';
+
+    const html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"/>' +
+      '<style>' +
+      '@page{size:A4 portrait;margin:12mm}' +
+      'body{font:12px Arial,Helvetica,sans-serif;color:#243447;margin:0}' +
+      '.band{background:#0b3542;color:#ffffff;padding:18px 20px;border-radius:12px}' +
+      '.brand{font-size:20px;font-weight:bold}.sub{color:#b9d4dc;margin-top:2px}.period{color:#dcebf0;margin-top:8px;font-size:12px}' +
+      'table{width:100%;border-collapse:collapse}th{padding:6px 8px 6px 0;text-align:left;color:#7a8b93;font-size:10px;border-bottom:1px solid #e3ebef}th.amount{padding-right:0}' +
+      'td{padding:7px 8px 7px 0;border-bottom:1px solid #e3ebef;vertical-align:top}td:last-child{padding-right:0}' +
+      '.meta{color:#7a8b93;font-size:10px}.amount{text-align:right;white-space:nowrap;font-weight:bold;color:#16303a}.amount.positive{color:#1e7d4f}' +
+      '.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:bold;color:#ffffff;white-space:nowrap}' +
+      '.badge.paid{background:#1e7d4f}.badge.pending{background:#b97a12}' +
+      '.cards{margin:14px 0 4px}.cardcell{width:25%;padding:0 4px;vertical-align:top}' +
+      '.card{border-radius:12px;padding:11px}.cardlabel{font-size:10px;font-weight:bold}.cardvalue{font-size:15px;font-weight:bold;color:#16303a;margin:4px 0 2px}.cardsub{color:#7a8b93;font-size:10px}' +
+      '.card.income{background:#e6f4ec}.card.income .cardlabel{color:#1e7d4f}' +
+      '.card.expense{background:#e8f1f4}.card.expense .cardlabel{color:#0f6f8c}' +
+      '.card.balance{background:#e6f4ec}.card.balance .cardlabel{color:#1e7d4f}' +
+      '.card.balance.negative{background:#fdecea}.card.balance.negative .cardlabel{color:#c0392b}' +
+      '.card.pending{background:#fdf3e0}.card.pending .cardlabel{color:#b97a12}' +
+      'h2{font-size:15px;color:#0f2f3a;margin:20px 0 4px}h2 .count{color:#7a8b93;font-size:11px;font-weight:normal}' +
+      '.pendingbox{background:#fdf3e0;border:1px solid #f0d9a8;border-radius:14px;padding:4px 14px 12px;margin-top:16px}' +
+      '.pendingbox h2{margin-top:12px}.pendingtitle{color:#7a5510}' +
+      '.pendingbox.done{background:#e6f4ec;border-color:#bfe3cf}.donetitle{color:#1e7d4f}.donenote{color:#3d5a4a;margin:4px 0 6px}' +
+      '.total{text-align:right;margin:9px 0 0;color:#16303a}' +
+      '.empty{padding:16px;text-align:center;color:#7a8b93;background:#f4f8fa;border:1px dashed #d5e2e8;border-radius:10px}' +
+      '.footer{margin-top:20px;padding-top:9px;border-top:1px solid #e3ebef;color:#7a8b93;font-size:10px}' +
+      'tr{page-break-inside:avoid}thead{display:table-header-group}' +
+      '</style></head><body>' +
+      '<div class="band"><div class="brand">Meu Dinheiro</div>' +
+      '<div class="sub">Relatório financeiro completo</div>' +
+      '<div class="period">' + monthName.charAt(0).toUpperCase() + monthName.slice(1) + ' de ' + year + ' · gerado em ' + generatedAt + '</div></div>' +
+      '<table class="cards"><tr>' +
+      card('income','ENTRADAS',totalIncome,plural(incomes.length,'lançamento','lançamentos')) +
+      card('expense','DESPESAS',totalExpenses,plural(expenses.length,'lançamento','lançamentos')) +
+      card('balance' + (balance < 0 ? ' negative' : ''),'SALDO DO MÊS',balance,'entradas − despesas') +
+      card('pending','AINDA FALTA PAGAR',pendingTotal,plural(pending.length,'conta pendente','contas pendentes')) +
+      '</tr></table>' +
+      pendingBlock +
+      '<h2>Despesas de ' + monthName + ' <span class="count">' + plural(expenses.length,'lançamento','lançamentos') + '</span></h2>' +
+      table(expenses, 'Nenhuma despesa neste mês.') +
+      (expenses.length ? totalLine('Total de despesas', totalExpenses) + totalLine('Já pago', paidExpenses) : '') +
+      '<h2>Entradas de ' + monthName + ' <span class="count">' + plural(incomes.length,'lançamento','lançamentos') + '</span></h2>' +
+      table(incomes, 'Nenhuma entrada neste mês.') +
+      (incomes.length ? totalLine('Total de entradas', totalIncome) + totalLine('Já recebido', paidIncome) + (pendingIncome ? totalLine('A receber', pendingIncome) : '') : '') +
+      '<p class="footer">Documento gerado pelo Meu Dinheiro · ' + plural(all.length,'lançamento','lançamentos') + ' no mês</p>' +
+      '</body></html>';
+
+    const blob = HtmlService.createHtmlOutput(html).getAs('application/pdf');
+    blob.setName('meu-dinheiro-relatorio-' + monthSlugs[monthIndex] + '-' + year + '.pdf');
+    return blob;
+  } catch (err) {
+    console.error('Falha ao gerar o PDF do mês: ' + err);
+    return null;
+  }
 }
 
 function shiftReportDate_(dateText, offset) {
@@ -422,6 +555,9 @@ function validateEntries_(entries) {
       description:String(x.description || '').slice(0,180),
       category:String(x.category || '').slice(0,60),
       scheduled:x.scheduled === true,
+      person:String(x.person || '').slice(0,80),
+      nature:String(x.nature || '').slice(0,20),
+      important:x.important === true,
       value:Math.max(0,Number(x.value)||0)
     };
   });

@@ -151,6 +151,9 @@ async function collectWeeklyReportEntries() {
         category: String(isIncome ? 'Entrada'
           : item.categoriaDespesa || info.category || inferExpenseCategory(info.description) || 'Sem categoria').slice(0, 60),
         scheduled: item._virtual === true,
+        person: String(item.pessoa || '').slice(0, 80),
+        nature: String(info.nature || '').slice(0, 20),
+        important: info.important === true,
         value: Math.abs(Number(item.valor) || 0)
       };
     })
@@ -648,7 +651,10 @@ function exportMonthPdf() {
   const paidIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada' && item.pago));
   const pendingIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada' && !item.pago));
   const paidExpenses = sum(monthEntries.filter((item) => item.tipo !== 'Entrada' && item.pago));
-  const pendingExpenses = sum(monthEntries.filter((item) => item.tipo !== 'Entrada' && !item.pago));
+  const pendingList = monthEntries.filter((item) => item.tipo !== 'Entrada' && !item.pago);
+  const pendingExpenses = sum(pendingList);
+  const expenseList = monthEntries.filter((item) => item.tipo !== 'Entrada');
+  const incomeList = monthEntries.filter((item) => item.tipo === 'Entrada');
 
   const printWindow = window.open('', '_blank');
   if (!printWindow) {
@@ -656,99 +662,90 @@ function exportMonthPdf() {
     return;
   }
 
-  const rows = monthEntries.slice().sort((a, b) => {
-    if (a.tipo !== b.tipo) return a.tipo === 'Entrada' ? 1 : -1;
-    return decodeCategory(a.categoria).description.localeCompare(decodeCategory(b.categoria).description, 'pt-BR');
-  });
+  const byDescription = (a, b) =>
+    decodeCategory(a.categoria).description.localeCompare(decodeCategory(b.categoria).description, 'pt-BR');
+  const metaOf = (item, info) => {
+    const isIncome = item.tipo === 'Entrada';
+    const category = isIncome ? 'Entrada' : item.categoriaDespesa || info.category || inferExpenseCategory(info.description) || 'Sem categoria';
+    return [category, info.nature, item.pessoa, item._virtual ? 'programada' : ''].filter(Boolean).join(' · ');
+  };
+  const statusOf = (item) => {
+    const isIncome = item.tipo === 'Entrada';
+    return item.pago ? (isIncome ? 'Recebida' : 'Paga') : isIncome ? 'A receber' : 'Pendente';
+  };
+  const rowOf = (item) => {
+    const info = decodeCategory(item.categoria);
+    const isIncome = item.tipo === 'Entrada';
+    return (
+      '<tr><td><strong>' + safe(info.description || 'Sem descrição') + (info.important ? ' ★' : '') + '</strong>' +
+      '<small>' + safe(metaOf(item, info)) + '</small></td>' +
+      '<td><span class="status ' + (item.pago ? 'paid' : 'pending') + '">' + statusOf(item) + '</span></td>' +
+      '<td class="amount ' + (isIncome ? 'positive' : '') + '">' + (isIncome ? '+ ' : '− ') + safe(money(item.valor)) + '</td></tr>'
+    );
+  };
+  const tableOf = (list, emptyText) =>
+    list.length
+      ? '<table><thead><tr><th>Descrição</th><th>Status</th><th style="text-align:right">Valor</th></tr></thead><tbody>' +
+        list.slice().sort(byDescription).map(rowOf).join('') +
+        '</tbody></table>'
+      : '<div class="empty">' + emptyText + '</div>';
+  const totalLine = (label, value) =>
+    '<p class="total-line">' + label + ': <strong>' + safe(money(value)) + '</strong></p>';
 
-  const tableRows = rows
-    .map((item) => {
-      const info = decodeCategory(item.categoria);
-      const isIncome = item.tipo === 'Entrada';
-      const category = isIncome ? 'Entrada' : info.category || inferExpenseCategory(info.description) || 'Sem categoria';
-      const nature = isIncome ? '—' : info.nature || '—';
-      return (
-        '<tr><td><span class="type ' +
-        (isIncome ? 'income' : 'expense') +
-        '">' +
-        (isIncome ? 'Entrada' : 'Despesa') +
-        '</span></td>' +
-        '<td><strong>' +
-        safe(info.description || 'Sem descrição') +
-        (info.important ? ' ★' : '') +
-        '</strong></td>' +
-        '<td>' +
-        safe(category) +
-        (nature !== '—' ? '<small>' + safe(nature) + '</small>' : '') +
-        '<small>' +
-        safe(item.pessoa || '—') +
-        '</small></td>' +
-        '<td><span class="status ' +
-        (item.pago ? 'paid' : 'pending') +
-        '">' +
-        (item.pago ? (isIncome ? 'Recebida' : 'Paga') : isIncome ? 'A receber' : 'Pendente') +
-        '</span></td>' +
-        '<td class="amount ' +
-        (isIncome ? 'positive' : '') +
-        '">' +
-        (isIncome ? '+ ' : '− ') +
-        safe(money(item.valor)) +
-        '</td></tr>'
-      );
-    })
-    .join('');
+  const pendingBlock = pendingList.length
+    ? '<section class="pending-box"><div class="section-title"><h2>⚠ Ainda falta pagar</h2><span>' +
+      pendingList.length + (pendingList.length === 1 ? ' conta' : ' contas') + '</span></div>' +
+      '<table><tbody>' +
+      pendingList.slice().sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor)).map(rowOf).join('') +
+      '</tbody></table>' + totalLine('Total que falta pagar', pendingExpenses) + '</section>'
+    : '<section class="pending-box done"><div class="section-title"><h2>✓ Nada falta pagar</h2></div>' +
+      '<p class="done-note">Todas as despesas de ' + safe(reportMonth.toLowerCase()) + ' estão pagas.</p></section>';
 
   const generatedAt = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const monthSlugs = ['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const fileSlug = monthSlugs[Number(month.slice(5, 7)) - 1] + '-' + month.slice(0, 4);
   const html =
     '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meu Dinheiro · ' +
     safe(reportMonth) +
     '</title><style>' +
-    '*{box-sizing:border-box}html{background:#edf2f7}body{margin:0;background:#edf2f7;color:#172334;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.page{width:min(820px,calc(100% - 36px));margin:24px auto;padding:24px;background:#fff;border:1px solid #e1e8ef;border-radius:18px;box-shadow:0 12px 36px rgba(25,45,70,.08)}' +
-    '.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:14px;border-bottom:3px solid #2478bd}.brand{font-size:11px;font-weight:850;letter-spacing:2px;color:#2478bd;text-transform:uppercase}.title{margin:7px 0 4px;font-size:28px;line-height:1.15;letter-spacing:-.8px}.subtitle{margin:0;color:#6c7b8b;font-size:12px}.period{padding:10px 14px;border:1px solid #dce5ed;border-radius:11px;background:#f5f8fb;color:#526579;font-size:11px;font-weight:750;white-space:nowrap}' +
-    '.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0 10px}.metric{min-width:0;padding:11px 13px;border:1px solid #e2e9f0;border-radius:13px;background:#f8fafc}.metric span{display:block;color:#6b7a8a;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}.metric strong{display:block;margin-top:4px;font-size:18px;line-height:1.2;overflow-wrap:anywhere}.metric.income strong{color:#16865f}.metric.expense strong{color:#c34c55}.metric.balance strong{color:' +
-    (balance >= 0 ? '#16865f' : '#c34c55') +
-    '}' +
-    '.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 16px}.detail{min-width:0;padding:8px 11px;border-radius:10px;background:#f1f5f8}.detail span{display:block;color:#758497;font-size:10px}.detail strong{display:block;margin-top:2px;font-size:12px;color:#263548}.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 7px}.section-title h2{margin:0;font-size:16px;letter-spacing:-.2px}.section-title span{color:#758497;font-size:11px}' +
-    'table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:9px}th{padding:6px 6px;background:#eef3f7;color:#53677d;text-align:left;font-size:9px;letter-spacing:.45px;text-transform:uppercase;border-bottom:1px solid #dce5ed}td{padding:5px 6px;border-bottom:1px solid #e8edf2;vertical-align:middle;overflow-wrap:anywhere}td strong{font-size:10px;font-weight:750}td small{display:block;margin-top:2px;color:#8290a0;font-size:8px}th:nth-child(1){width:12%}th:nth-child(2){width:31%}th:nth-child(3){width:25%}th:nth-child(4){width:15%}th:nth-child(5){width:17%}.type,.status{display:inline-block;padding:4px 7px;border-radius:6px;font-size:9px;font-weight:750;white-space:normal}.type.income{background:#e6f5ee;color:#16865f}.type.expense{background:#fff0ed;color:#b94c46}.status.paid{background:#eaf5ef;color:#16865f}.status.pending{background:#fff5df;color:#986b16}.amount{text-align:right;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:normal}.amount.positive{color:#16865f}.empty{padding:28px;text-align:center;color:#758497;background:#f8fafc;border:1px dashed #d5dee8;border-radius:10px}.footer{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding-top:8px;border-top:1px solid #e3e9ef;color:#8793a1;font-size:9px}' +
-    '.actions{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;gap:9px;padding:14px max(18px,calc((100% - 1120px)/2));background:rgba(237,242,247,.94);backdrop-filter:blur(12px)}.actions button{min-height:42px;padding:10px 17px;border:0;border-radius:10px;background:#176fc1;color:#fff;font-weight:750;font-size:12px;cursor:pointer}.actions .secondary{background:#e4ebf2;color:#34485d}' +
-    '@page{size:A4 portrait;margin:10mm}@media print{html,body{background:#fff}.page{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none}.actions{display:none}.metric,.detail,th,.period{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid;page-break-inside:avoid}.section-title{break-after:avoid}thead{display:table-header-group}}' +
-    '@media(max-width:650px){.page{width:100%;margin:0;padding:20px 14px;border:0;border-radius:0;box-shadow:none}.title{font-size:23px}.summary{gap:7px}.metric{padding:11px 9px}.metric span{font-size:9px}.metric strong{font-size:14px}.details{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:20px}.detail{padding:9px}.top{gap:9px}.period{padding:8px;font-size:9px}.section-title h2{font-size:14px}table{font-size:9px}th,td{padding:7px 4px}th{font-size:8px;letter-spacing:0}td strong{font-size:9px}.type,.status{padding:3px 4px;font-size:8px}.amount{font-size:9px}.actions{padding:10px 14px}.actions button{flex:1;padding:9px 8px;font-size:11px}}' +
+    '*{box-sizing:border-box}html{background:#eef4f6}body{margin:0;background:#eef4f6;color:#243447;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.page{width:min(820px,calc(100% - 36px));margin:24px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 12px 36px rgba(11,53,66,.12)}' +
+    '.band{background:#0b3542;color:#fff;padding:22px 24px}.band .brand{font-size:20px;font-weight:800}.band .sub{color:#b9d4dc;margin-top:2px}.band .period{color:#dcebf0;margin-top:8px;font-size:13px}.content{padding:18px 24px 22px}' +
+    '.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 6px}.card{min-width:0;border-radius:12px;padding:12px}.card span{display:block;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}.card strong{display:block;margin:4px 0 2px;font-size:16px;color:#16303a;overflow-wrap:anywhere}.card small{color:#7a8b93;font-size:11px}.card.income{background:#e6f4ec}.card.income span{color:#1e7d4f}.card.expense{background:#e8f1f4}.card.expense span{color:#0f6f8c}.card.balance{background:#e6f4ec}.card.balance span{color:#1e7d4f}.card.balance.negative{background:#fdecea}.card.balance.negative span{color:#c0392b}.card.pending{background:#fdf3e0}.card.pending span{color:#b97a12}' +
+    '.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 4px}.section-title h2{margin:0;font-size:16px;color:#0f2f3a}.section-title span{color:#7a8b93;font-size:11px}' +
+    '.pending-box{background:#fdf3e0;border:1px solid #f0d9a8;border-radius:14px;padding:6px 16px 14px;margin-top:18px}.pending-box .section-title{margin-top:12px}.pending-box .section-title h2{color:#7a5510}.pending-box.done{background:#e6f4ec;border-color:#bfe3cf}.pending-box.done .section-title h2{color:#1e7d4f}.done-note{margin:4px 0 6px;color:#3d5a4a}' +
+    'table{width:100%;border-collapse:collapse}th{padding:6px 8px 6px 0;text-align:left;color:#7a8b93;font-size:10px;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid #e3ebef}th:last-child{padding-right:0}td{padding:8px 8px 8px 0;border-bottom:1px solid #e3ebef;vertical-align:top}td:last-child{padding-right:0}td strong{color:#16303a}td small{display:block;margin-top:2px;color:#7a8b93;font-size:11px}' +
+    '.status{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;color:#fff;white-space:nowrap}.status.paid{background:#1e7d4f}.status.pending{background:#b97a12}' +
+    '.amount{text-align:right;white-space:nowrap;font-weight:800;color:#16303a;font-variant-numeric:tabular-nums}.amount.positive{color:#1e7d4f}' +
+    '.total-line{text-align:right;margin:10px 0 0;color:#16303a}.empty{padding:22px;text-align:center;color:#7a8b93;background:#f4f8fa;border:1px dashed #d5e2e8;border-radius:10px}' +
+    '.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:14px 0 0}.detail{padding:8px 11px;border-radius:10px;background:#f1f6f8}.detail span{display:block;color:#7a8b93;font-size:10px}.detail strong{display:block;margin-top:2px;font-size:12px;color:#16303a}' +
+    '.footer{display:flex;justify-content:space-between;gap:12px;margin-top:20px;padding-top:10px;border-top:1px solid #e3ebef;color:#7a8b93;font-size:10px}' +
+    '.actions{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;gap:9px;padding:14px max(18px,calc((100% - 820px)/2));background:rgba(238,244,246,.94)}.actions button{min-height:42px;padding:10px 17px;border:0;border-radius:999px;background:#0b3542;color:#fff;font-weight:750;font-size:12px;cursor:pointer}.actions .secondary{background:#dcebf0;color:#0b3542}' +
+    '@page{size:A4 portrait;margin:10mm}@media print{html,body{background:#fff}.page{width:100%;max-width:none;margin:0;border-radius:0;box-shadow:none}.actions{display:none}.band,.card,.pending-box,.status{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid;page-break-inside:avoid}.section-title{break-after:avoid}thead{display:table-header-group}}' +
+    '@media(max-width:650px){.page{width:100%;margin:0;border-radius:0;box-shadow:none}.band{padding:18px 16px}.content{padding:16px 14px 20px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card strong{font-size:14px}.actions{padding:10px 14px}.actions button{flex:1;padding:9px 8px;font-size:11px}}' +
     '</style></head><body><div class="actions"><button class="secondary" id="closeReport" type="button">Fechar</button><button class="secondary" id="downloadReport" type="button">Baixar PDF</button><button id="printReport" type="button">Imprimir</button></div><main class="page">' +
-    '<header class="top"><div><div class="brand">Meu Dinheiro</div><h1 class="title">Relatório financeiro</h1><p class="subtitle">Resumo de movimentações e situação financeira do período</p></div><div class="period">' +
-    safe(reportMonth) +
-    '</div></header>' +
-    '<section class="summary"><div class="metric income"><span>Total de entradas</span><strong>' +
-    safe(money(totalIncome)) +
-    '</strong></div><div class="metric expense"><span>Total de despesas</span><strong>' +
-    safe(money(totalExpenses)) +
-    '</strong></div><div class="metric balance"><span>Saldo do mês</span><strong>' +
-    safe(money(balance)) +
-    '</strong></div></section>' +
-    '<section class="details"><div class="detail"><span>Entradas recebidas</span><strong>' +
-    safe(money(paidIncome)) +
-    '</strong></div><div class="detail"><span>Entradas a receber</span><strong>' +
-    safe(money(pendingIncome)) +
-    '</strong></div><div class="detail"><span>Despesas pagas</span><strong>' +
-    safe(money(paidExpenses)) +
-    '</strong></div><div class="detail"><span>Despesas pendentes</span><strong>' +
-    safe(money(pendingExpenses)) +
-    '</strong></div></section>' +
-    '<section><div class="section-title"><h2>Lançamentos do mês</h2><span>' +
-    rows.length +
-    ' ' +
-    (rows.length === 1 ? 'registro' : 'registros') +
-    '</span></div>' +
-    (rows.length
-      ? '<table><thead><tr><th>Tipo</th><th>Descrição</th><th>Categoria / pessoa</th><th>Status</th><th style="text-align:right">Valor</th></tr></thead><tbody>' +
-        tableRows +
-        '</tbody></table>'
-      : '<div class="empty">Nenhum lançamento cadastrado neste mês.</div>') +
-    '</section><footer class="footer"><span>Documento gerado pelo Meu Dinheiro</span><span>Gerado em ' +
-    safe(generatedAt) +
-    '</span></footer></main><script>' +
+    '<header class="band"><div class="brand">Meu Dinheiro</div><div class="sub">Relatório financeiro completo</div><div class="period">' +
+    safe(reportMonth) + ' · gerado em ' + safe(generatedAt) +
+    '</div></header><div class="content">' +
+    '<section class="cards">' +
+    '<div class="card income"><span>Entradas</span><strong>' + safe(money(totalIncome)) + '</strong><small>' + incomeList.length + (incomeList.length === 1 ? ' lançamento' : ' lançamentos') + '</small></div>' +
+    '<div class="card expense"><span>Despesas</span><strong>' + safe(money(totalExpenses)) + '</strong><small>' + expenseList.length + (expenseList.length === 1 ? ' lançamento' : ' lançamentos') + '</small></div>' +
+    '<div class="card balance' + (balance < 0 ? ' negative' : '') + '"><span>Saldo do mês</span><strong>' + safe(money(balance)) + '</strong><small>entradas − despesas</small></div>' +
+    '<div class="card pending"><span>Ainda falta pagar</span><strong>' + safe(money(pendingExpenses)) + '</strong><small>' + pendingList.length + (pendingList.length === 1 ? ' conta pendente' : ' contas pendentes') + '</small></div>' +
+    '</section>' +
+    pendingBlock +
+    '<section><div class="section-title"><h2>Despesas de ' + safe(reportMonth.toLowerCase()) + '</h2><span>' + expenseList.length + (expenseList.length === 1 ? ' lançamento' : ' lançamentos') + '</span></div>' +
+    tableOf(expenseList, 'Nenhuma despesa neste mês.') +
+    (expenseList.length ? totalLine('Total de despesas', totalExpenses) + totalLine('Já pago', paidExpenses) : '') +
+    '</section>' +
+    '<section><div class="section-title"><h2>Entradas de ' + safe(reportMonth.toLowerCase()) + '</h2><span>' + incomeList.length + (incomeList.length === 1 ? ' lançamento' : ' lançamentos') + '</span></div>' +
+    tableOf(incomeList, 'Nenhuma entrada neste mês.') +
+    (incomeList.length ? totalLine('Total de entradas', totalIncome) + totalLine('Já recebido', paidIncome) + (pendingIncome ? totalLine('A receber', pendingIncome) : '') : '') +
+    '</section>' +
+    '<footer class="footer"><span>Documento gerado pelo Meu Dinheiro</span><span>' + monthEntries.length + (monthEntries.length === 1 ? ' lançamento' : ' lançamentos') + ' no mês</span></footer>' +
+    '</div></main><script>' +
     'document.getElementById("printReport").addEventListener("click",function(){if(typeof window.print==="function"){window.focus();window.print()}else{alert("A impressão não está disponível neste navegador. Abra o relatório no Safari e tente novamente.")}});' +
     'document.getElementById("downloadReport").addEventListener("click",async function(){var button=this;button.disabled=true;button.textContent="Preparando PDF…";try{if(typeof html2pdf!=="function")throw new Error("A ferramenta de PDF não foi carregada. Verifique a conexão e tente novamente.");await html2pdf().set({margin:[8,8,8,8],filename:"meu-dinheiro-relatorio-' +
-    safe(reportMonth).replace(/[^a-zA-Z0-9]+/g, '-') +
+    fileSlug +
     '.pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(document.querySelector(".page")).save();}catch(error){alert(error.message||"Não foi possível baixar o PDF. Use a opção Imprimir.");}finally{button.disabled=false;button.textContent="Baixar PDF";}});' +
     'document.getElementById("closeReport").addEventListener("click",function(){window.close()});' +
     '<\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script></body></html>';
