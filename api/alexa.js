@@ -3,9 +3,13 @@ const { SkillRequestSignatureVerifier, TimestampVerifier } = require('ask-sdk-ex
 
 const SKILL_ID = process.env.ALEXA_SKILL_ID;
 
+function voice(text) {
+  return `<voice name="Ricardo"><prosody rate="98%" pitch="-5%">${text}</prosody></voice>`;
+}
+
 function speak(handlerInput, text, reprompt) {
-  const builder = handlerInput.responseBuilder.speak(text);
-  if (reprompt) builder.reprompt(reprompt);
+  const builder = handlerInput.responseBuilder.speak(voice(text));
+  if (reprompt) builder.reprompt(voice(reprompt));
   else builder.withShouldEndSession(true);
   return builder.getResponse();
 }
