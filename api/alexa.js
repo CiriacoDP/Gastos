@@ -74,11 +74,62 @@ function totals(rows) {
   const aberto = abertos.reduce((a, r) => a + r.valor, 0);
   return { entradas, gastos, saldo: entradas - gastos, abertos, aberto };
 }
+
+// ---- Widget (Echo Show): DataStore via REST API ----
+// Requer no console: interfaces Alexa Presentation Language + Data Store
+// (+ extensão alexaext:datastore:10) e, na Vercel, ALEXA_CLIENT_ID e
+// ALEXA_CLIENT_SECRET (Tools > Permissions da skill). Sem isso, é no-op.
+const DS_NAMESPACE = 'MeuDinheiro';
+const DS_KEY = 'resumo';
+let lwaCache = { token: null, expires: 0 };
+async function lwaToken() {
+  const id = process.env.ALEXA_CLIENT_ID, secret = process.env.ALEXA_CLIENT_SECRET;
+  if (!id || !secret) return null;
+  if (lwaCache.token && Date.now() < lwaCache.expires) return lwaCache.token;
+  const body = new URLSearchParams({ grant_type: 'client_credentials', client_id: id, client_secret: secret, scope: 'alexa::datastore' });
+  const r = await fetch('https://api.amazon.com/auth/o2/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body });
+  if (!r.ok) throw new Error('LWA HTTP ' + r.status);
+  const data = await r.json();
+  lwaCache = { token: data.access_token, expires: Date.now() + (Number(data.expires_in || 3600) - 60) * 1000 };
+  return lwaCache.token;
+}
+function widgetContent(t) {
+  const quando = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date());
+  return {
+    saldo: money(t.saldo),
+    contas: t.abertos.length ? `${t.abertos.length} em aberto · ${money(t.aberto)}` : 'Nenhuma conta em aberto',
+    atualizado: `Atualizado em ${quando}`
+  };
+}
+// Nunca quebra a resposta falada: erro aqui só vai pro log.
+async function updateWidget(handlerInput, rows) {
+  try {
+    const userId = handlerInput.requestEnvelope?.context?.System?.user?.userId;
+    const token = userId && await lwaToken();
+    if (!token) return;
+    const endpoint = process.env.ALEXA_API_ENDPOINT || 'https://api.amazonalexa.com';
+    const r = await fetch(`${endpoint}/v1/datastore/commands`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        commands: [{ type: 'PUT_OBJECT', namespace: DS_NAMESPACE, key: DS_KEY, content: widgetContent(totals(rows)) }],
+        target: { type: 'USER', id: userId },
+        attemptDeliveryUntil: new Date(Date.now() + 24 * 3600 * 1000).toISOString()
+      })
+    });
+    if (!r.ok) console.error('DataStore HTTP', r.status);
+  } catch (e) { console.error('DataStore', e.message); }
+}
+async function refreshWidget(handlerInput) {
+  const rows = await fetchEntries().catch(() => null);
+  if (rows) await updateWidget(handlerInput, rows);
+}
+
 const NOT_CONNECTED = 'Ainda falta ligar a planilha do Meu dinheiro na skill. Assim que o Diego colar o endereço nas configurações, eu consulto de verdade.';
 
-const SaldoHandler = intentHandler('SaldoIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); return speakMixed(i, 'saldo-intro', `Saldo previsto: ${money(t.saldo)}. Entradas: ${money(t.entradas)}. Gastos: ${money(t.gastos)}. Falta pagar: ${money(t.aberto)}.`); });
-const ContasHandler = intentHandler('ContasIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); if (!t.abertos.length) return speakAudio(i, 'sem-contas'); const list = t.abertos.slice(0, 5).map(r => `${r.categoria}, ${money(r.valor)}`).join('; '); return speakMixed(i, 'contas-intro', `${t.abertos.length} contas, somando ${money(t.aberto)}. ${list}.`); });
-const ResumoHandler = intentHandler('ResumoIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); return speakMixed(i, 'resumo-intro', `Saldo previsto: ${money(t.saldo)}. Contas em aberto: ${t.abertos.length}, somando ${money(t.aberto)}.`); });
+const SaldoHandler = intentHandler('SaldoIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); await updateWidget(i, rows); return speakMixed(i, 'saldo-intro', `Saldo previsto: ${money(t.saldo)}. Entradas: ${money(t.entradas)}. Gastos: ${money(t.gastos)}. Falta pagar: ${money(t.aberto)}.`); });
+const ContasHandler = intentHandler('ContasIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); await updateWidget(i, rows); if (!t.abertos.length) return speakAudio(i, 'sem-contas'); const list = t.abertos.slice(0, 5).map(r => `${r.categoria}, ${money(r.valor)}`).join('; '); return speakMixed(i, 'contas-intro', `${t.abertos.length} contas, somando ${money(t.aberto)}. ${list}.`); });
+const ResumoHandler = intentHandler('ResumoIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); await updateWidget(i, rows); return speakMixed(i, 'resumo-intro', `Saldo previsto: ${money(t.saldo)}. Contas em aberto: ${t.abertos.length}, somando ${money(t.aberto)}.`); });
 
 const AdicionarDespesaHandler = intentHandler('AdicionarDespesaIntent', (i) => {
   const valor = Alexa.getSlotValue(i.requestEnvelope, 'valor');
@@ -101,6 +152,21 @@ const DescricaoDespesaHandler = intentHandler('DescricaoDespesaIntent', async (i
   return speak(i, `Lancei ${money(valor)} de ${descricao} no Meu dinheiro, já como pago.`);
 });
 
+
+const UserEventHandler = {
+  canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'Alexa.Presentation.APL.UserEvent',
+  handle: (i) => {
+    const action = (i.requestEnvelope.request.arguments || [])[0];
+    if (action === 'contasAPagar') return ContasHandler.handle(i);
+    return ResumoHandler.handle(i);
+  }
+};
+// Widget instalado/atualizado e erro do DataStore: atualiza os valores e confirma em silêncio.
+const WidgetLifecycleHandler = {
+  canHandle: (i) => ['Alexa.DataStore.PackageManager.UsagesInstalled', 'Alexa.DataStore.PackageManager.UsagesRemoved', 'Alexa.DataStore.PackageManager.UpdateRequest', 'Alexa.DataStore.DataStoreError'].includes(Alexa.getRequestType(i.requestEnvelope)),
+  handle: async (i) => { await refreshWidget(i); return i.responseBuilder.getResponse(); }
+};
+
 const HelpHandler = intentHandler('AMAZON.HelpIntent', (i) => speakAudio(i, 'help', 'O que você quer?'));
 const StopHandler = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'IntentRequest' && ['AMAZON.CancelIntent', 'AMAZON.StopIntent'].includes(Alexa.getIntentName(i.requestEnvelope)),
@@ -117,7 +183,7 @@ const ErrorHandler = {
 };
 
 const skill = Alexa.SkillBuilders.custom()
-  .addRequestHandlers(LaunchHandler, SaldoHandler, ContasHandler, ResumoHandler, AdicionarDespesaHandler, DescricaoDespesaHandler, HelpHandler, StopHandler, FallbackHandler, SessionEndedHandler)
+  .addRequestHandlers(LaunchHandler, SaldoHandler, ContasHandler, ResumoHandler, AdicionarDespesaHandler, DescricaoDespesaHandler, HelpHandler, StopHandler, FallbackHandler, UserEventHandler, WidgetLifecycleHandler, SessionEndedHandler)
   .addErrorHandlers(ErrorHandler)
   .create();
 
