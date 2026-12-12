@@ -2,41 +2,65 @@
 const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content||'0.0.0';
 const APP_PROFILE='unified';
 const APP_PROFILE_VERSION=APP_VERSION;
+/* ===== Relatório semanal por e-mail (serviço Apps Script separado) =====
+   A URL abaixo é a do serviço de relatórios, pública por desenho: quem
+   protege é o par installationId + chave secreta gerados neste aparelho e a
+   confirmação por e-mail. A URL privada da planilha nunca vai para lá. */
+const WEEKLY_REPORT_SERVICE_URL = 'https://script.google.com/macros/s/AKfycbx4WGQNPfj4dAu9yhXSrKreA-0HDKi19BxCXSTXP2iENLiNDc2c-x1J6XiYhvouWak/exec';
+const WEEKLY_REPORT_PERIODS = ['previous_week', 'last_7_days', 'current_week'];
+let weeklyReportSyncTimer = null;
+let weeklyReportSyncInFlight = false;
+let weeklyReportLastSyncHash = '';
+
+function normalizeWeeklyReportPeriod(period) {
+  return WEEKLY_REPORT_PERIODS.includes(period) ? period : 'previous_week';
+}
+
+function createWeeklyReportSecret() {
+  const bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function ensureWeeklyReportIdentity(settings) {
+  if (!/^inst-[a-zA-Z0-9-]{12,100}$/.test(String(settings.installationId || ''))) {
+    settings.installationId = createWeeklyReportInstallationId();
+  }
+  if (!settings.secret || String(settings.secret).length < 32) {
+    settings.secret = createWeeklyReportSecret();
+  }
+  return settings;
+}
+
+function weeklyReportStatusText() {
+  const s = weeklyReportSettings || {};
+  if (!s.enabled) return 'Desativado neste aparelho.';
+  if (s.connectionState === 'verified') return 'Conectado ao serviço de e-mail. O relatório sai no dia e horário escolhidos.';
+  if (s.connectionState === 'awaiting_confirmation') return 'Conectado. Falta clicar no link de confirmação que chegou no seu e-mail.';
+  if (s.connectionState === 'error') return 'Não conectou ao serviço. Toque em Salvar configuração para tentar de novo.';
+  return 'Toque em Salvar configuração para conectar ao serviço de e-mail.';
+}
+
 function renderWeeklyReportSettings() {
   if (!weeklyReportSettings) return;
-  if ($('weeklyReportEmail')) $('weeklyReportEmail').value = weeklyReportSettings.email || '';
-  if ($('weeklyReportDay')) $('weeklyReportDay').value = String(weeklyReportSettings.day ?? '0');
-  if ($('weeklyReportTime')) $('weeklyReportTime').value = weeklyReportSettings.time || '20:00';
-  if ($('weeklyReportPeriod')) $('weeklyReportPeriod').value = weeklyReportSettings.period || 'previous_week';
+  if ($('weeklyReportEmail') && document.activeElement !== $('weeklyReportEmail')) $('weeklyReportEmail').value = weeklyReportSettings.email || '';
+  if ($('weeklyReportDay') && document.activeElement !== $('weeklyReportDay')) $('weeklyReportDay').value = String(weeklyReportSettings.day ?? '0');
+  if ($('weeklyReportTime') && document.activeElement !== $('weeklyReportTime')) $('weeklyReportTime').value = weeklyReportSettings.time || '20:00';
+  if ($('weeklyReportPeriod') && document.activeElement !== $('weeklyReportPeriod')) $('weeklyReportPeriod').value = normalizeWeeklyReportPeriod(weeklyReportSettings.period);
   if ($('weeklyReportEnabled')) $('weeklyReportEnabled').checked = weeklyReportSettings.enabled === true;
-  if ($('weeklyReportStatus')) {
-    $('weeklyReportStatus').textContent = weeklyReportSettings.enabled ? 'Preferência local salva' : 'Desativada neste aparelho';
-  }
-  if ($('weeklyReportConnection')) {
-    $('weeklyReportConnection').textContent = 'Serviço de e-mail não conectado';
-  }
-  if ($('weeklyReportService')) $('weeklyReportService').textContent = 'Aguardando integração';
-  if ($('weeklyReportInstallId')) {
-    $('weeklyReportInstallId').textContent = weeklyReportSettings.installationId || 'Ainda não cadastrado';
-  }
-  if ($('weeklyReportTimezone')) $('weeklyReportTimezone').textContent = weeklyReportSettings.timezone || 'Fuso local';
-  if ($('weeklyReportUpdatedAt')) {
-    $('weeklyReportUpdatedAt').textContent = formatWeeklyReportDate(weeklyReportSettings.updatedAt);
-  }
-  if ($('weeklyReportLastSent')) {
-    $('weeklyReportLastSent').textContent = formatWeeklyReportDate(weeklyReportSettings.lastSentAt, 'Ainda não enviado');
-  }
+  if ($('weeklyReportStatus')) $('weeklyReportStatus').textContent = weeklyReportStatusText();
 
   const history = $('weeklyReportHistory');
   if (!history) return;
   history.replaceChildren();
-  if (!weeklyReportSettings.history.length) {
+  const items = Array.isArray(weeklyReportSettings.history) ? weeklyReportSettings.history : [];
+  if (!items.length) {
     const empty = document.createElement('p');
     empty.className = 'weekly-report-note';
     empty.textContent = 'Nenhuma atividade registrada.';
     history.appendChild(empty);
   } else {
-    weeklyReportSettings.history.slice(0, 10).forEach((item) => {
+    items.slice(0, 10).forEach((item) => {
       const row = document.createElement('div');
       row.className = 'weekly-report-history-item';
       const label = document.createElement('span');
@@ -46,6 +70,138 @@ function renderWeeklyReportSettings() {
       row.append(label, date);
       history.appendChild(row);
     });
+  }
+}
+
+function saveWeeklyReportLocal() {
+  try {
+    localStorage.setItem(WEEKLY_REPORT_STORAGE_KEY, JSON.stringify(weeklyReportSettings));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function weeklyReportEntryDate(item) {
+  const paid = String(item.pagoEm || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(paid)) return paid.slice(0, 10);
+  const br = paid.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (br) return br[3] + '-' + br[2] + '-' + br[1];
+  /* Lançamento só tem mês no app; sem data de pagamento, entra no dia 1. */
+  return /^\d{4}-\d{2}$/.test(String(item.mes || '')) ? item.mes + '-01' : '';
+}
+
+async function collectWeeklyReportEntries() {
+  const byId = new Map();
+  const add = (item) => {
+    if (!item || item.id === undefined || item.id === null || item.id === '') return;
+    byId.set(String(item.id), item);
+  };
+  /* Meses que o período do relatório pode alcançar: mês atual e anterior
+     (reais) mais o mês aberto na tela, do cache local do aparelho. */
+  const now = new Date();
+  const realMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const months = new Set([realMonth]);
+  if (typeof monthOffset === 'function') months.add(monthOffset(realMonth, -1));
+  if (typeof month === 'string' && month) months.add(month);
+  if (typeof readLocalMonthEntries === 'function') {
+    for (const target of months) {
+      try { (await readLocalMonthEntries(target)).forEach(add); } catch (_) {}
+    }
+  }
+  /* O que está na tela manda por cima do cache (edição otimista recente),
+     sem as ocorrências desenhadas de programações. */
+  const visible = typeof stripVirtualEntries === 'function' ? stripVirtualEntries(entries) : entries;
+  (Array.isArray(visible) ? visible : []).forEach(add);
+
+  return [...byId.values()]
+    .map((item) => ({
+      date: weeklyReportEntryDate(item),
+      type: String(item.tipo || 'Gasto').slice(0, 30),
+      description: String(decodeCategory(item.categoria).description || item.pessoa || '').slice(0, 180),
+      value: Math.abs(Number(item.valor) || 0)
+    }))
+    .filter((item) => item.date)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-5000);
+}
+
+async function weeklyReportPost(action, extra) {
+  const s = weeklyReportSettings;
+  const response = await fetch(WEEKLY_REPORT_SERVICE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, installationId: s.installationId, secret: s.secret, ...(extra || {}) })
+  });
+  if (!response.ok) throw new Error('o serviço respondeu com erro HTTP ' + response.status);
+  const data = await response.json().catch(() => null);
+  if (!data || data.ok !== true) throw new Error((data && data.error) || 'resposta inválida do serviço');
+  return data;
+}
+
+async function registerWeeklyReport() {
+  const s = weeklyReportSettings;
+  const reportEntries = await collectWeeklyReportEntries();
+  await weeklyReportPost('register', {
+    email: s.email,
+    day: Number(s.day),
+    time: s.time,
+    timezone: s.timezone,
+    period: normalizeWeeklyReportPeriod(s.period),
+    entries: reportEntries
+  });
+  weeklyReportLastSyncHash = JSON.stringify(reportEntries);
+  s.registered = true;
+  s.connectionState = 'awaiting_confirmation';
+  s.registeredAt = new Date().toISOString();
+  s.history.unshift({ label: 'Confirmação enviada por e-mail', at: s.registeredAt });
+  s.history = s.history.slice(0, 10);
+  saveWeeklyReportLocal();
+  renderWeeklyReportSettings();
+}
+
+async function disableWeeklyReportRemote() {
+  await weeklyReportPost('disable');
+  const s = weeklyReportSettings;
+  s.registered = false;
+  s.connectionState = 'disabled';
+  weeklyReportLastSyncHash = '';
+  s.history.unshift({ label: 'Relatório desativado no serviço', at: new Date().toISOString() });
+  s.history = s.history.slice(0, 10);
+  saveWeeklyReportLocal();
+  renderWeeklyReportSettings();
+}
+
+/* Sync agrupado: render() chama isto o tempo todo; só sai uma chamada,
+   depois de 10s sem mudança e só se a cópia realmente mudou. */
+function scheduleWeeklyReportSync() {
+  const s = weeklyReportSettings;
+  if (!s || !s.enabled || !s.registered) return;
+  if (weeklyReportSyncTimer) clearTimeout(weeklyReportSyncTimer);
+  weeklyReportSyncTimer = setTimeout(() => { void syncWeeklyReportEntries(); }, 10000);
+}
+
+async function syncWeeklyReportEntries() {
+  const s = weeklyReportSettings;
+  if (!s || !s.enabled || !s.registered || weeklyReportSyncInFlight) return;
+  weeklyReportSyncInFlight = true;
+  try {
+    const reportEntries = await collectWeeklyReportEntries();
+    const hash = JSON.stringify(reportEntries);
+    if (hash === weeklyReportLastSyncHash) return;
+    const data = await weeklyReportPost('sync', { entries: reportEntries });
+    weeklyReportLastSyncHash = hash;
+    s.lastSyncAt = new Date().toISOString();
+    if (data.status === 'verified' || data.status === 'awaiting_confirmation') {
+      s.connectionState = data.status;
+    }
+    saveWeeklyReportLocal();
+    renderWeeklyReportSettings();
+  } catch (error) {
+    /* Silencioso: a próxima mudança tenta de novo, sem toast repetido. */
+    console.warn('Relatório semanal: sync falhou, tentará na próxima mudança.', error);
+  } finally {
+    weeklyReportSyncInFlight = false;
   }
 }
 
@@ -76,8 +232,10 @@ const DEFAULT_SETTINGS = { appearance: 'system', privacyStartup: false, pendingR
 let appSettings = { ...DEFAULT_SETTINGS };
 
 const WEEKLY_REPORT_STORAGE_KEY = 'gastos2026_weekly_report_v1';
-let weeklyReportSettings=null;
-function persistWeeklyReportSettings(eventLabel) {
+let weeklyReportSettings = null;
+
+async function persistWeeklyReportSettings(eventLabel, options) {
+  const explicitSave = !!(options && options.explicitSave);
   const email = ($('weeklyReportEmail')?.value || '').trim();
   const enabled = $('weeklyReportEnabled')?.checked === true;
   if (enabled && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -86,58 +244,109 @@ function persistWeeklyReportSettings(eventLabel) {
     return false;
   }
 
-  const previousEnabled = weeklyReportSettings?.enabled === true;
+  const previous = weeklyReportSettings || weeklyReportDefaults();
+  const previousEnabled = previous.enabled === true;
   const nowIso = new Date().toISOString();
-  weeklyReportSettings = {
-    ...(weeklyReportSettings || weeklyReportDefaults()),
+  weeklyReportSettings = ensureWeeklyReportIdentity({
+    ...previous,
     email,
     enabled,
     day: $('weeklyReportDay')?.value ?? '0',
     time: $('weeklyReportTime')?.value || '20:00',
-    period: $('weeklyReportPeriod')?.value || 'previous_week',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
-    installationId: weeklyReportSettings?.installationId || createWeeklyReportInstallationId(),
-    createdAt: weeklyReportSettings?.createdAt || nowIso,
+    period: normalizeWeeklyReportPeriod($('weeklyReportPeriod')?.value),
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo',
+    createdAt: previous.createdAt || nowIso,
     updatedAt: nowIso,
-    history: [...(weeklyReportSettings?.history || [])]
-  };
+    history: [...(previous.history || [])]
+  });
+  const s = weeklyReportSettings;
+  const scheduleChanged = previous.email !== s.email || String(previous.day) !== String(s.day) ||
+    previous.time !== s.time || normalizeWeeklyReportPeriod(previous.period) !== s.period;
 
   let activity = eventLabel || 'Configuração salva';
-  if (previousEnabled !== enabled) {
-    activity = enabled ? 'Ativação solicitada' : 'Relatório desativado';
-  }
-  weeklyReportSettings.history.unshift({ label: activity, at: nowIso });
-  weeklyReportSettings.history = weeklyReportSettings.history.slice(0, 10);
+  if (previousEnabled !== enabled) activity = enabled ? 'Ativação solicitada' : 'Relatório desativado';
+  s.history.unshift({ label: activity, at: nowIso });
+  s.history = s.history.slice(0, 10);
 
-  try {
-    localStorage.setItem(WEEKLY_REPORT_STORAGE_KEY, JSON.stringify(weeklyReportSettings));
-  } catch (_) {
+  if (!saveWeeklyReportLocal()) {
     toast('Não foi possível salvar a configuração neste aparelho.', true);
     return false;
   }
-
   renderWeeklyReportSettings();
-  toast('Preferência salva neste aparelho. O envio remoto ainda não está conectado.', !enabled);
+
+  /* Desligar apaga a cópia no serviço na hora. */
+  if (!enabled && s.registered) {
+    try {
+      await disableWeeklyReportRemote();
+      toast('Relatório desativado e cópia apagada no serviço.');
+    } catch (error) {
+      toast('Desativado neste aparelho, mas não consegui avisar o serviço: ' + error.message, true);
+    }
+    return true;
+  }
+
+  /* Registrar só no Salvar explícito: cada registro manda e-mail de
+     confirmação novo e tem trava de 15 minutos por endereço. */
+  if (explicitSave && enabled) {
+    if (s.registered && !scheduleChanged && s.connectionState === 'verified') {
+      scheduleWeeklyReportSync();
+      toast('Relatório já conectado. Configuração salva.');
+      return true;
+    }
+    try {
+      await registerWeeklyReport();
+      toast('Conectado. Enviamos um e-mail de confirmação — clique no link para ativar o relatório.');
+    } catch (error) {
+      s.connectionState = 'error';
+      saveWeeklyReportLocal();
+      renderWeeklyReportSettings();
+      toast('Não conectou ao serviço de relatório: ' + error.message, true);
+    }
+    return true;
+  }
+
+  if (enabled && (!s.registered || scheduleChanged)) {
+    toast('Configuração salva neste aparelho. Toque em Salvar configuração para conectar ao serviço.');
+  } else if (!enabled) {
+    toast('Relatório desativado neste aparelho.');
+  }
   return true;
 }
+
 function initWeeklyReportSettings() {
   readWeeklyReportSettings();
+  weeklyReportSettings = ensureWeeklyReportIdentity({
+    ...weeklyReportSettings,
+    period: normalizeWeeklyReportPeriod(weeklyReportSettings.period)
+  });
+  saveWeeklyReportLocal();
   renderWeeklyReportSettings();
-  $('weeklyReportSave')?.addEventListener('click', () => persistWeeklyReportSettings('Configuração salva'));
-  $('weeklyReportEnabled')?.addEventListener('change', () => persistWeeklyReportSettings());
+  scheduleWeeklyReportSync();
+  $('weeklyReportSave')?.addEventListener('click', () => void persistWeeklyReportSettings('Configuração salva', { explicitSave: true }));
+  $('weeklyReportEnabled')?.addEventListener('change', () => void persistWeeklyReportSettings());
   ['weeklyReportEmail', 'weeklyReportDay', 'weeklyReportTime', 'weeklyReportPeriod'].forEach((id) => {
-    $(id)?.addEventListener('change', () => persistWeeklyReportSettings('Preferências atualizadas'));
+    $(id)?.addEventListener('change', () => void persistWeeklyReportSettings('Preferências atualizadas'));
   });
   $('weeklyReportRemove')?.addEventListener('click', async () => {
-    if (!await appConfirm('Remover a configuração do relatório deste aparelho? O e-mail, a agenda, o identificador e o histórico local serão apagados.')) return;
+    if (!await appConfirm('Remover a configuração do relatório? A cópia dos lançamentos no serviço de e-mail será apagada e a configuração deste aparelho também.')) return;
+    if (weeklyReportSettings.registered) {
+      try {
+        await disableWeeklyReportRemote();
+      } catch (error) {
+        toast('Não consegui apagar a cópia no serviço, então nada foi removido: ' + error.message, true);
+        return;
+      }
+    }
     try {
       localStorage.removeItem(WEEKLY_REPORT_STORAGE_KEY);
     } catch (_) {}
-    weeklyReportSettings = weeklyReportDefaults();
+    weeklyReportSettings = ensureWeeklyReportIdentity(weeklyReportDefaults());
+    weeklyReportLastSyncHash = '';
     renderWeeklyReportSettings();
-    toast('Configuração removida deste aparelho.');
+    toast('Configuração removida e cópia apagada no serviço.');
   });
 }
+
 function initAppSettings() {
   /* Ajustes recolhidos: cada grupo abre ao tocar no cabeçalho, igual ao filtro. */
   document.querySelectorAll('.set-group-head').forEach(head=>head.addEventListener('click',()=>{
@@ -799,6 +1008,7 @@ function renderMonthLabels(){
   document.querySelectorAll('.monthLabel').forEach(el=>el.textContent=monthLabel(month));
 }
 function render(){
+  scheduleWeeklyReportSync();
   renderMonthLabels();
   const monthEntries=entries.filter(x=>x.mes===month);
   const totals=calculateMonthlyTotals(monthEntries);
