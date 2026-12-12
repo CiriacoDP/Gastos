@@ -306,6 +306,144 @@ function comTela(i, builder, titulo, destaque, linhas, ativo) {
   }
   return builder;
 }
+
+// ---- Listas roláveis e clicáveis (todos os itens, sem agrupar) ----
+function botaoAcao(id, label, args, filled, largura = '24%') {
+  return {
+    id, type: 'TouchWrapper', width: largura,
+    onPress: [{ type: 'SendEvent', arguments: args }],
+    item: { type: 'Frame', width: '100%', height: '@btnH', borderRadius: '@btnRadius',
+      backgroundColor: filled ? '#1593B4' : '#0A2E40',
+      ...(filled ? { background: { type: 'linear', angle: 90, colorRange: ['#1FA8C9', '#127A9C'], inputRange: [0, 1] } }
+                 : { borderColor: '#35C4B5', borderWidth: '0.35vh' }),
+      shadowColor: '#03141D', shadowOffset: '0dp 8dp', shadowRadius: '18dp',
+      item: { type: 'Container', direction: 'column', width: '100%', height: '100%',
+        alignItems: 'center', justifyContent: 'center',
+        items: [{ type: 'Text', text: label, width: '100%', color: filled ? '#FFFFFF' : '#CFF3EC',
+          fontSize: '@btnFont', fontWeight: '800', textAlign: 'center', maxLines: 1 }] } }
+  };
+}
+function rodapeBotoes(ativo) {
+  return { type: 'Container', direction: 'row', width: '100%', justifyContent: 'spaceBetween', items: [
+    botaoAcao('btnSaldo', 'Saldo', ['verSaldo'], ativo === 'verSaldo'),
+    botaoAcao('btnGastos', 'Ver gastos', ['verGastos'], ativo === 'verGastos'),
+    botaoAcao('btnEntradas', 'Entradas', ['verEntradas'], ativo === 'verEntradas'),
+    botaoAcao('btnContas', 'Contas a pagar', ['contasAPagar'], ativo === 'contasAPagar')] };
+}
+function cabecalhoTela(titulo, destaque, corDestaque = '#FFFFFF') {
+  const mes = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', month: 'long', year: 'numeric' }).format(new Date());
+  return [
+    { type: 'Container', direction: 'row', alignItems: 'center', width: '100%', items: [
+      { type: 'Frame', width: '@pillDot', height: '@pillDot', borderRadius: '@pillDot', backgroundColor: '#35C4B5' },
+      { type: 'Text', text: 'Meu dinheiro', spacing: '1.2vw', width: '55%', color: '#FFFFFF',
+        fontSize: '@titleSize', fontWeight: '800', maxLines: 1 },
+      { type: 'Text', text: mes, width: '40%', color: '#9FD8E8', fontSize: '@labelSize',
+        fontWeight: '600', textAlign: 'right', maxLines: 1 }] },
+    { type: 'Container', direction: 'column', width: '100%', items: [
+      { type: 'Container', direction: 'row', alignItems: 'center', width: '100%', items: [
+        { type: 'Frame', width: '@pillDot', height: '@pillDot', borderRadius: '@pillDot', backgroundColor: '#35C4B5' },
+        { type: 'Text', text: titulo.toUpperCase(), spacing: '1.2vw', width: '90%', color: '#9FD8E8',
+          fontSize: '@labelSize', fontWeight: '700', letterSpacing: '0.35vh', maxLines: 1 }] },
+      { type: 'Text', text: destaque, spacing: '0.6vh', width: '100%', color: corDestaque,
+        fontSize: '@destaqueLista', fontWeight: '800', maxLines: 1 }] }
+  ];
+}
+function docBase(conteudo, ativo) {
+  return {
+    type: 'APL', version: '2024.2', theme: 'dark',
+    resources: [
+      { dimensions: { titleSize: '4.4vh', labelSize: '3vh', destaqueLista: '8vh', itemSize: '3.6vh',
+        itemSub: '2.7vh', grupoSize: '3vh', cardH: '17vh', cardRadius: '3vh', btnH: '10vh',
+        btnFont: '3.2vh', btnRadius: '2.6vh', pillDot: '1.8vh' } },
+      { when: '${viewport.width < viewport.height}',
+        dimensions: { titleSize: '3.2vh', labelSize: '2.2vh', destaqueLista: '5.5vh', itemSize: '2.8vh',
+          itemSub: '2.1vh', grupoSize: '2.3vh', cardH: '13vh', cardRadius: '2.2vh', btnH: '8vh',
+          btnFont: '2.4vh', btnRadius: '2vh', pillDot: '1.3vh' } }
+    ],
+    mainTemplate: { parameters: ['payload'], items: [{
+      type: 'Frame', width: '100%', height: '100%', backgroundColor: '#08303F',
+      background: { type: 'linear', angle: 145, colorRange: ['#11607C', '#0B3B4D', '#05202C'], inputRange: [0, 0.5, 1] },
+      item: { type: 'Container', direction: 'column', width: '100%', height: '100%',
+        justifyContent: 'spaceBetween',
+        paddingLeft: '5vw', paddingRight: '5vw', paddingTop: '3.5vh', paddingBottom: '3.5vh',
+        items: [...conteudo, rodapeBotoes(ativo)] }
+    }] }
+  };
+}
+// itens: {grupo} vira cabeçalho de grupo; {rotulo, detalhe, valor, cor, args} vira linha clicável.
+function listDoc(titulo, total, itens, ativo) {
+  const linhas = itens.map((it, idx) => {
+    const espaco = idx ? { spacing: '1.2vh' } : {};
+    if (it.grupo) {
+      return { ...espaco, type: 'Container', direction: 'row', width: '100%', height: '6vh', alignItems: 'center', items: [
+        { type: 'Text', text: it.grupo, width: '68%', color: it.cor || '#9FD8E8', fontSize: '@grupoSize',
+          fontWeight: '800', letterSpacing: '0.15vh', maxLines: 1 },
+        { type: 'Text', text: it.valor || '', width: '30%', color: it.cor || '#9FD8E8', fontSize: '@grupoSize',
+          fontWeight: '800', textAlign: 'right', maxLines: 1 }] };
+    }
+    return { ...espaco, id: `item${idx}`, type: 'TouchWrapper', width: '100%',
+      onPress: [{ type: 'SendEvent', arguments: it.args }],
+      item: { type: 'Frame', width: '100%', height: '9.5vh', borderRadius: '@cardRadius',
+        backgroundColor: '#0E4258', borderColor: '#256E88', borderWidth: '0.25vh',
+        item: { type: 'Container', direction: 'row', width: '100%', height: '100%', alignItems: 'center',
+          paddingLeft: '2.5vw', paddingRight: '2.5vw',
+          items: [
+            { type: 'Frame', width: '0.6vw', height: '55%', borderRadius: '0.3vw', backgroundColor: it.cor },
+            { type: 'Container', direction: 'column', spacing: '1.5vw', width: '62%', items: [
+              { type: 'Text', text: it.rotulo, width: '100%', color: '#EAF6FA', fontSize: '@itemSize',
+                fontWeight: '700', maxLines: 1 },
+              { type: 'Text', text: it.detalhe || '', width: '100%', color: '#9FD8E8', fontSize: '@itemSub',
+                fontWeight: '600', maxLines: 1 }] },
+            { type: 'Text', text: it.valor, width: '30%', color: it.cor, fontSize: '@itemSize',
+              fontWeight: '800', textAlign: 'right', maxLines: 1 }] } } };
+  });
+  // Sequence vertical com altura definida: rola com o dedo, header e rodapé fixos.
+  const lista = { type: 'Sequence', scrollDirection: 'vertical', width: '100%', height: '52vh', items: linhas };
+  return docBase([...cabecalhoTela(titulo, total), lista], ativo);
+}
+function comLista(i, builder, titulo, total, itens, ativo) {
+  if (aplSupported(i)) {
+    builder.addDirective({ type: 'Alexa.Presentation.APL.RenderDocument', token: 'meuDinheiroTela',
+      document: listDoc(titulo, total, itens, ativo), datasources: {} });
+  }
+  return builder;
+}
+function cartaoInfo(rotulo, valor, cor) {
+  return { type: 'Frame', width: '32.5%', height: '@cardH', borderRadius: '@cardRadius',
+    backgroundColor: '#0E4258', borderColor: '#256E88', borderWidth: '0.25vh',
+    shadowColor: '#03141D', shadowOffset: '0dp 6dp', shadowRadius: '16dp',
+    item: { type: 'Container', direction: 'column', width: '100%', height: '100%', justifyContent: 'center',
+      paddingLeft: '2vw', paddingRight: '2vw', paddingTop: '2vh', paddingBottom: '2vh',
+      items: [
+        { type: 'Frame', width: '22%', height: '0.8vh', borderRadius: '0.4vh', backgroundColor: cor },
+        { type: 'Text', text: rotulo, spacing: '1.4vh', width: '100%', color: '#9FD8E8',
+          fontSize: '@itemSub', fontWeight: '700', letterSpacing: '0.2vh', maxLines: 1 },
+        { type: 'Text', text: valor, spacing: '0.6vh', width: '100%', color: cor,
+          fontSize: '@itemSize', fontWeight: '800', maxLines: 2 }] } };
+}
+// Detalhe de um item + confirmação Sim/Não clicável (mesmo doc, ações diferentes).
+function detalheDoc(titulo, item, ativo, acoes) {
+  const conteudo = [
+    ...cabecalhoTela(titulo, money(item.valor), item.cor),
+    { type: 'Container', direction: 'row', width: '100%', justifyContent: 'spaceBetween', items: [
+      cartaoInfo('DESCRIÇÃO', item.categoria, '#EAF6FA'),
+      cartaoInfo(item.tipo === 'Entrada' ? 'DIA' : 'VENCIMENTO', item.dia ? `Dia ${item.dia}` : 'Sem dia', '#9FD8E8'),
+      cartaoInfo('SITUAÇÃO', item.situacao, item.cor)] },
+    { type: 'Container', direction: 'row', width: '100%', justifyContent: 'spaceBetween', items: acoes }
+  ];
+  return docBase(conteudo, ativo);
+}
+function comDetalhe(i, builder, titulo, item, ativo, acoes) {
+  if (aplSupported(i)) {
+    builder.addDirective({ type: 'Alexa.Presentation.APL.RenderDocument', token: 'meuDinheiroTela',
+      document: detalheDoc(titulo, item, ativo, acoes), datasources: {} });
+  }
+  return builder;
+}
+function argsItem(lista, r) {
+  return ['itemDetalhe', lista, r.id || '', r.categoria, String(r.valor), String(r.dia || 0)];
+}
+
 // Tela com botões: sessão ABERTA (reprompt), senão o toque não volta pra
 // skill como UserEvent e os botões parecem mortos.
 function builderTela(i, fala) {
@@ -431,12 +569,10 @@ const ContasHandler = intentHandler('ContasIntent', async (i) => {
   const b = oferta
     ? i.responseBuilder.speak(voice(fala)).reprompt(voice('Quer o lembrete da próxima conta? Sim ou não? Ou toque numa opção da tela.'))
     : builderTela(i, fala);
-  const linhasContas = ordenadas.slice(0, 7).map(r => ({ rotulo: `${r.dia ? `Dia ${r.dia} · ` : ''}${r.categoria}`, valor: money(r.valor), cor: '#FFC978' }));
-  if (ordenadas.length > 7) {
-    const resto = ordenadas.slice(7);
-    linhasContas.push({ rotulo: `+ ${resto.length} contas`, valor: money(resto.reduce((a, r) => a + r.valor, 0)), cor: '#FFC978' });
-  }
-  return comTela(i, b, 'Contas a pagar', money(t.aberto), linhasContas, 'contasAPagar').getResponse();
+  const itensContas = ordenadas.map(r => ({ rotulo: r.categoria,
+    detalhe: `${r.dia ? `Vence dia ${r.dia}` : 'Sem dia de vencimento'} · pendente`,
+    valor: money(r.valor), cor: '#FFC978', args: argsItem('contasAPagar', r) }));
+  return comLista(i, b, 'Contas a pagar', money(t.aberto), itensContas, 'contasAPagar').getResponse();
 });
 const ResumoHandler = intentHandler('ResumoIntent', async (i) => {
   const rows = await dadosOuErro(i);
@@ -454,51 +590,100 @@ const ResumoHandler = intentHandler('ResumoIntent', async (i) => {
 
 
 // ---- Telas de lista: gastos discriminados e entradas recebidas/a receber ----
-async function mostrarGastos(i) {
+async function mostrarGastos(i, falaExtra = '') {
   const rows = await dadosOuErro(i);
   if (rows === undefined) return speak(i, SEM_PLANILHA);
   if (!rows) return speak(i, NOT_CONNECTED);
   const t = totals(rows); await updateWidget(i, rows);
-  const gastos = rows.filter(r => r.tipo !== 'Entrada').sort((a, b) => b.valor - a.valor);
+  // Por dia do mês (sem dia por último), maior valor primeiro no mesmo dia.
+  const gastos = rows.filter(r => r.tipo !== 'Entrada')
+    .sort((a, b) => (a.dia || 99) - (b.dia || 99) || b.valor - a.valor);
   if (!gastos.length) {
-    return comTela(i, builderTela(i, 'Nenhum gasto lançado neste mês.'), 'Gastos do mês', money(0),
+    return comTela(i, builderTela(i, falaExtra + 'Nenhum gasto lançado neste mês.'), 'Gastos do mês', money(0),
       ['Nenhum gasto neste mês.'], 'verGastos').getResponse();
   }
   const pago = gastos.filter(r => r.pago).reduce((a, r) => a + r.valor, 0);
-  const linhas = gastos.slice(0, 7).map(r => ({
-    rotulo: `${r.pago ? '✓' : '●'} ${r.categoria}${r.dia ? ` · dia ${r.dia}` : ''} · ${r.pago ? 'pago' : 'pendente'}`,
-    valor: money(r.valor), cor: r.pago ? '#4ADE9E' : '#FFC978'
-  }));
-  if (gastos.length > 7) {
-    const resto = gastos.slice(7);
-    linhas.push({ rotulo: `+ ${resto.length} gastos`, valor: money(resto.reduce((a, r) => a + r.valor, 0)), cor: '#FF9E8A' });
-  }
-  const fala = `Gastos do mês: ${money(t.gastos)}. Já pago: ${money(pago)}. Pendente: ${money(t.aberto)}.`;
-  return comTela(i, builderTela(i, fala), 'Gastos do mês', money(t.gastos), linhas, 'verGastos').getResponse();
+  const itens = gastos.map(r => ({ rotulo: `${r.pago ? '✓' : '●'} ${r.categoria}`,
+    detalhe: `${r.dia ? `Dia ${r.dia} · ` : ''}${r.pago ? 'pago' : 'pendente'} · toque para detalhe`,
+    valor: money(r.valor), cor: r.pago ? '#4ADE9E' : '#FFC978', args: argsItem('verGastos', r) }));
+  const fala = `${falaExtra}Gastos do mês: ${money(t.gastos)}. Já pago: ${money(pago)}. Pendente: ${money(t.aberto)}. Role a lista e toque num gasto para ver o detalhe.`;
+  return comLista(i, builderTela(i, fala), 'Gastos do mês', money(t.gastos), itens, 'verGastos').getResponse();
 }
-async function mostrarEntradas(i) {
+async function mostrarEntradas(i, falaExtra = '') {
   const rows = await dadosOuErro(i);
   if (rows === undefined) return speak(i, SEM_PLANILHA);
   if (!rows) return speak(i, NOT_CONNECTED);
   const t = totals(rows); await updateWidget(i, rows);
-  const entradas = rows.filter(r => r.tipo === 'Entrada').sort((a, b) => b.valor - a.valor);
+  const entradas = rows.filter(r => r.tipo === 'Entrada')
+    .sort((a, b) => (a.dia || 99) - (b.dia || 99) || b.valor - a.valor);
   if (!entradas.length) {
-    return comTela(i, builderTela(i, 'Nenhuma entrada lançada neste mês.'), 'Entradas do mês', money(0),
+    return comTela(i, builderTela(i, falaExtra + 'Nenhuma entrada lançada neste mês.'), 'Entradas do mês', money(0),
       ['Nenhuma entrada neste mês.'], 'verEntradas').getResponse();
   }
   const recebidas = entradas.filter(r => r.pago);
   const aReceber = entradas.filter(r => !r.pago);
   const sub = (lista) => lista.reduce((a, r) => a + r.valor, 0);
-  const linhas = [
-    { rotulo: `✓ Recebidas (${recebidas.length})`, valor: money(sub(recebidas)), cor: '#4ADE9E' },
-    ...recebidas.slice(0, 3).map(r => ({ rotulo: `✓ ${r.categoria}${r.dia ? ` · dia ${r.dia}` : ''}`, valor: money(r.valor), cor: '#4ADE9E' })),
-    ...(recebidas.length > 3 ? [{ rotulo: `+ ${recebidas.length - 3} recebidas`, valor: money(sub(recebidas.slice(3))), cor: '#4ADE9E' }] : []),
-    { rotulo: `● A receber (${aReceber.length})`, valor: money(sub(aReceber)), cor: '#FFC978' },
-    ...aReceber.slice(0, 3).map(r => ({ rotulo: `● ${r.categoria}${r.dia ? ` · dia ${r.dia}` : ''}`, valor: money(r.valor), cor: '#FFC978' })),
-    ...(aReceber.length > 3 ? [{ rotulo: `+ ${aReceber.length - 3} a receber`, valor: money(sub(aReceber.slice(3))), cor: '#FFC978' }] : [])
-  ].slice(0, 8);
-  const fala = `Entradas do mês: ${money(t.entradas)}. Já recebido: ${money(sub(recebidas))}. A receber: ${money(sub(aReceber))}.`;
-  return comTela(i, builderTela(i, fala), 'Entradas do mês', money(t.entradas), linhas, 'verEntradas').getResponse();
+  const linha = (r) => ({ rotulo: `${r.pago ? '✓' : '●'} ${r.categoria}`,
+    detalhe: `${r.dia ? `Dia ${r.dia} · ` : ''}${r.pago ? 'recebida' : 'a receber'} · toque para detalhe`,
+    valor: money(r.valor), cor: r.pago ? '#4ADE9E' : '#FFC978', args: argsItem('verEntradas', r) });
+  // Todos os itens, separados por grupo com subtotal, numa lista rolável só.
+  const itens = [
+    { grupo: `✓ RECEBIDAS (${recebidas.length})`, valor: money(sub(recebidas)), cor: '#4ADE9E' },
+    ...recebidas.map(linha),
+    { grupo: `● A RECEBER (${aReceber.length})`, valor: money(sub(aReceber)), cor: '#FFC978' },
+    ...aReceber.map(linha)
+  ];
+  const fala = `${falaExtra}Entradas do mês: ${money(t.entradas)}. Já recebido: ${money(sub(recebidas))}. A receber: ${money(sub(aReceber))}. Role a lista e toque numa entrada para ver o detalhe.`;
+  return comLista(i, builderTela(i, fala), 'Entradas do mês', money(t.entradas), itens, 'verEntradas').getResponse();
+}
+// Toque numa linha da lista: detalhe com Voltar e, se pendente, marcar paga/recebida.
+async function mostrarDetalhe(i, lista, id, categoria, valor, dia) {
+  const rows = await dadosOuErro(i);
+  if (rows === undefined) return speak(i, SEM_PLANILHA);
+  if (!rows) return speak(i, NOT_CONNECTED);
+  const item = rows.find(r => id && r.id === id)
+    || rows.find(r => r.categoria === categoria && r.valor === Number(valor) && r.dia === Number(dia));
+  if (!item) return speak(i, 'Esse item mudou na planilha. Abre a lista de novo, por favor.',
+    'Toque em Saldo, Ver gastos, Entradas ou Contas a pagar.');
+  const entrada = item.tipo === 'Entrada';
+  const situacao = item.pago ? (entrada ? 'Recebida' : 'Pago') : (entrada ? 'A receber' : 'Pendente');
+  const view = { ...item, situacao, cor: item.pago ? '#4ADE9E' : '#FFC978' };
+  const attrs = i.attributesManager.getSessionAttributes();
+  attrs.detalheAtual = { lista, id: item.id, categoria: item.categoria, valor: item.valor, dia: item.dia };
+  i.attributesManager.setSessionAttributes(attrs);
+  const acoes = [botaoAcao('btnVoltar', '← Voltar à lista', [lista], false, item.pago ? '100%' : '49%')];
+  if (!item.pago) {
+    acoes.push(botaoAcao('btnMarcar', entrada ? 'Marcar como recebida' : 'Marcar como paga',
+      ['pedirConfirmacao'], true, '49%'));
+  }
+  const fala = `${item.categoria}: ${money(item.valor)}${item.dia ? `, dia ${item.dia}` : ''}. Situação: ${situacao.toLowerCase()}.`;
+  const b = builderTela(i, fala);
+  return comDetalhe(i, b, entrada ? 'Entrada' : 'Gasto', view, lista, acoes).getResponse();
+}
+// Toque em Marcar como paga/recebida: confirmação Sim/Não na tela (e por voz).
+async function pedirConfirmacao(i) {
+  const attrs = i.attributesManager.getSessionAttributes();
+  const atual = attrs.detalheAtual;
+  if (!atual) return speak(i, 'Abre um item da lista primeiro, por favor.', 'Toque numa lista da tela.');
+  const rows = await dadosOuErro(i);
+  if (rows === undefined) return speak(i, SEM_PLANILHA);
+  if (!rows) return speak(i, NOT_CONNECTED);
+  const item = rows.find(r => atual.id && r.id === atual.id)
+    || rows.find(r => r.categoria === atual.categoria && r.valor === atual.valor && r.dia === atual.dia);
+  if (!item || item.pago) return mostrarDetalhe(i, atual.lista, atual.id, atual.categoria, atual.valor, atual.dia);
+  const entrada = item.tipo === 'Entrada';
+  attrs.pendingReminder = null;
+  attrs.pendingPaid = { id: item.id, categoria: item.categoria, valor: item.valor, dia: item.dia,
+    revision: item.revision, tipo: item.tipo, voltar: atual.lista };
+  i.attributesManager.setSessionAttributes(attrs);
+  const verbo = entrada ? 'recebida' : 'paga';
+  const fala = `Marco ${item.categoria}, de ${money(item.valor)}${item.dia ? `, dia ${item.dia}` : ''}, como ${verbo}?`;
+  const view = { ...item, situacao: `Confirmar ${verbo}?`, cor: '#FFC978' };
+  const acoes = [
+    botaoAcao('btnSim', `Sim, marcar ${verbo}`, ['confirmarPago'], true, '49%'),
+    botaoAcao('btnNao', 'Não, voltar', ['voltarDetalhe'], false, '49%')];
+  const b = i.responseBuilder.speak(voice(fala)).reprompt(voice(`Marco como ${verbo}? Toque em Sim ou Não, ou fale sim ou não.`));
+  return comDetalhe(i, b, entrada ? 'Marcar como recebida' : 'Marcar como paga', view, atual.lista, acoes).getResponse();
 }
 const GastosHandler = intentHandler('GastosIntent', mostrarGastos);
 const EntradasHandler = intentHandler('EntradasIntent', mostrarEntradas);
@@ -567,25 +752,32 @@ const MarcarPagaHandler = intentHandler('MarcarPagaIntent', async (i) => {
   }
   const attrs = i.attributesManager.getSessionAttributes();
   attrs.pendingReminder = null;
-  attrs.pendingPaid = { id: conta.id, categoria: conta.categoria, valor: conta.valor, dia: conta.dia, revision: conta.revision };
+  attrs.pendingPaid = { id: conta.id, categoria: conta.categoria, valor: conta.valor, dia: conta.dia,
+    revision: conta.revision, tipo: conta.tipo, voltar: 'contasAPagar' };
+  attrs.detalheAtual = { lista: 'contasAPagar', id: conta.id, categoria: conta.categoria, valor: conta.valor, dia: conta.dia };
   i.attributesManager.setSessionAttributes(attrs);
   const fala = `Marco a conta ${conta.categoria}, de ${money(conta.valor)}${conta.dia ? `, dia ${conta.dia}` : ''}, como paga?`;
-  const b = i.responseBuilder.speak(voice(fala)).reprompt(voice('Marco como paga? Sim ou não?'));
-  return comTela(i, b, 'Marcar como paga', money(conta.valor),
-    [conta.categoria, conta.dia ? `Vence dia ${conta.dia}` : 'Sem dia de vencimento', 'Confirma falando sim']).getResponse();
+  const b = i.responseBuilder.speak(voice(fala)).reprompt(voice('Marco como paga? Toque em Sim ou Não, ou fale sim ou não.'));
+  const view = { ...conta, situacao: 'Confirmar paga?', cor: '#FFC978' };
+  const acoes = [
+    botaoAcao('btnSim', 'Sim, marcar paga', ['confirmarPago'], true, '49%'),
+    botaoAcao('btnNao', 'Não, voltar', ['voltarDetalhe'], false, '49%')];
+  return comDetalhe(i, b, 'Marcar como paga', view, 'contasAPagar', acoes).getResponse();
 });
 async function confirmarPagamento(i, attrs) {
   const conta = attrs.pendingPaid;
   attrs.pendingPaid = null;
   i.attributesManager.setSessionAttributes(attrs);
+  const entrada = conta.tipo === 'Entrada';
+  const verbo = entrada ? 'recebida' : 'paga';
   if (!MEU_DINHEIRO_URL) return speak(i, NOT_CONNECTED);
-  if (!conta.id) return speak(i, 'Não consegui identificar essa conta na planilha. Marca pelo Meu dinheiro, por favor.');
+  if (!conta.id) return speak(i, `Não consegui identificar esse item na planilha. Marca pelo Meu dinheiro, por favor.`);
   try {
     const body = { action: 'togglePaid', id: conta.id, pago: true, pagoEm: new Date().toISOString(), expectedPaid: false, expectedRevision: conta.revision };
     const r = await fetch(MEU_DINHEIRO_URL, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || data.ok === false || data.conflict) {
-      return speak(i, `A planilha não aceitou marcar ${conta.categoria} como paga, pode ter mudado por lá. Confere no Meu dinheiro.`);
+      return speak(i, `A planilha não aceitou marcar ${conta.categoria} como ${verbo}, pode ter mudado por lá. Confere no Meu dinheiro.`);
     }
   } catch (e) {
     console.error('togglePaid', e.message);
@@ -594,24 +786,44 @@ async function confirmarPagamento(i, attrs) {
   entriesCache = { rows: null, expires: 0, pending: null };
   const rows = await fetchEntries(true).catch(() => null);
   if (rows) await updateWidget(i, rows);
+  const feito = `Pronto: ${conta.categoria}, ${money(conta.valor)}, marcada como ${verbo}. `;
+  // Volta pra lista de onde veio, já atualizada e rolável.
+  if (conta.voltar === 'verGastos') return mostrarGastos(i, feito);
+  if (conta.voltar === 'verEntradas') return mostrarEntradas(i, feito);
   const resto = rows ? totals(rows) : null;
   const extra = resto ? (resto.abertos.length
-    ? ` Ainda faltam ${resto.abertos.length} ${resto.abertos.length === 1 ? 'conta' : 'contas'}, ${money(resto.aberto)}.`
-    : ' Agora não falta nenhuma conta.') : '';
-  const b = i.responseBuilder.speak(voice(`Pronto: ${conta.categoria}, ${money(conta.valor)}, marcada como paga.${extra}`)).withShouldEndSession(true);
+    ? `Ainda faltam ${resto.abertos.length} ${resto.abertos.length === 1 ? 'conta' : 'contas'}, ${money(resto.aberto)}.`
+    : 'Agora não falta nenhuma conta.') : '';
+  const b = builderTela(i, feito + extra);
   return comTela(i, b, 'Conta paga', money(conta.valor),
-    [conta.categoria, resto ? contasTexto(resto) : 'Widget atualizado']).getResponse();
+    [conta.categoria, resto ? contasTexto(resto) : 'Widget atualizado'], 'contasAPagar').getResponse();
 }
 
 const UserEventHandler = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'Alexa.Presentation.APL.UserEvent',
   handle: (i) => {
-    const action = (i.requestEnvelope.request.arguments || [])[0];
+    const args = i.requestEnvelope.request.arguments || [];
+    const action = args[0];
     console.log('APL UserEvent', action);
     if (action === 'contasAPagar') return ContasHandler.handle(i);
     if (action === 'verGastos') return mostrarGastos(i);
     if (action === 'verEntradas') return mostrarEntradas(i);
     if (action === 'verSaldo') return SaldoHandler.handle(i);
+    if (action === 'itemDetalhe') return mostrarDetalhe(i, args[1], args[2], args[3], args[4], args[5]);
+    if (action === 'pedirConfirmacao') return pedirConfirmacao(i);
+    if (action === 'confirmarPago') {
+      const attrs = i.attributesManager.getSessionAttributes();
+      if (attrs.pendingPaid) return confirmarPagamento(i, attrs);
+      return speak(i, 'Nada pra confirmar agora. Toque numa lista da tela.', 'Toque em Saldo, Ver gastos, Entradas ou Contas a pagar.');
+    }
+    if (action === 'voltarDetalhe') {
+      const attrs = i.attributesManager.getSessionAttributes();
+      attrs.pendingPaid = null;
+      i.attributesManager.setSessionAttributes(attrs);
+      const atual = attrs.detalheAtual;
+      if (atual) return mostrarDetalhe(i, atual.lista, atual.id, atual.categoria, atual.valor, atual.dia);
+      return ResumoHandler.handle(i);
+    }
     return ResumoHandler.handle(i);
   }
 };
