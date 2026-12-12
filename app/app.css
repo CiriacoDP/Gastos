@@ -596,3 +596,16 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
   #fullList .tx-meta,#incomeList .tx-meta{font-size:0.75rem}
   #fullList .empty,#incomeList .empty{grid-column:1/-1;background:var(--surface);border:1px solid var(--line);border-radius:0.875rem}
 }
+
+/* Ajustes no desktop: grupos em duas colunas independentes,
+   aproveitando a largura da tela. Coluna esquerda: Conexão,
+   Personalização, Automação e Aplicativo; direita: Categorias,
+   Conta e Dados. Abrir um grupo empurra só os de baixo da mesma
+   coluna (float + clear por lado), a outra não se mexe. Só a
+   partir de 960px — no celular continua um embaixo do outro. */
+@media (min-width:960px){
+  #view-ajustes.active{display:flow-root}
+  #view-ajustes>.set-group{width:calc(50% - 0.375rem)}
+  #view-ajustes>.set-group:nth-of-type(odd){float:left;clear:left}
+  #view-ajustes>.set-group:nth-of-type(even){float:right;clear:right}
+}
