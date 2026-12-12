@@ -1,8 +1,9 @@
 {
-  "version": "2.26.23",
+  "version": "2.26.24",
   "ready": true,
   "releasedAt": "2026-12-12",
   "notes": [
+    "Seletor de mês no desktop em pílula: setas nas pontas com divisória discreta e mês e ano numa linha só, no canto superior direito de Início, Despesas e Entradas. Celular não muda.",
     "Seletor de mês no desktop: compacto no canto superior direito, em Início, Despesas e Entradas. Celular não muda.",
     "Visão geral no desktop: Saldo previsto em bloco 2x2, com Entradas, Despesas, Pendentes e Já pago distribuídos ao lado. Celular não muda.",
     "Sidebar do desktop: título numa linha só e Sincronizado movido para cima como botão clicável junto do olhinho.",
