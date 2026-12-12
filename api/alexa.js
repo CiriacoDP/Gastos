@@ -32,9 +32,50 @@ function intentHandler(name, fn) {
   };
 }
 
-const SaldoHandler = intentHandler('SaldoIntent', (i) => speak(i, 'A consulta ao Meu dinheiro entra na próxima etapa. A skill já está respondendo.'));
-const ContasHandler = intentHandler('ContasIntent', (i) => speak(i, 'A consulta de contas entra na próxima etapa. A skill já está respondendo.'));
-const ResumoHandler = intentHandler('ResumoIntent', (i) => speak(i, 'O resumo do dia entra na próxima etapa. A skill já está respondendo.'));
+
+const crypto = require('crypto');
+const MEU_DINHEIRO_URL = process.env.MEU_DINHEIRO_URL;
+
+function monthNow() {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
+  const y = parts.find(p => p.type === 'year').value;
+  const m = parts.find(p => p.type === 'month').value;
+  return `${y}-${m}`;
+}
+function money(v) {
+  return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+function cleanDesc(c) {
+  return String(c || '').replace(/\[!CAT:[A-Za-z]+!\]/g, '').replace(/^\[[^\]]+\]\s*/, '').trim() || 'sem descrição';
+}
+async function fetchEntries() {
+  if (!MEU_DINHEIRO_URL) return null;
+  const sep = MEU_DINHEIRO_URL.includes('?') ? '&' : '?';
+  const url = `${MEU_DINHEIRO_URL}${sep}action=state&month=${monthNow()}&_=${Date.now()}`;
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const data = await r.json();
+  const rows = data.rows || data.entries || data.items || (Array.isArray(data) ? data : []);
+  return rows.map(x => ({
+    tipo: String(x.tipo ?? x.Tipo ?? x.type ?? 'Gasto'),
+    categoria: cleanDesc(x.categoria ?? x.Categoria ?? x.category ?? ''),
+    valor: Number(x.valor ?? x.Valor ?? x.value ?? 0),
+    pago: x.pago === true || x.pago === 1 || String(x.pago).toLowerCase() === 'true' || String(x.pago).toLowerCase() === 'sim',
+    dia: Number(x.dia ?? x.Dia ?? x.day ?? 0)
+  }));
+}
+function totals(rows) {
+  const entradas = rows.filter(r => r.tipo === 'Entrada').reduce((a, r) => a + r.valor, 0);
+  const gastos = rows.filter(r => r.tipo !== 'Entrada').reduce((a, r) => a + r.valor, 0);
+  const abertos = rows.filter(r => r.tipo !== 'Entrada' && !r.pago);
+  const aberto = abertos.reduce((a, r) => a + r.valor, 0);
+  return { entradas, gastos, saldo: entradas - gastos, abertos, aberto };
+}
+const NOT_CONNECTED = 'Ainda falta ligar a planilha do Meu dinheiro na skill. Assim que o Diego colar o endereço nas configurações, eu consulto de verdade.';
+
+const SaldoHandler = intentHandler('SaldoIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); return speak(i, `Seu saldo previsto do mês é ${money(t.saldo)}. Entradas de ${money(t.entradas)}, gastos de ${money(t.gastos)}, e ainda faltam pagar ${money(t.aberto)}.`); });
+const ContasHandler = intentHandler('ContasIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); if (!t.abertos.length) return speak(i, 'Você não tem contas em aberto neste mês. Tudo pago.'); const list = t.abertos.slice(0, 5).map(r => `${r.categoria}, ${money(r.valor)}`).join('; '); return speak(i, `Você tem ${t.abertos.length} contas em aberto, somando ${money(t.aberto)}. ${list}.`); });
+const ResumoHandler = intentHandler('ResumoIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); return speak(i, `Resumo do mês: saldo previsto de ${money(t.saldo)}, ${t.abertos.length} contas em aberto somando ${money(t.aberto)}.`); });
 
 const AdicionarDespesaHandler = intentHandler('AdicionarDespesaIntent', (i) => {
   const valor = Alexa.getSlotValue(i.requestEnvelope, 'valor');
@@ -44,11 +85,17 @@ const AdicionarDespesaHandler = intentHandler('AdicionarDespesaIntent', (i) => {
   return speak(i, `Despesa de ${valor} reais. Foi de quê? Fala: foi, e a descrição.`, 'Fala: foi, e a descrição da despesa.');
 });
 
-const DescricaoDespesaHandler = intentHandler('DescricaoDespesaIntent', (i) => {
+const DescricaoDespesaHandler = intentHandler('DescricaoDespesaIntent', async (i) => {
   const descricao = Alexa.getSlotValue(i.requestEnvelope, 'descricao');
   const attrs = i.attributesManager.getSessionAttributes();
-  const valor = attrs.valorDespesa;
-  return speak(i, `Entendi: ${valor || ''} reais de ${descricao}. O lançamento no Meu dinheiro entra na próxima etapa.`);
+  const valor = Number(attrs.valorDespesa || 0);
+  if (!MEU_DINHEIRO_URL) return speak(i, NOT_CONNECTED);
+  if (!valor || !descricao) return speak(i, 'Não peguei o valor ou a descrição. Tenta de novo: lança despesa de tantos reais.');
+  const body = { action: 'save', id: crypto.randomUUID(), mes: monthNow(), tipo: 'Gasto', categoria: descricao, valor, pago: true };
+  const r = await fetch(MEU_DINHEIRO_URL, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || data.ok === false || data.conflict) return speak(i, 'A planilha recusou o lançamento. Confere no Meu dinheiro se entrou.');
+  return speak(i, `Lancei ${money(valor)} de ${descricao} no Meu dinheiro, já como pago.`);
 });
 
 const HelpHandler = intentHandler('AMAZON.HelpIntent', (i) => speakAudio(i, 'help', 'O que você quer?'));
