@@ -1418,6 +1418,7 @@ window.initProfileUIBindings=function(){
   document.querySelectorAll('.eye-toggle').forEach(b=>b.addEventListener('click',()=>setPrivacyMode(!privacyMode)));
   const sync=async()=>{if(typeof setSyncSignal==='function')setSyncSignal('syncing','Sincronizando…');try{if(typeof syncOutbox==='function')await syncOutbox();}catch(_){}void load();};
   $('syncBtnTop')?.addEventListener('click',sync);
+  $('syncBtnSide')?.addEventListener('click',sync);
   $('syncRow')?.addEventListener('click',sync);
   $('pendingDismiss')?.addEventListener('click',()=>$('pendingBanner')?.classList.remove('show'));
   $('appBannerBtn')?.addEventListener('click',()=>{switchView('ajustes');$('apiUrl')?.focus();});

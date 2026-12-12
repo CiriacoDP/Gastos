@@ -19,7 +19,7 @@ function setSyncSignal(state,label){
  /* Na pílula do cabeçalho vai só o texto curto; o detalhe fica no title/lateral. */
  const pillText=document.getElementById('syncPillText'); if(pillText)pillText.textContent=state==='error'?'Erro':text;
  const side=document.getElementById('syncTextSide'); if(side)side.textContent=text;
- const dot=document.getElementById('syncDotSide'); if(dot)dot.className='dot '+(state==='synced'?'':state);
+ const sideBtn=document.getElementById('syncBtnSide'); if(sideBtn){sideBtn.className='side-sync-btn '+state;sideBtn.title=text;sideBtn.setAttribute('aria-label','Atualizar e sincronizar · '+text);}
  const btn=document.getElementById('syncBtnTop'); if(btn)btn.classList.toggle('syncing',state==='syncing');
 }
 async function refreshSyncSignal(){

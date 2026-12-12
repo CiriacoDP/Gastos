@@ -528,3 +528,19 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
 @media (min-width:700px){
   #overlay .sheet-actions{border-radius:0 0 1.25rem 1.25rem}
 }
+
+/* Sidebar desktop: título numa linha só e "Sincronizado" movido do
+   rodapé para cima, como botão clicável junto do olhinho. Escopo só
+   da sidebar — o cabeçalho do celular não muda. */
+.sidebar .brand{padding-bottom:0.625rem}
+.sidebar .brand-name,.sidebar .brand-sub{white-space:nowrap}
+.sidebar .brand-sub{font-size:0.6875rem}
+.side-sync-row{display:flex;align-items:center;gap:0.375rem;padding:0 0.5rem 0.875rem}
+.side-sync-btn{display:inline-flex;align-items:center;gap:0.5rem;min-height:2.5rem;padding:0.375rem 0.75rem;border:1px solid rgba(255,255,255,.16);border-radius:62.4375rem;background:rgba(255,255,255,.07);color:var(--sidebar-ink);font:inherit;font-size:0.8125rem;font-weight:700;white-space:nowrap;cursor:pointer}
+.side-sync-btn:hover{background:rgba(255,255,255,.13)}
+.side-sync-btn .sync-check{display:none}
+.side-sync-btn.synced .sync-check{display:grid}
+.side-sync-btn.syncing .side-sync-refresh{animation:syncSpin 1s linear infinite}
+.side-sync-btn.pending{color:#F0D9A0}
+.side-sync-btn.error{background:rgba(178,58,58,.28);color:#FFD9D9}
+.side-sync-row .eye-toggle{margin-left:auto;flex:none}
