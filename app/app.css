@@ -544,3 +544,13 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
 .side-sync-btn.pending{color:#F0D9A0}
 .side-sync-btn.error{background:rgba(178,58,58,.28);color:#FFD9D9}
 .side-sync-row .eye-toggle{margin-left:auto;flex:none}
+
+/* Visão geral no desktop: Saldo previsto em bloco 2x2 (2 colunas x
+   2 linhas) e Entradas/Despesas/Pendentes/Já pago distribuídos ao
+   lado, em vez do saldo ocupando a largura toda. Só a partir de
+   960px — celular e tablet abaixo disso ficam como estão. */
+@media (min-width:960px){
+  .cards{grid-auto-rows:1fr}
+  .card.hero{grid-column:span 2;grid-row:span 2;display:flex;flex-direction:column}
+  .card.hero .hero-available{margin-top:auto}
+}
