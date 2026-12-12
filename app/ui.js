@@ -1169,6 +1169,7 @@ function renderFullList(monthEntries){
     });
   }
   if($('visibleCount'))$('visibleCount').textContent=list.length+' despesa(s) visível(is) em '+monthLabel(month);
+  if($('expenseSummary')){const exp=monthEntries.filter(x=>x.tipo!=='Entrada');const tot=exp.reduce((a,x)=>a+Number(x.valor||0),0);const pend=exp.filter(x=>!x.pago).reduce((a,x)=>a+Number(x.valor||0),0);const paid=tot-pend;const fmt=v=>privacyMode?'R$ •••••':money(v);$('expenseSummary').innerHTML='<span>Total do mês <strong class="num">'+fmt(tot)+'</strong></span><span>Pendente <strong class="num">'+fmt(pend)+'</strong></span><span>Já pago <strong class="num">'+fmt(paid)+'</strong></span>';}
   if($('fullList')){$('fullList').innerHTML=listHTML(list,'Nenhuma despesa encontrada.');bindTxRows($('fullList'));}
   const count=(adv.nature?1:0)+(adv.maxOn?1:0)+adv.cats.length+(adv.starOnly?1:0);
   const badge=$('advCount'); if(badge){badge.hidden=!count;badge.style.display=count?'':'none';badge.textContent=count;}
