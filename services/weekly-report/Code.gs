@@ -230,20 +230,166 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest) 
   }
   const from = shiftReportDate_(localDate, startOffset);
   const to = shiftReportDate_(localDate, endOffset);
-  const selected = entries.filter(x => x.date >= from && x.date <= to);
-  const income = selected.filter(x => x.type === 'Entrada').reduce((s,x)=>s+x.value,0);
-  const expense = selected.filter(x => x.type !== 'Entrada').reduce((s,x)=>s+x.value,0);
-  const balance = income-expense;
+  const currentMonth = localDate.slice(0, 7);
+  const monthNames = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const monthName = monthNames[Number(currentMonth.slice(5, 7)) - 1];
   const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  const lines = selected.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x =>
-    '<tr><td style="padding:8px;border-bottom:1px solid #e5eaf0">' + escapeHtml_(x.date.split('-').reverse().join('/')) + '</td><td style="padding:8px;border-bottom:1px solid #e5eaf0">' + escapeHtml_(x.type) + '</td><td style="padding:8px;border-bottom:1px solid #e5eaf0">' + escapeHtml_(x.description) + '</td><td style="padding:8px;border-bottom:1px solid #e5eaf0;text-align:right">' + brl(x.value) + '</td></tr>'
-  ).join('');
+  const sum = list => list.reduce((s,x)=>s+x.value,0);
+  const isIncome = x => x.type === 'Entrada';
+  /* Cópia antiga sem campos novos: normaliza igual ao validateEntries_. */
+  const all = (entries || []).map(x => ({
+    date:String(x.date || ''),
+    month:/^\d{4}-\d{2}$/.test(String(x.month || '')) ? String(x.month) : String(x.date || '').slice(0,7),
+    paid:x.paid === undefined ? true : x.paid === true,
+    paidDate:x.paid === false ? '' : (/^\d{4}-\d{2}-\d{2}$/.test(String(x.paidDate || '')) ? String(x.paidDate) : String(x.date || '')),
+    type:String(x.type || 'Gasto'),
+    description:String(x.description || ''),
+    category:String(x.category || ''),
+    scheduled:x.scheduled === true,
+    value:Math.max(0,Number(x.value)||0)
+  })).filter(x => x.date && x.month);
+
+  const overdue = all.filter(x => !isIncome(x) && !x.paid && x.month < currentMonth)
+    .sort((a,b)=>a.month.localeCompare(b.month) || b.value-a.value);
+  const pendingMonth = all.filter(x => !isIncome(x) && !x.paid && x.month === currentMonth)
+    .sort((a,b)=>b.value-a.value);
+  const nextMonth = shiftReportDate_(currentMonth + '-01', 32).slice(0,7);
+  const pendingNext = all.filter(x => !isIncome(x) && !x.paid && x.scheduled && x.month === nextMonth)
+    .sort((a,b)=>b.value-a.value);
+  let paidList = all.filter(x => !isIncome(x) && x.paid && x.paidDate >= from && x.paidDate <= to)
+    .sort((a,b)=>a.paidDate.localeCompare(b.paidDate));
+  /* Teste mostra bastante coisa sempre: semana sem pagamento, mostra as
+     pagas do mês inteiro em vez de um relatório de zeros. */
+  let paidTitle = 'Pagas nesta semana';
+  let paidTotalLabel = 'Total pago na semana';
+  if (isTest && !paidList.length) {
+    paidList = all.filter(x => !isIncome(x) && x.paid && x.month === currentMonth)
+      .sort((a,b)=>(a.paidDate||a.date).localeCompare(b.paidDate||b.date));
+    if (paidList.length) {
+      paidTitle = 'Pagas em ' + monthName + ' (teste mostrando o mês inteiro)';
+      paidTotalLabel = 'Total pago no mês';
+    }
+  }
+  const incomeMonth = all.filter(x => isIncome(x) && x.month === currentMonth)
+    .sort((a,b)=>(b.paid-a.paid) || b.value-a.value);
+  const incomeTotal = sum(incomeMonth);
+  const paidMonthTotal = sum(all.filter(x => !isIncome(x) && x.paid && x.month === currentMonth));
+  const pendingMonthTotal = sum(pendingMonth);
+  const overdueTotal = sum(overdue);
+  const paidListTotal = sum(paidList);
+  const balance = incomeTotal - paidMonthTotal - pendingMonthTotal;
+
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const summaryParts = [];
+  if (pendingMonth.length) summaryParts.push('você tem ' + plural(pendingMonth.length,'conta pendente','contas pendentes') + ' em ' + monthName + ' (' + brl(pendingMonthTotal) + ')');
+  if (overdue.length) summaryParts.push(plural(overdue.length,'atrasada','atrasadas') + ' de meses anteriores (' + brl(overdueTotal) + ')');
+  if (paidList.length) summaryParts.push('já pagou ' + brl(paidListTotal) + (paidTitle.indexOf('mês inteiro') >= 0 ? ' neste mês' : ' nesta semana'));
+  const summary = summaryParts.length
+    ? summaryParts.join(', ').replace(/^./, c => c.toUpperCase()) + '.'
+    : 'Nenhuma conta pendente em ' + monthName + ' e nada pago nesta semana.';
+
+  const dayLabel = x => {
+    const d = x.paid && x.paidDate ? x.paidDate : x.date;
+    return d.slice(8,10) + '/' + d.slice(5,7);
+  };
+  const row = (x, badge, badgeBg, valueColor) =>
+    '<tr>' +
+    '<td style="padding:9px 8px 9px 0;border-bottom:1px solid #e3ebef;vertical-align:top;width:52px"><span style="display:inline-block;background:#e8f1f4;color:#0f4c5c;font-weight:bold;font-size:12px;border-radius:7px;padding:4px 7px">' + dayLabel(x) + '</span></td>' +
+    '<td style="padding:9px 8px;border-bottom:1px solid #e3ebef;vertical-align:top"><div style="font-weight:bold;color:#16303a">' + escapeHtml_(x.description || x.category || x.type) + '</div>' +
+    '<div style="color:#7a8b93;font-size:12px">' + escapeHtml_([x.category, x.scheduled ? 'programada' : '', x.month < currentMonth ? 'de ' + monthNames[Number(x.month.slice(5,7))-1] : ''].filter(Boolean).join(' · ')) + '</div></td>' +
+    (badge ? '<td style="padding:9px 4px;border-bottom:1px solid #e3ebef;vertical-align:top;text-align:right"><span style="display:inline-block;background:' + badgeBg + ';color:#ffffff;font-weight:bold;font-size:10px;border-radius:999px;padding:3px 9px">' + badge + '</span></td>' : '') +
+    '<td style="padding:9px 0 9px 8px;border-bottom:1px solid #e3ebef;vertical-align:top;text-align:right;font-weight:bold;color:' + valueColor + ';white-space:nowrap">' + brl(x.value) + '</td></tr>';
+  const section = (dot, title, rowsHtml, totalLabel, totalValue, totalColor) => rowsHtml
+    ? '<h3 style="margin:24px 0 4px;font-size:16px;color:#0f2f3a"><span style="color:' + dot + '">●</span> ' + escapeHtml_(title) + '</h3>' +
+      '<table role="presentation" style="width:100%;border-collapse:collapse">' + rowsHtml + '</table>' +
+      (totalLabel ? '<p style="text-align:right;margin:8px 0 0;font-weight:bold;color:' + totalColor + '">' + escapeHtml_(totalLabel) + ': ' + brl(totalValue) + '</p>' : '')
+    : '';
+  const cap = (list, n) => list.slice(0, n);
+  const moreNote = (list, n) => list.length > n
+    ? '<tr><td colspan="4" style="padding:8px 0;color:#7a8b93;font-size:12px">e mais ' + (list.length - n) + ' no aplicativo…</td></tr>' : '';
+
+  const card = (bg, labelColor, label, value, sub) =>
+    '<td style="padding:4px;width:25%;vertical-align:top"><div style="background:' + bg + ';border-radius:12px;padding:12px">' +
+    '<div style="color:' + labelColor + ';font-size:11px;font-weight:bold">' + label + '</div>' +
+    '<div style="color:#16303a;font-size:16px;font-weight:bold;margin:4px 0 2px">' + brl(value) + '</div>' +
+    '<div style="color:#7a8b93;font-size:11px">' + sub + '</div></div></td>';
+  const cards = '<table role="presentation" style="width:100%;border-collapse:collapse;margin:14px -4px 0"><tr>' +
+    card('#fdf3e0','#b97a12','Pendentes do mês',pendingMonthTotal,plural(pendingMonth.length,'conta','contas')) +
+    card('#fdecea','#c0392b','Atrasadas',overdueTotal,plural(overdue.length,'conta','contas')) +
+    card('#e8f1f4','#0f6f8c',paidTitle.indexOf('mês inteiro') >= 0 ? 'Pagas no mês' : 'Pagas na semana',paidListTotal,plural(paidList.length,'conta','contas')) +
+    card('#e6f4ec','#1e7d4f','Saldo previsto · ' + monthName.slice(0,3),balance,'entradas - despesas') +
+    '</tr></table>';
+
+  const barBase = Math.max(incomeTotal, paidMonthTotal + pendingMonthTotal, 1);
+  const paidPct = Math.round(paidMonthTotal / barBase * 100);
+  const pendingPct = Math.round(pendingMonthTotal / barBase * 100);
+  const restPct = Math.max(0, 100 - paidPct - pendingPct);
+  const bar = '<table role="presentation" style="width:100%;border-collapse:collapse;margin:10px 0 12px"><tr>' +
+    (paidPct ? '<td style="background:#1b7f9e;height:14px;border-radius:7px 0 0 7px;width:' + paidPct + '%"></td>' : '') +
+    (pendingPct ? '<td style="background:#f2b84b;height:14px;width:' + pendingPct + '%"></td>' : '') +
+    (restPct ? '<td style="background:#e8f1f4;height:14px;border-radius:0 7px 7px 0;width:' + restPct + '%"></td>' : '') +
+    '</tr></table>';
+  const summaryRow = (dot, label, value) =>
+    '<tr><td style="padding:3px 0;color:#16303a"><span style="color:' + dot + '">●</span> ' + label + '</td>' +
+    '<td style="padding:3px 0;text-align:right;font-weight:bold;color:#16303a">' + brl(value) + '</td></tr>';
+  const monthSummary = '<h3 style="margin:24px 0 4px;font-size:16px;color:#0f2f3a"><span style="color:#0f4c5c">●</span> Resumo de ' + monthName + '</h3>' + bar +
+    '<table role="presentation" style="width:100%;border-collapse:collapse">' +
+    summaryRow('#1e7d4f','Entradas do mês',incomeTotal) +
+    summaryRow('#1b7f9e','Despesas já pagas',paidMonthTotal) +
+    summaryRow('#b97a12','Despesas pendentes',pendingMonthTotal) +
+    summaryRow('#16303a','Saldo previsto',balance) +
+    '</table>';
+
   const unsubscribeUrl = unsubscribeToken ? ScriptApp.getService().getUrl() + '?action=unsubscribe&token=' + encodeURIComponent(unsubscribeToken) : '';
-  const unsubscribeLink = unsubscribeUrl ? '<p><a href="' + unsubscribeUrl + '">Cancelar recebimento dos relatórios</a></p>' : '';
-  const testNote = isTest ? '<p style="background:#eef4f8;border:1px solid #c9d9e4;border-radius:8px;padding:10px 12px">Este é um <b>e-mail de teste</b>, enviado agora pelo botão Enviar teste do aplicativo. O relatório de verdade continua saindo no dia e horário escolhidos.</p>' : '';
-  const html = '<div style="font:14px Arial;color:#243447;max-width:720px;margin:auto"><h2 style="color:#176fc1">Meu Dinheiro · Relatório semanal' + (isTest ? ' (teste)' : '') + '</h2>' + testNote + '<p>Período: <b>' + from.split('-').reverse().join('/') + ' a ' + to.split('-').reverse().join('/') + '</b></p><div style="display:flex;gap:12px;flex-wrap:wrap"><p>Entradas: <b>' + brl(income) + '</b></p><p>Despesas: <b>' + brl(expense) + '</b></p><p>Saldo: <b>' + brl(balance) + '</b></p></div><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Data</th><th align="left">Tipo</th><th align="left">Descrição</th><th align="right">Valor</th></tr></thead><tbody>' + (lines || '<tr><td colspan="4">Nenhum lançamento no período.</td></tr>') + '</tbody></table><p style="color:#788696;font-size:11px">Enviado automaticamente pelo Meu Dinheiro.</p>' + unsubscribeLink + '</div>';
-  const text = (isTest ? '[TESTE] ' : '') + 'Meu Dinheiro — Relatório semanal\nPeríodo: ' + from + ' a ' + to + '\nEntradas: ' + brl(income) + '\nDespesas: ' + brl(expense) + '\nSaldo: ' + brl(balance) + '\nLançamentos: ' + selected.length + (unsubscribeUrl ? '\nCancelar recebimento: ' + unsubscribeUrl : '');
-  return {subject:(isTest ? '[Teste] ' : '') + 'Seu relatório semanal — Meu Dinheiro',html:html,text:text};
+  const testNote = isTest ? '<p style="background:#fdf3e0;border:1px solid #f0d9a8;border-radius:10px;padding:10px 12px;color:#7a5510">Este é um <b>e-mail de teste</b>, enviado agora pelo botão Enviar teste do aplicativo. O relatório de verdade continua saindo no dia e horário escolhidos.</p>' : '';
+  const periodLabel = 'Semana de ' + from.slice(8,10) + '/' + from.slice(5,7) + ' a ' + to.slice(8,10) + '/' + to.slice(5,7) + '/' + to.slice(0,4);
+
+  const html =
+    '<div style="font:14px Arial,Helvetica,sans-serif;color:#243447;background:#eef4f6;padding:18px 10px">' +
+    '<div style="max-width:640px;margin:auto;background:#ffffff;border-radius:16px;overflow:hidden">' +
+    '<div style="background:#0b3542;color:#ffffff;padding:20px 22px">' +
+    '<div style="font-size:20px;font-weight:bold">Meu Dinheiro' + (isTest ? ' <span style="background:#14586b;font-size:11px;border-radius:999px;padding:3px 10px;vertical-align:middle">TESTE</span>' : '') + '</div>' +
+    '<div style="color:#b9d4dc;margin-top:2px">Relatório semanal</div>' +
+    '<div style="color:#dcebf0;margin-top:8px;font-size:13px">' + periodLabel + '</div></div>' +
+    '<div style="padding:18px 22px 22px">' +
+    testNote +
+    '<p style="font-size:16px;font-weight:bold;color:#16303a;line-height:1.45;margin:4px 0 0">' + escapeHtml_(summary) + '</p>' +
+    cards +
+    section('#c0392b','Atrasadas — resolver primeiro', cap(overdue,10).map(x=>row(x,'ATRASADA','#c0392b','#c0392b')).join('') + moreNote(overdue,10), overdue.length ? 'Total atrasado' : '', overdueTotal, '#c0392b') +
+    section('#b97a12','Pendentes de ' + monthName, cap(pendingMonth,12).map(x=>row(x,'PENDENTE','#b97a12','#16303a')).join('') + moreNote(pendingMonth,12), pendingMonth.length ? 'Total pendente' : '', pendingMonthTotal, '#b97a12') +
+    section('#1b7f9e',paidTitle, cap(paidList,12).map(x=>row(x,'PAGA','#1e7d4f','#5b6b72')).join('') + moreNote(paidList,12), paidList.length ? paidTotalLabel : '', paidListTotal, '#0f6f8c') +
+    section('#1e7d4f','Entradas de ' + monthName, cap(incomeMonth,10).map(x=>row(x, x.paid ? 'RECEBIDA' : 'A RECEBER', x.paid ? '#1e7d4f' : '#b97a12', x.paid ? '#1e7d4f' : '#b97a12')).join('') + moreNote(incomeMonth,10), incomeMonth.length ? 'Total de entradas' : '', incomeTotal, '#1e7d4f') +
+    section('#0f4c5c','Programadas para ' + monthNames[Number(nextMonth.slice(5,7))-1], cap(pendingNext,8).map(x=>row(x,'PROGRAMADA','#0f6f8c','#16303a')).join('') + moreNote(pendingNext,8), pendingNext.length ? 'Total programado' : '', sum(pendingNext), '#0f6f8c') +
+    monthSummary +
+    '<p style="text-align:center;margin:24px 0 6px"><a href="' + WR.appUrl + '" style="display:inline-block;background:#0b3542;color:#ffffff;font-weight:bold;text-decoration:none;border-radius:999px;padding:12px 26px">Abrir o Meu Dinheiro</a></p>' +
+    '<p style="text-align:center;color:#7a8b93;font-size:11px">Enviado automaticamente pelo Meu Dinheiro.' +
+    (unsubscribeUrl ? ' · <a href="' + unsubscribeUrl + '" style="color:#0f6f8c">Cancelar recebimento</a>' : '') + '</p>' +
+    '</div></div></div>';
+
+  const textLines = [
+    (isTest ? '[TESTE] ' : '') + 'Meu Dinheiro — Relatório semanal',
+    periodLabel,
+    summary,
+    '',
+    'Pendentes de ' + monthName + ': ' + brl(pendingMonthTotal) + ' (' + plural(pendingMonth.length,'conta','contas') + ')',
+    'Atrasadas: ' + brl(overdueTotal) + ' (' + plural(overdue.length,'conta','contas') + ')',
+    paidTitle + ': ' + brl(paidListTotal) + ' (' + plural(paidList.length,'conta','contas') + ')',
+    'Entradas de ' + monthName + ': ' + brl(incomeTotal),
+    'Saldo previsto de ' + monthName + ': ' + brl(balance)
+  ];
+  const textSection = (title, list) => {
+    if (!list.length) return;
+    textLines.push('', title + ':');
+    cap(list,12).forEach(x => textLines.push('- ' + dayLabel(x) + ' ' + (x.description || x.category || x.type) + ': ' + brl(x.value)));
+    if (list.length > 12) textLines.push('- e mais ' + (list.length - 12) + ' no aplicativo…');
+  };
+  textSection('Atrasadas', overdue);
+  textSection('Pendentes de ' + monthName, pendingMonth);
+  textSection(paidTitle, paidList);
+  textSection('Entradas de ' + monthName, incomeMonth);
+  if (unsubscribeUrl) textLines.push('', 'Cancelar recebimento: ' + unsubscribeUrl);
+
+  return {subject:(isTest ? '[Teste] ' : '') + 'Seu relatório semanal — Meu Dinheiro',html:html,text:textLines.join('\n')};
 }
 
 function shiftReportDate_(dateText, offset) {
@@ -261,7 +407,23 @@ function validateEntries_(entries) {
   return entries.map(x => {
     const date = String(x.date || '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Data de lançamento inválida.');
-    return {date:date,type:String(x.type || 'Gasto').slice(0,30),description:String(x.description || '').slice(0,180),value:Math.max(0,Number(x.value)||0)};
+    /* Campos novos são opcionais: cópia antiga (só date/type/description/
+       value) continua valendo — mês sai da data e, sem paid, trata como
+       pago na data, que era o comportamento do relatório antigo. */
+    const month = /^\d{4}-\d{2}$/.test(String(x.month || '')) ? String(x.month) : date.slice(0,7);
+    const paid = x.paid === undefined ? true : x.paid === true;
+    const paidDate = paid && /^\d{4}-\d{2}-\d{2}$/.test(String(x.paidDate || '')) ? String(x.paidDate) : (paid ? date : '');
+    return {
+      date:date,
+      month:month,
+      paid:paid,
+      paidDate:paidDate,
+      type:String(x.type || 'Gasto').slice(0,30),
+      description:String(x.description || '').slice(0,180),
+      category:String(x.category || '').slice(0,60),
+      scheduled:x.scheduled === true,
+      value:Math.max(0,Number(x.value)||0)
+    };
   });
 }
 function validEmail_(email) {

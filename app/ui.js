@@ -82,13 +82,20 @@ function saveWeeklyReportLocal() {
   }
 }
 
-function weeklyReportEntryDate(item) {
+function weeklyReportPaidDate(item) {
   const paid = String(item.pagoEm || '').trim();
   if (/^\d{4}-\d{2}-\d{2}/.test(paid)) return paid.slice(0, 10);
   const br = paid.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
   if (br) return br[3] + '-' + br[2] + '-' + br[1];
-  /* Lançamento só tem mês no app; sem data de pagamento, entra no dia 1. */
-  return /^\d{4}-\d{2}$/.test(String(item.mes || '')) ? item.mes + '-01' : '';
+  return '';
+}
+
+function weeklyReportEntryDate(item) {
+  /* Lançamento só tem mês no app; sem data de pagamento, entra no dia 1.
+     O serviço usa month/paid/paidDate para as seções; date fica por
+     compatibilidade com a cópia antiga. */
+  return weeklyReportPaidDate(item)
+    || (/^\d{4}-\d{2}$/.test(String(item.mes || '')) ? item.mes + '-01' : '');
 }
 
 async function collectWeeklyReportEntries() {
@@ -97,31 +104,57 @@ async function collectWeeklyReportEntries() {
     if (!item || item.id === undefined || item.id === null || item.id === '') return;
     byId.set(String(item.id), item);
   };
-  /* Meses que o período do relatório pode alcançar: mês atual e anterior
-     (reais) mais o mês aberto na tela, do cache local do aparelho. */
+  /* Meses que o relatório alcança: anterior (atrasadas/pagas da semana),
+     atual (pendentes, entradas e resumo) e o próximo (programações dos
+     próximos dias), mais o mês aberto na tela, do cache local. */
   const now = new Date();
   const realMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   const months = new Set([realMonth]);
-  if (typeof monthOffset === 'function') months.add(monthOffset(realMonth, -1));
+  if (typeof monthOffset === 'function') {
+    months.add(monthOffset(realMonth, -1));
+    months.add(monthOffset(realMonth, 1));
+  }
   if (typeof month === 'string' && month) months.add(month);
   if (typeof readLocalMonthEntries === 'function') {
     for (const target of months) {
       try { (await readLocalMonthEntries(target)).forEach(add); } catch (_) {}
     }
   }
-  /* O que está na tela manda por cima do cache (edição otimista recente),
-     sem as ocorrências desenhadas de programações. */
+  /* O que está na tela manda por cima do cache (edição otimista recente). */
   const visible = typeof stripVirtualEntries === 'function' ? stripVirtualEntries(entries) : entries;
   (Array.isArray(visible) ? visible : []).forEach(add);
+  /* Ocorrências desenhadas de programações do mês atual e do próximo
+     entram como pendentes programadas, sem duplicar linha real que já
+     exista (a real, já no mapa, manda). */
+  if (typeof withDrawnOccurrences === 'function' && typeof monthOffset === 'function') {
+    const realRows = [...byId.values()];
+    for (const target of [realMonth, monthOffset(realMonth, 1)]) {
+      try {
+        withDrawnOccurrences(realRows, target)
+          .filter((item) => item && item._virtual && !byId.has(String(item.id)))
+          .forEach(add);
+      } catch (_) {}
+    }
+  }
 
   return [...byId.values()]
-    .map((item) => ({
-      date: weeklyReportEntryDate(item),
-      type: String(item.tipo || 'Gasto').slice(0, 30),
-      description: String(decodeCategory(item.categoria).description || item.pessoa || '').slice(0, 180),
-      value: Math.abs(Number(item.valor) || 0)
-    }))
-    .filter((item) => item.date)
+    .map((item) => {
+      const info = decodeCategory(item.categoria);
+      const isIncome = item.tipo === 'Entrada';
+      return {
+        date: weeklyReportEntryDate(item),
+        month: /^\d{4}-\d{2}$/.test(String(item.mes || '')) ? item.mes : '',
+        paid: item.pago === true,
+        paidDate: item.pago ? weeklyReportPaidDate(item) : '',
+        type: String(item.tipo || 'Gasto').slice(0, 30),
+        description: String(info.description || item.pessoa || '').slice(0, 180),
+        category: String(isIncome ? 'Entrada'
+          : item.categoriaDespesa || info.category || inferExpenseCategory(info.description) || 'Sem categoria').slice(0, 60),
+        scheduled: item._virtual === true,
+        value: Math.abs(Number(item.valor) || 0)
+      };
+    })
+    .filter((item) => item.date && item.month)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(-5000);
 }
