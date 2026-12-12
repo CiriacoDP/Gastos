@@ -1,8 +1,9 @@
 {
-  "version": "2.26.22",
+  "version": "2.26.23",
   "ready": true,
   "releasedAt": "2026-12-12",
   "notes": [
+    "Seletor de mês no desktop: compacto no canto superior direito, em Início, Despesas e Entradas. Celular não muda.",
     "Visão geral no desktop: Saldo previsto em bloco 2x2, com Entradas, Despesas, Pendentes e Já pago distribuídos ao lado. Celular não muda.",
     "Sidebar do desktop: título numa linha só e Sincronizado movido para cima como botão clicável junto do olhinho.",
     "Relatório semanal novo, igual à prévia aprovada: frase-resumo, cartões, atrasadas, pendentes do mês, pagas na semana, entradas e resumo do mês com barra. O teste mostra bastante coisa sempre — semana vazia, mostra o mês inteiro.",

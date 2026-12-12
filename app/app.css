@@ -555,11 +555,13 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
   .card.hero .hero-available{margin-top:auto}
 }
 
-/* Seletor de mês no desktop: compacto, largura ajustada ao
-   conteúdo e setas junto do nome do mês, em vez de ocupar a
-   largura toda. Só a partir de 960px — no celular continua
-   como está. */
+/* Seletor de mês no desktop: compacto, no canto superior
+   direito alinhado ao título, em todas as telas que o têm
+   (Início, Despesas e Entradas). Só a partir de 960px — no
+   celular continua como está. */
 @media (min-width:960px){
-  .monthbar{width:fit-content;min-width:20rem}
+  .view{position:relative}
+  .view:has(>.monthbar) .page-head{padding-right:21.5rem;margin-bottom:0.75rem}
+  .monthbar{position:absolute;top:1.625rem;right:0;margin:0;width:fit-content;min-width:20rem}
   .monthbar .month-name{flex:none;padding-inline:1rem}
 }
