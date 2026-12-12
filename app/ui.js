@@ -160,6 +160,46 @@ async function registerWeeklyReport() {
   renderWeeklyReportSettings();
 }
 
+/* Botão Enviar teste: manda agora, com os dados atuais, para o e-mail
+   já salvo e confirmado no serviço. Não mexe no envio agendado. */
+async function sendWeeklyReportTest() {
+  const s = weeklyReportSettings;
+  const btn = $('weeklyReportTest');
+  if (!s || !s.enabled || !s.registered) {
+    toast('Primeiro ative o relatório e toque em Salvar configuração. Depois o teste sai daqui.');
+    return;
+  }
+  const emailField = ($('weeklyReportEmail')?.value || '').trim().toLowerCase();
+  if (emailField && emailField !== String(s.email || '').toLowerCase()) {
+    toast('Você mudou o e-mail na tela. Toque em Salvar configuração antes de testar, para o teste ir ao endereço certo.');
+    return;
+  }
+  if (s.connectionState === 'awaiting_confirmation') {
+    toast('Falta confirmar o e-mail: clique no link que chegou na sua caixa de entrada e teste de novo.');
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Enviando teste…'; }
+  try {
+    const reportEntries = await collectWeeklyReportEntries();
+    const data = await weeklyReportPost('test', {
+      entries: reportEntries,
+      period: normalizeWeeklyReportPeriod(s.period),
+      timezone: s.timezone
+    });
+    weeklyReportLastSyncHash = JSON.stringify(reportEntries);
+    s.connectionState = 'verified';
+    s.history.unshift({ label: 'Teste enviado por e-mail', at: new Date().toISOString() });
+    s.history = s.history.slice(0, 10);
+    saveWeeklyReportLocal();
+    renderWeeklyReportSettings();
+    toast('Teste enviado para ' + (data.email || s.email) + '. Confira sua caixa de entrada.');
+  } catch (error) {
+    toast('Não consegui enviar o teste: ' + error.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Enviar teste'; }
+  }
+}
+
 async function disableWeeklyReportRemote() {
   await weeklyReportPost('disable');
   const s = weeklyReportSettings;
@@ -323,6 +363,7 @@ function initWeeklyReportSettings() {
   renderWeeklyReportSettings();
   scheduleWeeklyReportSync();
   $('weeklyReportSave')?.addEventListener('click', () => void persistWeeklyReportSettings('Configuração salva', { explicitSave: true }));
+  $('weeklyReportTest')?.addEventListener('click', () => void sendWeeklyReportTest());
   $('weeklyReportEnabled')?.addEventListener('change', () => void persistWeeklyReportSettings());
   ['weeklyReportEmail', 'weeklyReportDay', 'weeklyReportTime', 'weeklyReportPeriod'].forEach((id) => {
     $(id)?.addEventListener('change', () => void persistWeeklyReportSettings('Preferências atualizadas'));

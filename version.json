@@ -1,8 +1,9 @@
 {
-  "version": "2.26.17",
+  "version": "2.26.18",
   "ready": true,
   "releasedAt": "2026-12-12",
   "notes": [
+    "Botão Enviar teste no relatório semanal (Ajustes > Automação): manda agora um relatório de teste, com os dados atuais, para o e-mail já salvo e confirmado.",
     "Relatório semanal por e-mail conectado: em Ajustes > Automação, salvar com o relatório ativo cadastra no serviço e manda e-mail de confirmação; os lançamentos sincronizam sozinhos, agrupados, e desligar apaga a cópia no serviço. Períodos: semana anterior, últimos 7 dias ou semana atual.",
     "Ajustes recolhidos: cada grupo (Conexão, Categorias, Personalização, Conta, Automação, Dados e Aplicativo) fica numa linha só e abre ao tocar, igual ao filtro.",
     "Sincronização de programações pela mesma fila dos lançamentos, sem duplicar nem ressuscitar ao criar e excluir em seguida; operação recusada ganha revisão em Ajustes > Dados (tentar de novo ou descartar). Trocar de mês não confere mais 35 meses com programações ativo, então sincroniza mais rápido; parcelados antigos migram só pela ação manual em Ajustes.",

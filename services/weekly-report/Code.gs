@@ -54,6 +54,7 @@ function doPost(e) {
     if (data.action === 'register') return jsonOutput_(register_(data));
     if (data.action === 'sync') return jsonOutput_(syncData_(data));
     if (data.action === 'disable') return jsonOutput_(disable_(data));
+    if (data.action === 'test') return jsonOutput_(testReport_(data));
     throw new Error('Ação não reconhecida.');
   } catch (err) {
     return jsonOutput_({ ok: false, error: String(err && err.message || err) });
@@ -125,6 +126,33 @@ function disable_(data) {
   return { ok:true };
 }
 
+function testReport_(data) {
+  validateIdentity_(data);
+  const sheet = databaseSheet_();
+  const row = findInstallation_(sheet, data.installationId);
+  if (!row) throw new Error('Instalação não cadastrada. Salve a configuração do relatório antes de testar.');
+  const record = sheet.getRange(row,1,1,WR.headers.length).getValues()[0];
+  if (record[1] !== digest_(String(data.secret))) throw new Error('Autorização da instalação inválida.');
+  if (record[3] !== true) throw new Error('Falta confirmar o e-mail: clique no link de confirmação que chegou na sua caixa de entrada e teste de novo.');
+  if (record[4] !== true) throw new Error('Relatório desativado. Ative e salve a configuração antes de testar.');
+  const cache = CacheService.getScriptCache();
+  const rateKey = 'wr-test-' + digest_(String(data.installationId)).slice(0,32);
+  if (cache.get(rateKey)) throw new Error('Teste enviado há pouco. Aguarde 2 minutos para enviar outro.');
+  if (MailApp.getRemainingDailyQuota() < 1) throw new Error('A cota diária de e-mails foi atingida. Tente novamente amanhã.');
+  /* Dados atuais vindos do app; sem eles, usa a cópia já guardada. */
+  const entries = Array.isArray(data.entries) ? validateEntries_(data.entries) : JSON.parse(String(record[9] || '[]'));
+  const period = ['previous_week','last_7_days','current_week'].includes(data.period) ? data.period : String(record[8]);
+  const timezone = validTimezone_(data.timezone || record[7]);
+  const report = buildReport_(entries, period, timezone, new Date(), String(record[13] || ''), true);
+  MailApp.sendEmail({to:String(record[2]),subject:report.subject,body:report.text,htmlBody:report.html});
+  cache.put(rateKey, '1', 120);
+  /* Atualiza a cópia com os dados atuais, sem mexer no envio agendado. */
+  record[9] = JSON.stringify(entries);
+  record[10] = new Date().toISOString();
+  sheet.getRange(row,1,1,WR.headers.length).setValues([record]);
+  return { ok:true, status:'test_sent', email:String(record[2]) };
+}
+
 function confirmSubscription_(token) {
   const sheet = databaseSheet_();
   const row = findToken_(sheet, token);
@@ -189,7 +217,7 @@ function processWeeklyReports() {
   });
 }
 
-function buildReport_(entries, period, timezone, now, unsubscribeToken) {
+function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest) {
   const localDate = Utilities.formatDate(now, timezone, 'yyyy-MM-dd');
   const weekday = Number(Utilities.formatDate(now, timezone, 'u'));
   let startOffset = 1 - weekday;
@@ -212,9 +240,10 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken) {
   ).join('');
   const unsubscribeUrl = unsubscribeToken ? ScriptApp.getService().getUrl() + '?action=unsubscribe&token=' + encodeURIComponent(unsubscribeToken) : '';
   const unsubscribeLink = unsubscribeUrl ? '<p><a href="' + unsubscribeUrl + '">Cancelar recebimento dos relatórios</a></p>' : '';
-  const html = '<div style="font:14px Arial;color:#243447;max-width:720px;margin:auto"><h2 style="color:#176fc1">Meu Dinheiro · Relatório semanal</h2><p>Período: <b>' + from.split('-').reverse().join('/') + ' a ' + to.split('-').reverse().join('/') + '</b></p><div style="display:flex;gap:12px;flex-wrap:wrap"><p>Entradas: <b>' + brl(income) + '</b></p><p>Despesas: <b>' + brl(expense) + '</b></p><p>Saldo: <b>' + brl(balance) + '</b></p></div><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Data</th><th align="left">Tipo</th><th align="left">Descrição</th><th align="right">Valor</th></tr></thead><tbody>' + (lines || '<tr><td colspan="4">Nenhum lançamento no período.</td></tr>') + '</tbody></table><p style="color:#788696;font-size:11px">Enviado automaticamente pelo Meu Dinheiro.</p>' + unsubscribeLink + '</div>';
-  const text = 'Meu Dinheiro — Relatório semanal\nPeríodo: ' + from + ' a ' + to + '\nEntradas: ' + brl(income) + '\nDespesas: ' + brl(expense) + '\nSaldo: ' + brl(balance) + '\nLançamentos: ' + selected.length + (unsubscribeUrl ? '\nCancelar recebimento: ' + unsubscribeUrl : '');
-  return {subject:'Seu relatório semanal — Meu Dinheiro',html:html,text:text};
+  const testNote = isTest ? '<p style="background:#eef4f8;border:1px solid #c9d9e4;border-radius:8px;padding:10px 12px">Este é um <b>e-mail de teste</b>, enviado agora pelo botão Enviar teste do aplicativo. O relatório de verdade continua saindo no dia e horário escolhidos.</p>' : '';
+  const html = '<div style="font:14px Arial;color:#243447;max-width:720px;margin:auto"><h2 style="color:#176fc1">Meu Dinheiro · Relatório semanal' + (isTest ? ' (teste)' : '') + '</h2>' + testNote + '<p>Período: <b>' + from.split('-').reverse().join('/') + ' a ' + to.split('-').reverse().join('/') + '</b></p><div style="display:flex;gap:12px;flex-wrap:wrap"><p>Entradas: <b>' + brl(income) + '</b></p><p>Despesas: <b>' + brl(expense) + '</b></p><p>Saldo: <b>' + brl(balance) + '</b></p></div><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Data</th><th align="left">Tipo</th><th align="left">Descrição</th><th align="right">Valor</th></tr></thead><tbody>' + (lines || '<tr><td colspan="4">Nenhum lançamento no período.</td></tr>') + '</tbody></table><p style="color:#788696;font-size:11px">Enviado automaticamente pelo Meu Dinheiro.</p>' + unsubscribeLink + '</div>';
+  const text = (isTest ? '[TESTE] ' : '') + 'Meu Dinheiro — Relatório semanal\nPeríodo: ' + from + ' a ' + to + '\nEntradas: ' + brl(income) + '\nDespesas: ' + brl(expense) + '\nSaldo: ' + brl(balance) + '\nLançamentos: ' + selected.length + (unsubscribeUrl ? '\nCancelar recebimento: ' + unsubscribeUrl : '');
+  return {subject:(isTest ? '[Teste] ' : '') + 'Seu relatório semanal — Meu Dinheiro',html:html,text:text};
 }
 
 function shiftReportDate_(dateText, offset) {
