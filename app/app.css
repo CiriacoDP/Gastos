@@ -554,3 +554,12 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
   .card.hero{grid-column:span 2;grid-row:span 2;display:flex;flex-direction:column}
   .card.hero .hero-available{margin-top:auto}
 }
+
+/* Seletor de mês no desktop: compacto, largura ajustada ao
+   conteúdo e setas junto do nome do mês, em vez de ocupar a
+   largura toda. Só a partir de 960px — no celular continua
+   como está. */
+@media (min-width:960px){
+  .monthbar{width:fit-content;min-width:20rem}
+  .monthbar .month-name{flex:none;padding-inline:1rem}
+}
