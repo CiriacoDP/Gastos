@@ -164,7 +164,7 @@ const UserEventHandler = {
 // Widget instalado/atualizado e erro do DataStore: atualiza os valores e confirma em silêncio.
 const WidgetLifecycleHandler = {
   canHandle: (i) => ['Alexa.DataStore.PackageManager.UsagesInstalled', 'Alexa.DataStore.PackageManager.UsagesRemoved', 'Alexa.DataStore.PackageManager.UpdateRequest', 'Alexa.DataStore.DataStoreError'].includes(Alexa.getRequestType(i.requestEnvelope)),
-  handle: async (i) => { await refreshWidget(i); return i.responseBuilder.getResponse(); }
+  handle: async (i) => { console.log('widget userId', i.requestEnvelope?.context?.System?.user?.userId); await refreshWidget(i); return i.responseBuilder.getResponse(); }
 };
 
 const HelpHandler = intentHandler('AMAZON.HelpIntent', (i) => speakAudio(i, 'help', 'O que você quer?'));
