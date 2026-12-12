@@ -4,7 +4,7 @@ const { SkillRequestSignatureVerifier, TimestampVerifier } = require('ask-sdk-ex
 const SKILL_ID = process.env.ALEXA_SKILL_ID;
 
 function voice(text) {
-  return `<voice name="Ricardo"><prosody rate="98%" pitch="-5%">${text}</prosody></voice>`;
+  return `<voice name="Camila"><prosody rate="98%" pitch="-5%">${text}</prosody></voice>`;
 }
 
 function speak(handlerInput, text, reprompt) {
@@ -14,9 +14,15 @@ function speak(handlerInput, text, reprompt) {
   return builder.getResponse();
 }
 
+const AUDIO_BASE = 'https://gastos-sigma-nine.vercel.app/api/audio?name=';
+function speakAudio(handlerInput, name, reprompt) {
+  const builder = handlerInput.responseBuilder.speak(`<audio src="${AUDIO_BASE}${name}"/>`);
+  if (reprompt) builder.reprompt(voice(reprompt)); else builder.withShouldEndSession(true);
+  return builder.getResponse();
+}
 const LaunchHandler = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'LaunchRequest',
-  handle: (i) => speak(i, 'Oi, Diego. Sou o Muse. Posso falar seu saldo, suas contas a pagar, o resumo do dia ou lançar uma despesa. O que você quer?', 'Pode pedir saldo, contas, resumo ou lançar uma despesa.')
+  handle: (i) => speakAudio(i, 'launch', 'Pode pedir saldo, contas, resumo ou lançar uma despesa.')
 };
 
 function intentHandler(name, fn) {
@@ -45,12 +51,12 @@ const DescricaoDespesaHandler = intentHandler('DescricaoDespesaIntent', (i) => {
   return speak(i, `Entendi: ${valor || ''} reais de ${descricao}. O lançamento no Meu dinheiro entra na próxima etapa.`);
 });
 
-const HelpHandler = intentHandler('AMAZON.HelpIntent', (i) => speak(i, 'Você pode pedir saldo, contas a pagar, resumo do dia ou lançar uma despesa.', 'O que você quer?'));
+const HelpHandler = intentHandler('AMAZON.HelpIntent', (i) => speakAudio(i, 'help', 'O que você quer?'));
 const StopHandler = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'IntentRequest' && ['AMAZON.CancelIntent', 'AMAZON.StopIntent'].includes(Alexa.getIntentName(i.requestEnvelope)),
-  handle: (i) => speak(i, 'Até mais, Diego.')
+  handle: (i) => speakAudio(i, 'stop')
 };
-const FallbackHandler = intentHandler('AMAZON.FallbackIntent', (i) => speak(i, 'Não entendi. Pede saldo, contas, resumo ou lançar uma despesa.', 'O que você quer?'));
+const FallbackHandler = intentHandler('AMAZON.FallbackIntent', (i) => speakAudio(i, 'fallback', 'O que você quer?'));
 const SessionEndedHandler = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'SessionEndedRequest',
   handle: (i) => i.responseBuilder.getResponse()
