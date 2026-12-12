@@ -4,7 +4,7 @@ const { SkillRequestSignatureVerifier, TimestampVerifier } = require('ask-sdk-ex
 const SKILL_ID = process.env.ALEXA_SKILL_ID;
 
 function voice(text) {
-  return `<voice name="Camila"><prosody rate="98%" pitch="-5%">${text}</prosody></voice>`;
+  return `<voice name="Vitoria"><prosody rate="100%">${text}</prosody></voice>`;
 }
 
 function speak(handlerInput, text, reprompt) {
@@ -19,6 +19,9 @@ function speakAudio(handlerInput, name, reprompt) {
   const builder = handlerInput.responseBuilder.speak(`<audio src="${AUDIO_BASE}${name}"/>`);
   if (reprompt) builder.reprompt(voice(reprompt)); else builder.withShouldEndSession(true);
   return builder.getResponse();
+}
+function speakMixed(handlerInput, audioName, text) {
+  return handlerInput.responseBuilder.speak(`<audio src="${AUDIO_BASE}${audioName}"/>` + voice(text)).withShouldEndSession(true).getResponse();
 }
 const LaunchHandler = {
   canHandle: (i) => Alexa.getRequestType(i.requestEnvelope) === 'LaunchRequest',
@@ -73,9 +76,9 @@ function totals(rows) {
 }
 const NOT_CONNECTED = 'Ainda falta ligar a planilha do Meu dinheiro na skill. Assim que o Diego colar o endereço nas configurações, eu consulto de verdade.';
 
-const SaldoHandler = intentHandler('SaldoIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); return speak(i, `Seu saldo previsto do mês é ${money(t.saldo)}. Entradas de ${money(t.entradas)}, gastos de ${money(t.gastos)}, e ainda faltam pagar ${money(t.aberto)}.`); });
-const ContasHandler = intentHandler('ContasIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); if (!t.abertos.length) return speak(i, 'Você não tem contas em aberto neste mês. Tudo pago.'); const list = t.abertos.slice(0, 5).map(r => `${r.categoria}, ${money(r.valor)}`).join('; '); return speak(i, `Você tem ${t.abertos.length} contas em aberto, somando ${money(t.aberto)}. ${list}.`); });
-const ResumoHandler = intentHandler('ResumoIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); return speak(i, `Resumo do mês: saldo previsto de ${money(t.saldo)}, ${t.abertos.length} contas em aberto somando ${money(t.aberto)}.`); });
+const SaldoHandler = intentHandler('SaldoIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); return speakMixed(i, 'saldo-intro', `Saldo previsto: ${money(t.saldo)}. Entradas: ${money(t.entradas)}. Gastos: ${money(t.gastos)}. Falta pagar: ${money(t.aberto)}.`); });
+const ContasHandler = intentHandler('ContasIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); if (!t.abertos.length) return speakAudio(i, 'sem-contas'); const list = t.abertos.slice(0, 5).map(r => `${r.categoria}, ${money(r.valor)}`).join('; '); return speakMixed(i, 'contas-intro', `${t.abertos.length} contas, somando ${money(t.aberto)}. ${list}.`); });
+const ResumoHandler = intentHandler('ResumoIntent', async (i) => { const rows = await fetchEntries(); if (!rows) return speak(i, NOT_CONNECTED); const t = totals(rows); return speakMixed(i, 'resumo-intro', `Saldo previsto: ${money(t.saldo)}. Contas em aberto: ${t.abertos.length}, somando ${money(t.aberto)}.`); });
 
 const AdicionarDespesaHandler = intentHandler('AdicionarDespesaIntent', (i) => {
   const valor = Alexa.getSlotValue(i.requestEnvelope, 'valor');
