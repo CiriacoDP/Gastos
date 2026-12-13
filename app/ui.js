@@ -1578,7 +1578,9 @@ window.initProfileUIBindings=function(){
   const tick=()=>{
     const nowDate=new Date();
     document.querySelectorAll('.head-clock-time').forEach(el=>el.textContent=nowDate.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
-    document.querySelectorAll('.head-clock-date').forEach(el=>el.textContent=nowDate.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
+    const rawDate=nowDate.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+    const niceDate=rawDate.replace(/(^| de )(\p{L})/gu,(m,prefix,letter)=>prefix+letter.toLocaleUpperCase('pt-BR'));
+    document.querySelectorAll('.head-clock-date').forEach(el=>el.textContent=niceDate);
   };
   tick(); setInterval(tick,1000);
   // zoom bloqueado (gestos), como na main

@@ -1,9 +1,9 @@
 {
-  "version": "2.26.29",
+  "version": "2.26.30",
   "ready": true,
   "releasedAt": "2026-12-13",
   "notes": [
-    "Relógio do cabeçalho no desktop agora mostra os segundos, atualizando a cada segundo. Celular não muda.",
+    "Relógio do cabeçalho no desktop agora mostra os segundos, atualizando a cada segundo, e a data com dia da semana e mês em maiúscula (Domingo, 13 de Dezembro). Celular não muda.",
     "Relógio e data no desktop saíram da sidebar e foram para o cabeçalho, centralizados entre o título da tela e o seletor de mês, em todas as telas. Celular não muda.",
     "Ajustes no desktop: grupos em duas colunas independentes, aproveitando a largura da tela; abrir um grupo empurra só a própria coluna. Celular não muda.",
     "Relatório financeiro completo redesenhado (faixa petróleo, cartões de totais e bloco \"Ainda falta pagar\"): o PDF do mês no app ficou bonito e o e-mail semanal (e o de teste) agora leva esse PDF do mês em anexo.",
