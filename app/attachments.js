@@ -419,11 +419,15 @@ async function pasteAttachmentFromClipboard(){
   try{
    const items=await read.call(navigator.clipboard);
    for(const item of items||[]){
-    const mimeType=attachmentClipboardType(item.types);
-    if(mimeType){
-     const blob=await item.getType(mimeType);
-     const file=new File([blob],'comprovante-colado'+attachmentExtension(mimeType),{type:mimeType});
-     if(await handleAttachmentFiles([file])){hideAttachmentPasteZone();toast('Comprovante colado. Confira o nome e envie.');return;}
+    /* Imagem ou PDF: tenta cada tipo aceito; se um falhar (ex.: PDF
+       que o navegador anuncia mas não entrega), tenta o próximo. */
+    const available=(item.types||[]).map(t=>String(t).toLowerCase());
+    for(const mimeType of ATTACHMENT_CLIPBOARD_TYPES.filter(t=>available.includes(t))){
+     try{
+      const blob=await item.getType(mimeType);
+      const file=new File([blob],'comprovante-colado'+attachmentExtension(mimeType),{type:mimeType});
+      if(await handleAttachmentFiles([file])){hideAttachmentPasteZone();toast('Comprovante colado. Confira o nome e envie.');return;}
+     }catch(error){/* tenta o próximo tipo */}
     }
    }
    for(const item of items||[]){
@@ -435,18 +439,26 @@ async function pasteAttachmentFromClipboard(){
      }
     }
    }
-   showAttachmentPasteZone('Não achei imagem na área de transferência. Copie o comprovante no banco e toque e segure aqui para colar, ou use Anexar arquivo.');
+   showAttachmentPasteZone('Não achei imagem ou PDF na área de transferência. Copie o comprovante no banco e toque e segure aqui para colar, ou use Anexar arquivo.');
    return;
   }catch(error){
    /* Safari pode bloquear a leitura direta: área manual resolve. */
   }
  }
- showAttachmentPasteZone('Toque e segure aqui e escolha “Colar” para colar o comprovante copiado.');
+ showAttachmentPasteZone('Toque e segure aqui e escolha “Colar” para colar o comprovante copiado (imagem ou PDF).');
 }
 async function handleAttachmentPasteEvent(event){
  const data=event.clipboardData;
  if(!data)return false;
- const files=[...(data.files||[])].filter(file=>attachmentMimeType(file));
+ let files=[...(data.files||[])].filter(file=>attachmentMimeType(file));
+ if(!files.length){
+  /* Alguns navegadores entregam o arquivo só pelos items (PDF
+     colado, por exemplo), sem aparecer em files. */
+  files=[...(data.items||[])]
+   .filter(item=>item.kind==='file'&&attachmentMimeType({type:item.type,name:''}))
+   .map(item=>item.getAsFile())
+   .filter(Boolean);
+ }
  if(files.length){
   event.preventDefault();
   if(await handleAttachmentFiles(files)){hideAttachmentPasteZone();toast('Comprovante colado. Confira o nome e envie.');}
@@ -620,7 +632,10 @@ if(typeof window!=='undefined')window.initAttachmentBindings=function(){
   if($('overlay')?.hidden)return;
   if(event.target===$('attachmentPasteZone'))return;
   const files=[...(event.clipboardData?.files||[])];
-  if(files.some(file=>attachmentMimeType(file)))void handleAttachmentPasteEvent(event);
+  const items=[...(event.clipboardData?.items||[])];
+  if(files.some(file=>attachmentMimeType(file))
+   ||items.some(item=>item.kind==='file'&&attachmentMimeType({type:item.type,name:''})))
+   void handleAttachmentPasteEvent(event);
  });
  $('pasteReceiptClose')?.addEventListener('click',closePasteReceiptPicker);
  $('pasteReceiptCancel')?.addEventListener('click',closePasteReceiptPicker);

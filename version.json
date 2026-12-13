@@ -1,8 +1,9 @@
 {
-  "version": "2.26.41",
+  "version": "2.26.42",
   "ready": true,
   "releasedAt": "2026-12-13",
   "notes": [
+    "Anexo da conta: os botões Colar comprovante e Anexar arquivo agora ficam lado a lado, e o colar aceita imagem ou PDF (o aviso da área de colar também diz isso).",
     "Colar comprovante: copie o comprovante no banco e toque em Colar comprovante no anexo da conta — imagem colada entra direto (o iPhone pede a confirmação Colar) e comprovante em texto vira imagem. Se o Safari bloquear a leitura, aparece a área para tocar e segurar e colar; Anexar arquivo continua como alternativa. No menu do botão + também tem Colar comprovante, para escolher a conta pendente do mês e já cair no anexo dela.",
     "Botões Copiar e WhatsApp da conta ficaram pequenos, só com ícone, sem empurrar os selos do card; eles só aparecem em conta pendente com código Pix ou boleto salvo.",
     "Conta pendente com código salvo ganha também o botão WhatsApp: abre direto a conversa do Assistente PicPay (11 99170-0674) com todas as informações da conta já escritas, é só enviar. O botão Copiar continua como alternativa.",
