@@ -9,6 +9,7 @@ const APP_PROFILE_VERSION=APP_VERSION;
 const WEEKLY_REPORT_SERVICE_URL = 'https://script.google.com/macros/s/AKfycbx4WGQNPfj4dAu9yhXSrKreA-0HDKi19BxCXSTXP2iENLiNDc2c-x1J6XiYhvouWak/exec';
 const WEEKLY_REPORT_PERIODS = ['previous_week', 'last_7_days', 'current_week'];
 let weeklyReportSyncTimer = null;
+let weeklyReportEmailTouched = false;
 let weeklyReportSyncInFlight = false;
 let weeklyReportLastSyncHash = '';
 
@@ -41,9 +42,31 @@ function weeklyReportStatusText() {
   return 'Toque em Salvar configuração para conectar ao serviço de e-mail.';
 }
 
+function googleAccountEmail() {
+  try {
+    const email = String((typeof readGoogleAccount === 'function' ? readGoogleAccount() : null)?.email || '').trim().toLowerCase();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : '';
+  } catch (_) {
+    return '';
+  }
+}
+
 function renderWeeklyReportSettings() {
   if (!weeklyReportSettings) return;
-  if ($('weeklyReportEmail') && document.activeElement !== $('weeklyReportEmail')) $('weeklyReportEmail').value = weeklyReportSettings.email || '';
+  const emailField = $('weeklyReportEmail');
+  const googleEmail = googleAccountEmail();
+  if (emailField && document.activeElement !== emailField) {
+    /* Campo vazio + conta Google conectada: preenche com o e-mail da conta.
+       Só preenche a tela — nada é registrado sem o Salvar explícito, e a
+       pessoa pode trocar o endereço livremente. */
+    emailField.value = weeklyReportSettings.email
+      || (!weeklyReportEmailTouched ? googleEmail : emailField.value);
+  }
+  const emailHint = $('weeklyReportEmailHint');
+  if (emailHint) {
+    emailHint.hidden = !(googleEmail && emailField
+      && emailField.value.trim().toLowerCase() === googleEmail);
+  }
   if ($('weeklyReportDay') && document.activeElement !== $('weeklyReportDay')) $('weeklyReportDay').value = String(weeklyReportSettings.day ?? '0');
   if ($('weeklyReportTime') && document.activeElement !== $('weeklyReportTime')) $('weeklyReportTime').value = weeklyReportSettings.time || '20:00';
   if ($('weeklyReportPeriod') && document.activeElement !== $('weeklyReportPeriod')) $('weeklyReportPeriod').value = normalizeWeeklyReportPeriod(weeklyReportSettings.period);
@@ -178,7 +201,7 @@ async function weeklyReportPost(action, extra) {
 async function registerWeeklyReport() {
   const s = weeklyReportSettings;
   const reportEntries = await collectWeeklyReportEntries();
-  await weeklyReportPost('register', {
+  const data = await weeklyReportPost('register', {
     email: s.email,
     day: Number(s.day),
     time: s.time,
@@ -188,12 +211,17 @@ async function registerWeeklyReport() {
   });
   weeklyReportLastSyncHash = JSON.stringify(reportEntries);
   s.registered = true;
-  s.connectionState = 'awaiting_confirmation';
+  /* Mesma instalação e mesmo e-mail já confirmado: o serviço preserva o
+     "confirmado" e não manda outro link. Serviço antigo responde
+     confirmation_sent e o fluxo de confirmação continua como hoje. */
+  const alreadyVerified = data && data.status === 'verified';
+  s.connectionState = alreadyVerified ? 'verified' : 'awaiting_confirmation';
   s.registeredAt = new Date().toISOString();
-  s.history.unshift({ label: 'Confirmação enviada por e-mail', at: s.registeredAt });
+  s.history.unshift({ label: alreadyVerified ? 'Configuração atualizada (e-mail já confirmado)' : 'Confirmação enviada por e-mail', at: s.registeredAt });
   s.history = s.history.slice(0, 10);
   saveWeeklyReportLocal();
   renderWeeklyReportSettings();
+  return data;
 }
 
 /* Botão Enviar teste: manda agora, com os dados atuais, para o e-mail
@@ -370,8 +398,10 @@ async function persistWeeklyReportSettings(eventLabel, options) {
       return true;
     }
     try {
-      await registerWeeklyReport();
-      toast('Conectado. Enviamos um e-mail de confirmação — clique no link para ativar o relatório.');
+      const data = await registerWeeklyReport();
+      toast(data && data.status === 'verified'
+        ? 'Configuração salva. Seu e-mail já estava confirmado, sem precisar de novo link.'
+        : 'Conectado. Enviamos um e-mail de confirmação — clique no link para ativar o relatório.');
     } catch (error) {
       s.connectionState = 'error';
       saveWeeklyReportLocal();
@@ -398,6 +428,12 @@ function initWeeklyReportSettings() {
   saveWeeklyReportLocal();
   renderWeeklyReportSettings();
   scheduleWeeklyReportSync();
+  $('weeklyReportEmail')?.addEventListener('input', () => {
+    weeklyReportEmailTouched = true;
+    const hint = $('weeklyReportEmailHint');
+    const googleEmail = googleAccountEmail();
+    if (hint) hint.hidden = !(googleEmail && $('weeklyReportEmail').value.trim().toLowerCase() === googleEmail);
+  });
   $('weeklyReportSave')?.addEventListener('click', () => void persistWeeklyReportSettings('Configuração salva', { explicitSave: true }));
   $('weeklyReportTest')?.addEventListener('click', () => void sendWeeklyReportTest());
   $('weeklyReportEnabled')?.addEventListener('change', () => void persistWeeklyReportSettings());
@@ -511,13 +547,14 @@ async function initGoogleAccount(){
     const account={name:payload.name||'',email:payload.email||'',picture:payload.picture||''};
     if(!account.email)throw new Error('O Google não retornou o e-mail da conta.');
     localStorage.setItem(GOOGLE_ACCOUNT_STORAGE_KEY,JSON.stringify(account));renderGoogleAccount(account);
+    weeklyReportEmailTouched=false;renderWeeklyReportSettings();
    }catch(error){$('googleAccountStatus').textContent='Não foi possível ler os dados retornados pelo Google.';console.error('Falha ao processar o retorno do login Google:',error)}
   }});
   window.google.accounts.id.renderButton(signIn,{type:'standard',theme:'outline',size:'large',text:'signin_with',shape:'rectangular',logo_alignment:'left',width:280});
  }catch(error){$('googleAccountStatus').textContent='Não foi possível carregar o login Google. Verifique sua conexão e tente novamente.';console.error(error)}
  $('googleAccountSignOut')?.addEventListener('click',()=>{
   try{localStorage.removeItem(GOOGLE_ACCOUNT_STORAGE_KEY)}catch(error){}
-  window.google?.accounts?.id?.disableAutoSelect();renderGoogleAccount(null);
+  window.google?.accounts?.id?.disableAutoSelect();renderGoogleAccount(null);renderWeeklyReportSettings();
  });
 }
 

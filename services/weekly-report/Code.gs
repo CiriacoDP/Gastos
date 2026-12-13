@@ -75,13 +75,24 @@ function register_(data) {
   try {
     const sheet = databaseSheet_();
     const row = findInstallation_(sheet, data.installationId);
+    const secretHash = digest_(String(data.secret));
+    /* Salvar de novo a mesma configuração (mesma instalação, mesma chave e
+       mesmo e-mail já confirmado) preserva o "confirmado": atualiza agenda e
+       cópia sem mandar outro link de confirmação. */
+    const existing = row ? sheet.getRange(row,1,1,WR.headers.length).getValues()[0] : null;
+    const alreadyVerified = !!(existing && existing[1] === secretHash
+      && String(existing[2] || '').toLowerCase() === email && existing[3] === true);
+    if (alreadyVerified) {
+      const record = [data.installationId,secretHash,email,true,true,day,String(data.time),timezone,period,JSON.stringify(entries),new Date().toISOString(),existing[11] || '',existing[12] || '',existing[13] || '',existing[14] || ''];
+      sheet.getRange(row,1,1,WR.headers.length).setValues([record]);
+      return { ok:true, status:'verified' };
+    }
     const cache = CacheService.getScriptCache();
     const rateKey = 'wr-register-' + digest_(email).slice(0,32);
     if (cache.get(rateKey)) throw new Error('Já enviamos uma confirmação recentemente para este endereço. Aguarde 15 minutos.');
     if (MailApp.getRemainingDailyQuota() < 1) throw new Error('A cota diária de e-mails foi atingida. Tente novamente amanhã.');
     const token = randomToken_();
     const expires = Date.now() + 24 * 60 * 60 * 1000;
-    const secretHash = digest_(String(data.secret));
     const record = [data.installationId,secretHash,email,false,true,day,String(data.time),timezone,period,JSON.stringify(entries),new Date().toISOString(),'','',token,expires];
     if (row) sheet.getRange(row,1,1,WR.headers.length).setValues([record]);
     else sheet.appendRow(record);
