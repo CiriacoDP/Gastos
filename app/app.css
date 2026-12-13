@@ -125,6 +125,8 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .tx-meta{font-size:0.7812rem;color:var(--muted);font-weight:600;display:flex;gap:0.375rem;flex-wrap:wrap;align-items:center}
       .tx-side{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:0.25rem}
       .copy-bill{display:inline-flex;align-items:center;gap:0.3rem;font-size:0.72rem;font-weight:700;color:var(--petrol);background:var(--petrol-soft);border:0;border-radius:62.4375rem;padding:0.28rem 0.6rem;min-height:1.7rem;cursor:pointer}
+      .bill-actions{display:flex;gap:0.35rem}
+      .whats-bill{color:#128c4a;background:var(--green-bg)}
       .tx-value{font-weight:800;font-size:0.9375rem}
       .pay-toggle{ width:2.25rem;height:2.25rem;min-height:2.25rem;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--faint);display:grid;place-items:center;flex:none; }
       .pay-toggle.paid{ background:var(--green);border-color:var(--green);color:#fff; }
