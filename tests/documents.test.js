@@ -251,4 +251,12 @@ assert.strictEqual(front.normalizeAttachmentName('Meu nome.png', 'image/jpeg', '
 assert.strictEqual(front.normalizeAttachmentName('', 'application/pdf', 'Teste'), 'Teste.pdf');
 assert.strictEqual(front.normalizeAttachmentName('  ', 'image/webp', ''), 'Comprovante.webp');
 
+/* colar comprovante: tipo preferido da área de transferência e texto */
+assert.strictEqual(front.attachmentClipboardType(['text/plain', 'image/png']), 'image/png');
+assert.strictEqual(front.attachmentClipboardType(['image/jpeg', 'application/pdf']), 'application/pdf');
+assert.strictEqual(front.attachmentClipboardType(['text/plain', 'text/html']), '');
+assert.strictEqual(front.attachmentClipboardType([]), '');
+assert.deepStrictEqual(front.wrapReceiptText('linha um\nlinha dois', 64), ['linha um', 'linha dois']);
+assert.ok(front.wrapReceiptText('palavra '.repeat(30).trim(), 20).every(l => l.length <= 20));
+
 console.log('documents.test.js: OK');

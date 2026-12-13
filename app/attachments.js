@@ -330,8 +330,9 @@ async function deleteAttachment(doc){
 }
 async function handleAttachmentFiles(fileList){
  const files=[...(fileList||[])];
- if(!files.length)return;
- if(!api()){toast('Configure a conexão com a planilha primeiro.',true);return;}
+ if(!files.length)return 0;
+ if(!api()){toast('Configure a conexão com a planilha primeiro.',true);return 0;}
+ let added=0;
  for(const file of files){
   const mimeType=attachmentMimeType(file);
   if(!mimeType){toast('"'+file.name+'": formato não permitido. Use PDF, JPG, PNG ou WEBP.',true);continue;}
@@ -347,10 +348,165 @@ async function handleAttachmentFiles(fileList){
    nameEdited:false,mimeType,size:file.size,base64
   };
   attachmentStaged.push(staged);
+  added++;
  }
  await refreshAttachmentQueued();
  renderAttachmentList();
  if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
+ return added;
+}
+/* ---------- colar comprovante da área de transferência ----------
+   No iPhone, navigator.clipboard.read() existe desde o Safari 13.4 e
+   mostra a confirmação "Colar" do sistema; imagem copiada vem como
+   image/png. PDF copiado quase nunca é exposto ao navegador. Se a
+   leitura direta falhar ou não houver imagem, cai para a área manual:
+   tocar e segurar e escolher "Colar" entrega o arquivo pelo evento
+   paste. Texto copiado (comprovante em texto) vira imagem PNG. */
+const ATTACHMENT_CLIPBOARD_TYPES=['application/pdf','image/png','image/jpeg','image/webp'];
+function attachmentClipboardType(types){
+ const available=(types||[]).map(t=>String(t).toLowerCase());
+ return ATTACHMENT_CLIPBOARD_TYPES.find(t=>available.includes(t))||'';
+}
+function wrapReceiptText(text,maxChars){
+ const lines=[];
+ String(text||'').replace(/\r\n?/g,'\n').split('\n').forEach(raw=>{
+  let line=raw.trimEnd();
+  if(!line){lines.push('');return;}
+  while(line.length>maxChars){
+   let cut=line.lastIndexOf(' ',maxChars);
+   if(cut<maxChars*0.5)cut=maxChars;
+   lines.push(line.slice(0,cut).trimEnd());
+   line=line.slice(cut).trimStart();
+  }
+  lines.push(line);
+ });
+ return lines.slice(0,160);
+}
+function receiptTextToPngFile(text){
+ return new Promise((resolve,reject)=>{
+  const lines=wrapReceiptText(text,64);
+  const canvas=document.createElement('canvas');
+  canvas.width=1080;
+  canvas.height=Math.min(6000,220+lines.length*44);
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#0f3d4c';ctx.font='700 44px -apple-system,Helvetica,Arial,sans-serif';
+  ctx.fillText('Comprovante',64,92);
+  ctx.fillStyle='#1c2b31';ctx.font='32px ui-monospace,Menlo,monospace';
+  lines.forEach((line,index)=>ctx.fillText(line,64,176+index*44));
+  canvas.toBlob(blob=>{
+   if(!blob){reject(new Error('Não consegui montar a imagem do comprovante.'));return;}
+   resolve(new File([blob],'comprovante-colado.png',{type:'image/png'}));
+  },'image/png');
+ });
+}
+function showAttachmentPasteZone(message){
+ const zone=$('attachmentPasteZone');
+ if(!zone)return;
+ zone.hidden=false;
+ zone.textContent=message||'Toque e segure aqui e escolha “Colar”.';
+ zone.focus();
+}
+function hideAttachmentPasteZone(){
+ const zone=$('attachmentPasteZone');
+ if(zone){zone.hidden=true;zone.textContent='';}
+}
+async function pasteAttachmentFromClipboard(){
+ if(attachmentVirtual){toast('Salve esta ocorrência para poder anexar o comprovante.',true);return;}
+ if(!api()){toast('Configure a conexão com a planilha primeiro.',true);return;}
+ const read=navigator.clipboard&&navigator.clipboard.read;
+ if(typeof read==='function'){
+  try{
+   const items=await read.call(navigator.clipboard);
+   for(const item of items||[]){
+    const mimeType=attachmentClipboardType(item.types);
+    if(mimeType){
+     const blob=await item.getType(mimeType);
+     const file=new File([blob],'comprovante-colado'+attachmentExtension(mimeType),{type:mimeType});
+     if(await handleAttachmentFiles([file])){hideAttachmentPasteZone();toast('Comprovante colado. Confira o nome e envie.');return;}
+    }
+   }
+   for(const item of items||[]){
+    if((item.types||[]).includes('text/plain')){
+     const text=await (await item.getType('text/plain')).text();
+     if(text&&text.trim().length>=20){
+      const file=await receiptTextToPngFile(text.trim());
+      if(await handleAttachmentFiles([file])){hideAttachmentPasteZone();toast('Comprovante em texto colado como imagem. Confira o nome e envie.');return;}
+     }
+    }
+   }
+   showAttachmentPasteZone('Não achei imagem na área de transferência. Copie o comprovante no banco e toque e segure aqui para colar, ou use Anexar arquivo.');
+   return;
+  }catch(error){
+   /* Safari pode bloquear a leitura direta: área manual resolve. */
+  }
+ }
+ showAttachmentPasteZone('Toque e segure aqui e escolha “Colar” para colar o comprovante copiado.');
+}
+async function handleAttachmentPasteEvent(event){
+ const data=event.clipboardData;
+ if(!data)return false;
+ const files=[...(data.files||[])].filter(file=>attachmentMimeType(file));
+ if(files.length){
+  event.preventDefault();
+  if(await handleAttachmentFiles(files)){hideAttachmentPasteZone();toast('Comprovante colado. Confira o nome e envie.');}
+  return true;
+ }
+ const text=data.getData?data.getData('text/plain'):'';
+ if(text&&text.trim().length>=20&&event.target===$('attachmentPasteZone')){
+  event.preventDefault();
+  const file=await receiptTextToPngFile(text.trim());
+  if(await handleAttachmentFiles([file])){hideAttachmentPasteZone();toast('Comprovante em texto colado como imagem. Confira o nome e envie.');}
+  return true;
+ }
+ return false;
+}
+/* Colar fora do lançamento: escolher a conta pendente do mês e cair
+   direto na seção de anexo dela, já tentando colar. */
+function pendingAccountsForPaste(){
+ return (typeof entries!=='undefined'?entries:[])
+  .filter(item=>item&&item.tipo!=='Entrada'&&!item.pago&&!item._virtual&&item.mes===month)
+  .sort((a,b)=>Math.abs(Number(b.valor)||0)-Math.abs(Number(a.valor)||0));
+}
+function closePasteReceiptPicker(){
+ const overlay=$('pasteReceiptPicker');
+ if(!overlay)return;
+ overlay.classList.remove('open');
+ setTimeout(()=>{overlay.hidden=true;},180);
+}
+function openPasteReceiptPicker(){
+ const overlay=$('pasteReceiptPicker');
+ if(!overlay)return;
+ const list=$('pasteReceiptList');
+ list.replaceChildren();
+ const pending=pendingAccountsForPaste();
+ if(!pending.length){
+  const empty=document.createElement('p');
+  empty.className='attachment-empty';
+  empty.textContent='Nenhuma conta pendente neste mês. Abra um lançamento e use “Colar comprovante” no anexo.';
+  list.appendChild(empty);
+ }
+ pending.forEach(item=>{
+  const row=document.createElement('button');
+  row.type='button';row.className='set-row folder-row';
+  const main=document.createElement('span');main.className='set-main';
+  const name=document.createElement('span');name.className='set-name';
+  name.textContent=(typeof decodeCategory==='function'?decodeCategory(item.categoria).description:'')||'Conta';
+  const desc=document.createElement('span');desc.className='set-desc';
+  desc.textContent=typeof money==='function'?money(Math.abs(Number(item.valor)||0)):'';
+  main.append(name,desc);
+  const chevron=document.createElement('span');chevron.textContent='›';chevron.className='folder-chevron';
+  row.append(main,chevron);
+  row.addEventListener('click',()=>{
+   closePasteReceiptPicker();
+   if(typeof openSheet==='function')openSheet(item);
+   setTimeout(()=>$('attachmentPanel')?.scrollIntoView({block:'center',behavior:'smooth'}),120);
+   void pasteAttachmentFromClipboard();
+  });
+  list.appendChild(row);
+ });
+ overlay.hidden=false;
+ requestAnimationFrame(()=>overlay.classList.add('open'));
 }
 /* ---------- seletor de pasta ---------- */
 function closeFolderPicker(){
@@ -444,6 +600,9 @@ function initAttachments(item){
  attachmentQueued=[];
  const addBtn=$('attachmentAddBtn');
  if(addBtn)addBtn.disabled=attachmentVirtual;
+ const pasteBtn=$('attachmentPasteBtn');
+ if(pasteBtn)pasteBtn.disabled=attachmentVirtual;
+ hideAttachmentPasteZone();
  renderAttachmentFolderLine();
  void probeAttachmentFolderSupport();
  void loadAttachments();
@@ -455,6 +614,20 @@ if(typeof window!=='undefined')window.initAttachmentBindings=function(){
   void handleAttachmentFiles(input.files);
   input.value='';
  });
+ $('attachmentPasteBtn')?.addEventListener('click',()=>void pasteAttachmentFromClipboard());
+ $('attachmentPasteZone')?.addEventListener('paste',event=>void handleAttachmentPasteEvent(event));
+ document.addEventListener('paste',event=>{
+  if($('overlay')?.hidden)return;
+  if(event.target===$('attachmentPasteZone'))return;
+  const files=[...(event.clipboardData?.files||[])];
+  if(files.some(file=>attachmentMimeType(file)))void handleAttachmentPasteEvent(event);
+ });
+ $('pasteReceiptClose')?.addEventListener('click',closePasteReceiptPicker);
+ $('pasteReceiptCancel')?.addEventListener('click',closePasteReceiptPicker);
+ $('pasteReceiptPicker')?.addEventListener('click',event=>{
+  if(event.target===$('pasteReceiptPicker'))closePasteReceiptPicker();
+ });
+ window.openPasteReceiptPicker=openPasteReceiptPicker;
  $('attachmentFolderBtn').addEventListener('click',openFolderPicker);
  $('fMonth').addEventListener('change',renderAttachmentFolderLine);
  $('description').addEventListener('input',()=>{
@@ -490,5 +663,5 @@ if(typeof window!=='undefined')window.initAttachmentBindings=function(){
  });
 };
 if(typeof module!=='undefined'&&module.exports){
- module.exports={attachmentMonthFolderName,attachmentMimeType,attachmentSizeLabel,suggestedAttachmentName,normalizeAttachmentName,ATTACHMENT_MAX_BYTES};
+ module.exports={attachmentMonthFolderName,attachmentMimeType,attachmentSizeLabel,suggestedAttachmentName,normalizeAttachmentName,attachmentClipboardType,wrapReceiptText,ATTACHMENT_MAX_BYTES};
 }

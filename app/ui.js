@@ -1543,6 +1543,7 @@ window.initProfileUIBindings=function(){
     if(action==='expense')openSheet(null,'Gasto');
     else if(action==='income')openSheet(null,'Entrada');
     else if(action==='quick-expense'){openSheet(null,'Gasto');window.startQuickExpense?.();}
+    else if(action==='paste-receipt')window.openPasteReceiptPicker?.();
     else if(action==='report')exportMonthPdf();
   });
   quickMenu?.addEventListener('keydown',e=>{
