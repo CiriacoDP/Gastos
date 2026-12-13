@@ -534,15 +534,19 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
 .sidebar .brand{padding-bottom:0.625rem}
 .sidebar .brand-name,.sidebar .brand-sub{white-space:nowrap}
 .sidebar .brand-sub{font-size:0.6875rem}
-.side-sync-row{display:flex;align-items:center;gap:0.375rem;padding:0 0.5rem 0.875rem}
-.side-sync-btn{display:inline-flex;align-items:center;gap:0.5rem;min-height:2.5rem;padding:0.375rem 0.75rem;border:1px solid rgba(255,255,255,.16);border-radius:62.4375rem;background:rgba(255,255,255,.07);color:var(--sidebar-ink);font:inherit;font-size:0.8125rem;font-weight:700;white-space:nowrap;cursor:pointer}
-.side-sync-btn:hover{background:rgba(255,255,255,.13)}
+/* Sincronizar + olhinho numa pílula única dividida: sincronizar à
+   esquerda, divisória fina, olhinho à direita. Os dois cliques
+   continuam separados. Só sidebar (desktop) — celular não muda. */
+.side-sync-row{display:flex;align-items:stretch;margin:0 0.5rem 0.875rem;border:1px solid rgba(255,255,255,.16);border-radius:62.4375rem;background:rgba(255,255,255,.07);overflow:hidden}
+.side-sync-btn{display:inline-flex;align-items:center;gap:0.5rem;flex:1;min-width:0;min-height:2.5rem;padding:0.375rem 0.875rem;border:0;border-radius:62.4375rem 0 0 62.4375rem;background:transparent;color:var(--sidebar-ink);font:inherit;font-size:0.8125rem;font-weight:700;white-space:nowrap;cursor:pointer}
+.side-sync-btn:hover{background:rgba(255,255,255,.08)}
 .side-sync-btn .sync-check{display:none}
 .side-sync-btn.synced .sync-check{display:grid}
 .side-sync-btn.syncing .side-sync-refresh{animation:syncSpin 1s linear infinite}
 .side-sync-btn.pending{color:#F0D9A0}
 .side-sync-btn.error{background:rgba(178,58,58,.28);color:#FFD9D9}
-.side-sync-row .eye-toggle{margin-left:auto;flex:none}
+.side-sync-row .eye-toggle{flex:none;width:3.5rem;height:auto;min-height:2.5rem;border-left:1px solid rgba(255,255,255,.16);border-radius:0 62.4375rem 62.4375rem 0;color:var(--sidebar-ink);cursor:pointer}
+.side-sync-row .eye-toggle:hover{background:rgba(255,255,255,.08)}
 
 /* Visão geral no desktop: Saldo previsto em bloco 2x2 (2 colunas x
    2 linhas) e Entradas/Despesas/Pendentes/Já pago distribuídos ao
