@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="2.27.0" />
+<meta name="app-version" content="2.28.0" />
 <meta name="theme-color" content="#093642" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro" />
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script>try{var __sz=JSON.parse(localStorage.getItem('gastos2026_preferences_v1')||'{}').screenFont;if(__sz)document.documentElement.dataset.font=__sz;}catch(e){}</script>
-<link rel="stylesheet" href="./app/app.css?v=2.27.0" />
+<link rel="stylesheet" href="./app/app.css?v=2.28.0" />
 </head>
 <body>
 
@@ -338,9 +338,9 @@
           </div>
 
           <div class="set-group list-card">
-            <button type="button" class="set-group-head" aria-expanded="false" aria-controls="setGroup-aplicativo"><span class="set-main"><span class="set-group-name">Aplicativo</span><span class="set-desc">Versão 2.27.0 · atualizações</span></span><svg class="set-group-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <button type="button" class="set-group-head" aria-expanded="false" aria-controls="setGroup-aplicativo"><span class="set-main"><span class="set-group-name">Aplicativo</span><span class="set-desc">Versão 2.28.0 · atualizações</span></span><svg class="set-group-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="set-group-panel" id="setGroup-aplicativo" hidden>
-            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.27.0</span></div></div></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.28.0</span></div></div></div>
             <button class="set-row" id="manualUpdateCheck"><div class="set-main"><div class="set-name">Atualizações</div><div class="set-desc" id="updateDesc">Toque para verificar</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
           </div>
@@ -355,6 +355,7 @@
       <button type="button" role="menuitem" data-quick="income"><span class="quick-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></span><span><strong>Nova entrada</strong><small>Preencher manualmente</small></span></button>
       <button type="button" role="menuitem" data-quick="quick-expense"><span class="quick-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M3 12h18"/></svg></span><span><strong>Despesa rápida</strong><small>Escanear Pix ou boleto</small></span></button>
       <button type="button" role="menuitem" data-quick="paste-receipt"><span class="quick-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span><strong>Colar comprovante</strong><small>Escolher a conta pendente</small></span></button>
+      <button type="button" role="menuitem" data-quick="inbox-receipts"><span class="quick-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span><strong>Comprovantes aguardando vínculo</strong><small id="inboxReceiptsHint">Enviados pelo Atalho do iPhone</small></span></button>
       <button type="button" role="menuitem" data-quick="report"><span class="quick-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h2"/></svg></span><span><strong>Gerar relatório</strong><small>PDF do mês selecionado</small></span></button>
     </div>
     <nav class="bottomnav" aria-label="Navegação principal">
@@ -481,6 +482,22 @@
       </div>
     </div>
 
+    <!-- MODAL CAIXA DE ENTRADA DE COMPROVANTES -->
+    <div class="overlay folder-picker-overlay" id="inboxPicker" hidden role="dialog" aria-modal="true" aria-labelledby="inboxTitle">
+      <div class="sheet">
+        <div style="display:flex;align-items:flex-start">
+          <div><h2 id="inboxTitle">Comprovantes aguardando vínculo</h2><p class="sub" id="inboxSub">Comprovantes enviados pelo Atalho do iPhone. Toque em um e escolha a conta.</p></div>
+          <button class="icon-btn close-x" id="inboxClose" aria-label="Fechar" style="color:var(--muted)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div id="inboxList" class="folder-list"></div>
+        <p id="inboxStatus" role="status" style="margin:0.5rem 0 0;font-size:0.8125rem;font-weight:700;color:var(--petrol)"></p>
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-ghost" id="inboxBack" style="width:auto" hidden>Voltar</button>
+          <button type="button" class="btn btn-ghost" id="inboxCancel" style="width:auto">Fechar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- MODAL CÂMERA -->
     <div class="overlay" id="paymentScanner" hidden role="dialog" aria-modal="true" aria-labelledby="cameraTitle">
       <div class="sheet">
@@ -512,15 +529,15 @@
     <div class="toast" id="toast" role="status"></div>
 
     
-<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.27.0';</script>
-<script src="./core.js?v=2.27.0"></script>
-<script src="./data-service.js?v=2.27.0"></script>
-<script src="./schedules.js?v=2.27.0"></script>
-<script src="./bridge.js?v=2.27.0"></script>
-<script src="./app/ui.js?v=2.27.0"></script>
-<script src="./app/attachments.js?v=2.27.0"></script>
-<script src="./app/form.js?v=2.27.0"></script>
-<script src="./app/scanner.js?v=2.27.0"></script>
-<script src="./app.js?v=2.27.0"></script>
+<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.28.0';</script>
+<script src="./core.js?v=2.28.0"></script>
+<script src="./data-service.js?v=2.28.0"></script>
+<script src="./schedules.js?v=2.28.0"></script>
+<script src="./bridge.js?v=2.28.0"></script>
+<script src="./app/ui.js?v=2.28.0"></script>
+<script src="./app/attachments.js?v=2.28.0"></script>
+<script src="./app/form.js?v=2.28.0"></script>
+<script src="./app/scanner.js?v=2.28.0"></script>
+<script src="./app.js?v=2.28.0"></script>
 </body>
 </html>

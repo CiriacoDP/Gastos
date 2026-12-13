@@ -27,6 +27,7 @@ function attachmentMonthFolderName(monthKey){
 }
 function attachmentFolderChoice(){
  try{
+  if(typeof localStorage==='undefined')return {mode:'month'};
   const saved=JSON.parse(localStorage.getItem(ATTACHMENT_FOLDER_KEY)||'null');
   if(saved&&saved.mode==='folder'&&saved.folderId){
    return {mode:'folder',folderId:String(saved.folderId),
@@ -520,6 +521,177 @@ function openPasteReceiptPicker(){
  overlay.hidden=false;
  requestAnimationFrame(()=>overlay.classList.add('open'));
 }
+
+/* ---------- caixa de entrada de comprovantes ----------
+   Comprovante enviado pelo Atalho do iOS chega sem vínculo. Aqui ele
+   escolhe a conta e o backend move/renomeia o arquivo para a pasta
+   escolhida da CONTAS e grava o vínculo, sem duplicar. */
+let inboxDocs=[];
+let inboxSelected=null;
+function inboxEntryCandidates(){
+ return (typeof entries!=='undefined'?entries:[])
+  .filter(item=>item&&item.tipo!=='Entrada'&&!item._virtual&&item.mes===month)
+  .sort((a,b)=>(a.pago?1:0)-(b.pago?1:0)
+   ||Math.abs(Number(b.valor)||0)-Math.abs(Number(a.valor)||0));
+}
+function inboxLinkPayload(doc,item){
+ const choice=attachmentFolderChoice();
+ const description=typeof decodeCategory==='function'
+  ?decodeCategory(item.categoria).description:'';
+ return {
+  action:'linkInboxDocument',
+  documentId:String(doc.id),
+  entryId:String(item.id),
+  name:suggestedAttachmentName(description,doc.mimeType,doc.name),
+  ...(choice.mode==='folder'
+   ?{folderId:choice.folderId}
+   :{folderMode:'month',folderMonth:item.mes})
+ };
+}
+function closeInboxPicker(){
+ const overlay=$('inboxPicker');
+ if(!overlay)return;
+ overlay.classList.remove('open');
+ setTimeout(()=>{overlay.hidden=true;},180);
+ inboxSelected=null;
+}
+function renderInboxDocs(){
+ const list=$('inboxList');
+ if(!list)return;
+ $('inboxSub').textContent='Comprovantes enviados pelo Atalho do iPhone. Toque em um e escolha a conta.';
+ $('inboxBack').hidden=true;
+ list.replaceChildren();
+ if(!inboxDocs.length){
+  const empty=document.createElement('p');
+  empty.className='attachment-empty';
+  empty.textContent='Nenhum comprovante aguardando vínculo. Compartilhe o comprovante no banco para “Enviar pro Meu dinheiro”.';
+  list.appendChild(empty);
+  return;
+ }
+ inboxDocs.forEach(doc=>{
+  const row=document.createElement('div');
+  row.className='attachment-row';
+  const main=document.createElement('div');main.className='set-main';
+  const name=document.createElement('div');name.className='set-name attachment-name';
+  name.textContent=doc.name||'Comprovante';
+  const desc=document.createElement('div');desc.className='set-desc';
+  desc.textContent=[attachmentSizeLabel(doc.size),doc.createdAt||''].filter(Boolean).join(' · ');
+  main.append(name,desc);
+  row.appendChild(main);
+  if(doc.url){
+   const view=document.createElement('a');
+   view.className='btn btn-ghost attachment-action';view.textContent='Ver';
+   view.href=doc.url;view.target='_blank';view.rel='noopener';
+   row.appendChild(view);
+  }
+  const link=document.createElement('button');
+  link.type='button';link.className='btn btn-ghost attachment-action';
+  link.textContent='Vincular';
+  link.addEventListener('click',()=>{inboxSelected=doc;renderInboxAccounts();});
+  row.appendChild(link);
+  const discard=document.createElement('button');
+  discard.type='button';discard.className='btn btn-ghost attachment-action attachment-delete';
+  discard.textContent='Descartar';
+  discard.addEventListener('click',()=>void discardInboxDoc(doc));
+  row.appendChild(discard);
+  list.appendChild(row);
+ });
+}
+function renderInboxAccounts(){
+ const list=$('inboxList');
+ if(!list||!inboxSelected)return;
+ $('inboxSub').textContent='Vincular “'+(inboxSelected.name||'Comprovante')+'” a qual conta deste mês? Vai para '+attachmentFolderLabel(month)+', com o nome da conta.';
+ $('inboxBack').hidden=false;
+ list.replaceChildren();
+ const candidates=inboxEntryCandidates();
+ if(!candidates.length){
+  const empty=document.createElement('p');
+  empty.className='attachment-empty';
+  empty.textContent='Nenhuma conta neste mês. Crie a conta primeiro e volte aqui.';
+  list.appendChild(empty);
+  return;
+ }
+ candidates.forEach(item=>{
+  const row=document.createElement('button');
+  row.type='button';row.className='set-row folder-row';
+  const main=document.createElement('span');main.className='set-main';
+  const name=document.createElement('span');name.className='set-name';
+  name.textContent=(typeof decodeCategory==='function'?decodeCategory(item.categoria).description:'')||'Conta';
+  const desc=document.createElement('span');desc.className='set-desc';
+  desc.textContent=[typeof money==='function'?money(Math.abs(Number(item.valor)||0)):'',
+   item.pago?'paga':'pendente'].filter(Boolean).join(' · ');
+  main.append(name,desc);
+  const chevron=document.createElement('span');chevron.textContent='›';chevron.className='folder-chevron';
+  row.append(main,chevron);
+  row.addEventListener('click',()=>void linkInboxDoc(inboxSelected,item,row));
+  list.appendChild(row);
+ });
+}
+async function refreshInboxHint(){
+ const hint=$('inboxReceiptsHint');
+ if(!hint||!api()||navigator.onLine===false)return;
+ try{
+  const result=await backendAction({action:'listInboxDocuments'});
+  if(result.ok&&Array.isArray(result.data?.documents)){
+   inboxDocs=result.data.documents;
+   hint.textContent=inboxDocs.length
+    ?inboxDocs.length+(inboxDocs.length===1?' comprovante esperando':' comprovantes esperando')
+    :'Enviados pelo Atalho do iPhone';
+  }
+ }catch(error){/* backend antigo: sem caixa de entrada, sem barulho */}
+}
+async function openInboxPicker(){
+ const overlay=$('inboxPicker');
+ if(!overlay)return;
+ if(!api()){toast('Configure a conexão com a planilha primeiro.',true);return;}
+ overlay.hidden=false;
+ requestAnimationFrame(()=>overlay.classList.add('open'));
+ inboxSelected=null;
+ const status=$('inboxStatus');
+ status.textContent='Carregando comprovantes…';
+ try{
+  const result=await backendAction({action:'listInboxDocuments'});
+  if(!result.ok||!Array.isArray(result.data?.documents)){
+   throw new Error('A caixa de entrada ainda não está ativa no backend. Atualize o Apps Script e tente de novo.');
+  }
+  inboxDocs=result.data.documents;
+  status.textContent='';
+  renderInboxDocs();
+  void refreshInboxHint();
+ }catch(error){
+  status.textContent=error.message;
+  $('inboxList').replaceChildren();
+ }
+}
+async function linkInboxDoc(doc,item,row){
+ if(row)row.disabled=true;
+ const status=$('inboxStatus');
+ status.textContent='Vinculando…';
+ try{
+  const result=await backendAction(inboxLinkPayload(doc,item));
+  if(!result.ok)throw new Error(result.error||'Não consegui vincular o comprovante.');
+  inboxDocs=inboxDocs.filter(d=>String(d.id)!==String(doc.id));
+  inboxSelected=null;
+  status.textContent='';
+  renderInboxDocs();
+  void refreshInboxHint();
+  toast('Comprovante vinculado a “'+(typeof decodeCategory==='function'?decodeCategory(item.categoria).description:'conta')+'”.');
+ }catch(error){
+  if(row)row.disabled=false;
+  status.textContent=error.message;
+ }
+}
+async function discardInboxDoc(doc){
+ if(!await appConfirm('Descartar o comprovante "'+(doc.name||'Comprovante')+'" da caixa de entrada? Ele vai para a lixeira do Drive.'))return;
+ try{
+  const result=await backendAction({action:'deleteDocument',documentId:String(doc.id)});
+  if(!result.ok)throw new Error(result.error||'Não consegui descartar o comprovante.');
+  inboxDocs=inboxDocs.filter(d=>String(d.id)!==String(doc.id));
+  renderInboxDocs();
+  void refreshInboxHint();
+  toast('Comprovante descartado.');
+ }catch(error){toast(error.message,true);}
+}
 /* ---------- seletor de pasta ---------- */
 function closeFolderPicker(){
  const overlay=$('folderPicker');
@@ -643,6 +815,14 @@ if(typeof window!=='undefined')window.initAttachmentBindings=function(){
   if(event.target===$('pasteReceiptPicker'))closePasteReceiptPicker();
  });
  window.openPasteReceiptPicker=openPasteReceiptPicker;
+ window.openInboxPicker=openInboxPicker;
+ $('inboxClose')?.addEventListener('click',closeInboxPicker);
+ $('inboxCancel')?.addEventListener('click',closeInboxPicker);
+ $('inboxBack')?.addEventListener('click',()=>{inboxSelected=null;renderInboxDocs();});
+ $('inboxPicker')?.addEventListener('click',event=>{
+  if(event.target===$('inboxPicker'))closeInboxPicker();
+ });
+ void refreshInboxHint();
  $('attachmentFolderBtn').addEventListener('click',openFolderPicker);
  $('fMonth').addEventListener('change',renderAttachmentFolderLine);
  $('description').addEventListener('input',()=>{
@@ -678,5 +858,5 @@ if(typeof window!=='undefined')window.initAttachmentBindings=function(){
  });
 };
 if(typeof module!=='undefined'&&module.exports){
- module.exports={attachmentMonthFolderName,attachmentMimeType,attachmentSizeLabel,suggestedAttachmentName,normalizeAttachmentName,attachmentClipboardType,wrapReceiptText,ATTACHMENT_MAX_BYTES};
+ module.exports={attachmentMonthFolderName,attachmentMimeType,attachmentSizeLabel,suggestedAttachmentName,normalizeAttachmentName,attachmentClipboardType,wrapReceiptText,inboxLinkPayload,ATTACHMENT_MAX_BYTES};
 }

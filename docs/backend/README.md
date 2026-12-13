@@ -77,3 +77,48 @@ Contrato novo:
   Ajustes > Dados, sem gravar o arquivo em outra pasta em silêncio.
 - A aba `Documentos` ganha as colunas `Pasta` e `ID da pasta`
   (cabeçalho completado automaticamente, dados antigos intactos).
+
+## Caixa de entrada de comprovantes + Atalho do iOS (2.28.0)
+
+Comprovante em PDF não cola em app web no iPhone, então o caminho é o
+Atalho **"Enviar pro Meu dinheiro"** na folha de compartilhar
+(passo a passo em `docs/atalho-ios.md` — a URL de conexão fica só dentro
+do Atalho, no aparelho dele, nunca no repo). O comprovante chega sem
+vínculo, cai em `CONTAS › Caixa de entrada` e depois é vinculado a uma
+conta no app (botão + > Comprovantes aguardando vínculo), sendo movido
+e renomeado para a pasta escolhida da CONTAS.
+
+Para republicar o backend **editando a implantação existente** (nunca
+crie uma implantação nova, isso muda a URL de conexão):
+
+1. Substitua o arquivo `documentos.gs` do projeto pelo
+   `docs/backend/documentos.gs` atual.
+2. No `doPost()` do arquivo principal, adicione **só estas três linhas**
+   junto das outras ações de documentos (não substitua o arquivo
+   inteiro, para não perder as ações de Programações):
+
+   ```js
+   else if (d.action === 'receiveInboxDocument') return json_(receiveInboxDocument_(d));
+   else if (d.action === 'listInboxDocuments') return json_(listInboxDocuments_(d));
+   else if (d.action === 'linkInboxDocument') return json_(linkInboxDocument_(d));
+   ```
+
+3. Salve e publique uma **nova versão da implantação existente**,
+   mantendo a mesma URL.
+
+Contrato novo:
+
+- `receiveInboxDocument` com `file: {name, mimeType?, base64}`:
+  PDF/JPG/PNG/WEBP/HEIC até 8 MB; sem `mimeType`, o tipo é inferido
+  pela extensão (o Atalho nem sempre sabe o tipo). Sem `documentId`,
+  o ID é o hash SHA-256 do conteúdo — reenviar o mesmo comprovante
+  devolve o já registrado, sem duplicar. O arquivo vai para
+  `CONTAS › Caixa de entrada` e a linha na aba `Documentos` fica sem
+  lançamento, com tipo `caixa-de-entrada`.
+- `listInboxDocuments`: lista os comprovantes aguardando vínculo.
+- `linkInboxDocument` com `documentId`, `entryId`, `name` opcional e
+  `folderId` ou `folderMode: 'month'` (mesma validação de pasta dentro
+  da CONTAS do `uploadDocument`): move e renomeia o arquivo, grava o
+  vínculo na mesma linha da aba `Documentos`. Repetir o vínculo com a
+  mesma conta é idempotente; comprovante já vinculado a outra conta é
+  recusado. Descartar usa o `deleteDocument` existente.

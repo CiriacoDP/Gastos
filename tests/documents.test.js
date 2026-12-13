@@ -31,7 +31,14 @@ class FakeFolder {
       id: 'file-' + (++seq), name: blob.name, folder: this,
       getId() { return this.id; },
       getUrl() { return 'https://drive.example/' + this.id; },
-      setTrashed() { this.trashed = true; }
+      isTrashed() { return !!this.trashed; },
+      setTrashed() { this.trashed = true; },
+      setName(name) { this.name = name; },
+      moveTo(folder) {
+        this.folder.files = this.folder.files.filter(f => f !== this);
+        this.folder = folder;
+        folder.files.push(this);
+      }
     };
     this.files.push(file);
     driveFiles.set(file.id, file);
@@ -133,6 +140,10 @@ const sandbox = {
     base64Decode: encoded => [...Buffer.from(encoded, 'base64')],
     newBlob: (bytes, mimeType, name) => ({ bytes, mimeType, name }),
     getUuid: () => 'uuid-' + (++seq),
+    DigestAlgorithm: { SHA_256: 'SHA_256' },
+    computeDigest: (algorithm, bytes) => [
+      ...require('node:crypto').createHash('sha256').update(Buffer.from(bytes)).digest()
+    ].map(b => (b > 127 ? b - 256 : b)),
     formatDate: () => '13/12/2026 06:40'
   },
   Session: { getScriptTimeZone: () => 'America/Cuiaba' },
@@ -231,6 +242,69 @@ sandbox.deleteDocument_({ documentId: 'doc-fixa' });
 assert.ok(!sandbox.listDocuments_({ entryId: 'entry-1' }).documents
   .some(d => d.id === 'doc-fixa'));
 
+
+/* ---------- caixa de entrada de comprovantes (Atalho do iOS) ---------- */
+const inboxPdf = Buffer.from('%PDF-comprovante-picpay').toString('base64');
+let inboxResult = sandbox.receiveInboxDocument_({
+  file: { name: 'comprovante.pdf', mimeType: 'application/pdf', base64: inboxPdf }
+});
+assert.strictEqual(inboxResult.document.folderPath, 'CONTAS › Caixa de entrada');
+assert.strictEqual(inboxResult.document.entryId, '');
+const inboxId = inboxResult.document.id;
+assert.ok(inboxId.startsWith('inbox-'));
+
+/* reenvio do mesmo comprovante: idempotente pelo hash, sem duplicar */
+const inboxAgain = sandbox.receiveInboxDocument_({
+  file: { name: 'comprovante.pdf', mimeType: 'application/pdf', base64: inboxPdf }
+});
+assert.strictEqual(inboxAgain.duplicate, true);
+assert.strictEqual(inboxAgain.document.id, inboxId);
+assert.strictEqual(sandbox.listInboxDocuments_().documents.length, 1);
+
+/* tipo inferido pela extensão quando o Atalho não manda mimeType */
+const inboxImg = sandbox.receiveInboxDocument_({
+  file: { name: 'foto.jpg', base64: Buffer.from('jpeg-bytes').toString('base64') }
+});
+assert.strictEqual(inboxImg.document.mimeType, 'image/jpeg');
+assert.strictEqual(sandbox.listInboxDocuments_().documents.length, 2);
+
+/* formato recusado e arquivo grande demais */
+assert.throws(
+  () => sandbox.receiveInboxDocument_({
+    file: { name: 'x.txt', mimeType: 'text/plain', base64: Buffer.from('oi').toString('base64') }
+  }),
+  /Formato não permitido/
+);
+
+/* vincular: move e renomeia para a pasta do mês, grava o vínculo */
+const linked = sandbox.linkInboxDocument_({
+  documentId: inboxId, entryId: 'entry-1',
+  name: 'Conta de luz.pdf', folderMode: 'month', folderMonth: '2026-12'
+});
+assert.strictEqual(linked.document.entryId, 'entry-1');
+assert.strictEqual(linked.document.name, 'Conta de luz.pdf');
+assert.strictEqual(linked.document.folderPath, 'CONTAS › 12 DEZEMBRO');
+assert.ok(dez.files.some(f => f.name === 'Conta de luz.pdf'));
+assert.strictEqual(sandbox.listInboxDocuments_().documents.length, 1);
+assert.ok(sandbox.listDocuments_({ entryId: 'entry-1' }).documents
+  .some(d => d.id === inboxId && d.name === 'Conta de luz.pdf'));
+
+/* vincular de novo na mesma conta: idempotente; em outra, recusa */
+const linkedAgain = sandbox.linkInboxDocument_({
+  documentId: inboxId, entryId: 'entry-1', folderMode: 'month', folderMonth: '2026-12'
+});
+assert.strictEqual(linkedAgain.duplicate, true);
+assert.strictEqual(dez.files.filter(f => f.name === 'Conta de luz.pdf').length, 1);
+
+/* pasta fora da CONTAS no vínculo: recusa e nada se move */
+assert.throws(
+  () => sandbox.linkInboxDocument_({
+    documentId: inboxImg.document.id, entryId: 'entry-1', folderId: fora.id
+  }),
+  error => error.code === 'FOLDER_UNAVAILABLE'
+);
+assert.strictEqual(sandbox.listInboxDocuments_().documents.length, 1);
+
 /* ---------- helpers puros do front ---------- */
 const front = require(path.join(root, 'app/attachments.js'));
 assert.strictEqual(front.attachmentMonthFolderName('2026-12'), '12 DEZEMBRO');
@@ -258,5 +332,16 @@ assert.strictEqual(front.attachmentClipboardType(['text/plain', 'text/html']), '
 assert.strictEqual(front.attachmentClipboardType([]), '');
 assert.deepStrictEqual(front.wrapReceiptText('linha um\nlinha dois', 64), ['linha um', 'linha dois']);
 assert.ok(front.wrapReceiptText('palavra '.repeat(30).trim(), 20).every(l => l.length <= 20));
+
+/* payload do vínculo montado pelo front */
+const linkPayload = front.inboxLinkPayload(
+  { id: 'inbox-abc', name: 'comprovante.pdf', mimeType: 'application/pdf' },
+  { id: 'entry-9', mes: '2026-12', categoria: 'Conta de luz' }
+);
+assert.strictEqual(linkPayload.action, 'linkInboxDocument');
+assert.strictEqual(linkPayload.documentId, 'inbox-abc');
+assert.strictEqual(linkPayload.entryId, 'entry-9');
+assert.strictEqual(linkPayload.folderMode, 'month');
+assert.strictEqual(linkPayload.folderMonth, '2026-12');
 
 console.log('documents.test.js: OK');

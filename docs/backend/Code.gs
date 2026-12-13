@@ -46,6 +46,9 @@ function doPost(e) {
     else if (d.action === 'uploadDocument') return json_(uploadDocument_(d));
     else if (d.action === 'deleteDocument') return json_(deleteDocument_(d));
     else if (d.action === 'listFolders') return json_(listFolders_(d));
+    else if (d.action === 'receiveInboxDocument') return json_(receiveInboxDocument_(d));
+    else if (d.action === 'listInboxDocuments') return json_(listInboxDocuments_(d));
+    else if (d.action === 'linkInboxDocument') return json_(linkInboxDocument_(d));
     else throw new Error('Ação inválida');
     return json_({ ok: true });
   } catch (err) {

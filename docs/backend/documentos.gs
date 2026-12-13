@@ -2,7 +2,9 @@
  * Meu dinheiro — anexos de contas e lançamentos.
  * Armazena os arquivos no Google Drive e os vínculos na aba "Documentos".
  * Requer o roteamento de ações em doPost() no arquivo Code.gs:
- * listDocuments, uploadDocument, deleteDocument e listFolders.
+ * listDocuments, uploadDocument, deleteDocument, listFolders e a caixa
+ * de entrada de comprovantes (receiveInboxDocument, listInboxDocuments,
+ * linkInboxDocument) usada pelo Atalho do iOS.
  *
  * Escolha de pasta: restrita à subárvore da pasta "CONTAS" do dono da
  * planilha. Sem folderId/folderMode, o comportamento antigo é mantido
@@ -15,6 +17,8 @@ const DOCUMENTS_CONTAS_PROPERTY = 'MEU_DINHEIRO_CONTAS_FOLDER_ID';
 const DOCUMENTS_CONTAS_NAME = 'CONTAS';
 const DOCUMENTS_MAX_BYTES = 8 * 1024 * 1024; // 8 MB por arquivo
 const DOCUMENTS_FOLDER_LIST_LIMIT = 200;
+const DOCUMENTS_INBOX_NAME = 'Caixa de entrada';
+const DOCUMENTS_INBOX_KIND = 'caixa-de-entrada';
 const DOCUMENTS_HEADERS = [
   'ID do documento', 'ID do lançamento', 'Mês', 'Nome do arquivo',
   'Tipo MIME', 'Tamanho (bytes)', 'ID do Drive', 'URL', 'Tipo de anexo',
@@ -375,4 +379,184 @@ function deleteDocument_(d) {
     return { ok: true };
   }
   throw new Error('Documento não encontrado.');
+}
+
+/* ---------- caixa de entrada de comprovantes ----------
+   O Atalho do iOS ("Enviar pro Meu dinheiro") manda o comprovante sem
+   vínculo: o arquivo cai em CONTAS › Caixa de entrada e ganha uma linha
+   na aba Documentos sem lançamento. Depois, no app, Diego escolhe a
+   conta e linkInboxDocument move/renomeia o arquivo para a pasta
+   escolhida da CONTAS e grava o vínculo, sem duplicar. */
+function inboxFolder_() {
+  const root = contasRoot_(true);
+  const wanted = strip_(DOCUMENTS_INBOX_NAME);
+  const children = childFolders_(root).folders;
+  for (const f of children) {
+    if (strip_(f.name) === wanted) return validateContasFolder_(f.id);
+  }
+  const created = root.createFolder(DOCUMENTS_INBOX_NAME);
+  return {
+    folder: created,
+    path: [
+      { id: root.getId(), name: root.getName() },
+      { id: created.getId(), name: created.getName() }
+    ]
+  };
+}
+
+function documentMimeType_(file) {
+  const mimeType = String((file && file.mimeType) || '').toLowerCase().trim();
+  const allowed = ['application/pdf', 'image/jpeg', 'image/png',
+    'image/webp', 'image/heic', 'image/heif'];
+  if (allowed.indexOf(mimeType) >= 0) return mimeType;
+  // O Atalho nem sempre sabe o tipo: infere pela extensão do nome.
+  const name = String((file && file.name) || '').toLowerCase();
+  if (/\.pdf$/.test(name)) return 'application/pdf';
+  if (/\.jpe?g$/.test(name)) return 'image/jpeg';
+  if (/\.png$/.test(name)) return 'image/png';
+  if (/\.webp$/.test(name)) return 'image/webp';
+  if (/\.heic$/.test(name)) return 'image/heic';
+  if (/\.heif$/.test(name)) return 'image/heif';
+  return '';
+}
+
+function decodeDocumentFile_(file) {
+  const mimeType = documentMimeType_(file);
+  if (!mimeType) {
+    throw new Error('Formato não permitido. Use PDF, JPG, PNG, WEBP ou HEIC.');
+  }
+  const encoded = String((file && file.base64) || '').replace(/^data:[^,]*,/, '');
+  if (!encoded) throw new Error('O arquivo está vazio ou não foi enviado.');
+  if (encoded.length > Math.ceil(DOCUMENTS_MAX_BYTES * 4 / 3) + 16) {
+    throw new Error('O arquivo ultrapassa o limite de 8 MB.');
+  }
+  const bytes = Utilities.base64Decode(encoded);
+  if (!bytes.length || bytes.length > DOCUMENTS_MAX_BYTES) {
+    throw new Error('O arquivo ultrapassa o limite de 8 MB ou está vazio.');
+  }
+  return { mimeType: mimeType, bytes: bytes };
+}
+
+function findDocumentRow_(documentId) {
+  const sh = documentsSheet_();
+  const last = sh.getLastRow();
+  if (last < 2) return null;
+  const rows = sh.getRange(2, 1, last - 1, DOCUMENTS_HEADERS.length).getValues();
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(documentId)) {
+      return { sheet: sh, row: i + 2, values: rows[i] };
+    }
+  }
+  return null;
+}
+
+/* Recebe comprovante avulso (Atalho do iOS). Idempotente: sem
+   documentId, o ID é o hash do conteúdo, então reenviar o mesmo
+   comprovante devolve o já registrado em vez de duplicar. */
+function receiveInboxDocument_(d) {
+  const file = d.file || {};
+  const decoded = decodeDocumentFile_(file);
+  let name = String(file.name || 'comprovante').replace(/[\\\\/:*?"<>|]/g, '_').slice(0, 150);
+  if (!/\.[a-z0-9]{2,5}$/i.test(name)) {
+    const ext = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg',
+      'image/png': '.png', 'image/webp': '.webp',
+      'image/heic': '.heic', 'image/heif': '.heif' }[decoded.mimeType] || '';
+    name += ext;
+  }
+  let documentId = String(d.documentId || d.uuid || '').trim();
+  if (!documentId) {
+    const digest = Utilities.computeDigest(
+      Utilities.DigestAlgorithm.SHA_256, decoded.bytes);
+    documentId = 'inbox-' + digest.map(function (b) {
+      return ('0' + (b & 0xff).toString(16)).slice(-2);
+    }).join('');
+  }
+  const existing = findDocumentRow_(documentId);
+  if (existing) {
+    return { ok: true, duplicate: true, document: documentFromRow_(existing.values) };
+  }
+  const destination = inboxFolder_();
+  const folderPath = destination.path.map(function (p) { return p.name; }).join(' › ');
+  const blob = Utilities.newBlob(decoded.bytes, decoded.mimeType, name);
+  const driveFile = destination.folder.createFile(blob);
+  documentsSheet_().appendRow([
+    documentId, '', '', name, decoded.mimeType, decoded.bytes.length,
+    driveFile.getId(), driveFile.getUrl(), DOCUMENTS_INBOX_KIND, '',
+    '', 'aguardando vínculo', new Date(),
+    folderPath, destination.folder.getId()
+  ]);
+  return {
+    ok: true,
+    document: {
+      id: documentId, entryId: '', month: '', name: name,
+      mimeType: decoded.mimeType, size: decoded.bytes.length,
+      url: driveFile.getUrl(), kind: DOCUMENTS_INBOX_KIND,
+      folderPath: folderPath, folderId: destination.folder.getId()
+    }
+  };
+}
+
+function listInboxDocuments_() {
+  const sh = documentsSheet_();
+  const last = sh.getLastRow();
+  const docs = [];
+  if (last >= 2) {
+    const rows = sh.getRange(2, 1, last - 1, DOCUMENTS_HEADERS.length).getValues();
+    rows.forEach(function (r) {
+      if (String(r[1] || '').trim()) return;
+      if (String(r[8] || '') !== DOCUMENTS_INBOX_KIND) return;
+      docs.push(documentFromRow_(r));
+    });
+  }
+  return { ok: true, documents: docs };
+}
+
+/* Vincula um comprovante da caixa de entrada a um lançamento: move e
+   renomeia o arquivo para a pasta escolhida da CONTAS (ou a pasta do
+   mês do lançamento) e grava o vínculo na mesma linha da aba
+   Documentos. Repetir o vínculo com a mesma conta é idempotente. */
+function linkInboxDocument_(d) {
+  const documentId = String(d.documentId || '').trim();
+  const entryId = String(d.entryId || '').trim();
+  if (!documentId) throw new Error('Comprovante não informado.');
+  const ref = validateDocumentEntry_(entryId);
+  const found = findDocumentRow_(documentId);
+  if (!found) throw new Error('Comprovante não encontrado na caixa de entrada.');
+  const row = found.values;
+  const linkedEntry = String(row[1] || '').trim();
+  if (linkedEntry) {
+    if (linkedEntry === entryId) {
+      return { ok: true, duplicate: true, document: documentFromRow_(row) };
+    }
+    throw new Error('Este comprovante já está vinculado a outra conta.');
+  }
+  const month = normMonth_(ref.sheet.getName()) || '';
+  // Pasta validada antes de mover: se ela sumiu, nada muda de lugar.
+  const destination = resolveUploadFolder_(d, month);
+  const folderPath = destination.path.map(function (p) { return p.name; }).join(' › ');
+  let name = String(d.name || row[3] || 'comprovante')
+    .replace(/[\\\\/:*?"<>|]/g, '_').slice(0, 150);
+  const driveId = String(row[6] || '');
+  let url = String(row[7] || '');
+  if (driveId) {
+    const driveFile = DriveApp.getFileById(driveId);
+    if (driveFile.isTrashed()) {
+      throw new Error('O arquivo do comprovante está na lixeira do Drive.');
+    }
+    driveFile.setName(name);
+    driveFile.moveTo(destination.folder);
+    url = driveFile.getUrl();
+  }
+  const updated = row.slice();
+  updated[1] = entryId;
+  updated[2] = month;
+  updated[3] = name;
+  updated[7] = url;
+  updated[8] = 'comprovante';
+  updated[11] = 'pendente de leitura';
+  updated[13] = folderPath;
+  updated[14] = destination.folder.getId();
+  found.sheet.getRange(found.row, 1, 1, DOCUMENTS_HEADERS.length)
+    .setValues([updated]);
+  return { ok: true, document: documentFromRow_(updated) };
 }
