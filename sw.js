@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='2.26.32';
+const APP_VERSION='2.26.33';
 const CACHE_PREFIX='gastos-app-shell-';
 const CACHE_NAME=CACHE_PREFIX+APP_VERSION;
 const CANDIDATE_NAME=CACHE_NAME+'-candidate';
@@ -9,7 +9,7 @@ let updateFlight=null;
 let updateGeneration=0;
 let cancelledGeneration=0;
 const APP_SHELL=[
-'./','./index.html','./app.js','./core.js','./data-service.js','./schedules.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png',
+'./','./index.html','./app.js','./core.js','./data-service.js','./schedules.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/favicon-32.png',
 './app/app.css','./app/ui.js','./app/form.js','./app/scanner.js'
 ];
 const keyFor=request=>{const u=new URL(request.url);u.search='';u.hash='';return new Request(u.href,{method:'GET'});};
