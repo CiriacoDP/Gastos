@@ -56,6 +56,32 @@ function attachmentMimeType(file){
  if(name.endsWith('.webp'))return 'image/webp';
  return '';
 }
+
+function attachmentExtension(mimeType){
+ return {'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp'}[mimeType]||'';
+}
+function sanitizeAttachmentBaseName(value){
+ return String(value||'')
+  .replace(/\.(pdf|jpe?g|png|webp)$/i,'')
+  .replace(/[\\/:*?"<>|]/g,' ')
+  .replace(/\s+/g,' ')
+  .trim()
+  .slice(0,120)
+  .trim();
+}
+function suggestedAttachmentName(description,mimeType,originalName){
+ const ext=attachmentExtension(mimeType);
+ const fromDescription=sanitizeAttachmentBaseName(description);
+ if(fromDescription)return fromDescription+ext;
+ const original=sanitizeAttachmentBaseName(originalName);
+ if(original&&!/^(image|img|photo|foto|arquivo|anexo|documento|scan|download)([ _-]?\d+)?$/i.test(original))return original+ext;
+ return 'Comprovante'+ext;
+}
+function normalizeAttachmentName(name,mimeType,description){
+ const ext=attachmentExtension(mimeType);
+ const base=sanitizeAttachmentBaseName(name);
+ return (base||sanitizeAttachmentBaseName(description)||'Comprovante')+ext;
+}
 function attachmentSizeLabel(bytes){
  const size=Number(bytes)||0;
  if(size<1024)return size+' B';
@@ -127,6 +153,9 @@ function queueStagedAttachments(item){
  if(!attachmentStaged.length)return;
  const staged=attachmentStaged;
  attachmentStaged=[];
+ staged.forEach(file=>{
+  file.name=normalizeAttachmentName(file.name,file.mimeType,item?.descricao||item?.description);
+ });
  void (async()=>{
   for(const file of staged){
    try{await queueAttachmentUpload(item.id,item.mes,file);}
@@ -174,8 +203,24 @@ function renderAttachmentList(){
     ?'Recusado — revisar em Ajustes > Dados'
     :'Aguardando sincronização';
   }else{
-   name.textContent=row.file.name;
-   desc.textContent=attachmentSizeLabel(row.file.size)+' · vai junto ao salvar';
+   const nameInput=document.createElement('input');
+   nameInput.type='text';
+   nameInput.className='attachment-name-input';
+   nameInput.value=row.file.name;
+   nameInput.maxLength=130;
+   nameInput.setAttribute('aria-label','Nome do anexo no Drive');
+   nameInput.addEventListener('input',()=>{
+    row.file.nameEdited=true;
+    row.file.name=nameInput.value;
+   });
+   nameInput.addEventListener('blur',()=>{
+    row.file.name=normalizeAttachmentName(nameInput.value,row.file.mimeType,$('description')?.value);
+    nameInput.value=row.file.name;
+   });
+   name.replaceChildren(nameInput);
+   desc.textContent=attachmentSizeLabel(row.file.size)+(attachmentEntryId
+    ?' · confira o nome e toque em Enviar'
+    :' · vai junto ao salvar');
   }
   main.append(name,desc);
   item.appendChild(main);
@@ -194,6 +239,30 @@ function renderAttachmentList(){
    del.addEventListener('click',()=>void deleteAttachment(row.doc));
    item.appendChild(del);
   }else if(row.staged){
+   if(attachmentEntryId){
+    const send=document.createElement('button');
+    send.type='button';
+    send.className='btn btn-ghost attachment-action';
+    send.textContent='Enviar';
+    send.addEventListener('click',async()=>{
+     row.file.name=normalizeAttachmentName(row.file.name,row.file.mimeType,$('description')?.value);
+     send.disabled=true;
+     try{
+      await queueAttachmentUpload(attachmentEntryId,$('fMonth').value,row.file);
+      attachmentStaged=attachmentStaged.filter(f=>f!==row.file);
+      toast(navigator.onLine===false
+       ?'Anexo salvo no aparelho. Será enviado quando a conexão voltar.'
+       :'Anexo "'+row.file.name+'" enviado para '+attachmentFolderLabel($('fMonth').value)+'.');
+     }catch(error){
+      send.disabled=false;
+      toast('Não consegui anexar "'+row.file.name+'": '+error.message,true);
+     }
+     await refreshAttachmentQueued();
+     renderAttachmentList();
+     if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
+    });
+    item.appendChild(send);
+   }
    const remove=document.createElement('button');
    remove.type='button';
    remove.className='btn btn-ghost attachment-action attachment-delete';
@@ -273,18 +342,11 @@ async function handleAttachmentFiles(fileList){
   try{base64=await readAttachmentFile(file);}
   catch(error){toast(error.message,true);continue;}
   const staged={
-   documentId:createEntryUuid(),name:file.name,mimeType,size:file.size,base64
+   documentId:createEntryUuid(),
+   name:suggestedAttachmentName($('description')?.value,mimeType,file.name),
+   nameEdited:false,mimeType,size:file.size,base64
   };
-  if(attachmentEntryId){
-   try{
-    await queueAttachmentUpload(attachmentEntryId,$('fMonth').value,staged);
-    toast(navigator.onLine===false
-     ?'Anexo salvo no aparelho. Será enviado quando a conexão voltar.'
-     :'Anexo enviado para '+attachmentFolderLabel($('fMonth').value)+'.');
-   }catch(error){toast('Não consegui anexar "'+file.name+'": '+error.message,true);}
-  }else{
-   attachmentStaged.push(staged);
-  }
+  attachmentStaged.push(staged);
  }
  await refreshAttachmentQueued();
  renderAttachmentList();
@@ -395,6 +457,15 @@ if(typeof window!=='undefined')window.initAttachmentBindings=function(){
  });
  $('attachmentFolderBtn').addEventListener('click',openFolderPicker);
  $('fMonth').addEventListener('change',renderAttachmentFolderLine);
+ $('description').addEventListener('input',()=>{
+  let changed=false;
+  attachmentStaged.forEach(file=>{
+   if(file.nameEdited)return;
+   file.name=suggestedAttachmentName($('description').value,file.mimeType,file.name);
+   changed=true;
+  });
+  if(changed)renderAttachmentList();
+ });
  $('folderPickerClose').addEventListener('click',closeFolderPicker);
  $('folderPickerCancel').addEventListener('click',closeFolderPicker);
  $('folderPicker').addEventListener('click',event=>{
@@ -419,5 +490,5 @@ if(typeof window!=='undefined')window.initAttachmentBindings=function(){
  });
 };
 if(typeof module!=='undefined'&&module.exports){
- module.exports={attachmentMonthFolderName,attachmentMimeType,attachmentSizeLabel,ATTACHMENT_MAX_BYTES};
+ module.exports={attachmentMonthFolderName,attachmentMimeType,attachmentSizeLabel,suggestedAttachmentName,normalizeAttachmentName,ATTACHMENT_MAX_BYTES};
 }

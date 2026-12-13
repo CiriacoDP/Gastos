@@ -240,4 +240,15 @@ assert.strictEqual(front.attachmentMimeType({ name: 'a.JPG', type: '' }), 'image
 assert.strictEqual(front.attachmentMimeType({ name: 'a.heic', type: 'image/heic' }), '');
 assert.strictEqual(front.attachmentMimeType({ name: 'a.pdf', type: 'application/pdf' }), 'application/pdf');
 
+/* nome do anexo: descrição do lançamento, editável, extensão correta */
+assert.strictEqual(front.suggestedAttachmentName('Teste', 'application/pdf', 'image.jpg'), 'Teste.pdf');
+assert.strictEqual(front.suggestedAttachmentName('Cartão Madalena', 'image/jpeg', 'image.jpg'), 'Cartão Madalena.jpg');
+assert.strictEqual(front.suggestedAttachmentName('', 'image/jpeg', 'image.jpg'), 'Comprovante.jpg');
+assert.strictEqual(front.suggestedAttachmentName('', 'application/pdf', 'boleto-luz.pdf'), 'boleto-luz.pdf');
+assert.strictEqual(front.suggestedAttachmentName('Conta / luz', 'image/png', 'x.png'), 'Conta luz.png');
+assert.strictEqual(front.normalizeAttachmentName('Meu nome', 'image/jpeg', 'Teste'), 'Meu nome.jpg');
+assert.strictEqual(front.normalizeAttachmentName('Meu nome.png', 'image/jpeg', 'Teste'), 'Meu nome.jpg');
+assert.strictEqual(front.normalizeAttachmentName('', 'application/pdf', 'Teste'), 'Teste.pdf');
+assert.strictEqual(front.normalizeAttachmentName('  ', 'image/webp', ''), 'Comprovante.webp');
+
 console.log('documents.test.js: OK');
