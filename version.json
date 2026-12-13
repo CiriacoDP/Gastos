@@ -1,8 +1,9 @@
 {
-  "version": "2.26.39",
+  "version": "2.26.40",
   "ready": true,
   "releasedAt": "2026-12-13",
   "notes": [
+    "Botões Copiar e WhatsApp da conta ficaram pequenos, só com ícone, sem empurrar os selos do card; eles só aparecem em conta pendente com código Pix ou boleto salvo.",
     "Conta pendente com código salvo ganha também o botão WhatsApp: abre direto a conversa do Assistente PicPay (11 99170-0674) com todas as informações da conta já escritas, é só enviar. O botão Copiar continua como alternativa.",
     "Conta pendente com código Pix ou boleto salvo ganha botão Copiar na linha: copia todas as informações da conta (descrição, valor, mês, categoria, pessoa, natureza, status e o código por último), prontas para colar no WhatsApp do banco.",
     "Nome do comprovante arrumado: ao anexar, o nome sugerido vem da descrição do lançamento (ex.: Cartão Madalena.jpg) em vez de image.jpg, com campo editável para ajustar antes de enviar e a extensão sempre correta.",
