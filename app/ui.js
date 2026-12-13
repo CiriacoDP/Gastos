@@ -1574,11 +1574,11 @@ window.initProfileUIBindings=function(){
   });
   $('closeSheet')?.addEventListener('click',closeSheet);
   window.initEntryFormBindings?.();
-  // relógio da sidebar (função dormente do desktop, presente na prévia)
+  // relógio do cabeçalho (só desktop, centralizado entre título e seletor)
   const tick=()=>{
     const nowDate=new Date();
-    if($('sideClock'))$('sideClock').textContent=nowDate.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-    if($('sideDate'))$('sideDate').textContent=nowDate.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+    document.querySelectorAll('.head-clock-time').forEach(el=>el.textContent=nowDate.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+    document.querySelectorAll('.head-clock-date').forEach(el=>el.textContent=nowDate.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
   };
   tick(); setInterval(tick,20000);
   // zoom bloqueado (gestos), como na main
