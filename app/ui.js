@@ -1060,6 +1060,23 @@ function sortedEntries(list){
     return Number(b.valor)-Number(a.valor);
   });
 }
+/* Texto completo da conta para colar no WhatsApp do banco (PicPay IA):
+   todas as informações, código Pix/boleto por último para a IA ler. */
+function billInfoText(item){
+  const info=decodeCategory(item.categoria);
+  const lines=[
+    'Conta: '+(info.description||'Sem descrição'),
+    'Valor: '+money(item.valor),
+    'Mês: '+monthLabel(item.mes||month),
+    'Categoria: '+catDisplay(catLabel(item))
+  ];
+  if(item.pessoa)lines.push('Pessoa: '+item.pessoa);
+  if(info.nature)lines.push('Natureza: '+info.nature);
+  if(info.important)lines.push('Importante: sim');
+  lines.push('Status: '+(item.pago?'Paga':'Pendente'));
+  if(info.paymentCode)lines.push('',(info.paymentKind==='BOLETO'?'Código do boleto:':'Código Pix:'),info.paymentCode);
+  return lines.join('\n');
+}
 function txHTML(item){
   const info=decodeCategory(item.categoria);
   const isIncome=item.tipo==='Entrada';
@@ -1077,7 +1094,9 @@ function txHTML(item){
     +'<span class="tx-ic '+(isIncome?'in':'out')+'">'+(isIncome?'↗':'↙')+'</span>'
     +'<span class="tx-main"><span class="tx-name">'+safe(info.description||'Sem descrição')+'</span>'
     +'<span class="tx-meta"><span>'+safe(catDisplay(cat))+'</span>'+(info.nature?'<span>· '+safe(info.nature)+'</span>':'')+(item.pessoa?'<span>· '+safe(item.pessoa)+'</span>':'')+badges+'</span></span>'
-    +'<span class="tx-side"><span class="tx-value num money" data-v="'+Number(item.valor)+'" data-prefix="'+(isIncome?'+ ':'− ')+'">'+(privacyMode?'R$ •••••':(isIncome?'+ ':'− ')+money(item.valor))+'</span></span></div>';
+    +'<span class="tx-side"><span class="tx-value num money" data-v="'+Number(item.valor)+'" data-prefix="'+(isIncome?'+ ':'− ')+'">'+(privacyMode?'R$ •••••':(isIncome?'+ ':'− ')+money(item.valor))+'</span>'
+    +(!item.pago&&info.paymentCode?'<button type="button" class="copy-bill" data-copy-bill="'+safe(item.id)+'" aria-label="Copiar informações da conta" title="Copiar informações da conta"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copiar</button>':'')
+    +'</span></div>';
 }
 function bindTxRows(container){
   if(!container)return;
@@ -1099,6 +1118,12 @@ function bindTxRows(container){
     if(typeof setSyncSignal==='function')setSyncSignal('syncing','Sincronizando…');
     try{await queuePaymentChange(item.id,next,prevPaid,prevRevision,item.pagoEm);}
     catch(err){item.pago=prevPaid;item.pagoEm=prevPagoEm;render();toast('Não foi possível salvar o pagamento: '+err.message,true);if(typeof refreshSyncSignal==='function')void refreshSyncSignal();}
+  }));
+  container.querySelectorAll('[data-copy-bill]').forEach(btn=>btn.addEventListener('click',async e=>{
+    e.stopPropagation();
+    const item=entries.find(x=>String(x.id)===btn.dataset.copyBill); if(!item)return;
+    try{await navigator.clipboard.writeText(billInfoText(item));toast('Informações da conta copiadas. É só colar no WhatsApp.');}
+    catch(_){toast('Não consegui copiar automaticamente.',true);}
   }));
   container.querySelectorAll('[data-edit]').forEach(row=>{
     const open=()=>{const item=entries.find(x=>String(x.id)===row.dataset.edit);if(item)openSheet(item);};
