@@ -1577,10 +1577,10 @@ window.initProfileUIBindings=function(){
   // relógio do cabeçalho (só desktop, centralizado entre título e seletor)
   const tick=()=>{
     const nowDate=new Date();
-    document.querySelectorAll('.head-clock-time').forEach(el=>el.textContent=nowDate.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+    document.querySelectorAll('.head-clock-time').forEach(el=>el.textContent=nowDate.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
     document.querySelectorAll('.head-clock-date').forEach(el=>el.textContent=nowDate.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
   };
-  tick(); setInterval(tick,20000);
+  tick(); setInterval(tick,1000);
   // zoom bloqueado (gestos), como na main
   document.addEventListener('gesturestart',e=>e.preventDefault());
   document.addEventListener('gesturechange',e=>e.preventDefault());
