@@ -1,8 +1,9 @@
 {
-  "version": "2.26.30",
+  "version": "2.26.31",
   "ready": true,
   "releasedAt": "2026-12-13",
   "notes": [
+    "Visão geral no desktop: faixa discreta abaixo dos cards com a próxima conta pendente, o percentual do mês já pago com barrinha, os dias restantes e a média de gasto por dia, entre os cards e os Atalhos. Celular não muda.",
     "Relógio do cabeçalho no desktop agora mostra os segundos, atualizando a cada segundo, e a data com dia da semana e mês em maiúscula (Domingo, 13 de Dezembro). Celular não muda.",
     "Relógio e data no desktop saíram da sidebar e foram para o cabeçalho, centralizados entre o título da tela e o seletor de mês, em todas as telas. Celular não muda.",
     "Ajustes no desktop: grupos em duas colunas independentes, aproveitando a largura da tela; abrir um grupo empurra só a própria coluna. Celular não muda.",

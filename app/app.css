@@ -621,3 +621,18 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
 @media (min-width:960px) and (max-width:1149px){
   .head-clock span{display:none}
 }
+
+/* Faixa discreta de resumo abaixo dos cards da Visão geral
+   (versão A): próxima conta pendente, mês já pago com barrinha,
+   dias restantes e média por dia, entre os cards e os Atalhos.
+   Só a partir de 960px — no celular não aparece. */
+.overview-strip{display:none}
+@media (min-width:960px){
+  .overview-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:0.875rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:0.75rem 0}
+  .overview-strip-item{display:flex;flex-direction:column;justify-content:center;gap:0.1875rem;padding:0 1.25rem;min-width:0}
+  .overview-strip-item+.overview-strip-item{border-left:1px solid var(--line)}
+  .overview-strip-label{font-size:0.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .overview-strip-value{font-size:1rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .overview-strip-bar{display:block;height:0.375rem;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:0.25rem}
+  .overview-strip-bar i{display:block;height:100%;border-radius:999px;background:var(--petrol);transition:width .3s ease}
+}

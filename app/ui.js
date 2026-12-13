@@ -1103,6 +1103,21 @@ function render(){
   if($('paidPercentLabel'))$('paidPercentLabel').textContent=paidPct+'% pago';
   if($('paidProgressBar'))$('paidProgressBar').style.width=paidPct+'%';
   const paidVals=$('paidPercentValues'); if(paidVals){paidVals.setAttribute('data-v',totals.paidExpenseTotal);paidVals.textContent=privacyMode?'R$ •••••':money(totals.paidExpenseTotal)+' de '+money(totals.expenseTotal);}
+  // faixa de resumo do desktop (versão A): próxima conta é a pendente
+  // em destaque (importante primeiro), pois lançamento não tem vencimento
+  const nextBill=sortedEntries(totals.pendingExpenses)[0];
+  if($('stripNextBillName'))$('stripNextBillName').textContent=nextBill?(decodeCategory(nextBill.categoria).description||'Sem descrição'):'Nenhuma pendente';
+  if($('stripNextBillSep'))$('stripNextBillSep').style.display=nextBill?'':'none';
+  if($('stripNextBillValue')){$('stripNextBillValue').style.display=nextBill?'':'none';setMoney($('stripNextBillValue'),nextBill?Number(nextBill.valor):0);}
+  if($('stripPaidPct'))$('stripPaidPct').textContent=paidPct+'% das despesas';
+  if($('stripPaidBar'))$('stripPaidBar').style.width=paidPct+'%';
+  const [selYear,selMonth]=month.split('-').map(Number);
+  const daysInMonth=new Date(selYear,selMonth,0).getDate();
+  const now=new Date();
+  const currentMonthKey=now.getFullYear()+'-'+pad(now.getMonth()+1);
+  const monthNameOnly=monthLabel(month).split(' de ')[0];
+  if($('stripDaysLeft'))$('stripDaysLeft').textContent=month<currentMonthKey?'Mês encerrado':(month===currentMonthKey?((daysInMonth-now.getDate())===1?'1 dia em '+monthNameOnly:(daysInMonth-now.getDate())+' dias em '+monthNameOnly):daysInMonth+' dias em '+monthNameOnly);
+  setMoney($('stripDailyAvg'),daysInMonth?totals.expenseTotal/daysInMonth:0);
   // comparativo
   const prevKey=monthOffset(month,-1);
   const prevRows=analyticsHistory.get(prevKey)||[];
