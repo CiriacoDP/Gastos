@@ -713,7 +713,9 @@ async function syncOutboxUnlocked(options = {}) {
     }
     const alreadyDeleted = operation.type === 'delete' && /não encontrado|not found/i.test(String(data?.error || data?.message || ''));
     if ((data?.ok === false || data?.success === false) && !alreadyDeleted) {
-     throw new Error(data.error || data.message || 'A planilha recusou a operação.');
+     const refusal = new Error(data.error || data.message || 'A planilha recusou a operação.');
+     refusal.code = data.code || 'PERMANENT_REJECTION';
+     throw refusal;
     }
     operation._serverConfirmed = true;
     const currentAfterSend = await getOutboxOperation(operation.operationId).catch(() => null);
@@ -988,7 +990,7 @@ function outboxOperationTitle(operation) {
  const rawDescription = schedule.descricao ||
   (typeof decodeCategory === 'function' && (body.categoria || previous.categoria)
    ? decodeCategory(body.categoria || previous.categoria).description : '') ||
-  body.descricao || previous.descricao || '';
+  body.descricao || previous.descricao || body.file?.name || '';
  const description = String(rawDescription || '').trim();
  const monthKey = body.mes || previous.mes || schedule.mesInicial || '';
  const monthText = monthKey && typeof monthLabel === 'function'
@@ -1009,6 +1011,10 @@ function outboxOperationTitle(operation) {
 }
 function outboxOperationReason(operation) {
  const reason = String(operation.lastError || '').trim();
+ if (operation.failureCode === 'FOLDER_UNAVAILABLE') {
+  return (reason || 'A pasta escolhida para o anexo não está mais disponível.') +
+   ' Escolha outra pasta no lançamento e tente de novo; o arquivo continua preservado aqui.';
+ }
  if (/parcelas inv/i.test(reason)) {
   return 'A planilha recusou por um desencontro já corrigido no app ' +
    '(parcelas da repetição mensal). Tentar de novo é seguro e não duplica.';
@@ -1130,9 +1136,25 @@ async function retryOutboxOperation(operationId) {
  const toRetry = [operation, ...outboxDependents(operations, operationId)
   .filter(o => o.status === 'failed' || o.status === 'conflict')];
  for (const op of toRetry) {
+  let retryBody = normalizeOutboxBody(op.type, op.body);
+  /* Anexo recusado por pasta: o retry usa a pasta escolhida agora no
+     aparelho (Trocar no lançamento), não a que sumiu. */
+  if (op.type === 'uploadDocument' && op.failureCode === 'FOLDER_UNAVAILABLE' &&
+      typeof attachmentFolderChoice === 'function') {
+   const choice = attachmentFolderChoice();
+   retryBody = { ...retryBody };
+   delete retryBody.folderId;
+   delete retryBody.folderMode;
+   if (choice.mode === 'folder') retryBody.folderId = choice.folderId;
+   else {
+    retryBody.folderMode = 'month';
+    retryBody.folderMonth = retryBody.folderMonth ||
+     (typeof month !== 'undefined' ? month : '');
+   }
+  }
   const reset = {
    ...op,
-   body: normalizeOutboxBody(op.type, op.body),
+   body: retryBody,
    attempts: 0,
    nextAttemptAt: 0,
    lastError: '',

@@ -200,6 +200,22 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .pay-panel{ border:1px solid var(--line);border-radius:0.875rem;padding:0.875rem;background:var(--surface-2); }
       .pay-panel h3{margin:0 0 0.25rem;font-size:0.9375rem;font-weight:800}
       .pay-panel p{margin:0 0 0.625rem;font-size:0.8125rem;color:var(--muted);font-weight:600}
+      .attachment-folder-line{display:flex;align-items:center;gap:0.625rem;flex-wrap:wrap;font-size:0.875rem;font-weight:700;color:var(--ink)}
+      .attachment-folder-line span{flex:1;min-width:0;overflow-wrap:anywhere}
+      .attachment-action{width:auto;min-height:2.5rem;padding:0 0.875rem;flex:none}
+      .attachment-delete{color:var(--red)}
+      .attachment-row{display:flex;align-items:center;gap:0.625rem;padding:0.625rem 0;border-bottom:1px solid var(--line)}
+      .attachment-row:last-child{border-bottom:0}
+      .attachment-name{overflow-wrap:anywhere}
+      .attachment-empty{margin:0.5rem 0 0;font-size:0.8125rem;color:var(--muted);font-weight:600}
+      .folder-picker-overlay{z-index:70}
+      .folder-crumbs{display:flex;align-items:center;gap:0.375rem;flex-wrap:wrap}
+      .folder-crumb{border:0;background:var(--petrol-soft);color:var(--petrol);border-radius:62.4375rem;padding:0.375rem 0.75rem;font-weight:800;font-size:0.8438rem}
+      .folder-crumb:disabled{opacity:1;background:var(--petrol);color:#fff}
+      .folder-crumb-sep{color:var(--muted);font-weight:800}
+      .folder-list{border:1px solid var(--line);border-radius:0.875rem;overflow:hidden;max-height:16rem;overflow-y:auto}
+      .folder-row{min-height:3.25rem;padding:0.625rem 1rem}
+      .folder-chevron{color:var(--muted);font-size:1.25rem;font-weight:800;flex:none}
       .set-row{ display:flex;align-items:center;gap:0.875rem;padding:1rem;border-bottom:1px solid var(--line);width:100%; background:transparent;border-left:0;border-right:0;border-top:0;color:var(--ink);text-align:left;min-height:4rem; }
       .list-card .set-row:last-child{border-bottom:0}
       button.set-row:hover{background:var(--surface-2)}

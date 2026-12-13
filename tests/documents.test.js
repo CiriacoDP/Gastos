@@ -1,0 +1,243 @@
+'use strict';
+/* Testes do backend de anexos (docs/backend/documentos.gs) com Drive,
+   planilha e propriedades simulados, mais helpers puros do front. */
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+
+/* ---------- Drive simulado ---------- */
+let seq = 0;
+class FakeFolder {
+  constructor(name, parent) {
+    this.id = 'folder-' + (++seq);
+    this.name = name;
+    this.parent = parent || null;
+    this.children = [];
+    this.files = [];
+    this.trashed = false;
+    if (parent) parent.children.push(this);
+  }
+  getId() { return this.id; }
+  getName() { return this.name; }
+  isTrashed() { return this.trashed; }
+  getParents() { return iterator(this.parent ? [this.parent] : []); }
+  getFolders() { return iterator(this.children.slice()); }
+  createFolder(name) { return new FakeFolder(name, this); }
+  createFile(blob) {
+    const file = {
+      id: 'file-' + (++seq), name: blob.name, folder: this,
+      getId() { return this.id; },
+      getUrl() { return 'https://drive.example/' + this.id; },
+      setTrashed() { this.trashed = true; }
+    };
+    this.files.push(file);
+    driveFiles.set(file.id, file);
+    return file;
+  }
+}
+function iterator(items) {
+  let i = 0;
+  return { hasNext: () => i < items.length, next: () => items[i++] };
+}
+const driveRoot = new FakeFolder('Meu Drive');
+const contas = new FakeFolder('CONTAS', driveRoot);
+const dez = new FakeFolder('12 DEZEMBRO', contas);
+const ano2026 = new FakeFolder('2026', contas);
+const nov = new FakeFolder('11 NOVEMBRO', ano2026);
+const fora = new FakeFolder('Particular', driveRoot);
+const driveFiles = new Map();
+const allFolders = new Map();
+(function register(folder) {
+  allFolders.set(folder.id, folder);
+  folder.children.forEach(register);
+})(driveRoot);
+const origCreateFolder = FakeFolder.prototype.createFolder;
+FakeFolder.prototype.createFolder = function (name) {
+  const folder = origCreateFolder.call(this, name);
+  allFolders.set(folder.id, folder);
+  return folder;
+};
+
+/* ---------- Planilha simulada ---------- */
+class FakeSheet {
+  constructor(name) { this.name = name; this.rows = []; }
+  getName() { return this.name; }
+  getLastRow() { return this.rows.length; }
+  getRange(row, col, numRows, numCols) {
+    const sheet = this;
+    return {
+      getValues() {
+        const out = [];
+        for (let r = 0; r < (numRows || 1); r++) {
+          const line = [];
+          for (let c = 0; c < (numCols || 1); c++) {
+            line.push((sheet.rows[row - 1 + r] || [])[col - 1 + c] ?? '');
+          }
+          out.push(line);
+        }
+        return out;
+      },
+      setValues(values) {
+        values.forEach((line, r) => {
+          sheet.rows[row - 1 + r] = sheet.rows[row - 1 + r] || [];
+          line.forEach((value, c) => { sheet.rows[row - 1 + r][col - 1 + c] = value; });
+        });
+        return this;
+      },
+      setFontWeight() { return this; }
+    };
+  }
+  setFrozenRows() {}
+  autoResizeColumns() {}
+  appendRow(row) { this.rows.push(row.slice()); }
+  deleteRow(row) { this.rows.splice(row - 1, 1); }
+}
+const monthSheet = new FakeSheet('Dezembro 2026');
+monthSheet.rows = [['Tipo', 'Descrição'], ['Gasto', 'Conta de luz']];
+const sheets = new Map([[monthSheet.name, monthSheet]]);
+const properties = new Map();
+
+const sandbox = {
+  console,
+  DriveApp: {
+    getFolderById(id) {
+      const folder = allFolders.get(id);
+      if (!folder) throw new Error('not found');
+      return folder;
+    },
+    getFoldersByName(name) {
+      return iterator([...allFolders.values()].filter(f => f.name === name));
+    },
+    createFolder(name) {
+      const folder = new FakeFolder(name, driveRoot);
+      allFolders.set(folder.id, folder);
+      return folder;
+    },
+    getFileById(id) {
+      const file = driveFiles.get(id);
+      if (!file) throw new Error('not found');
+      return file;
+    }
+  },
+  PropertiesService: {
+    getScriptProperties: () => ({
+      getProperty: key => properties.get(key) || null,
+      setProperty: (key, value) => properties.set(key, value),
+      deleteProperty: key => properties.delete(key)
+    })
+  },
+  Utilities: {
+    base64Decode: encoded => [...Buffer.from(encoded, 'base64')],
+    newBlob: (bytes, mimeType, name) => ({ bytes, mimeType, name }),
+    getUuid: () => 'uuid-' + (++seq),
+    formatDate: () => '13/12/2026 06:40'
+  },
+  Session: { getScriptTimeZone: () => 'America/Cuiaba' },
+  ss_: () => ({
+    getSheetByName: name => sheets.get(name) || null,
+    insertSheet(name) {
+      const sheet = new FakeSheet(name);
+      sheets.set(name, sheet);
+      return sheet;
+    }
+  }),
+  parseId_: id => (id === 'entry-1' ? { sheet: monthSheet, row: 2, id } : null),
+  normMonth_: value => {
+    const s = String(value || '').toLowerCase();
+    if (s.startsWith('dezembro')) return '2026-12';
+    return /^\d{4}-\d{2}$/.test(s) ? s : null;
+  },
+  strip_: value => String(value ?? '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+};
+vm.createContext(sandbox);
+vm.runInContext(
+  fs.readFileSync(path.join(root, 'docs/backend/documentos.gs'), 'utf8'),
+  sandbox
+);
+
+const pdf = Buffer.from('%PDF-teste').toString('base64');
+function upload(extra) {
+  return sandbox.uploadDocument_({
+    entryId: 'entry-1',
+    file: { name: 'comprovante.pdf', mimeType: 'application/pdf', base64: pdf },
+    ...extra
+  });
+}
+
+/* listFolders: raiz CONTAS e filhos diretos, sem sair da subárvore */
+let listed = sandbox.listFolders_({});
+assert.strictEqual(listed.folder.name, 'CONTAS');
+assert.strictEqual(JSON.stringify(listed.folders.map(f => f.name).sort()),
+  JSON.stringify(['12 DEZEMBRO', '2026']));
+listed = sandbox.listFolders_({ parentId: ano2026.id });
+assert.strictEqual(JSON.stringify(listed.folders.map(f => f.name)), JSON.stringify(['11 NOVEMBRO']));
+assert.strictEqual(JSON.stringify(listed.path.map(p => p.name)), JSON.stringify(['CONTAS', '2026']));
+assert.throws(
+  () => sandbox.listFolders_({ parentId: fora.id }),
+  error => error.code === 'FOLDER_UNAVAILABLE'
+);
+
+/* upload sem pasta: comportamento antigo, pasta fixa */
+let result = upload({ documentId: 'doc-fixa' });
+assert.strictEqual(result.document.folderPath, 'Meu dinheiro - comprovantes e contas');
+
+/* upload com folderId dentro da CONTAS */
+result = upload({ documentId: 'doc-escolhida', folderId: dez.id });
+assert.strictEqual(result.document.folderPath, 'CONTAS › 12 DEZEMBRO');
+assert.strictEqual(dez.files.length, 1);
+
+/* upload com folderId fora da CONTAS: recusa revisável, nada gravado */
+assert.throws(
+  () => upload({ documentId: 'doc-fora', folderId: fora.id }),
+  error => error.code === 'FOLDER_UNAVAILABLE'
+);
+assert.strictEqual(fora.files.length, 0);
+
+/* pasta apagada entre anexo offline e sincronização: revisão, sem fallback */
+const sumiu = new FakeFolder('Sumiu', contas);
+allFolders.set(sumiu.id, sumiu);
+sumiu.trashed = true;
+assert.throws(
+  () => upload({ documentId: 'doc-sumiu', folderId: sumiu.id }),
+  error => error.code === 'FOLDER_UNAVAILABLE'
+);
+assert.throws(
+  () => upload({ documentId: 'doc-inexistente', folderId: 'folder-9999' }),
+  error => error.code === 'FOLDER_UNAVAILABLE'
+);
+
+/* pasta automática do mês: reaproveita a existente, inclusive arquivada */
+result = upload({ documentId: 'doc-mes-atual', folderMode: 'month', folderMonth: '2026-12' });
+assert.strictEqual(result.document.folderPath, 'CONTAS › 12 DEZEMBRO');
+result = upload({ documentId: 'doc-mes-arquivado', folderMode: 'month', folderMonth: '2026-11' });
+assert.strictEqual(result.document.folderPath, 'CONTAS › 2026 › 11 NOVEMBRO');
+result = upload({ documentId: 'doc-mes-novo', folderMode: 'month', folderMonth: '2027-01' });
+assert.strictEqual(result.document.folderPath, 'CONTAS › 01 JANEIRO');
+
+/* idempotência e listagem com pasta */
+const duplicate = upload({ documentId: 'doc-escolhida', folderId: dez.id });
+assert.strictEqual(duplicate.duplicate, true);
+assert.strictEqual(dez.files.length, 2); // doc-escolhida + doc-mes-atual
+const docs = sandbox.listDocuments_({ entryId: 'entry-1' }).documents;
+assert.ok(docs.length >= 5);
+assert.ok(docs.every(d => 'folderPath' in d && 'folderId' in d));
+
+/* exclusão continua funcionando */
+sandbox.deleteDocument_({ documentId: 'doc-fixa' });
+assert.ok(!sandbox.listDocuments_({ entryId: 'entry-1' }).documents
+  .some(d => d.id === 'doc-fixa'));
+
+/* ---------- helpers puros do front ---------- */
+const front = require(path.join(root, 'app/attachments.js'));
+assert.strictEqual(front.attachmentMonthFolderName('2026-12'), '12 DEZEMBRO');
+assert.strictEqual(front.attachmentMonthFolderName('2027-03'), '03 MARÇO');
+assert.strictEqual(front.attachmentMonthFolderName('lixo'), '');
+assert.strictEqual(front.attachmentMimeType({ name: 'a.JPG', type: '' }), 'image/jpeg');
+assert.strictEqual(front.attachmentMimeType({ name: 'a.heic', type: 'image/heic' }), '');
+assert.strictEqual(front.attachmentMimeType({ name: 'a.pdf', type: 'application/pdf' }), 'application/pdf');
+
+console.log('documents.test.js: OK');

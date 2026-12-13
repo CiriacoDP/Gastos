@@ -1,15 +1,29 @@
 /**
  * Meu dinheiro — anexos de contas e lançamentos.
  * Armazena os arquivos no Google Drive e os vínculos na aba "Documentos".
- * Requer o pequeno roteamento de ações em doPost() no arquivo Code.gs.
+ * Requer o roteamento de ações em doPost() no arquivo Code.gs:
+ * listDocuments, uploadDocument, deleteDocument e listFolders.
+ *
+ * Escolha de pasta: restrita à subárvore da pasta "CONTAS" do dono da
+ * planilha. Sem folderId/folderMode, o comportamento antigo é mantido
+ * (pasta fixa "Meu dinheiro - comprovantes e contas"), então versões
+ * antigas do app e operações já enfileiradas continuam funcionando.
  */
 const DOCUMENTS_SHEET_NAME = 'Documentos';
 const DOCUMENTS_FOLDER_PROPERTY = 'MEU_DINHEIRO_DOCUMENTS_FOLDER_ID';
+const DOCUMENTS_CONTAS_PROPERTY = 'MEU_DINHEIRO_CONTAS_FOLDER_ID';
+const DOCUMENTS_CONTAS_NAME = 'CONTAS';
 const DOCUMENTS_MAX_BYTES = 8 * 1024 * 1024; // 8 MB por arquivo
+const DOCUMENTS_FOLDER_LIST_LIMIT = 200;
 const DOCUMENTS_HEADERS = [
   'ID do documento', 'ID do lançamento', 'Mês', 'Nome do arquivo',
   'Tipo MIME', 'Tamanho (bytes)', 'ID do Drive', 'URL', 'Tipo de anexo',
-  'Código de pagamento', 'Texto extraído', 'Status OCR', 'Criado em'
+  'Código de pagamento', 'Texto extraído', 'Status OCR', 'Criado em',
+  'Pasta', 'ID da pasta'
+];
+const DOCUMENTS_MONTH_NAMES = [
+  'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
+  'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
 ];
 
 function documentsSheet_() {
@@ -21,6 +35,17 @@ function documentsSheet_() {
       .setValues([DOCUMENTS_HEADERS]).setFontWeight('bold');
     sh.setFrozenRows(1);
     sh.autoResizeColumns(1, DOCUMENTS_HEADERS.length);
+    return sh;
+  }
+  // Aba antiga: completa o cabeçalho com as colunas novas, sem mexer nos dados.
+  const current = sh.getRange(1, 1, 1, DOCUMENTS_HEADERS.length).getValues()[0];
+  let changed = false;
+  DOCUMENTS_HEADERS.forEach(function (title, i) {
+    if (!String(current[i] || '').trim()) { current[i] = title; changed = true; }
+  });
+  if (changed) {
+    sh.getRange(1, 1, 1, DOCUMENTS_HEADERS.length)
+      .setValues([current]).setFontWeight('bold');
   }
   return sh;
 }
@@ -29,12 +54,208 @@ function documentsFolder_() {
   const props = PropertiesService.getScriptProperties();
   const savedId = props.getProperty(DOCUMENTS_FOLDER_PROPERTY);
   if (savedId) {
-    try { return DriveApp.getFolderById(savedId); }
-    catch (err) { props.deleteProperty(DOCUMENTS_FOLDER_PROPERTY); }
+    try {
+      const saved = DriveApp.getFolderById(savedId);
+      if (!saved.isTrashed()) return saved;
+    } catch (err) { /* recria abaixo */ }
+    props.deleteProperty(DOCUMENTS_FOLDER_PROPERTY);
   }
   const folder = DriveApp.createFolder('Meu dinheiro - comprovantes e contas');
   props.setProperty(DOCUMENTS_FOLDER_PROPERTY, folder.getId());
   return folder;
+}
+
+/* Erro revisável: a operação fica preservada na fila do app
+   (Ajustes > Dados) em vez de sumir ou cair em outra pasta em silêncio. */
+function folderError_(message) {
+  const error = new Error(message);
+  error.code = 'FOLDER_UNAVAILABLE';
+  return error;
+}
+
+/* Raiz permitida: a pasta "CONTAS" do dono da planilha.
+   O ID fica guardado nas propriedades; se a pasta sumir ou for
+   renomeada, procura de novo pelo nome antes de desistir. */
+function contasRoot_(createIfMissing) {
+  const props = PropertiesService.getScriptProperties();
+  const savedId = props.getProperty(DOCUMENTS_CONTAS_PROPERTY);
+  if (savedId) {
+    try {
+      const saved = DriveApp.getFolderById(savedId);
+      if (!saved.isTrashed() && strip_(saved.getName()) === 'contas') return saved;
+    } catch (err) { /* procura pelo nome abaixo */ }
+    props.deleteProperty(DOCUMENTS_CONTAS_PROPERTY);
+  }
+  const found = DriveApp.getFoldersByName(DOCUMENTS_CONTAS_NAME);
+  while (found.hasNext()) {
+    const folder = found.next();
+    if (folder.isTrashed()) continue;
+    props.setProperty(DOCUMENTS_CONTAS_PROPERTY, folder.getId());
+    return folder;
+  }
+  if (!createIfMissing) return null;
+  const created = DriveApp.createFolder(DOCUMENTS_CONTAS_NAME);
+  props.setProperty(DOCUMENTS_CONTAS_PROPERTY, created.getId());
+  return created;
+}
+
+/* Caminho da pasta até a raiz CONTAS (inclusive), ou null se a pasta
+   estiver fora da subárvore permitida. Sobe pelos pais com teto de
+   profundidade e proteção contra ciclo. */
+function folderPathToContas_(folder, root) {
+  const rootId = root.getId();
+  const queue = [{ folder: folder, path: [folder] }];
+  const seen = {};
+  seen[folder.getId()] = true;
+  while (queue.length) {
+    const current = queue.shift();
+    if (current.folder.getId() === rootId) {
+      return current.path.slice().reverse().map(function (f) {
+        return { id: f.getId(), name: f.getName() };
+      });
+    }
+    if (current.path.length > 20) continue;
+    const parents = current.folder.getParents();
+    while (parents.hasNext()) {
+      const parent = parents.next();
+      if (seen[parent.getId()]) continue;
+      seen[parent.getId()] = true;
+      queue.push({ folder: parent, path: current.path.concat([parent]) });
+    }
+  }
+  return null;
+}
+
+/* Valida uma pasta escolhida: existe, não está na lixeira e está
+   dentro da CONTAS. Devolve { folder, path }. */
+function validateContasFolder_(folderId) {
+  const id = String(folderId || '').trim();
+  if (!id) throw folderError_('Pasta de destino não informada.');
+  const root = contasRoot_(false);
+  if (!root) {
+    throw folderError_('A pasta CONTAS não foi encontrada no Drive. ' +
+      'O anexo ficou preservado para revisão.');
+  }
+  let folder;
+  try { folder = DriveApp.getFolderById(id); }
+  catch (err) {
+    throw folderError_('A pasta escolhida não existe mais no Drive. ' +
+      'O anexo ficou preservado para revisão: escolha outra pasta e tente de novo.');
+  }
+  if (folder.isTrashed()) {
+    throw folderError_('A pasta escolhida está na lixeira do Drive. ' +
+      'O anexo ficou preservado para revisão: escolha outra pasta e tente de novo.');
+  }
+  const path = folderPathToContas_(folder, root);
+  if (!path) {
+    throw folderError_('A pasta escolhida fica fora da CONTAS e não pode ' +
+      'receber anexos. O anexo ficou preservado para revisão.');
+  }
+  return { folder: folder, path: path };
+}
+
+function childFolders_(folder) {
+  const out = [];
+  const it = folder.getFolders();
+  while (it.hasNext() && out.length < DOCUMENTS_FOLDER_LIST_LIMIT) {
+    const child = it.next();
+    if (child.isTrashed()) continue;
+    out.push({ id: child.getId(), name: child.getName() });
+  }
+  out.sort(function (a, b) { return a.name.localeCompare(b.name, 'pt-BR'); });
+  return { folders: out, truncated: it.hasNext() };
+}
+
+/* Lista só as subpastas diretas da pasta pedida (ou da CONTAS, sem
+   parentId). Nunca lista o Drive inteiro. */
+function listFolders_(d) {
+  const root = contasRoot_(false);
+  if (!root) {
+    return { ok: true, root: null, folder: null, path: [], folders: [],
+      message: 'A pasta CONTAS não foi encontrada no Drive.' };
+  }
+  const parentId = String((d && d.parentId) || '').trim();
+  const target = parentId
+    ? validateContasFolder_(parentId)
+    : { folder: root, path: [{ id: root.getId(), name: root.getName() }] };
+  const children = childFolders_(target.folder);
+  return {
+    ok: true,
+    root: { id: root.getId(), name: root.getName() },
+    folder: { id: target.folder.getId(), name: target.folder.getName() },
+    path: target.path,
+    folders: children.folders,
+    truncated: children.truncated
+  };
+}
+
+function monthFolderName_(month) {
+  const m = String(month || '').match(/^(\d{4})-(\d{2})$/);
+  if (!m) return '';
+  const name = DOCUMENTS_MONTH_NAMES[Number(m[2]) - 1];
+  return name ? m[2] + ' ' + name : '';
+}
+
+/* Pasta automática do mês dentro da CONTAS. Procura a pasta do mês já
+   existente (direto na CONTAS, dentro da pasta do ano ou de
+   "Anos anteriores") antes de criar uma nova direto na CONTAS,
+   que é onde o mês corrente fica. */
+function monthFolder_(month) {
+  const root = contasRoot_(true);
+  const wanted = monthFolderName_(month);
+  if (!wanted) throw folderError_('Mês do lançamento inválido para a pasta automática.');
+  const wantedKey = strip_(wanted);
+  const year = String(month).slice(0, 4);
+
+  const direct = childFolders_(root).folders;
+  for (const f of direct) {
+    if (strip_(f.name) === wantedKey) return validateContasFolder_(f.id);
+  }
+  // Meses anteriores podem estar arquivados: CONTAS > 2026 > 11 NOVEMBRO
+  // ou CONTAS > Anos anteriores > 2025 > 11 NOVEMBRO.
+  const containers = direct.filter(function (f) {
+    const key = strip_(f.name);
+    return key === year || key === 'anos anteriores';
+  });
+  for (const container of containers) {
+    const containerFolder = DriveApp.getFolderById(container.id);
+    const level1 = childFolders_(containerFolder).folders;
+    for (const f of level1) {
+      if (strip_(f.name) === wantedKey) return validateContasFolder_(f.id);
+    }
+    if (strip_(container.name) === 'anos anteriores') {
+      const yearFolder = level1.filter(function (f) { return strip_(f.name) === year; })[0];
+      if (yearFolder) {
+        const level2 = childFolders_(DriveApp.getFolderById(yearFolder.id)).folders;
+        for (const f of level2) {
+          if (strip_(f.name) === wantedKey) return validateContasFolder_(f.id);
+        }
+      }
+    }
+  }
+  const created = root.createFolder(wanted);
+  return {
+    folder: created,
+    path: [
+      { id: root.getId(), name: root.getName() },
+      { id: created.getId(), name: created.getName() }
+    ]
+  };
+}
+
+/* Resolve a pasta de destino do upload:
+   - folderMode 'month': pasta do mês do lançamento dentro da CONTAS;
+   - folderId: pasta escolhida, validada dentro da CONTAS;
+   - nenhum dos dois: pasta fixa antiga (compatibilidade). */
+function resolveUploadFolder_(d, entryMonth) {
+  if (String(d.folderMode || '') === 'month') {
+    return monthFolder_(String(d.folderMonth || entryMonth || ''));
+  }
+  if (String(d.folderId || '').trim()) {
+    return validateContasFolder_(d.folderId);
+  }
+  const folder = documentsFolder_();
+  return { folder: folder, path: [{ id: folder.getId(), name: folder.getName() }] };
 }
 
 function validateDocumentEntry_(entryId) {
@@ -44,6 +265,20 @@ function validateDocumentEntry_(entryId) {
     throw new Error('O lançamento informado não existe mais. Atualize a lista.');
   }
   return ref;
+}
+
+function documentFromRow_(r) {
+  return {
+    id: String(r[0]), entryId: String(r[1]), month: String(r[2]),
+    name: String(r[3]), mimeType: String(r[4]), size: Number(r[5]) || 0,
+    url: String(r[7]), kind: String(r[8] || ''),
+    paymentCode: String(r[9] || ''), ocrText: String(r[10] || ''),
+    ocrStatus: String(r[11] || 'não iniciado'),
+    createdAt: r[12] instanceof Date
+      ? Utilities.formatDate(r[12], Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm')
+      : String(r[12] || ''),
+    folderPath: String(r[13] || ''), folderId: String(r[14] || '')
+  };
 }
 
 function listDocuments_(d) {
@@ -56,15 +291,7 @@ function listDocuments_(d) {
     const rows = sh.getRange(2, 1, last - 1, DOCUMENTS_HEADERS.length).getValues();
     rows.forEach(function (r) {
       if (String(r[1]) !== entryId) return;
-      docs.push({
-        id: String(r[0]), entryId: String(r[1]), month: String(r[2]),
-        name: String(r[3]), mimeType: String(r[4]), size: Number(r[5]) || 0,
-        url: String(r[7]), kind: String(r[8] || ''),
-        paymentCode: String(r[9] || ''), ocrText: String(r[10] || ''),
-        ocrStatus: String(r[11] || 'não iniciado'), createdAt: r[12] instanceof Date
-          ? Utilities.formatDate(r[12], Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm')
-          : String(r[12] || '')
-      });
+      docs.push(documentFromRow_(r));
     });
   }
   return { ok: true, documents: docs };
@@ -99,23 +326,24 @@ function uploadDocument_(d) {
     const index = existing.findIndex(function (row) { return String(row[0]) === documentId; });
     if (index >= 0) {
       const saved = sh.getRange(index + 2, 1, 1, DOCUMENTS_HEADERS.length).getValues()[0];
-      return { ok: true, duplicate: true, document: {
-        id: String(saved[0]), entryId: String(saved[1]), month: String(saved[2]),
-        name: String(saved[3]), mimeType: String(saved[4]), size: Number(saved[5]) || 0,
-        url: String(saved[7]), kind: String(saved[8] || ''), paymentCode: String(saved[9] || ''),
-        ocrText: String(saved[10] || ''), ocrStatus: String(saved[11] || 'não iniciado')
-      }};
+      return { ok: true, duplicate: true, document: documentFromRow_(saved) };
     }
   }
-  const blob = Utilities.newBlob(bytes, mimeType, name);
-  const driveFile = documentsFolder_().createFile(blob);
+
   const month = normMonth_(ref.sheet.getName()) || '';
+  // Pasta validada antes de criar o arquivo: se ela sumiu entre o anexo
+  // offline e a sincronização, o erro é revisável e nada é gravado.
+  const destination = resolveUploadFolder_(d, month);
+  const folderPath = destination.path.map(function (p) { return p.name; }).join(' › ');
+  const blob = Utilities.newBlob(bytes, mimeType, name);
+  const driveFile = destination.folder.createFile(blob);
   const kind = String(d.kind || 'documento').slice(0, 40);
   const paymentCode = String(d.paymentCode || '').trim().slice(0, 5000);
   sh.appendRow([
     documentId, entryId, month, name, mimeType, bytes.length,
     driveFile.getId(), driveFile.getUrl(), kind, paymentCode,
-    '', 'pendente de leitura', new Date()
+    '', 'pendente de leitura', new Date(),
+    folderPath, destination.folder.getId()
   ]);
   return {
     ok: true,
@@ -123,7 +351,8 @@ function uploadDocument_(d) {
       id: documentId, entryId: entryId, month: month, name: name,
       mimeType: mimeType, size: bytes.length, url: driveFile.getUrl(),
       kind: kind, paymentCode: paymentCode,
-      ocrText: '', ocrStatus: 'pendente de leitura'
+      ocrText: '', ocrStatus: 'pendente de leitura',
+      folderPath: folderPath, folderId: destination.folder.getId()
     }
   };
 }

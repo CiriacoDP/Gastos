@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="2.26.35" />
+<meta name="app-version" content="2.26.36" />
 <meta name="theme-color" content="#093642" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro" />
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script>try{var __sz=JSON.parse(localStorage.getItem('gastos2026_preferences_v1')||'{}').screenFont;if(__sz)document.documentElement.dataset.font=__sz;}catch(e){}</script>
-<link rel="stylesheet" href="./app/app.css?v=2.26.35" />
+<link rel="stylesheet" href="./app/app.css?v=2.26.36" />
 </head>
 <body>
 
@@ -338,9 +338,9 @@
           </div>
 
           <div class="set-group list-card">
-            <button type="button" class="set-group-head" aria-expanded="false" aria-controls="setGroup-aplicativo"><span class="set-main"><span class="set-group-name">Aplicativo</span><span class="set-desc">Versão 2.26.35 · atualizações</span></span><svg class="set-group-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <button type="button" class="set-group-head" aria-expanded="false" aria-controls="setGroup-aplicativo"><span class="set-main"><span class="set-group-name">Aplicativo</span><span class="set-desc">Versão 2.26.36 · atualizações</span></span><svg class="set-group-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="set-group-panel" id="setGroup-aplicativo" hidden>
-            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.35</span></div></div></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.26.36</span></div></div></div>
             <button class="set-row" id="manualUpdateCheck"><div class="set-main"><div class="set-name">Atualizações</div><div class="set-desc" id="updateDesc">Toque para verificar</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
           </div>
@@ -405,6 +405,19 @@
             <p id="paymentCodeHelp" style="margin:0.625rem 0 0;font-size:0.8125rem;color:var(--muted);font-weight:600">Escaneie o QR Code Pix ou o código de barras do boleto. O código fica salvo nesta conta.</p><p id="paymentCodeStatus" role="status" style="margin:0.375rem 0 0;font-size:0.8125rem;font-weight:700;color:var(--petrol)"></p><p id="payParsedHint" style="margin:0.625rem 0 0;font-size:0.8125rem;font-weight:700;color:var(--petrol)" hidden></p>
           </div>
 
+          <div class="pay-panel" id="attachmentPanel">
+            <h3>Comprovante / anexo</h3>
+            <p>Anexe o comprovante (PDF, JPG, PNG ou WEBP, até 8 MB). Ele fica salvo no Drive, na pasta escolhida.</p>
+            <div class="attachment-folder-line">
+              <span id="attachmentFolderLabel">Salvar em: CONTAS (pasta do mês)</span>
+              <button type="button" class="btn btn-ghost attachment-action" id="attachmentFolderBtn">Trocar</button>
+            </div>
+            <div id="attachmentList"></div>
+            <p id="attachmentStatus" role="status" style="margin:0.375rem 0 0;font-size:0.8125rem;font-weight:700;color:var(--petrol)"></p>
+            <button type="button" class="btn btn-ghost" id="attachmentAddBtn" style="margin-top:0.625rem">Anexar arquivo</button>
+            <input type="file" id="attachmentInput" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" multiple hidden />
+          </div>
+
           <div>
             <div class="toggle-row"><div class="set-main"><div class="set-name">Importante</div><div class="set-desc">Destaca o lançamento na lista</div></div><label class="switch"><input type="checkbox" id="importantFlag" /><span class="track"></span></label></div>
             <div class="toggle-row" id="paidOnCreateWrap"><div class="set-main"><div class="set-name">Já paga</div><div class="set-desc">Marcar como quitada agora</div></div><label class="switch"><input type="checkbox" id="paidOnCreate" /><span class="track"></span></label></div>
@@ -427,6 +440,25 @@
             <button type="submit" class="btn btn-primary" id="saveBtn">Salvar lançamento</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- MODAL ESCOLHER PASTA DO ANEXO -->
+    <div class="overlay folder-picker-overlay" id="folderPicker" hidden role="dialog" aria-modal="true" aria-labelledby="folderPickerTitle">
+      <div class="sheet">
+        <div style="display:flex;align-items:flex-start">
+          <div><h2 id="folderPickerTitle">Salvar anexo em</h2><p class="sub">Escolha uma pasta dentro da CONTAS. A escolha fica guardada neste aparelho.</p></div>
+          <button class="icon-btn close-x" id="folderPickerClose" aria-label="Fechar" style="color:var(--muted)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <button type="button" class="btn btn-ghost" id="folderPickerMonth" style="margin-bottom:0.75rem">Pasta do mês dentro da CONTAS (automática)</button>
+        <div class="folder-crumbs" id="folderPickerCrumbs"></div>
+        <div class="field" style="margin:0.625rem 0"><label for="folderPickerSearch">Buscar pasta</label><input id="folderPickerSearch" type="search" placeholder="Nome da pasta…" /></div>
+        <div id="folderPickerList" class="folder-list"></div>
+        <p id="folderPickerStatus" role="status" style="margin:0.5rem 0 0;font-size:0.8125rem;font-weight:700;color:var(--petrol)"></p>
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-ghost" id="folderPickerCancel" style="width:auto">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="folderPickerUse">Usar esta pasta</button>
+        </div>
       </div>
     </div>
 
@@ -461,14 +493,15 @@
     <div class="toast" id="toast" role="status"></div>
 
     
-<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.35';</script>
-<script src="./core.js?v=2.26.35"></script>
-<script src="./data-service.js?v=2.26.35"></script>
-<script src="./schedules.js?v=2.26.35"></script>
-<script src="./bridge.js?v=2.26.35"></script>
-<script src="./app/ui.js?v=2.26.35"></script>
-<script src="./app/form.js?v=2.26.35"></script>
-<script src="./app/scanner.js?v=2.26.35"></script>
-<script src="./app.js?v=2.26.35"></script>
+<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.26.36';</script>
+<script src="./core.js?v=2.26.36"></script>
+<script src="./data-service.js?v=2.26.36"></script>
+<script src="./schedules.js?v=2.26.36"></script>
+<script src="./bridge.js?v=2.26.36"></script>
+<script src="./app/ui.js?v=2.26.36"></script>
+<script src="./app/attachments.js?v=2.26.36"></script>
+<script src="./app/form.js?v=2.26.36"></script>
+<script src="./app/scanner.js?v=2.26.36"></script>
+<script src="./app.js?v=2.26.36"></script>
 </body>
 </html>

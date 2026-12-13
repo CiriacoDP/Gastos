@@ -1,8 +1,9 @@
 {
-  "version": "2.26.35",
+  "version": "2.26.36",
   "ready": true,
   "releasedAt": "2026-12-13",
   "notes": [
+    "Comprovante no lançamento: anexe PDF, JPG, PNG ou WEBP (até 8 MB) direto no formulário e ele fica salvo no Drive. Dá para escolher a pasta dentro da CONTAS (botão Trocar, escolha guardada no aparelho) ou deixar na pasta automática do mês (CONTAS › 12 DEZEMBRO). Anexo feito sem internet entra na fila e sincroniza depois; se a pasta sumir, fica para revisão em Ajustes > Dados.",
     "Relatório semanal: com a conta Google conectada, o campo de e-mail em Ajustes > Automação já vem preenchido com o e-mail da conta (dá para trocar); nada é ativado sem tocar em Salvar configuração, e o link de confirmação continua como hoje.",
     "Sidebar do desktop: Sincronizado e o olhinho agora ficam numa pílula única dividida — sincronizar à esquerda, divisória fina e olhinho à direita. Celular não muda.",
     "Novo ícone do app: cofrinho azul petróleo com moeda dourada — na aba do navegador, no PWA instalado e no lugar do \"M\" ao lado de Meu dinheiro, na sidebar e no topo do celular.",

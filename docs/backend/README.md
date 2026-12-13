@@ -38,6 +38,42 @@ O backend passa a rejeitar edições e alterações de pagamento de clientes que
 5. Teste criação, reenvio com o mesmo UUID, edição com expectedFingerprint/expectedRevision, pagamento com expectedPaid/expectedRevision, exclusão e upload repetido.
 6. Se um aparelho continuar em uma versão antiga, ele poderá consultar e criar, mas edições e alterações de pagamento sem os tokens serão rejeitadas com segurança.
 
-## Limite atual dos anexos
+## Anexos com escolha de pasta (2.26.36)
 
-O backend possui as ações de documentos, mas não foi localizado no frontend deste repositório um seletor/fluxo de upload de arquivos. O contrato da Outbox permite enfileirar uploadDocument dependente de um lançamento; a integração com uma interface de anexos existente deverá ocorrer quando esse fluxo estiver presente.
+O app ganhou a seção de anexos no lançamento (PDF/JPG/PNG/WEBP até 8 MB),
+com escolha da pasta de destino restrita à subárvore da pasta `CONTAS`
+do dono da planilha, ou a pasta automática do mês dentro da `CONTAS`
+(ex.: `CONTAS › 12 DEZEMBRO`, reaproveitando a pasta do mês já arquivada
+em `CONTAS > 2026` ou `CONTAS > Anos anteriores` quando ela existir).
+
+Para republicar o backend **editando a implantação existente** (nunca
+crie uma implantação nova, isso muda a URL de conexão):
+
+1. Substitua o arquivo `documentos.gs` do projeto pelo
+   `docs/backend/documentos.gs` atual.
+2. No `doPost()` do arquivo principal, adicione **só esta linha** junto
+   das outras ações de documentos (não substitua o arquivo inteiro,
+   para não perder as ações de Programações):
+
+   ```js
+   else if (d.action === 'listFolders') return json_(listFolders_(d));
+   ```
+
+3. Salve e publique uma **nova versão da implantação existente**,
+   mantendo a mesma URL.
+
+Contrato novo:
+
+- `listFolders` (com `parentId` opcional): lista só as subpastas diretas
+  da pasta pedida, ou da `CONTAS` sem `parentId`, com teto de 200 itens.
+  Pasta fora da `CONTAS` é recusada.
+- `uploadDocument` aceita `folderId` (pasta escolhida, validada:
+  existe, não está na lixeira e está dentro da `CONTAS`) ou
+  `folderMode: 'month'` com `folderMonth` (pasta automática do mês).
+  Sem nenhum dos dois, mantém a pasta fixa antiga — versões antigas do
+  app e operações já enfileiradas continuam funcionando.
+- Pasta apagada/movida entre o anexo offline e a sincronização devolve
+  erro `FOLDER_UNAVAILABLE`: a operação fica preservada para revisão em
+  Ajustes > Dados, sem gravar o arquivo em outra pasta em silêncio.
+- A aba `Documentos` ganha as colunas `Pasta` e `ID da pasta`
+  (cabeçalho completado automaticamente, dados antigos intactos).

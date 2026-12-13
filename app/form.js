@@ -98,6 +98,7 @@ function openSheet(item,defaultType='Gasto'){
  $('natureSeg').querySelectorAll('button').forEach(button=>button.disabled=false);
  $('expenseCategory').disabled=false;
  if(typeof updateScheduleUiHints==='function')updateScheduleUiHints();
+ if(typeof initAttachments==='function')initAttachments(item);
  document.body.classList.add('sheet-open');
  $('overlay').hidden=false;
  $('overlay').querySelector('.sheet').scrollTop=0;const ef=$('entryForm');if(ef)ef.scrollTop=0;
@@ -117,6 +118,7 @@ function closeSheet(){
 
 
 window.initEntryFormBindings=function(){
+if(typeof initAttachmentBindings==='function')initAttachmentBindings();
 $('amount').addEventListener('blur',()=>{
  const value=parseAmountField($('amount').value);
  if(Number.isFinite(value))$('amount').value=formatAmountField(value);
@@ -203,7 +205,7 @@ $('entryForm').addEventListener('submit',async e=>{
  const seriesEnd=wantsDeferred?monthOffset(installmentStart,installmentCount-1):(wantsMonthly?$('repeatUntil').value:'');
  const expenseCategoryValue=type==='Entrada'?'':$('expenseCategory').value;
  const item={
-  id:editingId||createEntryUuid(),
+  id:editingId||(typeof attachmentDraftId!=='undefined'&&attachmentDraftId)||createEntryUuid(),
   mes:$('fMonth').value,
   pessoa:old?old.pessoa:'',
   tipo:type,
@@ -226,6 +228,16 @@ $('entryForm').addEventListener('submit',async e=>{
  const snapshotAtSubmit=editingSnapshot?{...editingSnapshot}:null;
  const editingAtSubmit=editingId;
  const signalSyncing=()=>{if(typeof setSyncSignal==='function')setSyncSignal(navigator.onLine===false?'pending':'syncing',navigator.onLine===false?'Pendente':'Sincronizando…');};
+ /* Anexo preparado em lançamento novo vai junto ao salvar, dependente
+    do lançamento na fila. Em parcelado/repetição a ocorrência ainda não
+    é uma linha real, então o anexo entra depois, editando a ocorrência. */
+ if(!pendingDelete&&typeof attachmentStaged!=='undefined'&&attachmentStaged.length){
+  if(wantsMonthly||wantsDeferred){
+   toast('Com repetição ou parcelas, salve primeiro e anexe o comprovante editando a ocorrência.',true);
+   return;
+  }
+  if(typeof queueStagedAttachments==='function')queueStagedAttachments(item);
+ }
 
  /* Excluir: some da tela na hora, com Desfazer; sincroniza atrás. */
  if(pendingDelete){
