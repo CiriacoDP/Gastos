@@ -1490,6 +1490,17 @@ window.initProfileUIBindings=function(){
   window.addEventListener('resize',()=>closeQuickMenu(false));
   $('shortcutSearch')?.addEventListener('click',()=>{switchView('lancamentos');setTimeout(()=>$('searchInput')?.focus(),60);});
   $('shortcutPdf')?.addEventListener('click',exportMonthPdf);
+  /* Atalhos do desktop: cada um cai no filtro, tela ou ação certa. */
+  const shortcutFilter=filter=>{switchView('lancamentos');document.querySelector(`[data-filter="${filter}"]`)?.click();};
+  $('shortcutPending')?.addEventListener('click',()=>shortcutFilter('pend'));
+  $('shortcutStar')?.addEventListener('click',()=>shortcutFilter('star'));
+  $('shortcutSchedules')?.addEventListener('click',()=>{
+    openSheet(null,'Gasto');
+    setTimeout(()=>$('repeatMonthly')?.scrollIntoView({block:'center',behavior:'smooth'}),80);
+  });
+  $('shortcutQuick')?.addEventListener('click',()=>{openSheet(null,'Gasto');window.startQuickExpense?.();});
+  $('shortcutEmail')?.addEventListener('click',()=>void sendWeeklyReportTest());
+  $('shortcutSync')?.addEventListener('click',sync);
   $('searchInput')?.addEventListener('input',()=>renderFullList());
   $('incomeSearch')?.addEventListener('input',()=>renderIncome(entries.filter(x=>x.mes===month)));
   document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{
