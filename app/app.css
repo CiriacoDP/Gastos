@@ -682,3 +682,13 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
   .shortcut-desktop{display:flex}
   .shortcut{min-height:4.5rem;padding:0.75rem}
 }
+
+/* PDF do mês: baixar / compartilhar / abrir */
+.report-pdf-overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,24,31,.55);padding:16px}
+.report-pdf-card{width:min(440px,100%);background:var(--surface,#fff);color:var(--text,#16303a);border-radius:18px;padding:20px;box-shadow:0 18px 44px rgba(4,24,31,.35)}
+.report-pdf-card strong{font-size:17px}
+.report-pdf-card p{margin:6px 0 16px;color:var(--muted,#5c6f78);font-size:13px}
+.report-pdf-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.report-pdf-buttons button{min-height:46px;border:0;border-radius:999px;background:#0b3542;color:#fff;font-weight:750;font-size:13px;cursor:pointer}
+.report-pdf-buttons button[data-act="open"],.report-pdf-buttons button[data-act="close"]{background:rgba(11,53,66,.1);color:inherit}
+@media(min-width:700px){.report-pdf-overlay{align-items:center}}

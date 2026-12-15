@@ -679,126 +679,188 @@ function downloadSettingsFile(content, type, filename) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function exportMonthPdf() {
+async function exportMonthPdf() {
   const monthEntries = entries.filter((item) => item.mes === month);
   const reportMonth = monthLabel(month);
-  const totalIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada'));
-  const totalExpenses = sum(monthEntries.filter((item) => item.tipo !== 'Entrada'));
-  const balance = totalIncome - totalExpenses;
-  const paidIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada' && item.pago));
-  const pendingIncome = sum(monthEntries.filter((item) => item.tipo === 'Entrada' && !item.pago));
-  const paidExpenses = sum(monthEntries.filter((item) => item.tipo !== 'Entrada' && item.pago));
-  const pendingList = monthEntries.filter((item) => item.tipo !== 'Entrada' && !item.pago);
-  const pendingExpenses = sum(pendingList);
   const expenseList = monthEntries.filter((item) => item.tipo !== 'Entrada');
   const incomeList = monthEntries.filter((item) => item.tipo === 'Entrada');
-
-  const printWindow = window.open('', '_blank');
-  if (!printWindow) {
-    toast('O navegador bloqueou o relatório. Permita pop-ups para este aplicativo e tente novamente.', true);
-    return;
-  }
+  const pendingList = expenseList.filter((item) => !item.pago);
+  const totals = {
+    income: sum(incomeList),
+    expenses: sum(expenseList),
+    pending: sum(pendingList),
+    paidExpenses: sum(expenseList.filter((item) => item.pago)),
+    paidIncome: sum(incomeList.filter((item) => item.pago)),
+    pendingIncome: sum(incomeList.filter((item) => !item.pago))
+  };
+  totals.balance = totals.income - totals.expenses;
 
   const byDescription = (a, b) =>
     decodeCategory(a.categoria).description.localeCompare(decodeCategory(b.categoria).description, 'pt-BR');
-  const metaOf = (item, info) => {
-    const isIncome = item.tipo === 'Entrada';
-    const category = isIncome ? 'Entrada' : item.categoriaDespesa || info.category || inferExpenseCategory(info.description) || 'Sem categoria';
-    return [category, info.nature, item.pessoa, item._virtual ? 'programada' : ''].filter(Boolean).join(' · ');
-  };
-  const statusOf = (item) => {
-    const isIncome = item.tipo === 'Entrada';
-    return item.pago ? (isIncome ? 'Recebida' : 'Paga') : isIncome ? 'A receber' : 'Pendente';
-  };
+  const categoryOf = (item, info) =>
+    item.tipo === 'Entrada'
+      ? 'Entrada'
+      : item.categoriaDespesa || info.category || inferExpenseCategory(info.description) || 'Sem categoria';
   const rowOf = (item) => {
     const info = decodeCategory(item.categoria);
     const isIncome = item.tipo === 'Entrada';
-    return (
-      '<tr><td><strong>' + safe(info.description || 'Sem descrição') + (info.important ? ' ★' : '') + '</strong>' +
-      '<small>' + safe(metaOf(item, info)) + '</small></td>' +
-      '<td><span class="status ' + (item.pago ? 'paid' : 'pending') + '">' + statusOf(item) + '</span></td>' +
-      '<td class="amount ' + (isIncome ? 'positive' : '') + '">' + (isIncome ? '+ ' : '− ') + safe(money(item.valor)) + '</td></tr>'
-    );
+    return {
+      id: String(item.id),
+      description: info.description || 'Sem descrição',
+      meta: [categoryOf(item, info), info.nature, item.pessoa, item._virtual ? 'programada' : '']
+        .filter(Boolean)
+        .join(' · '),
+      status: item.pago ? (isIncome ? 'Recebida' : 'Paga') : isIncome ? 'A receber' : 'Pendente',
+      paid: !!item.pago,
+      positive: isIncome,
+      important: !!info.important,
+      amount: Math.abs(Number(item.valor) || 0)
+    };
   };
-  const tableOf = (list, emptyText) =>
-    list.length
-      ? '<table><thead><tr><th>Descrição</th><th>Status</th><th style="text-align:right">Valor</th></tr></thead><tbody>' +
-        list.slice().sort(byDescription).map(rowOf).join('') +
-        '</tbody></table>'
-      : '<div class="empty">' + emptyText + '</div>';
-  const totalLine = (label, value) =>
-    '<p class="total-line">' + label + ': <strong>' + safe(money(value)) + '</strong></p>';
 
-  const pendingBlock = pendingList.length
-    ? '<section class="pending-box"><div class="section-title"><h2>⚠ Ainda falta pagar</h2><span>' +
-      pendingList.length + (pendingList.length === 1 ? ' conta' : ' contas') + '</span></div>' +
-      '<table><tbody>' +
-      pendingList.slice().sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor)).map(rowOf).join('') +
-      '</tbody></table>' + totalLine('Total que falta pagar', pendingExpenses) + '</section>'
-    : '<section class="pending-box done"><div class="section-title"><h2>✓ Nada falta pagar</h2></div>' +
-      '<p class="done-note">Todas as despesas de ' + safe(reportMonth.toLowerCase()) + ' estão pagas.</p></section>';
+  toast('Preparando o PDF do mês…');
+
+  /* Mês anterior para a comparação (se falhar, o relatório sai sem ela). */
+  const prevMonth = monthOffset(month, -1);
+  let comparison = null;
+  try {
+    const prev = await fetchMonthEntriesRaw(prevMonth);
+    if (prev && prev.ok && Array.isArray(prev.rows)) {
+      const prevIncome = sum(prev.rows.filter((item) => item.tipo === 'Entrada'));
+      const prevExpenses = sum(prev.rows.filter((item) => item.tipo !== 'Entrada'));
+      comparison = [
+        { label: 'Entradas', current: totals.income, previous: prevIncome },
+        { label: 'Despesas', current: totals.expenses, previous: prevExpenses },
+        { label: 'Saldo do mês', current: totals.balance, previous: prevIncome - prevExpenses }
+      ];
+    }
+  } catch (_) {}
+
+  /* Comprovantes do mês (backend novo); sem ele, a seção avisa no PDF. */
+  let documents = null;
+  try {
+    const result = await backendAction({ action: 'listMonthDocuments', month });
+    if (result && result.ok && result.data && Array.isArray(result.data.documents)) {
+      const descriptionById = new Map(monthEntries.map((item) => [String(item.id), rowOf(item).description]));
+      documents = result.data.documents
+        .filter((doc) => doc.entryId)
+        .map((doc) => ({
+          name: doc.name || 'comprovante',
+          entryDescription: descriptionById.get(String(doc.entryId)) || '',
+          folderPath: doc.folderPath || '',
+          url: doc.url || '',
+          _entryId: String(doc.entryId)
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    }
+  } catch (_) {}
+
+  const categoryTotals = new Map();
+  expenseList.forEach((item) => {
+    const name = categoryOf(item, decodeCategory(item.categoria));
+    categoryTotals.set(name, (categoryTotals.get(name) || 0) + Math.abs(Number(item.valor) || 0));
+  });
+  const categories = [...categoryTotals.entries()]
+    .map(([name, total]) => ({
+      name: typeof catDisplay === 'function' ? catDisplay(name) : name,
+      total,
+      percent: totals.expenses ? (total / totals.expenses) * 100 : 0
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  const summary =
+    (totals.balance >= 0
+      ? 'Sobrou ' + money(totals.balance) + ' em ' + reportMonth.toLowerCase() + '.'
+      : 'Faltou ' + money(Math.abs(totals.balance)) + ' em ' + reportMonth.toLowerCase() + '.') +
+    (pendingList.length
+      ? ' Ainda falta pagar ' + money(totals.pending) + ' em ' + pendingList.length +
+        (pendingList.length === 1 ? ' conta.' : ' contas.')
+      : ' Nada falta pagar.');
 
   const generatedAt = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   const monthSlugs = ['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-  const fileSlug = monthSlugs[Number(month.slice(5, 7)) - 1] + '-' + month.slice(0, 4);
-  const html =
-    '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meu Dinheiro · ' +
-    safe(reportMonth) +
-    '</title><style>' +
-    '*{box-sizing:border-box}html{background:#eef4f6}body{margin:0;background:#eef4f6;color:#243447;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.page{width:min(820px,calc(100% - 36px));margin:24px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 12px 36px rgba(11,53,66,.12)}' +
-    '.band{background:#0b3542;color:#fff;padding:22px 24px}.band .brand{font-size:20px;font-weight:800}.band .sub{color:#b9d4dc;margin-top:2px}.band .period{color:#dcebf0;margin-top:8px;font-size:13px}.content{padding:18px 24px 22px}' +
-    '.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 6px}.card{min-width:0;border-radius:12px;padding:12px}.card span{display:block;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}.card strong{display:block;margin:4px 0 2px;font-size:16px;color:#16303a;overflow-wrap:anywhere}.card small{color:#7a8b93;font-size:11px}.card.income{background:#e6f4ec}.card.income span{color:#1e7d4f}.card.expense{background:#e8f1f4}.card.expense span{color:#0f6f8c}.card.balance{background:#e6f4ec}.card.balance span{color:#1e7d4f}.card.balance.negative{background:#fdecea}.card.balance.negative span{color:#c0392b}.card.pending{background:#fdf3e0}.card.pending span{color:#b97a12}' +
-    '.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 4px}.section-title h2{margin:0;font-size:16px;color:#0f2f3a}.section-title span{color:#7a8b93;font-size:11px}' +
-    '.pending-box{background:#fdf3e0;border:1px solid #f0d9a8;border-radius:14px;padding:6px 16px 14px;margin-top:18px}.pending-box .section-title{margin-top:12px}.pending-box .section-title h2{color:#7a5510}.pending-box.done{background:#e6f4ec;border-color:#bfe3cf}.pending-box.done .section-title h2{color:#1e7d4f}.done-note{margin:4px 0 6px;color:#3d5a4a}' +
-    'table{width:100%;border-collapse:collapse}th{padding:6px 8px 6px 0;text-align:left;color:#7a8b93;font-size:10px;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid #e3ebef}th:last-child{padding-right:0}td{padding:8px 8px 8px 0;border-bottom:1px solid #e3ebef;vertical-align:top}td:last-child{padding-right:0}td strong{color:#16303a}td small{display:block;margin-top:2px;color:#7a8b93;font-size:11px}' +
-    '.status{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;color:#fff;white-space:nowrap}.status.paid{background:#1e7d4f}.status.pending{background:#b97a12}' +
-    '.amount{text-align:right;white-space:nowrap;font-weight:800;color:#16303a;font-variant-numeric:tabular-nums}.amount.positive{color:#1e7d4f}' +
-    '.total-line{text-align:right;margin:10px 0 0;color:#16303a}.empty{padding:22px;text-align:center;color:#7a8b93;background:#f4f8fa;border:1px dashed #d5e2e8;border-radius:10px}' +
-    '.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:14px 0 0}.detail{padding:8px 11px;border-radius:10px;background:#f1f6f8}.detail span{display:block;color:#7a8b93;font-size:10px}.detail strong{display:block;margin-top:2px;font-size:12px;color:#16303a}' +
-    '.footer{display:flex;justify-content:space-between;gap:12px;margin-top:20px;padding-top:10px;border-top:1px solid #e3ebef;color:#7a8b93;font-size:10px}' +
-    '.actions{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;gap:9px;padding:14px max(18px,calc((100% - 820px)/2));background:rgba(238,244,246,.94)}.actions button{min-height:42px;padding:10px 17px;border:0;border-radius:999px;background:#0b3542;color:#fff;font-weight:750;font-size:12px;cursor:pointer}.actions .secondary{background:#dcebf0;color:#0b3542}' +
-    '@page{size:A4 portrait;margin:10mm}@media print{html,body{background:#fff}.page{width:100%;max-width:none;margin:0;border-radius:0;box-shadow:none}.actions{display:none}.band,.card,.pending-box,.status{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid;page-break-inside:avoid}.section-title{break-after:avoid}thead{display:table-header-group}}' +
-    '@media(max-width:650px){.page{width:100%;margin:0;border-radius:0;box-shadow:none}.band{padding:18px 16px}.content{padding:16px 14px 20px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card strong{font-size:14px}.actions{padding:10px 14px}.actions button{flex:1;padding:9px 8px;font-size:11px}}' +
-    '</style></head><body><div class="actions"><button class="secondary" id="closeReport" type="button">Fechar</button><button class="secondary" id="downloadReport" type="button">Baixar PDF</button><button id="printReport" type="button">Imprimir</button></div><main class="page">' +
-    '<header class="band"><div class="brand">Meu Dinheiro</div><div class="sub">Relatório financeiro completo</div><div class="period">' +
-    safe(reportMonth) + ' · gerado em ' + safe(generatedAt) +
-    '</div></header><div class="content">' +
-    '<section class="cards">' +
-    '<div class="card income"><span>Entradas</span><strong>' + safe(money(totalIncome)) + '</strong><small>' + incomeList.length + (incomeList.length === 1 ? ' lançamento' : ' lançamentos') + '</small></div>' +
-    '<div class="card expense"><span>Despesas</span><strong>' + safe(money(totalExpenses)) + '</strong><small>' + expenseList.length + (expenseList.length === 1 ? ' lançamento' : ' lançamentos') + '</small></div>' +
-    '<div class="card balance' + (balance < 0 ? ' negative' : '') + '"><span>Saldo do mês</span><strong>' + safe(money(balance)) + '</strong><small>entradas − despesas</small></div>' +
-    '<div class="card pending"><span>Ainda falta pagar</span><strong>' + safe(money(pendingExpenses)) + '</strong><small>' + pendingList.length + (pendingList.length === 1 ? ' conta pendente' : ' contas pendentes') + '</small></div>' +
-    '</section>' +
-    pendingBlock +
-    '<section><div class="section-title"><h2>Despesas de ' + safe(reportMonth.toLowerCase()) + '</h2><span>' + expenseList.length + (expenseList.length === 1 ? ' lançamento' : ' lançamentos') + '</span></div>' +
-    tableOf(expenseList, 'Nenhuma despesa neste mês.') +
-    (expenseList.length ? totalLine('Total de despesas', totalExpenses) + totalLine('Já pago', paidExpenses) : '') +
-    '</section>' +
-    '<section><div class="section-title"><h2>Entradas de ' + safe(reportMonth.toLowerCase()) + '</h2><span>' + incomeList.length + (incomeList.length === 1 ? ' lançamento' : ' lançamentos') + '</span></div>' +
-    tableOf(incomeList, 'Nenhuma entrada neste mês.') +
-    (incomeList.length ? totalLine('Total de entradas', totalIncome) + totalLine('Já recebido', paidIncome) + (pendingIncome ? totalLine('A receber', pendingIncome) : '') : '') +
-    '</section>' +
-    '<footer class="footer"><span>Documento gerado pelo Meu Dinheiro</span><span>' + monthEntries.length + (monthEntries.length === 1 ? ' lançamento' : ' lançamentos') + ' no mês</span></footer>' +
-    '</div></main><script>' +
-    'document.getElementById("printReport").addEventListener("click",function(){if(typeof window.print==="function"){window.focus();window.print()}else{alert("A impressão não está disponível neste navegador. Abra o relatório no Safari e tente novamente.")}});' +
-    'document.getElementById("downloadReport").addEventListener("click",async function(){var button=this;button.disabled=true;button.textContent="Preparando PDF…";try{if(typeof html2pdf!=="function")throw new Error("A ferramenta de PDF não foi carregada. Verifique a conexão e tente novamente.");await html2pdf().set({margin:[8,8,8,8],filename:"meu-dinheiro-relatorio-' +
-    fileSlug +
-    '.pdf",image:{type:"jpeg",quality:0.96},html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollY:0},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from(document.querySelector(".page")).save();}catch(error){alert(error.message||"Não foi possível baixar o PDF. Use a opção Imprimir.");}finally{button.disabled=false;button.textContent="Baixar PDF";}});' +
-    'document.getElementById("closeReport").addEventListener("click",function(){window.close()});' +
-    '<\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script></body></html>';
+  const fileName = 'meu-dinheiro-relatorio-' + monthSlugs[Number(month.slice(5, 7)) - 1] + '-' + month.slice(0, 4) + '.pdf';
 
+  let pdfBytes;
   try {
-    printWindow.document.open();
-    printWindow.document.write(html);
-    printWindow.document.close();
-    try {
-      printWindow.focus();
-    } catch (_) {}
-    toast('Relatório preparado. Você pode baixar o PDF ou imprimir.');
-  } catch (_) {
-    printWindow.close();
-    toast('Não foi possível preparar o relatório em PDF.', true);
+    pdfBytes = MD_REPORT_PDF.buildMonthReportPdf({
+      monthLabel: reportMonth,
+      prevMonthLabel: monthLabel(prevMonth),
+      generatedAt,
+      summary,
+      totals,
+      counts: { income: incomeList.length, expenses: expenseList.length, pending: pendingList.length },
+      comparison,
+      pending: pendingList.slice().sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor)).map(rowOf),
+      categories,
+      top5: expenseList.slice().sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor)).slice(0, 5).map(rowOf),
+      expenses: expenseList.slice().sort(byDescription).map(rowOf),
+      incomes: incomeList.slice().sort(byDescription).map(rowOf),
+      documents,
+      checklist:
+        documents == null
+          ? null
+          : expenseList
+              .filter((item) => item.pago && !item._virtual)
+              .filter((item) => !documents.some((doc) => doc._entryId === String(item.id)))
+              .sort(byDescription)
+              .map(rowOf)
+    });
+  } catch (error) {
+    toast('Não foi possível gerar o PDF do mês.', true);
+    return;
   }
+
+  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+  showReportPdfActions(blob, fileName, reportMonth);
+}
+
+/* Baixar / Compartilhar / Abrir o PDF já gerado no aparelho. */
+function showReportPdfActions(blob, fileName, reportMonth) {
+  document.querySelectorAll('.report-pdf-overlay').forEach((el) => el.remove());
+  const url = URL.createObjectURL(blob);
+  const overlay = document.createElement('div');
+  overlay.className = 'report-pdf-overlay';
+  overlay.innerHTML =
+    '<div class="report-pdf-card" role="dialog" aria-label="PDF do mês">' +
+    '<strong>PDF de ' + safe(reportMonth.toLowerCase()) + ' pronto</strong>' +
+    '<p>Texto selecionável, gerado no aparelho, sem precisar de internet.</p>' +
+    '<div class="report-pdf-buttons">' +
+    '<button type="button" data-act="share">Compartilhar</button>' +
+    '<button type="button" data-act="download">Baixar PDF</button>' +
+    '<button type="button" data-act="open">Abrir</button>' +
+    '<button type="button" data-act="close">Fechar</button>' +
+    '</div></div>';
+  const close = () => {
+    overlay.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+  overlay.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-act]');
+    if (!button) {
+      if (event.target === overlay) close();
+      return;
+    }
+    const act = button.dataset.act;
+    if (act === 'close') close();
+    else if (act === 'open') window.open(url, '_blank');
+    else if (act === 'download') {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+    } else if (act === 'share') {
+      const file = new File([blob], fileName, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'Meu Dinheiro · ' + reportMonth });
+        } catch (_) {}
+      } else {
+        toast('Compartilhar não está disponível aqui; use Baixar PDF.', true);
+      }
+    }
+  });
+  document.body.appendChild(overlay);
 }
 function exportLoadedEntriesCsv() {
   const exportEntries = typeof stripVirtualEntries === 'function' ? stripVirtualEntries(entries) : entries;

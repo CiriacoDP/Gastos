@@ -2,7 +2,8 @@
  * Meu dinheiro — anexos de contas e lançamentos.
  * Armazena os arquivos no Google Drive e os vínculos na aba "Documentos".
  * Requer o roteamento de ações em doPost() no arquivo Code.gs:
- * listDocuments, uploadDocument, deleteDocument, listFolders e a caixa
+ * listDocuments, listMonthDocuments, uploadDocument, deleteDocument,
+ * listFolders e a caixa
  * de entrada de comprovantes (receiveInboxDocument, listInboxDocuments,
  * getInboxDocumentContent, linkInboxDocument) usada pelo Atalho do iOS.
  *
@@ -295,6 +296,23 @@ function listDocuments_(d) {
     const rows = sh.getRange(2, 1, last - 1, DOCUMENTS_HEADERS.length).getValues();
     rows.forEach(function (r) {
       if (String(r[1]) !== entryId) return;
+      docs.push(documentFromRow_(r));
+    });
+  }
+  return { ok: true, documents: docs };
+}
+
+function listMonthDocuments_(d) {
+  var month = String(d.month || '').trim();
+  if (!/^\d{4}-\d{2}$/.test(month)) throw new Error('Mês inválido para listar comprovantes.');
+  var sh = documentsSheet_();
+  var last = sh.getLastRow();
+  var docs = [];
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, DOCUMENTS_HEADERS.length).getValues();
+    rows.forEach(function (r) {
+      if (String(r[2]) !== month) return;
+      if (!String(r[1] || '').trim()) return; // caixa de entrada sem vínculo fica fora
       docs.push(documentFromRow_(r));
     });
   }

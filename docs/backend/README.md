@@ -96,14 +96,15 @@ crie uma implantação nova, isso muda a URL de conexão):
 2. No `doPost()` do arquivo principal, adicione **só estas linhas**
    junto das outras ações de documentos (não substitua o arquivo
    inteiro, para não perder as ações de Programações). Se as três
-   primeiras já estiverem lá, adicione só a do
-   `getInboxDocumentContent`:
+   primeiras já estiverem lá, adicione só as do
+   `getInboxDocumentContent` e do `listMonthDocuments`:
 
    ```js
    else if (d.action === 'receiveInboxDocument') return json_(receiveInboxDocument_(d));
    else if (d.action === 'listInboxDocuments') return json_(listInboxDocuments_(d));
    else if (d.action === 'getInboxDocumentContent') return json_(getInboxDocumentContent_(d));
    else if (d.action === 'linkInboxDocument') return json_(linkInboxDocument_(d));
+   else if (d.action === 'listMonthDocuments') return json_(listMonthDocuments_(d));
    ```
 
 3. Salve e publique uma **nova versão da implantação existente**,
@@ -120,6 +121,11 @@ Contrato novo:
   `CONTAS › Caixa de entrada` e a linha na aba `Documentos` fica sem
   lançamento, com tipo `caixa-de-entrada`.
 - `listInboxDocuments`: lista os comprovantes aguardando vínculo.
+- `listMonthDocuments` com `month` (`YYYY-MM`): lista os comprovantes
+  já vinculados a lançamentos daquele mês (a caixa de entrada sem
+  vínculo fica fora). É o que alimenta as seções de comprovantes e o
+  checklist do PDF do mês; sem essa ação no backend, o PDF avisa na
+  seção em vez de fingir a lista.
 - `getInboxDocumentContent` com `documentId`: devolve o conteúdo
   (base64) de um comprovante ainda sem vínculo, até 3 MB, para o app
   ler o texto do PDF no aparelho e supor a conta pelo valor e pelo
