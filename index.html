@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="2.28.1" />
+<meta name="app-version" content="2.28.2" />
 <meta name="theme-color" content="#093642" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro" />
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script>try{var __sz=JSON.parse(localStorage.getItem('gastos2026_preferences_v1')||'{}').screenFont;if(__sz)document.documentElement.dataset.font=__sz;}catch(e){}</script>
-<link rel="stylesheet" href="./app/app.css?v=2.28.1" />
+<link rel="stylesheet" href="./app/app.css?v=2.28.2" />
 </head>
 <body>
 
@@ -204,7 +204,7 @@
             <h3>Filtros avançados</h3>
             <div class="adv-grid">
               <div class="field"><label for="advNature">Natureza</label><select id="advNature"><option value="">Todas</option><option value="fixa">Fixa</option><option value="variavel">Variável</option></select></div>
-              <div class="field"><label for="advMax">Valor máximo (R$)</label><input id="advMax" type="range" min="30" max="10000" step="10" value="10000" style="min-height:2rem" /><div style="font-weight:700;font-size:0.875rem">Até <span id="advMaxLabel" class="num">R$ 10.000,00</span> <label style="display:inline;font-weight:600"><input type="checkbox" id="advMaxOn" style="min-height:0" /> aplicar</label></div></div>
+              <div class="field"><label for="advMax">Valor máximo (R$)</label><input id="advMax" type="range" min="30" max="10000" step="10" value="10000" style="min-height:2rem" /><div class="adv-max-row"><span>Até <span id="advMaxLabel" class="num">R$ 10.000,00</span></span><label class="adv-max-apply"><input type="checkbox" id="advMaxOn" /> aplicar</label></div></div>
             </div>
             <div class="field" style="margin-top:0.875rem"><label>Categorias</label><div class="check-grid" id="advCats"></div></div>
             <div class="toggle-row"><div class="set-main"><div class="set-name">Somente importantes</div></div><label class="switch"><input type="checkbox" id="advStarOnly" /><span class="track"></span></label></div>
@@ -338,9 +338,9 @@
           </div>
 
           <div class="set-group list-card">
-            <button type="button" class="set-group-head" aria-expanded="false" aria-controls="setGroup-aplicativo"><span class="set-main"><span class="set-group-name">Aplicativo</span><span class="set-desc">Versão 2.28.1 · atualizações</span></span><svg class="set-group-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <button type="button" class="set-group-head" aria-expanded="false" aria-controls="setGroup-aplicativo"><span class="set-main"><span class="set-group-name">Aplicativo</span><span class="set-desc">Versão 2.28.2 · atualizações</span></span><svg class="set-group-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="set-group-panel" id="setGroup-aplicativo" hidden>
-            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.28.1</span></div></div></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.28.2</span></div></div></div>
             <button class="set-row" id="manualUpdateCheck"><div class="set-main"><div class="set-name">Atualizações</div><div class="set-desc" id="updateDesc">Toque para verificar</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
           </div>
@@ -529,15 +529,15 @@
     <div class="toast" id="toast" role="status"></div>
 
     
-<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.28.1';</script>
-<script src="./core.js?v=2.28.1"></script>
-<script src="./data-service.js?v=2.28.1"></script>
-<script src="./schedules.js?v=2.28.1"></script>
-<script src="./bridge.js?v=2.28.1"></script>
-<script src="./app/ui.js?v=2.28.1"></script>
-<script src="./app/attachments.js?v=2.28.1"></script>
-<script src="./app/form.js?v=2.28.1"></script>
-<script src="./app/scanner.js?v=2.28.1"></script>
-<script src="./app.js?v=2.28.1"></script>
+<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.28.2';</script>
+<script src="./core.js?v=2.28.2"></script>
+<script src="./data-service.js?v=2.28.2"></script>
+<script src="./schedules.js?v=2.28.2"></script>
+<script src="./bridge.js?v=2.28.2"></script>
+<script src="./app/ui.js?v=2.28.2"></script>
+<script src="./app/attachments.js?v=2.28.2"></script>
+<script src="./app/form.js?v=2.28.2"></script>
+<script src="./app/scanner.js?v=2.28.2"></script>
+<script src="./app.js?v=2.28.2"></script>
 </body>
 </html>
