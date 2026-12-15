@@ -4,7 +4,7 @@
  * Requer o roteamento de ações em doPost() no arquivo Code.gs:
  * listDocuments, uploadDocument, deleteDocument, listFolders e a caixa
  * de entrada de comprovantes (receiveInboxDocument, listInboxDocuments,
- * linkInboxDocument) usada pelo Atalho do iOS.
+ * getInboxDocumentContent, linkInboxDocument) usada pelo Atalho do iOS.
  *
  * Escolha de pasta: restrita à subárvore da pasta "CONTAS" do dono da
  * planilha. Sem folderId/folderMode, o comportamento antigo é mantido
@@ -541,6 +541,40 @@ function listInboxDocuments_() {
     });
   }
   return { ok: true, documents: docs };
+}
+
+/* Devolve o conteúdo de um comprovante ainda sem vínculo para o app
+   ler o texto do PDF no aparelho e supor a conta (valor + recebedor).
+   Só comprovante da caixa de entrada, ainda sem lançamento, e só até
+   3 MB — comprovante de banco tem dezenas de KB; arquivo maior segue
+   no vínculo manual, sem baixar nada. */
+const DOCUMENTS_INBOX_READ_MAX_BYTES = 3 * 1024 * 1024;
+function getInboxDocumentContent_(d) {
+  const documentId = String(d.documentId || '').trim();
+  if (!documentId) throw new Error('Comprovante não informado.');
+  const found = findDocumentRow_(documentId);
+  if (!found) throw new Error('Comprovante não encontrado na caixa de entrada.');
+  const row = found.values;
+  if (String(row[1] || '').trim() ||
+      String(row[8] || '') !== DOCUMENTS_INBOX_KIND) {
+    throw new Error('Este comprovante já foi vinculado.');
+  }
+  const driveId = String(row[6] || '');
+  if (!driveId) throw new Error('Arquivo do comprovante não encontrado no Drive.');
+  const driveFile = DriveApp.getFileById(driveId);
+  if (driveFile.isTrashed()) {
+    throw new Error('O arquivo do comprovante está na lixeira do Drive.');
+  }
+  const blob = driveFile.getBlob();
+  const bytes = blob.getBytes();
+  if (bytes.length > DOCUMENTS_INBOX_READ_MAX_BYTES) {
+    return { ok: true, tooLarge: true, document: documentFromRow_(row) };
+  }
+  return {
+    ok: true,
+    document: documentFromRow_(row),
+    base64: Utilities.base64Encode(bytes)
+  };
 }
 
 /* Vincula um comprovante da caixa de entrada a um lançamento: move e

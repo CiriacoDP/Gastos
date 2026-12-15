@@ -28,8 +28,9 @@ class FakeFolder {
   createFolder(name) { return new FakeFolder(name, this); }
   createFile(blob) {
     const file = {
-      id: 'file-' + (++seq), name: blob.name, folder: this,
+      id: 'file-' + (++seq), name: blob.name, folder: this, blob,
       getId() { return this.id; },
+      getBlob() { return { getBytes: () => blob.bytes || [] }; },
       getUrl() { return 'https://drive.example/' + this.id; },
       isTrashed() { return !!this.trashed; },
       setTrashed() { this.trashed = true; },
@@ -138,6 +139,7 @@ const sandbox = {
   },
   Utilities: {
     base64Decode: encoded => [...Buffer.from(encoded, 'base64')],
+    base64Encode: bytes => Buffer.from(bytes.map(b => b & 0xff)).toString('base64'),
     newBlob: (bytes, mimeType, name) => ({ bytes, mimeType, name }),
     getUuid: () => 'uuid-' + (++seq),
     DigestAlgorithm: { SHA_256: 'SHA_256' },
@@ -363,4 +365,76 @@ assert.strictEqual(linkPayload.entryId, 'entry-9');
 assert.strictEqual(linkPayload.folderMode, 'month');
 assert.strictEqual(linkPayload.folderMonth, '2026-12');
 
-console.log('documents.test.js: OK');
+/* ---------- supor a conta pelo comprovante ---------- */
+/* backend devolve o conteúdo só de comprovante sem vínculo */
+const inboxContent = sandbox.getInboxDocumentContent_({
+  documentId: inboxImg.document.id
+});
+assert.strictEqual(Buffer.from(inboxContent.base64, 'base64').toString(), 'jpeg-bytes');
+assert.throws(
+  () => sandbox.getInboxDocumentContent_({ documentId: inboxId }),
+  /já foi vinculado/
+);
+
+/* comprovante sintético estilo PicPay: PDF com stream comprimido */
+const zlib = require('node:zlib');
+function syntheticReceiptPdf(lines) {
+  const content = 'BT /F1 12 Tf ' + lines
+    .map(line => '(' + line.replace(/([()\\])/g, '\\$1') + ') Tj T*')
+    .join(' ') + ' ET';
+  const stream = zlib.deflateSync(Buffer.from(content, 'latin1'));
+  return Buffer.concat([
+    Buffer.from('%PDF-1.7\n1 0 obj<</Length ' + stream.length +
+      '/Filter/FlateDecode>>stream\n', 'latin1'),
+    stream,
+    Buffer.from('\nendstream endobj\n%%EOF', 'latin1')
+  ]);
+}
+const receiptCandidates = [
+  { id: 'e-luz', description: 'Energia elétrica', valorCents: 30622, pago: false, mes: '2026-12' },
+  { id: 'e-agua', description: 'Água', valorCents: 30622, pago: false, mes: '2026-12' },
+  { id: 'e-net', description: 'Internet fibra', valorCents: 11990, pago: false, mes: '2026-12' }
+];
+(async () => {
+  const pdfBytes = syntheticReceiptPdf([
+    'Comprovante de pagamento', 'Valor: R$ 119,90',
+    'Data: 13/12/2026', 'Recebedor: Internet Fibra Telecom'
+  ]);
+  const text = await front.extractPdfText(new Uint8Array(pdfBytes));
+  assert.ok(text.includes('R$ 119,90'), text);
+  const parsed = front.parseReceiptText(text);
+  assert.strictEqual(parsed.mainAmountCents, 11990);
+  assert.deepStrictEqual(parsed.dates, ['2026-12-13']);
+
+  /* único valor exato pendente + nome parecido: forte (automático) */
+  let match = front.matchReceiptToEntries(parsed, receiptCandidates);
+  assert.strictEqual(match.level, 'strong');
+  assert.strictEqual(match.entry.id, 'e-net');
+
+  /* dois valores iguais, nome decide com folga: só sugere */
+  const ambiguous = front.parseReceiptText(
+    'Valor: R$ 306,22 Data: 13/12/2026 Recebedor: Energia Eletrica SA');
+  match = front.matchReceiptToEntries(ambiguous, receiptCandidates);
+  assert.strictEqual(match.level, 'suggest');
+  assert.strictEqual(match.entry.id, 'e-luz');
+  assert.strictEqual(match.exactIds.length, 2);
+
+  /* valor igual sem nome parecido: sugere a única, não vincula sozinho */
+  const noName = front.parseReceiptText('Valor: R$ 119,90 Recebedor: XYZ');
+  match = front.matchReceiptToEntries(noName, receiptCandidates);
+  assert.strictEqual(match.level, 'suggest');
+  assert.strictEqual(match.entry.id, 'e-net');
+
+  /* sem valor igual: nada, fica manual como hoje */
+  const noMatch = front.parseReceiptText('Valor: R$ 55,00 Recebedor: Padaria');
+  match = front.matchReceiptToEntries(noMatch, receiptCandidates);
+  assert.strictEqual(match.level, 'none');
+
+  /* conta já paga nunca é vínculo automático */
+  const paidOnly = front.matchReceiptToEntries(parsed, [
+    { ...receiptCandidates[2], pago: true }
+  ]);
+  assert.strictEqual(paidOnly.level, 'suggest');
+
+  console.log('documents.test.js: OK');
+})().catch(error => { console.error(error); process.exit(1); });

@@ -93,13 +93,16 @@ crie uma implantação nova, isso muda a URL de conexão):
 
 1. Substitua o arquivo `documentos.gs` do projeto pelo
    `docs/backend/documentos.gs` atual.
-2. No `doPost()` do arquivo principal, adicione **só estas três linhas**
+2. No `doPost()` do arquivo principal, adicione **só estas linhas**
    junto das outras ações de documentos (não substitua o arquivo
-   inteiro, para não perder as ações de Programações):
+   inteiro, para não perder as ações de Programações). Se as três
+   primeiras já estiverem lá, adicione só a do
+   `getInboxDocumentContent`:
 
    ```js
    else if (d.action === 'receiveInboxDocument') return json_(receiveInboxDocument_(d));
    else if (d.action === 'listInboxDocuments') return json_(listInboxDocuments_(d));
+   else if (d.action === 'getInboxDocumentContent') return json_(getInboxDocumentContent_(d));
    else if (d.action === 'linkInboxDocument') return json_(linkInboxDocument_(d));
    ```
 
@@ -117,6 +120,14 @@ Contrato novo:
   `CONTAS › Caixa de entrada` e a linha na aba `Documentos` fica sem
   lançamento, com tipo `caixa-de-entrada`.
 - `listInboxDocuments`: lista os comprovantes aguardando vínculo.
+- `getInboxDocumentContent` com `documentId`: devolve o conteúdo
+  (base64) de um comprovante ainda sem vínculo, até 3 MB, para o app
+  ler o texto do PDF no aparelho e supor a conta pelo valor e pelo
+  recebedor. Vínculo automático só com correspondência única e forte
+  (valor exato em uma única conta pendente + nome parecido); em
+  dúvida, o app só sugere e Diego confirma num toque. Comprovante já
+  vinculado é recusado; arquivo maior devolve `tooLarge` e segue no
+  vínculo manual.
 - `linkInboxDocument` com `documentId`, `entryId`, `name` opcional e
   `folderId` ou `folderMode: 'month'` (mesma validação de pasta dentro
   da CONTAS do `uploadDocument`): move e renomeia o arquivo, grava o

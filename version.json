@@ -1,8 +1,9 @@
 {
-  "version": "2.28.3",
+  "version": "2.29.0",
   "ready": true,
   "releasedAt": "2026-12-15",
   "notes": [
+    "O app agora supõe a conta do comprovante: ao abrir Comprovantes aguardando vínculo, ele lê o PDF (valor, data e recebedor) e compara com as contas do mês. Se for certeza — valor exato em uma única conta pendente e nome parecido — vincula sozinho e avisa. Se houver dúvida, mostra “Parece ser: …” para você confirmar num toque. Sem correspondência, fica como hoje, manual. Comprovante em imagem continua manual.",
     "Comprovante pelo Atalho do iPhone arrumado: o PicPay compartilha o arquivo sem tipo e com nome sem extensão, e o envio era recusado com “Formato não permitido”. Agora o formato é reconhecido pelo conteúdo do arquivo (PDF, JPG, PNG, WEBP ou HEIC) e a extensão é completada no nome. Não precisa trocar o Atalho: compartilhe de novo pelo PicPay para testar.",
     "Filtros avançados arrumados: as categorias voltaram a ser chips pequenos com caixinha de seleção normal (antes viravam quadrados pretos gigantes) e o \"aplicar\" do valor máximo ficou alinhado ao lado do valor, no claro e no escuro.",
     "Despesas e Entradas agora ficam com o lançamento mais recente primeiro: acabou de adicionar, ele aparece no topo da lista (antes a ordem era pendentes, importantes e maior valor). Os filtros continuam iguais, e Maiores gastos — Top 5 e a próxima conta da faixa do desktop seguem como estavam.",

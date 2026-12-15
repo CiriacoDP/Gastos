@@ -528,6 +528,189 @@ function openPasteReceiptPicker(){
    escolhida da CONTAS e grava o vínculo, sem duplicar. */
 let inboxDocs=[];
 let inboxSelected=null;
+const inboxGuesses=new Map(); // docId -> {state, match, parsed}
+const inboxAutoTried=new Set();
+
+/* ---------- supor a conta pelo comprovante ----------
+   PDF de banco (PicPay) tem texto: o app lê valor, data e recebedor
+   no aparelho e compara com as contas do mês. Vínculo automático só
+   com correspondência única e forte (valor exato em uma única conta
+   pendente + nome parecido); em dúvida, só sugere e ele confirma num
+   toque; sem correspondência, fica como hoje, manual. Imagem não tem
+   OCR aqui, então também fica manual. */
+function normalizeReceiptText(value){
+ return String(value||'').toLocaleLowerCase('pt-BR')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/[^a-z0-9]+/g,' ').trim();
+}
+const RECEIPT_STOPWORDS=new Set(['conta','pagamento','boleto','pix','cartao',
+ 'de','da','do','das','dos','para','com','sem','mes','mensal']);
+function receiptNameTokens(description){
+ return normalizeReceiptText(description).split(' ')
+  .filter(token=>token.length>=3&&!RECEIPT_STOPWORDS.has(token));
+}
+function receiptAmountToCents(raw){
+ const clean=String(raw||'').replace(/\./g,'').replace(',','.');
+ const value=Number(clean);
+ return Number.isFinite(value)?Math.round(value*100):null;
+}
+function parseReceiptText(text){
+ const source=String(text||'');
+ const amounts=[];
+ const amountRe=/R\$\s*([\d.]+,\d{2})/g;
+ let m;
+ while((m=amountRe.exec(source))){
+  const cents=receiptAmountToCents(m[1]);
+  if(cents!==null&&cents>0)amounts.push(cents);
+ }
+ let mainAmountCents=null;
+ const labeled=source.match(/(?:valor(?:\s+do\s+pagamento|\s+total)?|total\s+pago|pagamento)\D{0,24}?R\$\s*([\d.]+,\d{2})/i);
+ if(labeled)mainAmountCents=receiptAmountToCents(labeled[1]);
+ if(mainAmountCents===null){
+  const distinct=[...new Set(amounts)];
+  if(distinct.length===1)mainAmountCents=distinct[0];
+ }
+ const dates=[];
+ const dateRe=/\b(\d{2})\/(\d{2})\/(\d{4})\b/g;
+ while((m=dateRe.exec(source)))dates.push(m[3]+'-'+m[2]+'-'+m[1]);
+ return {amounts,mainAmountCents,dates,text:source};
+}
+function receiptNameScore(description,normalizedText){
+ const tokens=receiptNameTokens(description);
+ if(!tokens.length)return {score:0,matched:0};
+ const padded=' '+normalizedText+' ';
+ const matched=tokens.filter(token=>padded.includes(' '+token+' ')
+  ||padded.includes(' '+token)).length;
+ return {score:matched/tokens.length,matched};
+}
+/* candidates: [{id,description,valorCents,pago,mes}] */
+function matchReceiptToEntries(parsed,candidates){
+ const none={level:'none',entry:null,exactIds:[]};
+ if(!parsed||parsed.mainAmountCents===null)return none;
+ const exact=(candidates||[])
+  .filter(item=>Math.abs(Number(item.valorCents)||0)===parsed.mainAmountCents)
+  .map(item=>({...item,...receiptNameScore(item.description,
+   normalizeReceiptText(parsed.text))}))
+  .sort((a,b)=>(a.pago?1:0)-(b.pago?1:0)||b.score-a.score);
+ if(!exact.length)return none;
+ const exactIds=exact.map(item=>String(item.id));
+ const pending=exact.filter(item=>!item.pago);
+ const dateOk=!parsed.dates.length
+  ||parsed.dates.some(date=>exact.some(item=>item.mes===date.slice(0,7)));
+ if(pending.length===1&&pending[0].score>=0.5&&pending[0].matched>=1&&dateOk){
+  return {level:'strong',entry:pending[0],exactIds};
+ }
+ const top=exact[0];
+ const second=exact[1];
+ if(exact.length===1||(top.score>=0.5&&(!second||top.score>second.score))){
+  return {level:'suggest',entry:top,exactIds};
+ }
+ return {level:'none',entry:null,exactIds};
+}
+function pdfStringUnescape(raw){
+ return String(raw||'').replace(/\\([0-7]{1,3}|.)/g,(whole,code)=>{
+  if(/^[0-7]+$/.test(code))return String.fromCharCode(parseInt(code,8));
+  return {n:'\n',r:'\r',t:'\t',b:'\b',f:'\f'}[code]||code;
+ });
+}
+function pdfHexToText(hex){
+ const clean=String(hex||'').replace(/\s+/g,'');
+ const bytes=[];
+ for(let i=0;i+1<clean.length;i+=2)bytes.push(parseInt(clean.slice(i,i+2),16));
+ if(bytes[0]===0xfe&&bytes[1]===0xff){
+  let out='';
+  for(let i=2;i+1<bytes.length;i+=2)out+=String.fromCharCode(bytes[i]*256+bytes[i+1]);
+  return out;
+ }
+ return bytes.map(byte=>String.fromCharCode(byte)).join('');
+}
+function pdfContentText(content){
+ const parts=[];
+ const tokenRe=/\((?:\\.|[^\\()])*\)\s*(?:Tj|'|")|\[(?:[^\]]|\](?!\s*TJ))*\]\s*TJ|<([0-9A-Fa-f\s]+)>\s*Tj/g;
+ let m;
+ while((m=tokenRe.exec(content))){
+  const token=m[0];
+  if(m[1]!==undefined){parts.push(pdfHexToText(m[1]));continue;}
+  const strings=token.match(/\((?:\\.|[^\\()])*\)/g)||[];
+  parts.push(strings.map(s=>pdfStringUnescape(s.slice(1,-1))).join(''));
+ }
+ return parts.join(' ');
+}
+async function inflatePdfStream(bytes){
+ for(const format of ['deflate','deflate-raw']){
+  try{
+   const stream=new Blob([bytes]).stream()
+    .pipeThrough(new DecompressionStream(format));
+   return new Uint8Array(await new Response(stream).arrayBuffer());
+  }catch(error){/* tenta o próximo formato */}
+ }
+ return null;
+}
+function bytesToLatin1(bytes){
+ let out='';
+ for(let i=0;i<bytes.length;i+=8192){
+  out+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+ }
+ return out;
+}
+async function extractPdfText(bytes){
+ const raw=bytesToLatin1(bytes);
+ const texts=[pdfContentText(raw)];
+ const streamRe=/stream\r?\n/g;
+ let m;
+ while((m=streamRe.exec(raw))){
+  const start=m.index+m[0].length;
+  const end=raw.indexOf('endstream',start);
+  if(end<0)break;
+  let chunk=bytes.subarray(start,end);
+  while(chunk.length&&(chunk[chunk.length-1]===10||chunk[chunk.length-1]===13)){
+   chunk=chunk.subarray(0,chunk.length-1);
+  }
+  const inflated=await inflatePdfStream(chunk);
+  texts.push(pdfContentText(bytesToLatin1(inflated||chunk)));
+  streamRe.lastIndex=end+9;
+ }
+ return texts.join('\n').replace(/[ \t]+/g,' ').trim();
+}
+function inboxGuessCandidates(){
+ return inboxEntryCandidates().map(item=>({
+  id:String(item.id),
+  description:typeof decodeCategory==='function'
+   ?decodeCategory(item.categoria).description:'',
+  valorCents:Math.round(Math.abs(Number(item.valor)||0)*100),
+  pago:!!item.pago,
+  mes:item.mes,
+  entry:item
+ }));
+}
+async function guessInboxDoc(doc){
+ const id=String(doc.id);
+ if(inboxGuesses.has(id))return;
+ if(doc.mimeType!=='application/pdf'){
+  inboxGuesses.set(id,{state:'done',match:{level:'none',entry:null,exactIds:[]}});
+  return;
+ }
+ inboxGuesses.set(id,{state:'loading',match:null});
+ try{
+  const result=await backendAction({action:'getInboxDocumentContent',documentId:id});
+  if(!result.ok||!result.data?.base64)throw new Error('sem conteúdo');
+  const binary=atob(result.data.base64);
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  const parsed=parseReceiptText(await extractPdfText(bytes));
+  const match=matchReceiptToEntries(parsed,inboxGuessCandidates());
+  inboxGuesses.set(id,{state:'done',match,parsed});
+  if(match.level==='strong'&&match.entry&&!inboxAutoTried.has(id)){
+   inboxAutoTried.add(id);
+   await linkInboxDoc(doc,match.entry.entry,null,{auto:true});
+   return;
+  }
+ }catch(error){
+  /* backend antigo ou PDF ilegível: fica manual, sem barulho */
+  inboxGuesses.set(id,{state:'done',match:{level:'none',entry:null,exactIds:[]}});
+ }
+ if(!inboxSelected&&$('inboxPicker')&&!$('inboxPicker').hidden)renderInboxDocs();
+}
 function inboxEntryCandidates(){
  return (typeof entries!=='undefined'?entries:[])
   .filter(item=>item&&item.tipo!=='Entrada'&&!item._virtual&&item.mes===month)
@@ -577,7 +760,26 @@ function renderInboxDocs(){
   const desc=document.createElement('div');desc.className='set-desc';
   desc.textContent=[attachmentSizeLabel(doc.size),doc.createdAt||''].filter(Boolean).join(' · ');
   main.append(name,desc);
-  row.appendChild(main);
+  const guess=inboxGuesses.get(String(doc.id));
+  if(guess?.state==='loading'){
+   const reading=document.createElement('div');reading.className='set-desc inbox-guess';
+   reading.textContent='Lendo o comprovante para supor a conta…';
+   main.appendChild(reading);
+  }else if(guess?.match?.level==='suggest'&&guess.match.entry){
+   const suggestion=document.createElement('div');suggestion.className='set-desc inbox-guess';
+   suggestion.textContent='Parece ser: '+guess.match.entry.description
+    +(typeof money==='function'
+     ?' · '+money(guess.match.entry.valorCents/100):'')
+    +(guess.match.entry.pago?' · já paga':'');
+   main.appendChild(suggestion);
+   const confirm=document.createElement('button');
+   confirm.type='button';confirm.className='btn btn-ghost attachment-action inbox-guess-btn';
+   confirm.textContent='Vincular a esta';
+   confirm.addEventListener('click',()=>void linkInboxDoc(doc,guess.match.entry.entry,confirm));
+   row.appendChild(main);
+   row.appendChild(confirm);
+  }
+  if(!row.contains(main))row.appendChild(main);
   if(doc.url){
    const view=document.createElement('a');
    view.className='btn btn-ghost attachment-action';view.textContent='Ver';
@@ -603,7 +805,13 @@ function renderInboxAccounts(){
  $('inboxSub').textContent='Vincular “'+(inboxSelected.name||'Comprovante')+'” a qual conta deste mês? Vai para '+attachmentFolderLabel(month)+', com o nome da conta.';
  $('inboxBack').hidden=false;
  list.replaceChildren();
- const candidates=inboxEntryCandidates();
+ const guess=inboxGuesses.get(String(inboxSelected.id))?.match;
+ const suggestedId=guess?.entry?String(guess.entry.id):'';
+ const exactIds=new Set(guess?.exactIds||[]);
+ const candidates=inboxEntryCandidates().slice().sort((a,b)=>{
+  const rank=item=>String(item.id)===suggestedId?0:exactIds.has(String(item.id))?1:2;
+  return rank(a)-rank(b);
+ });
  if(!candidates.length){
   const empty=document.createElement('p');
   empty.className='attachment-empty';
@@ -613,13 +821,18 @@ function renderInboxAccounts(){
  }
  candidates.forEach(item=>{
   const row=document.createElement('button');
-  row.type='button';row.className='set-row folder-row';
+  row.type='button';
+  row.className='set-row folder-row'
+   +(String(item.id)===suggestedId?' inbox-suggested':'');
   const main=document.createElement('span');main.className='set-main';
   const name=document.createElement('span');name.className='set-name';
   name.textContent=(typeof decodeCategory==='function'?decodeCategory(item.categoria).description:'')||'Conta';
   const desc=document.createElement('span');desc.className='set-desc';
   desc.textContent=[typeof money==='function'?money(Math.abs(Number(item.valor)||0)):'',
-   item.pago?'paga':'pendente'].filter(Boolean).join(' · ');
+   item.pago?'paga':'pendente',
+   String(item.id)===suggestedId?'parece ser esta'
+    :exactIds.has(String(item.id))?'mesmo valor do comprovante':'']
+   .filter(Boolean).join(' · ');
   main.append(name,desc);
   const chevron=document.createElement('span');chevron.textContent='›';chevron.className='folder-chevron';
   row.append(main,chevron);
@@ -658,12 +871,13 @@ async function openInboxPicker(){
   status.textContent='';
   renderInboxDocs();
   void refreshInboxHint();
+  inboxDocs.forEach(doc=>void guessInboxDoc(doc));
  }catch(error){
   status.textContent=error.message;
   $('inboxList').replaceChildren();
  }
 }
-async function linkInboxDoc(doc,item,row){
+async function linkInboxDoc(doc,item,row,options){
  if(row)row.disabled=true;
  const status=$('inboxStatus');
  status.textContent='Vinculando…';
@@ -671,11 +885,13 @@ async function linkInboxDoc(doc,item,row){
   const result=await backendAction(inboxLinkPayload(doc,item));
   if(!result.ok)throw new Error(result.error||'Não consegui vincular o comprovante.');
   inboxDocs=inboxDocs.filter(d=>String(d.id)!==String(doc.id));
+  inboxGuesses.delete(String(doc.id));
   inboxSelected=null;
   status.textContent='';
   renderInboxDocs();
   void refreshInboxHint();
-  toast('Comprovante vinculado a “'+(typeof decodeCategory==='function'?decodeCategory(item.categoria).description:'conta')+'”.');
+  toast((options?.auto?'Reconheci o comprovante e vinculei a “':'Comprovante vinculado a “')
+   +(typeof decodeCategory==='function'?decodeCategory(item.categoria).description:'conta')+'”.');
  }catch(error){
   if(row)row.disabled=false;
   status.textContent=error.message;
@@ -858,5 +1074,5 @@ if(typeof window!=='undefined')window.initAttachmentBindings=function(){
  });
 };
 if(typeof module!=='undefined'&&module.exports){
- module.exports={attachmentMonthFolderName,attachmentMimeType,attachmentSizeLabel,suggestedAttachmentName,normalizeAttachmentName,attachmentClipboardType,wrapReceiptText,inboxLinkPayload,ATTACHMENT_MAX_BYTES};
+ module.exports={attachmentMonthFolderName,attachmentMimeType,attachmentSizeLabel,suggestedAttachmentName,normalizeAttachmentName,attachmentClipboardType,wrapReceiptText,inboxLinkPayload,parseReceiptText,matchReceiptToEntries,extractPdfText,ATTACHMENT_MAX_BYTES};
 }
