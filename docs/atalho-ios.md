@@ -34,8 +34,9 @@ o arquivo é movido para a pasta da CONTAS com o nome da conta.
           base64  →  Saída do Base64 (passo 3)
       ```
 
-      O tipo do arquivo (PDF/JPG/PNG) é reconhecido pela extensão do
-      nome no backend; não precisa mandar `mimeType`.
+      O tipo do arquivo (PDF/JPG/PNG/WEBP/HEIC) é reconhecido pelo
+      conteúdo no backend (o PicPay compartilha sem extensão); não
+      precisa mandar `mimeType`.
    5. **Obter Conteúdo da URL**:
       - URL: **cole aqui a sua URL de conexão com a planilha**
         (a mesma que está em Ajustes > Conexão no Meu dinheiro).

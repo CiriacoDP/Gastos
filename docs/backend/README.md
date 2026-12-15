@@ -109,8 +109,9 @@ crie uma implantação nova, isso muda a URL de conexão):
 Contrato novo:
 
 - `receiveInboxDocument` com `file: {name, mimeType?, base64}`:
-  PDF/JPG/PNG/WEBP/HEIC até 8 MB; sem `mimeType`, o tipo é inferido
-  pela extensão (o Atalho nem sempre sabe o tipo). Sem `documentId`,
+  PDF/JPG/PNG/WEBP/HEIC até 8 MB; o tipo é reconhecido pelo conteúdo do arquivo
+  (o PicPay compartilha sem tipo e sem extensão no nome), com
+  `mimeType`/extensão como reserva. Sem `documentId`,
   o ID é o hash SHA-256 do conteúdo — reenviar o mesmo comprovante
   devolve o já registrado, sem duplicar. O arquivo vai para
   `CONTAS › Caixa de entrada` e a linha na aba `Documentos` fica sem

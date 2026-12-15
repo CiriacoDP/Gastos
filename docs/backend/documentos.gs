@@ -405,12 +405,16 @@ function inboxFolder_() {
 }
 
 function documentMimeType_(file) {
-  const mimeType = String((file && file.mimeType) || '').toLowerCase().trim();
+  // Tira parâmetros ("application/pdf; charset=...") e aceita apelidos.
+  let mimeType = String((file && file.mimeType) || '')
+    .toLowerCase().split(';')[0].trim();
+  if (mimeType === 'image/jpg' || mimeType === 'image/pjpeg') mimeType = 'image/jpeg';
+  if (mimeType === 'application/x-pdf') mimeType = 'application/pdf';
   const allowed = ['application/pdf', 'image/jpeg', 'image/png',
     'image/webp', 'image/heic', 'image/heif'];
   if (allowed.indexOf(mimeType) >= 0) return mimeType;
   // O Atalho nem sempre sabe o tipo: infere pela extensão do nome.
-  const name = String((file && file.name) || '').toLowerCase();
+  const name = String((file && file.name) || '').toLowerCase().trim();
   if (/\.pdf$/.test(name)) return 'application/pdf';
   if (/\.jpe?g$/.test(name)) return 'image/jpeg';
   if (/\.png$/.test(name)) return 'image/png';
@@ -420,11 +424,30 @@ function documentMimeType_(file) {
   return '';
 }
 
-function decodeDocumentFile_(file) {
-  const mimeType = documentMimeType_(file);
-  if (!mimeType) {
-    throw new Error('Formato não permitido. Use PDF, JPG, PNG, WEBP ou HEIC.');
+/* Reconhece o formato pelos primeiros bytes do arquivo. É o caminho
+   principal do Atalho: o PicPay compartilha o comprovante sem tipo e
+   com nome sem extensão ("Comprovante"), então nome/MIME não bastam.
+   Bytes do Apps Script são assinados (-128..127): normaliza com & 0xff. */
+function sniffDocumentMimeType_(bytes) {
+  const b = [];
+  for (let i = 0; i < Math.min(bytes.length, 16); i++) b.push(bytes[i] & 0xff);
+  const text = function (from, to) {
+    return String.fromCharCode.apply(null, b.slice(from, to));
+  };
+  if (text(0, 5) === '%PDF-') return 'application/pdf';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b[0] === 0x89 && text(1, 4) === 'PNG') return 'image/png';
+  if (text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP') return 'image/webp';
+  if (text(4, 8) === 'ftyp') {
+    const brand = text(8, 12);
+    if (['heic', 'heix', 'hevc', 'heim', 'heis', 'hevm', 'hevs']
+      .indexOf(brand) >= 0) return 'image/heic';
+    if (['mif1', 'mif2', 'msf1', 'heif'].indexOf(brand) >= 0) return 'image/heif';
   }
+  return '';
+}
+
+function decodeDocumentFile_(file) {
   const encoded = String((file && file.base64) || '').replace(/^data:[^,]*,/, '');
   if (!encoded) throw new Error('O arquivo está vazio ou não foi enviado.');
   if (encoded.length > Math.ceil(DOCUMENTS_MAX_BYTES * 4 / 3) + 16) {
@@ -433,6 +456,12 @@ function decodeDocumentFile_(file) {
   const bytes = Utilities.base64Decode(encoded);
   if (!bytes.length || bytes.length > DOCUMENTS_MAX_BYTES) {
     throw new Error('O arquivo ultrapassa o limite de 8 MB ou está vazio.');
+  }
+  // Conteúdo manda: se os bytes dizem o formato, ele vale mesmo com
+  // nome sem extensão ou tipo errado; senão, cai para tipo/extensão.
+  const mimeType = sniffDocumentMimeType_(bytes) || documentMimeType_(file);
+  if (!mimeType) {
+    throw new Error('Formato não permitido. Use PDF, JPG, PNG, WEBP ou HEIC.');
   }
   return { mimeType: mimeType, bytes: bytes };
 }
@@ -456,12 +485,15 @@ function findDocumentRow_(documentId) {
 function receiveInboxDocument_(d) {
   const file = d.file || {};
   const decoded = decodeDocumentFile_(file);
-  let name = String(file.name || 'comprovante').replace(/[\\\\/:*?"<>|]/g, '_').slice(0, 150);
-  if (!/\.[a-z0-9]{2,5}$/i.test(name)) {
-    const ext = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg',
-      'image/png': '.png', 'image/webp': '.webp',
-      'image/heic': '.heic', 'image/heif': '.heif' }[decoded.mimeType] || '';
-    name += ext;
+  let name = String(file.name || 'comprovante').replace(/[\\\\/:*?"<>|]/g, '_').trim().slice(0, 150);
+  // Extensão sempre a do formato real: completa a que falta ("Comprovante"
+  // vira "Comprovante.pdf") e troca a errada.
+  const ext = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg',
+    'image/png': '.png', 'image/webp': '.webp',
+    'image/heic': '.heic', 'image/heif': '.heif' }[decoded.mimeType] || '';
+  if (ext && name.toLowerCase().slice(-ext.length) !== ext &&
+      !(ext === '.jpg' && /\.jpeg$/i.test(name))) {
+    name = name.replace(/\.(pdf|jpe?g|png|webp|heic|heif)$/i, '') + ext;
   }
   let documentId = String(d.documentId || d.uuid || '').trim();
   if (!documentId) {

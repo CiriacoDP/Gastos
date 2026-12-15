@@ -1,8 +1,9 @@
 {
-  "version": "2.28.2",
+  "version": "2.28.3",
   "ready": true,
-  "releasedAt": "2026-12-14",
+  "releasedAt": "2026-12-15",
   "notes": [
+    "Comprovante pelo Atalho do iPhone arrumado: o PicPay compartilha o arquivo sem tipo e com nome sem extensão, e o envio era recusado com “Formato não permitido”. Agora o formato é reconhecido pelo conteúdo do arquivo (PDF, JPG, PNG, WEBP ou HEIC) e a extensão é completada no nome. Não precisa trocar o Atalho: compartilhe de novo pelo PicPay para testar.",
     "Filtros avançados arrumados: as categorias voltaram a ser chips pequenos com caixinha de seleção normal (antes viravam quadrados pretos gigantes) e o \"aplicar\" do valor máximo ficou alinhado ao lado do valor, no claro e no escuro.",
     "Despesas e Entradas agora ficam com o lançamento mais recente primeiro: acabou de adicionar, ele aparece no topo da lista (antes a ordem era pendentes, importantes e maior valor). Os filtros continuam iguais, e Maiores gastos — Top 5 e a próxima conta da faixa do desktop seguem como estavam.",
     "Caixa de entrada de comprovantes: compartilhe o comprovante do banco pelo Atalho do iPhone “Enviar pro Meu dinheiro” e ele espera no app; no botão + > Comprovantes aguardando vínculo você escolhe a conta e o arquivo vai para a pasta da CONTAS com o nome da conta, sem duplicar. Resolve o PDF que não colava no iPhone.",

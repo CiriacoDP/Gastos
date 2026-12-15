@@ -305,6 +305,25 @@ assert.throws(
 );
 assert.strictEqual(sandbox.listInboxDocuments_().documents.length, 1);
 
+/* PicPay compartilha sem tipo e com nome sem extensão: o formato é
+   reconhecido pelo conteúdo e a extensão é completada no nome */
+const sniffCases = [
+  ['Comprovante', Buffer.from('%PDF-1.7 comprovante'), 'application/pdf', 'Comprovante.pdf'],
+  ['Comprovante', Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]), 'image/jpeg', 'Comprovante.jpg'],
+  ['imagem', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 3]), 'image/png', 'imagem.png'],
+  ['foto', Buffer.concat([Buffer.from('RIFF'), Buffer.from([4, 0, 0, 0]), Buffer.from('WEBP')]), 'image/webp', 'foto.webp'],
+  ['IMG_0001', Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypheic')]), 'image/heic', 'IMG_0001.heic'],
+  /* extensão errada é trocada pela do formato real */
+  ['comprovante.png', Buffer.from('%PDF-1.4 outro'), 'application/pdf', 'comprovante.pdf']
+];
+sniffCases.forEach(([name, bytes, mimeType, expectedName]) => {
+  const result = sandbox.receiveInboxDocument_({
+    file: { name, base64: bytes.toString('base64') }
+  });
+  assert.strictEqual(result.document.mimeType, mimeType, name);
+  assert.strictEqual(result.document.name, expectedName, name);
+});
+
 /* ---------- helpers puros do front ---------- */
 const front = require(path.join(root, 'app/attachments.js'));
 assert.strictEqual(front.attachmentMonthFolderName('2026-12'), '12 DEZEMBRO');
