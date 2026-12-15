@@ -1052,12 +1052,19 @@ function catLabel(item){
   return item.categoriaDespesa||info.category||inferExpenseCategory(info.description)||'Sem categoria';
 }
 function catDisplay(name){return (EXPENSE_CATEGORY_META[name]&&EXPENSE_CATEGORY_META[name].label)||name;}
+/* Ordem padrão das listas: mais recente primeiro. O lançamento não guarda
+   data de criação, então a recência é a posição na lista carregada: a
+   planilha devolve as linhas na ordem em que foram gravadas (nova entra no
+   fim) e lançamento novo também entra no fim de `entries` — inverter a
+   posição põe o último adicionado no topo. Ocorrência desenhada de
+   programação não foi adicionada agora: fica depois dos lançamentos reais. */
 function sortedEntries(list){
+  const pos=new Map();
+  (typeof entries!=='undefined'&&Array.isArray(entries)?entries:[]).forEach((item,i)=>pos.set(item,i));
   return list.slice().sort((a,b)=>{
-    if(!!a.pago!==!!b.pago)return a.pago?1:-1;
-    const ai=decodeCategory(a.categoria).important?1:0, bi=decodeCategory(b.categoria).important?1:0;
-    if(ai!==bi)return bi-ai;
-    return Number(b.valor)-Number(a.valor);
+    const av=a._virtual?1:0, bv=b._virtual?1:0;
+    if(av!==bv)return av-bv;
+    return (pos.has(b)?pos.get(b):-1)-(pos.has(a)?pos.get(a):-1);
   });
 }
 /* Texto completo da conta para colar no WhatsApp do banco (PicPay IA):
@@ -1174,7 +1181,11 @@ function render(){
   const paidVals=$('paidPercentValues'); if(paidVals){paidVals.setAttribute('data-v',totals.paidExpenseTotal);paidVals.textContent=privacyMode?'R$ •••••':money(totals.paidExpenseTotal)+' de '+money(totals.expenseTotal);}
   // faixa de resumo do desktop (versão A): próxima conta é a pendente
   // em destaque (importante primeiro), pois lançamento não tem vencimento
-  const nextBill=sortedEntries(totals.pendingExpenses)[0];
+  const nextBill=totals.pendingExpenses.slice().sort((a,b)=>{
+    const ai=decodeCategory(a.categoria).important?1:0, bi=decodeCategory(b.categoria).important?1:0;
+    if(ai!==bi)return bi-ai;
+    return Number(b.valor)-Number(a.valor);
+  })[0];
   if($('stripNextBillName'))$('stripNextBillName').textContent=nextBill?(decodeCategory(nextBill.categoria).description||'Sem descrição'):'Nenhuma pendente';
   if($('stripNextBillSep'))$('stripNextBillSep').style.display=nextBill?'':'none';
   if($('stripNextBillValue')){$('stripNextBillValue').style.display=nextBill?'':'none';setMoney($('stripNextBillValue'),nextBill?Number(nextBill.valor):0);}
@@ -1200,8 +1211,8 @@ function render(){
   if($('indPending'))$('indPending').textContent=totals.pendingExpenses.length;
   if($('indStar'))$('indStar').textContent=monthEntries.filter(x=>decodeCategory(x.categoria).important).length;
   if($('indIncome'))$('indIncome').textContent=totals.incomes.length;
-  const top5=sortedEntries(totals.expenses).slice(0,5);
-  if($('top5List')){$('top5List').innerHTML=listHTML(top5,'Nenhuma despesa neste mês.');bindTxRows($('top5List'));}
+  const top5=totals.expenses.slice().sort((a,b)=>Number(b.valor)-Number(a.valor)).slice(0,5);
+  if($('top5List')){$('top5List').innerHTML=top5.length?top5.map(txHTML).join(''):'<div class="empty">Nenhuma despesa neste mês.</div>';bindTxRows($('top5List'));}
   const recent=sortedEntries(monthEntries).slice(0,5);
   if($('recentList')){$('recentList').innerHTML=listHTML(recent,'Nenhum lançamento neste mês.')+(monthEntries.length>5?'<button class="see-all" id="seeAll" type="button">Ver todos os lançamentos</button>':'');bindTxRows($('recentList'));const sa=$('seeAll');if(sa)sa.addEventListener('click',()=>switchView('lancamentos'));}
   // categorias

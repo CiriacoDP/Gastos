@@ -1,8 +1,9 @@
 {
-  "version": "2.28.0",
+  "version": "2.28.1",
   "ready": true,
-  "releasedAt": "2026-12-13",
+  "releasedAt": "2026-12-14",
   "notes": [
+    "Despesas e Entradas agora ficam com o lançamento mais recente primeiro: acabou de adicionar, ele aparece no topo da lista (antes a ordem era pendentes, importantes e maior valor). Os filtros continuam iguais, e Maiores gastos — Top 5 e a próxima conta da faixa do desktop seguem como estavam.",
     "Caixa de entrada de comprovantes: compartilhe o comprovante do banco pelo Atalho do iPhone “Enviar pro Meu dinheiro” e ele espera no app; no botão + > Comprovantes aguardando vínculo você escolhe a conta e o arquivo vai para a pasta da CONTAS com o nome da conta, sem duplicar. Resolve o PDF que não colava no iPhone.",
     "Nova regra de versão: conserto sobe o último número, a cada 20 consertos sobe o do meio e zera o último, novidade sobe o do meio e a cada 15 no meio sobe o primeiro e zera o resto. Por essa regra, a 2.26.42 virou 2.27.0.",
     "Anexo da conta: os botões Colar comprovante e Anexar arquivo agora ficam lado a lado, e o colar aceita imagem ou PDF (o aviso da área de colar também diz isso).",
