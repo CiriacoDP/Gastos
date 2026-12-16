@@ -1,8 +1,9 @@
 {
-  "version": "2.30.0",
+  "version": "2.30.1",
   "ready": true,
-  "releasedAt": "2026-12-15",
+  "releasedAt": "2026-12-16",
   "notes": [
+    "Corrige o efeito elástico no iPhone: puxar a tela para baixo não desliza mais o conteúdo nem dispara o puxar para atualizar (overscroll-behavior). A rolagem normal, o formulário, o cabeçalho fixo e a barra inferior seguem como estavam.",
     "PDF do mês novo, completo: capa-resumo com frase do mês, índice com páginas, comparação com o mês anterior, gráfico de gastos por categoria, Top 5 maiores gastos, lista de comprovantes anexados com link para abrir e checklist das contas pagas sem comprovante. O PDF agora é gerado no aparelho, com texto selecionável e pesquisável, baixa sem internet (sem depender de ferramenta externa), fica leve e ganha botão Compartilhar direto, além de Baixar e Abrir. A lista de comprovantes precisa do backend atualizado; sem ele, o PDF avisa na seção.",
     "O app agora supõe a conta do comprovante: ao abrir Comprovantes aguardando vínculo, ele lê o PDF (valor, data e recebedor) e compara com as contas do mês. Se for certeza — valor exato em uma única conta pendente e nome parecido — vincula sozinho e avisa. Se houver dúvida, mostra “Parece ser: …” para você confirmar num toque. Sem correspondência, fica como hoje, manual. Comprovante em imagem continua manual.",
     "Comprovante pelo Atalho do iPhone arrumado: o PicPay compartilha o arquivo sem tipo e com nome sem extensão, e o envio era recusado com “Formato não permitido”. Agora o formato é reconhecido pelo conteúdo do arquivo (PDF, JPG, PNG, WEBP ou HEIC) e a extensão é completada no nome. Não precisa trocar o Atalho: compartilhe de novo pelo PicPay para testar.",

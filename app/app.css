@@ -490,7 +490,7 @@ body.sheet-open{overflow:hidden}
    para os lados. Correção na raiz: grades e campos podem encolher
    (min-width:0), folha e página cortam o eixo X e o toque só rola
    na vertical (zoom continua bloqueado). */
-html,body{overflow-x:clip;max-width:100%}
+html,body{overflow-x:clip;max-width:100%;overscroll-behavior:none}
 body{touch-action:pan-y}
 .app,.main{min-width:0;max-width:100%}
 .overlay{overflow:hidden}
