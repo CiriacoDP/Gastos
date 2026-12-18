@@ -9,6 +9,7 @@ const locallyDeletedEntries = new Set();
 
 /* Sinal discreto de sincronização (cabeçalho celular + lateral computador) */
 let syncSignalState='synced';
+let lastReadFailed=false;
 function setSyncSignal(state,label){
  syncSignalState=state;
  if(typeof document==='undefined')return;
@@ -31,6 +32,7 @@ async function refreshSyncSignal(){
   if(conflict)setSyncSignal('error','Conflito ao sincronizar');
   else if(failed)setSyncSignal('error','Erro ao sincronizar');
   else if(active.length)setSyncSignal(navigator.onLine===false?'pending':'syncing',navigator.onLine===false?('Pendente · '+active.length):'Sincronizando…');
+  else if(lastReadFailed)setSyncSignal('error','Erro ao atualizar');
   else setSyncSignal('synced','Sincronizado');
   return {pending:active.length,conflict,failed};
  }catch(_){setSyncSignal('error','Erro ao ler a fila');return {pending:null,error:true};}
@@ -837,6 +839,7 @@ async function syncOutboxUnlocked(options = {}) {
   if(isolatedConflicts.length)setSyncSignal('error','Conflito ao sincronizar');
   else if(failedOperations.length||failure)setSyncSignal(failure?'pending':'error',failure?'Pendente':'Erro ao sincronizar');
   else if(activeRemaining.length)setSyncSignal('pending','Pendente · '+activeRemaining.length);
+  else if(lastReadFailed)setSyncSignal('error','Erro ao atualizar');
   else setSyncSignal('synced','Sincronizado');
   return {
    ok: !failure && activeRemaining.length === 0 && isolatedConflicts.length === 0 && failedOperations.length === 0,
@@ -1367,23 +1370,26 @@ async function dataServiceLoad(targetMonth, onCached) {
 
  const url = api();
  if (!url) {
+  lastReadFailed = true;
   if (cached) return {
-   ok: true, offline: true, cached: true, month: requestedMonth,
+   ok: true, offline: navigator.onLine === false, cached: true, reason: 'missing_url', month: requestedMonth,
    rows: mergeLocallySavedEntries(Array.isArray(cached.rows) ? cached.rows.slice() : [], requestedMonth),
    exists: cached.exists !== false, hasBudget: !!cached.hasBudget, budget: cached.budget,
    syncedAt: cached.savedAt ? new Date(cached.savedAt) : null
   };
-  return { ok: false, reason: 'missing_url', month: requestedMonth, rows: [], error: 'URL da planilha não configurada.' };
+  return { ok: false, reason: 'missing_url', offline: navigator.onLine === false, month: requestedMonth, rows: [], error: 'URL da planilha não configurada.' };
  }
  const result = await fetchMonthEntriesRaw(requestedMonth, url);
  if (!result.ok) {
+  lastReadFailed = true;
+  const reallyOffline = navigator.onLine === false;
   if (result.code === 'NETWORK_ERROR') {
    const memoryRows = cached?.rows?.slice() ||
     (Array.isArray(entries) ? entries.filter(row => row.mes === requestedMonth) : []);
    const offlineRows = mergeLocallySavedEntries(memoryRows, requestedMonth);
    applyPendingPaymentChanges(offlineRows);
    return {
-    ok: true, offline: true, cached: !!cached, month: requestedMonth, rows: offlineRows,
+    ok: true, offline: reallyOffline, updateFailed: !reallyOffline, cached: !!cached, month: requestedMonth, rows: offlineRows,
     exists: cached ? cached.exists !== false : offlineRows.length > 0,
     hasBudget: !!cached?.hasBudget, budget: cached?.budget,
     syncedAt: cached?.savedAt ? new Date(cached.savedAt) : null,
@@ -1391,18 +1397,19 @@ async function dataServiceLoad(targetMonth, onCached) {
    };
   }
   if (cached) return {
-   ok: true, offline: true, cached: true, month: requestedMonth,
+   ok: true, offline: reallyOffline, updateFailed: !reallyOffline, cached: true, month: requestedMonth,
    rows: mergeLocallySavedEntries(Array.isArray(cached.rows) ? cached.rows.slice() : [], requestedMonth),
    exists: cached.exists !== false, hasBudget: !!cached.hasBudget, budget: cached.budget,
    syncedAt: cached.savedAt ? new Date(cached.savedAt) : null, error: result.error
   };
-  return { ok: false, reason: 'request_failed', month: requestedMonth, rows: [], error: result.error, status: result.status };
+  return { ok: false, reason: 'request_failed', offline: reallyOffline, updateFailed: !reallyOffline, month: requestedMonth, rows: [], error: result.error, status: result.status };
  }
  const d = result.raw;
  const hasBudget = !!(d && Object.prototype.hasOwnProperty.call(d, 'budget'));
  const budget = hasBudget ? Math.max(0, Number(d.budget) || 0) : undefined;
  const freshRows = mergeLocallySavedEntries(result.rows.slice(), requestedMonth);
  applyPendingPaymentChanges(freshRows);
+ lastReadFailed = false;
  const loaded = {
   ok: true, month: requestedMonth, rows: freshRows,
   exists: d?.exists !== false, hasBudget, budget, syncedAt: new Date()

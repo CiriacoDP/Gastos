@@ -261,14 +261,25 @@ async function load() {
   document.body?.classList.toggle('is-offline', navigator.onLine === false);
   if (month !== requestedMonth) return false;
   const connectionError = res.error || 'A planilha não respondeu corretamente.';
-  coreFeedback.status('Falha na conexão', false);
+  const missingUrl = res.reason === 'missing_url';
+  coreFeedback.status(missingUrl ? 'Conexão não configurada' : (res.offline ? 'Offline · aguardando sincronização' : 'Não foi possível atualizar'), false);
   setLastSyncLabel('Falha ao sincronizar','Falha na conexão');
   if (!entries.length) {
    monthExists = false;
-   message('connectionMessage', 'Não há dados salvos neste aparelho. Conecte-se à internet para carregar a planilha: ' + connectionError, true);
-   coreFeedback.banner('Sem conexão e sem dados locais disponíveis. Conecte-se à internet para carregar seus lançamentos.', true);
+   message('connectionMessage', missingUrl
+    ? 'Configure a URL da planilha em Ajustes > Conexão para carregar seus lançamentos.'
+    : 'Não há dados salvos neste aparelho. ' + (res.offline ? 'Conecte-se à internet para carregar a planilha: ' : 'Não foi possível atualizar agora: ') + connectionError, true);
+   coreFeedback.banner(missingUrl
+    ? 'Conexão não configurada. Informe a URL da planilha para carregar seus lançamentos.'
+    : (res.offline
+      ? 'Sem internet e sem dados locais disponíveis. Conecte-se à internet para carregar seus lançamentos.'
+      : 'Não foi possível atualizar agora e não há dados salvos neste aparelho. Vou tentar de novo.'), missingUrl);
   } else {
-   coreFeedback.banner('Não foi possível atualizar. Exibindo os últimos dados disponíveis neste aparelho.', true);
+   coreFeedback.banner(missingUrl
+    ? 'Conexão não configurada. Exibindo os dados salvos neste aparelho.'
+    : (res.offline
+      ? 'Sem internet. Exibindo os dados salvos neste aparelho; os pendentes serão sincronizados quando a conexão voltar.'
+      : 'Não foi possível atualizar agora. Exibindo os dados salvos neste aparelho; vou tentar de novo.'), missingUrl);
   }
   window.__uiBridge.notify('load');
   return false;
@@ -283,11 +294,27 @@ async function load() {
  entries = typeof withDrawnOccurrences === 'function'
   ? withDrawnOccurrences(res.rows, requestedMonth) : res.rows;
  window.__mdEntriesLoaded = true;
+ if (res.reason === 'missing_url') {
+  document.body?.classList.toggle('is-offline', navigator.onLine === false);
+  setLastSyncLabel('Salvo neste aparelho', 'Conexão não configurada');
+  coreFeedback.status('Conexão não configurada', false);
+  coreFeedback.banner('Conexão não configurada. Exibindo os dados salvos neste aparelho.', true);
+  window.__uiBridge.notify('load');
+  return true;
+ }
  if (res.offline) {
   document.body?.classList.add('is-offline');
   setLastSyncLabel('Salvo neste aparelho', 'Aguardando conexão para sincronizar');
   coreFeedback.status('Offline · aguardando sincronização', false);
   coreFeedback.banner('Sem internet. Os lançamentos pendentes estão salvos neste aparelho e serão sincronizados quando a conexão voltar.');
+  window.__uiBridge.notify('load');
+  return true;
+ }
+ if (res.updateFailed) {
+  document.body?.classList.remove('is-offline');
+  setLastSyncLabel('Salvo neste aparelho', 'Não foi possível atualizar');
+  coreFeedback.status('Não foi possível atualizar', false);
+  coreFeedback.banner('Não foi possível atualizar agora. Exibindo os dados salvos neste aparelho; vou tentar de novo.');
   window.__uiBridge.notify('load');
   return true;
  }
