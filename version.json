@@ -1,8 +1,9 @@
 {
-  "version": "2.30.2",
+  "version": "2.30.3",
   "ready": true,
   "releasedAt": "2026-12-18",
   "notes": [
+    "Leitura do mês mais resistente: se a planilha demorar ou falhar, o app tenta de novo até 3 vezes com espera crescente e limite de tempo por tentativa, em vez de desistir na primeira. Se mesmo assim não atualizar, o aviso mostra o motivo curto (tempo esgotado, erro HTTP, planilha não respondeu) e as tentativas automáticas espaçam sozinhas até 5 minutos enquanto estiver falhando, sem martelar o servidor.",
     "Corrige o aviso de conexão: “Sem internet” só aparece quando o aparelho está offline de verdade. Se a atualização falhar estando online, o app avisa que não foi possível atualizar e mostra os dados salvos, sem botão de configurar conexão; esse botão só aparece quando falta a URL da planilha. O sinal de sincronização também não fica verde quando a leitura falhou.",
     "Corrige o efeito elástico no iPhone: puxar a tela para baixo não desliza mais o conteúdo nem dispara o puxar para atualizar (overscroll-behavior). A rolagem normal, o formulário, o cabeçalho fixo e a barra inferior seguem como estavam.",
     "PDF do mês novo, completo: capa-resumo com frase do mês, índice com páginas, comparação com o mês anterior, gráfico de gastos por categoria, Top 5 maiores gastos, lista de comprovantes anexados com link para abrir e checklist das contas pagas sem comprovante. O PDF agora é gerado no aparelho, com texto selecionável e pesquisável, baixa sem internet (sem depender de ferramenta externa), fica leve e ganha botão Compartilhar direto, além de Baixar e Abrir. A lista de comprovantes precisa do backend atualizado; sem ele, o PDF avisa na seção.",

@@ -10,6 +10,7 @@ const locallyDeletedEntries = new Set();
 /* Sinal discreto de sincronização (cabeçalho celular + lateral computador) */
 let syncSignalState='synced';
 let lastReadFailed=false;
+let lastReadError='';
 function setSyncSignal(state,label){
  syncSignalState=state;
  if(typeof document==='undefined')return;
@@ -1302,13 +1303,52 @@ function buildStateEndpoint(baseUrl, targetMonth) {
  return baseUrl + sep + 'action=state&month=' + encodeURIComponent(targetMonth) + '&_=' + Date.now();
 }
 
+const MONTH_READ_TIMEOUT_MS = 15000;
+const MONTH_READ_ATTEMPTS = 3;
+const MONTH_READ_RETRY_WAITS_MS = [1500, 4000];
+
+function shortReadError(result) {
+ if (!result || result.ok) return '';
+ if (result.code === 'TIMEOUT') return 'tempo esgotado esperando a planilha';
+ if (result.code === 'HTTP_ERROR') return 'a planilha respondeu com erro HTTP ' + (result.status || '');
+ if (result.code === 'NETWORK_ERROR') {
+  const detail = String(result.error || '').trim();
+  return detail ? 'a planilha não respondeu (' + detail.slice(0, 60) + ')' : 'a planilha não respondeu';
+ }
+ const detail = String(result.error || '').trim();
+ return detail ? detail.slice(0, 80) : 'resposta inesperada da planilha';
+}
+
+function isTransientReadFailure(result) {
+ if (!result || result.ok) return false;
+ if (result.code === 'NETWORK_ERROR' || result.code === 'TIMEOUT') return true;
+ return result.code === 'HTTP_ERROR' && (result.status === 429 || result.status >= 500);
+}
+
+/* Leitura do mês com retry: só falha temporária tenta de novo, com espera
+   crescente. Erro definitivo (URL, resposta inválida, erro do script) não
+   repete, para não martelar o Apps Script à toa. */
+async function fetchMonthEntriesWithRetry(targetMonth, urlOverride) {
+ let result = null;
+ for (let attempt = 1; attempt <= MONTH_READ_ATTEMPTS; attempt++) {
+  result = await fetchMonthEntriesRaw(targetMonth, urlOverride);
+  if (result.ok || !isTransientReadFailure(result)) return result;
+  if (navigator.onLine === false) return result;
+  const wait = MONTH_READ_RETRY_WAITS_MS[attempt - 1];
+  if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+ }
+ return result;
+}
+
 async function fetchMonthEntriesRaw(targetMonth, urlOverride) {
  const url = getRequestUrl(urlOverride);
  if (!url) {
   return { ok: false, code: 'NO_URL', error: 'URL da planilha não configurada.' };
  }
+ const controller = typeof AbortController === 'function' ? new AbortController() : null;
+ const timer = controller ? setTimeout(() => controller.abort(), MONTH_READ_TIMEOUT_MS) : null;
  try {
-  const response = await fetch(buildStateEndpoint(url, targetMonth), { cache: 'no-store' });
+  const response = await fetch(buildStateEndpoint(url, targetMonth), { cache: 'no-store', signal: controller ? controller.signal : undefined });
   if (!response.ok) {
    return { ok: false, code: 'HTTP_ERROR', status: response.status, error: 'A planilha respondeu com erro HTTP ' + response.status };
   }
@@ -1323,7 +1363,12 @@ async function fetchMonthEntriesRaw(targetMonth, urlOverride) {
   const normalizedRows = typeof normalizeEntry === 'function' ? rows.map(normalizeEntry) : rows.slice();
   return { ok: true, month: targetMonth, rows: normalizedRows, raw: data };
  } catch (error) {
+  if (error?.name === 'AbortError') {
+   return { ok: false, code: 'TIMEOUT', error: 'Tempo esgotado esperando a planilha responder.', cause: error };
+  }
   return { ok: false, code: 'NETWORK_ERROR', error: error?.message || String(error), cause: error };
+ } finally {
+  if (timer) clearTimeout(timer);
  }
 }
 
@@ -1379,9 +1424,10 @@ async function dataServiceLoad(targetMonth, onCached) {
   };
   return { ok: false, reason: 'missing_url', offline: navigator.onLine === false, month: requestedMonth, rows: [], error: 'URL da planilha não configurada.' };
  }
- const result = await fetchMonthEntriesRaw(requestedMonth, url);
+ const result = await fetchMonthEntriesWithRetry(requestedMonth, url);
  if (!result.ok) {
   lastReadFailed = true;
+  lastReadError = shortReadError(result);
   const reallyOffline = navigator.onLine === false;
   if (result.code === 'NETWORK_ERROR') {
    const memoryRows = cached?.rows?.slice() ||
@@ -1393,16 +1439,16 @@ async function dataServiceLoad(targetMonth, onCached) {
     exists: cached ? cached.exists !== false : offlineRows.length > 0,
     hasBudget: !!cached?.hasBudget, budget: cached?.budget,
     syncedAt: cached?.savedAt ? new Date(cached.savedAt) : null,
-    error: result.error
+    error: result.error, errorReason: lastReadError
    };
   }
   if (cached) return {
    ok: true, offline: reallyOffline, updateFailed: !reallyOffline, cached: true, month: requestedMonth,
    rows: mergeLocallySavedEntries(Array.isArray(cached.rows) ? cached.rows.slice() : [], requestedMonth),
    exists: cached.exists !== false, hasBudget: !!cached.hasBudget, budget: cached.budget,
-   syncedAt: cached.savedAt ? new Date(cached.savedAt) : null, error: result.error
+   syncedAt: cached.savedAt ? new Date(cached.savedAt) : null, error: result.error, errorReason: lastReadError
   };
-  return { ok: false, reason: 'request_failed', offline: reallyOffline, updateFailed: !reallyOffline, month: requestedMonth, rows: [], error: result.error, status: result.status };
+  return { ok: false, reason: 'request_failed', offline: reallyOffline, updateFailed: !reallyOffline, month: requestedMonth, rows: [], error: result.error, errorReason: lastReadError, status: result.status };
  }
  const d = result.raw;
  const hasBudget = !!(d && Object.prototype.hasOwnProperty.call(d, 'budget'));
@@ -1410,6 +1456,7 @@ async function dataServiceLoad(targetMonth, onCached) {
  const freshRows = mergeLocallySavedEntries(result.rows.slice(), requestedMonth);
  applyPendingPaymentChanges(freshRows);
  lastReadFailed = false;
+ lastReadError = '';
  const loaded = {
   ok: true, month: requestedMonth, rows: freshRows,
   exists: d?.exists !== false, hasBudget, budget, syncedAt: new Date()

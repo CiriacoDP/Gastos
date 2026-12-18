@@ -261,6 +261,7 @@ async function load() {
   document.body?.classList.toggle('is-offline', navigator.onLine === false);
   if (month !== requestedMonth) return false;
   const connectionError = res.error || 'A planilha não respondeu corretamente.';
+  const reasonSuffix = res.errorReason ? ' Motivo: ' + res.errorReason + '.' : '';
   const missingUrl = res.reason === 'missing_url';
   coreFeedback.status(missingUrl ? 'Conexão não configurada' : (res.offline ? 'Offline · aguardando sincronização' : 'Não foi possível atualizar'), false);
   setLastSyncLabel('Falha ao sincronizar','Falha na conexão');
@@ -273,13 +274,13 @@ async function load() {
     ? 'Conexão não configurada. Informe a URL da planilha para carregar seus lançamentos.'
     : (res.offline
       ? 'Sem internet e sem dados locais disponíveis. Conecte-se à internet para carregar seus lançamentos.'
-      : 'Não foi possível atualizar agora e não há dados salvos neste aparelho. Vou tentar de novo.'), missingUrl);
+      : 'Não foi possível atualizar agora e não há dados salvos neste aparelho. Vou tentar de novo.' + reasonSuffix), missingUrl);
   } else {
    coreFeedback.banner(missingUrl
     ? 'Conexão não configurada. Exibindo os dados salvos neste aparelho.'
     : (res.offline
       ? 'Sem internet. Exibindo os dados salvos neste aparelho; os pendentes serão sincronizados quando a conexão voltar.'
-      : 'Não foi possível atualizar agora. Exibindo os dados salvos neste aparelho; vou tentar de novo.'), missingUrl);
+      : 'Não foi possível atualizar agora. Exibindo os dados salvos neste aparelho; vou tentar de novo.' + reasonSuffix), missingUrl);
   }
   window.__uiBridge.notify('load');
   return false;
@@ -314,7 +315,7 @@ async function load() {
   document.body?.classList.remove('is-offline');
   setLastSyncLabel('Salvo neste aparelho', 'Não foi possível atualizar');
   coreFeedback.status('Não foi possível atualizar', false);
-  coreFeedback.banner('Não foi possível atualizar agora. Exibindo os dados salvos neste aparelho; vou tentar de novo.');
+  coreFeedback.banner('Não foi possível atualizar agora. Exibindo os dados salvos neste aparelho; vou tentar de novo.' + (res.errorReason ? ' Motivo: ' + res.errorReason + '.' : ''));
   window.__uiBridge.notify('load');
   return true;
  }
@@ -754,13 +755,32 @@ function inferExpenseCategory(description){
 
 // Atualização de conferência em segundo plano. Navegação e toques não disparam leitura.
 const AUTO_SYNC_INTERVAL=30000;
+const AUTO_SYNC_MAX_INTERVAL=300000;
 let pollInFlight=false;
-setInterval(async()=>{
+let pollFailures=0;
+function scheduleAutoSync(){
+ /* Falhando, espaça: 30s, 1min, 2min, 4min, teto de 5min. Voltou, 30s. */
+ const delay=pollFailures?Math.min(AUTO_SYNC_INTERVAL*Math.pow(2,pollFailures),AUTO_SYNC_MAX_INTERVAL):AUTO_SYNC_INTERVAL;
+ setTimeout(runAutoSync,delay);
+}
+async function runAutoSync(){
  if(document.hidden || !window.isEntrySheetOpen?.() || pollInFlight || writeInFlight ||
-    paymentSyncInFlight || pendingPaymentChanges.size || paymentSyncTimer || !api()) return;
+    paymentSyncInFlight || pendingPaymentChanges.size || paymentSyncTimer || !api()){
+  scheduleAutoSync();
+  return;
+ }
  pollInFlight=true;
- try{await load()}finally{pollInFlight=false}
-},AUTO_SYNC_INTERVAL);
+ try{
+  await load();
+  pollFailures=(typeof lastReadFailed!=='undefined' && lastReadFailed)?pollFailures+1:0;
+ }catch(_){
+  pollFailures++;
+ }finally{
+  pollInFlight=false;
+  scheduleAutoSync();
+ }
+}
+scheduleAutoSync();
 
 // Não há sincronização automática ao trocar de aba ou voltar ao aplicativo.
 
