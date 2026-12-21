@@ -1109,10 +1109,13 @@ function setPrivacyMode(hidden,persist=true){
 function applyHiddenValues(){
   document.querySelectorAll('.money').forEach(el=>{
     const v=el.getAttribute('data-v'); if(v===null)return;
-    el.textContent=privacyMode?'R$ •••••':(el.getAttribute('data-prefix')||'')+money(Number(v));
+    const v2=el.getAttribute('data-v2');
+    el.textContent=v2!==null
+      ? (privacyMode?maskedMoney(Number(v))+' de '+maskedMoney(Number(v2)):money(Number(v))+' de '+money(Number(v2)))
+      : (privacyMode?maskedMoney(Number(v)):(el.getAttribute('data-prefix')||'')+money(Number(v)));
   });
 }
-function setMoney(el,v,prefix){if(!el)return;el.setAttribute('data-v',v);if(prefix)el.setAttribute('data-prefix',prefix);else el.removeAttribute('data-prefix');el.textContent=privacyMode?'R$ •••••':(prefix||'')+money(v);}
+function setMoney(el,v,prefix){if(!el)return;el.setAttribute('data-v',v);if(prefix)el.setAttribute('data-prefix',prefix);else el.removeAttribute('data-prefix');el.textContent=privacyMode?maskedMoney(v):(prefix||'')+money(v);}
 function initPrivacyMode(){
   let saved=false; try{saved=localStorage.getItem(PRIVACY_STORAGE_KEY)==='1';}catch(_){}
   if(appSettings.privacyStartup)saved=true;
@@ -1197,7 +1200,7 @@ function txHTML(item){
     +'<span class="tx-ic '+(isIncome?'in':'out')+'">'+(isIncome?'↗':'↙')+'</span>'
     +'<span class="tx-main"><span class="tx-name">'+safe(info.description||'Sem descrição')+'</span>'
     +'<span class="tx-meta"><span>'+safe(catDisplay(cat))+'</span>'+(info.nature?'<span>· '+safe(info.nature)+'</span>':'')+(item.pessoa?'<span>· '+safe(item.pessoa)+'</span>':'')+badges+'</span></span>'
-    +'<span class="tx-side"><span class="tx-value num money" data-v="'+Number(item.valor)+'" data-prefix="'+(isIncome?'+ ':'− ')+'">'+(privacyMode?'R$ •••••':(isIncome?'+ ':'− ')+money(item.valor))+'</span>'
+    +'<span class="tx-side"><span class="tx-value num money" data-v="'+Number(item.valor)+'" data-prefix="'+(isIncome?'+ ':'− ')+'">'+(privacyMode?maskedMoney(item.valor):(isIncome?'+ ':'− ')+money(item.valor))+'</span>'
     +(!item.pago&&!isIncome&&String(info.paymentCode||'').trim()?'<span class="bill-actions"><button type="button" class="copy-bill" data-copy-bill="'+safe(item.id)+'" aria-label="Copiar informações da conta" title="Copiar informações da conta"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>'
       +'<button type="button" class="copy-bill whats-bill" data-whats-bill="'+safe(item.id)+'" aria-label="Enviar informações da conta para o Assistente PicPay no WhatsApp" title="Enviar para o Assistente PicPay no WhatsApp"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.94 6.45 17.5 2 12.04 2zm0 18.13a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.36c0-4.54 3.7-8.23 8.24-8.23 4.54 0 8.23 3.7 8.23 8.23 0 4.54-3.69 8.22-8.23 8.22zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.6.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.28z"/></svg></button></span>':'')
     +'</span></div>';
@@ -1338,7 +1341,7 @@ function render(){
   const paidPct=totals.expenseTotal>0?Math.round(totals.paidExpenseTotal/totals.expenseTotal*100):0;
   if($('paidPercentLabel'))$('paidPercentLabel').textContent=paidPct+'% pago';
   if($('paidProgressBar'))$('paidProgressBar').style.width=paidPct+'%';
-  const paidVals=$('paidPercentValues'); if(paidVals){paidVals.setAttribute('data-v',totals.paidExpenseTotal);paidVals.textContent=privacyMode?'R$ •••••':money(totals.paidExpenseTotal)+' de '+money(totals.expenseTotal);}
+  const paidVals=$('paidPercentValues'); if(paidVals){paidVals.setAttribute('data-v',totals.paidExpenseTotal);paidVals.setAttribute('data-v2',totals.expenseTotal);paidVals.textContent=privacyMode?maskedMoney(totals.paidExpenseTotal)+' de '+maskedMoney(totals.expenseTotal):money(totals.paidExpenseTotal)+' de '+money(totals.expenseTotal);}
   // faixa de resumo do desktop (versão A): próxima conta é a pendente com
   // vencimento mais próximo (vencida primeiro); sem nenhuma com data, cai
   // no destaque atual (importante primeiro, depois maior valor)
@@ -1374,7 +1377,7 @@ function render(){
   if($('cmpIncomeBar'))$('cmpIncomeBar').style.width=Math.round(totals.incomeTotal/maxCmp*100)+'%';
   if($('cmpExpenseBar'))$('cmpExpenseBar').style.width=Math.round(totals.expenseTotal/maxCmp*100)+'%';
   setMoney($('cmpIncomeVal'),totals.incomeTotal); setMoney($('cmpExpenseVal'),totals.expenseTotal);
-  if($('prevMonthCompare'))$('prevMonthCompare').textContent=prevRows.length?('Mês anterior: saldo '+(privacyMode?'oculto':money(prevTotals.balance))+' · despesas '+(privacyMode?'ocultas':money(prevTotals.expenseTotal))+'.'):'Sem dados do mês anterior carregados.';
+  if($('prevMonthCompare'))$('prevMonthCompare').textContent=prevRows.length?('Mês anterior: saldo '+(privacyMode?maskedMoney(prevTotals.balance):money(prevTotals.balance))+' · despesas '+(privacyMode?maskedMoney(prevTotals.expenseTotal):money(prevTotals.expenseTotal))+'.'):'Sem dados do mês anterior carregados.';
   renderHeroCard(monthEntries,totals,prevRows,prevTotals,prevKey);
   if($('indExpenses'))$('indExpenses').textContent=totals.expenses.length;
   if($('indPending'))$('indPending').textContent=totals.pendingExpenses.length;
@@ -1388,7 +1391,7 @@ function render(){
   const byCat=new Map();
   totals.expenses.forEach(item=>{const c=catLabel(item);byCat.set(c,(byCat.get(c)||0)+Number(item.valor));});
   const maxCat=Math.max(...byCat.values(),1);
-  if($('catBreakdown'))$('catBreakdown').innerHTML=byCat.size?[...byCat.entries()].sort((a,b)=>b[1]-a[1]).map(([c,v])=>'<div class="cat-row"><span class="cat-name">'+safe(catDisplay(c))+'</span><div class="bar"><i style="width:'+Math.round(v/maxCat*100)+'%"></i></div><span class="cat-val num money" data-v="'+v+'">'+(privacyMode?'R$ •••••':money(v))+'</span></div>').join(''):'<div class="empty">Sem despesas para agrupar.</div>';
+  if($('catBreakdown'))$('catBreakdown').innerHTML=byCat.size?[...byCat.entries()].sort((a,b)=>b[1]-a[1]).map(([c,v])=>'<div class="cat-row"><span class="cat-name">'+safe(catDisplay(c))+'</span><div class="bar"><i style="width:'+Math.round(v/maxCat*100)+'%"></i></div><span class="cat-val num money" data-v="'+v+'">'+(privacyMode?maskedMoney(v):money(v))+'</span></div>').join(''):'<div class="empty">Sem despesas para agrupar.</div>';
   // evolução 6 meses (histórico carregado + mês atual)
   if($('evolChart')){
     const keys=[-5,-4,-3,-2,-1,0].map(o=>monthOffset(month,o));
@@ -1430,7 +1433,7 @@ function renderFullList(monthEntries){
     });
   }
   if($('visibleCount'))$('visibleCount').textContent=list.length+' despesa(s) visível(is) em '+monthLabel(month);
-  if($('expenseSummary')){const exp=monthEntries.filter(x=>x.tipo!=='Entrada');const tot=exp.reduce((a,x)=>a+Number(x.valor||0),0);const pend=exp.filter(x=>!x.pago).reduce((a,x)=>a+Number(x.valor||0),0);const paid=tot-pend;const fmt=v=>privacyMode?'R$ •••••':money(v);$('expenseSummary').innerHTML='<span>Total do mês <strong class="num">'+fmt(tot)+'</strong></span><span>Pendente <strong class="num">'+fmt(pend)+'</strong></span><span>Já pago <strong class="num">'+fmt(paid)+'</strong></span>';}
+  if($('expenseSummary')){const exp=monthEntries.filter(x=>x.tipo!=='Entrada');const tot=exp.reduce((a,x)=>a+Number(x.valor||0),0);const pend=exp.filter(x=>!x.pago).reduce((a,x)=>a+Number(x.valor||0),0);const paid=tot-pend;const fmt=v=>privacyMode?maskedMoney(v):money(v);$('expenseSummary').innerHTML='<span>Total do mês <strong class="num">'+fmt(tot)+'</strong></span><span>Pendente <strong class="num">'+fmt(pend)+'</strong></span><span>Já pago <strong class="num">'+fmt(paid)+'</strong></span>';}
   if($('fullList')){$('fullList').innerHTML=listHTML(list,'Nenhuma despesa encontrada.');bindTxRows($('fullList'));}
   const count=(adv.nature?1:0)+(adv.maxOn?1:0)+adv.cats.length+(adv.starOnly?1:0);
   const badge=$('advCount'); if(badge){badge.hidden=!count;badge.style.display=count?'':'none';badge.textContent=count;}
@@ -1489,7 +1492,7 @@ function renderCatManage(monthEntries){
       else if(deletingCat===cat)actions='<span style="font-weight:700;color:var(--red)">Excluir e mover lançamentos para “Sem categoria”?</span><button type="button" class="mini-btn danger" data-cat-delete-confirm="'+safe(cat)+'">Confirmar exclusão</button><button type="button" class="mini-btn" data-cat-cancel>Cancelar</button>';
       else actions='<button type="button" class="mini-btn" data-cat-rename="'+safe(cat)+'">Renomear</button><button type="button" class="mini-btn danger" data-cat-delete="'+safe(cat)+'">Excluir</button>';
     }
-    const meta='<span class="cat-manage-meta">'+rows.length+' · <span class="money" data-v="'+total+'">'+(privacyMode?'R$ •••••':money(total))+'</span></span>';
+    const meta='<span class="cat-manage-meta">'+rows.length+' · <span class="money" data-v="'+total+'">'+(privacyMode?maskedMoney(total):money(total))+'</span></span>';
     const head=protectedCat
       ? '<div class="cat-manage-head"><span class="set-name">'+safe(catDisplay(cat))+'</span>'+meta+'</div>'
       : '<button type="button" class="cat-manage-head" data-cat-expand="'+safe(cat)+'" aria-expanded="'+(expanded?'true':'false')+'"><span class="set-name">'+safe(catDisplay(cat))+'</span>'+meta+'<svg class="cat-chevron'+(expanded?' open':'')+'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';

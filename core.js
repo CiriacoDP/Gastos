@@ -43,6 +43,8 @@ try{stored=localStorage.getItem(STORAGE_KEY)||''}catch(e){}
 $('apiUrl').value=stored;
 
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+// Valor oculto: um pontinho por dígito do valor (1,50 -> R$ •••), sem contar sinal nem pontuação.
+const maskedMoney=n=>'R$ '+'•'.repeat(Math.max(1,(money(Math.abs(Number(n||0))).match(/\d/g)||[]).length));
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sum=a=>a.reduce((s,x)=>s+Number(x.valor||0),0);
 
