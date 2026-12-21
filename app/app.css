@@ -734,3 +734,21 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
 @media (min-width:960px){
   .card.hero .hero-trend{flex:1 1 auto;height:auto;min-height:4.5rem}
 }
+
+/* Desktop (2.33.2): menu Novo lançamento compacto ancorado acima do
+   botão, botão encostado embaixo da sidebar e card Fecha o mês com
+   só linha fina de tendência, sem preenchimento gigante. Celular
+   intacto — tudo dentro do media de desktop. */
+@media (min-width:960px){
+  .side-new{margin-top:auto}
+  .side-foot{margin-top:.75rem}
+  .quick-menu{width:15rem;border-radius:.875rem;padding:.375rem}
+  .quick-menu button{min-height:2.5rem;padding:.375rem .625rem;gap:.625rem;border-radius:.625rem}
+  .quick-menu strong{font-size:.875rem}
+  .quick-menu small{display:none}
+  .quick-menu .quick-ic{width:1.75rem;height:1.75rem}
+  .quick-menu .quick-ic svg{width:1rem;height:1rem}
+  .card.hero .hero-trend{flex:none;height:5.5rem;min-height:0;margin-top:auto}
+  .card.hero .hero-trend-area{fill:rgba(53,184,201,.07)}
+  .card.hero .hero-trend-line{stroke-width:2}
+}
