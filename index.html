@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="2.30.4" />
+<meta name="app-version" content="2.31.0" />
 <meta name="theme-color" content="#093642" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro" />
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script>try{var __sz=JSON.parse(localStorage.getItem('gastos2026_preferences_v1')||'{}').screenFont;if(__sz)document.documentElement.dataset.font=__sz;}catch(e){}</script>
-<link rel="stylesheet" href="./app/app.css?v=2.30.4" />
+<link rel="stylesheet" href="./app/app.css?v=2.31.0" />
 </head>
 <body>
 
@@ -338,9 +338,9 @@
           </div>
 
           <div class="set-group list-card">
-            <button type="button" class="set-group-head" aria-expanded="false" aria-controls="setGroup-aplicativo"><span class="set-main"><span class="set-group-name">Aplicativo</span><span class="set-desc">Versão 2.30.4 · atualizações</span></span><svg class="set-group-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <button type="button" class="set-group-head" aria-expanded="false" aria-controls="setGroup-aplicativo"><span class="set-main"><span class="set-group-name">Aplicativo</span><span class="set-desc">Versão 2.31.0 · atualizações</span></span><svg class="set-group-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="set-group-panel" id="setGroup-aplicativo" hidden>
-            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.30.4</span></div></div></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.31.0</span></div></div></div>
             <button class="set-row" id="manualUpdateCheck"><div class="set-main"><div class="set-name">Atualizações</div><div class="set-desc" id="updateDesc">Toque para verificar</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
           </div>
@@ -394,6 +394,14 @@
             <div class="field" id="categoryCell"><label for="expenseCategory">Categoria</label><select id="expenseCategory"></select></div>
           </div>
 
+          <div class="field" id="dueFieldWrap">
+            <label for="dueDate">Vencimento (opcional)</label>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:0.5rem">
+              <input id="dueDate" type="date" />
+              <button type="button" class="btn btn-ghost" id="dueDateClear" style="width:auto;padding:0 0.875rem">Limpar</button>
+            </div>
+          </div>
+
           <div class="pay-panel" id="paymentPanel">
             <h3>Código para pagamento</h3>
             <p>Cole ou digite o código Pix ou do boleto. Ele fica salvo neste lançamento.</p>
@@ -432,6 +440,7 @@
               <div class="field" id="recurrenceUntilWrap" hidden style="margin-top:0.625rem"><label for="repeatUntil">Repetir até</label><input id="repeatUntil" type="month" /></div>
               <p id="monthlyRecurrenceNote" hidden style="color:var(--muted);font-weight:600;font-size:0.8125rem">Cria as ocorrências futuras até o mês escolhido.</p><div class="toggle-row" id="installmentOptionWrap"><div class="set-main"><div class="set-name">Parcelas progressivas</div><div class="set-desc">Cadastra a primeira parcela e pergunta antes de adicionar cada mês seguinte</div></div><label class="switch"><input type="checkbox" id="deferredInstallments" /><span class="track"></span></label></div>
               <p id="installmentNote" hidden style="color:var(--muted);font-weight:600;font-size:0.8125rem">O mês selecionado será a primeira parcela.</p><div class="field" id="installmentCountWrap" hidden style="margin-top:0.625rem"><label for="installmentCount">Número de parcelas (2–36)</label><input id="installmentCount" type="number" min="2" max="36" value="3" /></div>
+              <div class="field" id="dueDayWrap" hidden style="margin-top:0.625rem"><label for="dueDay">Vence todo dia (opcional)</label><input id="dueDay" type="number" min="1" max="31" inputmode="numeric" placeholder="Ex.: 10" /><p style="margin:0.375rem 0 0;color:var(--muted);font-weight:600;font-size:0.8125rem">Dia 31 em mês curto cai no último dia do mês.</p></div>
             </div>
           </div>
 
@@ -529,16 +538,16 @@
     <div class="toast" id="toast" role="status"></div>
 
     
-<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.30.4';</script>
-<script src="./core.js?v=2.30.4"></script>
-<script src="./data-service.js?v=2.30.4"></script>
-<script src="./schedules.js?v=2.30.4"></script>
-<script src="./bridge.js?v=2.30.4"></script>
-<script src="./app/report-pdf.js?v=2.30.4"></script>
-<script src="./app/ui.js?v=2.30.4"></script>
-<script src="./app/attachments.js?v=2.30.4"></script>
-<script src="./app/form.js?v=2.30.4"></script>
-<script src="./app/scanner.js?v=2.30.4"></script>
-<script src="./app.js?v=2.30.4"></script>
+<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.31.0';</script>
+<script src="./core.js?v=2.31.0"></script>
+<script src="./data-service.js?v=2.31.0"></script>
+<script src="./schedules.js?v=2.31.0"></script>
+<script src="./bridge.js?v=2.31.0"></script>
+<script src="./app/report-pdf.js?v=2.31.0"></script>
+<script src="./app/ui.js?v=2.31.0"></script>
+<script src="./app/attachments.js?v=2.31.0"></script>
+<script src="./app/form.js?v=2.31.0"></script>
+<script src="./app/scanner.js?v=2.31.0"></script>
+<script src="./app.js?v=2.31.0"></script>
 </body>
 </html>

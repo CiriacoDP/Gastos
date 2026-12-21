@@ -16,6 +16,7 @@ const KW = {
   id: /^id$/,
   revision: /^versao$/,
   paidAt: /^(pago em|data de pagamento|quitado em)$/,
+  due: /^(vence em|vencimento|data de vencimento)$/,
   tipo: /^(tipo|movimenta)/,
   desc: /^(descri|nome|conta|categoria$|item)/,
   valor: /^(valor|preco|r\$)/,
@@ -95,6 +96,27 @@ function num_(v) {
 
 function isPaid_(v) { return v === true || /^(pago|paga|sim|ok|x|✓|✔|quitado|quitada|recebido|recebida)$/.test(strip_(v)); }
 
+/* Vencimento opcional: devolve 'YYYY-MM-DD' ou null. Aceita célula de data
+   da planilha, texto ISO e DD/MM/YYYY. Data inexistente (31/02) vira null
+   na leitura; na gravação, save_ recusa texto inválido em vez de apagar. */
+function normDue_(v) {
+  if (v instanceof Date && !isNaN(v.getTime())) {
+    return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  const s = String(v == null ? '' : v).trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) {
+    const br = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (br) m = [br[0], br[3], br[2], br[1]];
+  }
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return y + '-' + pad_(mo) + '-' + pad_(d);
+}
+
 function sectionType_(v) {
   const s = strip_(v);
   if (/^(entrada|receita|renda|salario|ganho)/.test(s)) return 'Entrada';
@@ -163,6 +185,7 @@ function entry_(id, month, tipo, nat, desc, v, paid, meta, revision) {
     recorrenciaAte: meta.seriesEnd || '',
     valor: Math.abs(v), pago: !!paid,
     pagoEm: meta.paidAt instanceof Date ? meta.paidAt.toISOString() : String(meta.paidAt || ''),
+    venceEm: normDue_(meta.due),
     revision: Math.max(0, Number(revision) || 0)
   };
 }
@@ -187,6 +210,7 @@ function readSheet_(sh, month, includeRowNumber) {
       const nat = /^fixa/.test(nt) ? 'Fixa' : (/^variav/.test(nt) ? 'Variável' : '');
       const meta = readExpenseMetadata_(row, m, desc);
       meta.paidAt = m.paidAt !== undefined ? row[m.paidAt] : '';
+      meta.due = m.due !== undefined ? row[m.due] : '';
       const item = entry_(id, month, tipo, nat, meta.description, v, m.pago !== undefined && isPaid_(row[m.pago]), meta, m.revision !== undefined ? row[m.revision] : 0);
       if (includeRowNumber) item._rowNumber = r + 1;
       out.push(item);
@@ -241,7 +265,18 @@ function throwConflict_(message) {
   throw error;
 }
 
+/* Fingerprint novo inclui o vencimento. O legado (sem o campo) continua
+   aceito para o app antigo não cair em conflito falso ao editar/excluir
+   uma conta que já tem data — a revisão continua sendo conferida. */
 function entryFingerprint_(item) {
+  return JSON.stringify([
+    String(item.id), item.mes, item.pessoa, item.tipo, item.categoria,
+    item.categoriaDespesa || '', Number(item.valor), !!item.pago,
+    normDue_(item.venceEm)
+  ]);
+}
+
+function entryFingerprintLegacy_(item) {
   return JSON.stringify([
     String(item.id), item.mes, item.pessoa, item.tipo, item.categoria,
     item.categoriaDespesa || '', Number(item.valor), !!item.pago
@@ -251,8 +286,23 @@ function entryFingerprint_(item) {
 function entryDeleteFingerprint_(item) {
   return JSON.stringify([
     item.mes, item.pessoa, item.tipo, item.categoria,
+    item.categoriaDespesa || '', Number(item.valor), !!item.pago,
+    normDue_(item.venceEm)
+  ]);
+}
+
+function entryDeleteFingerprintLegacy_(item) {
+  return JSON.stringify([
+    item.mes, item.pessoa, item.tipo, item.categoria,
     item.categoriaDespesa || '', Number(item.valor), !!item.pago
   ]);
+}
+
+function fingerprintMatches_(current, expected, withId) {
+  const value = String(expected);
+  return withId
+    ? entryFingerprint_(current) === value || entryFingerprintLegacy_(current) === value
+    : entryDeleteFingerprint_(current) === value || entryDeleteFingerprintLegacy_(current) === value;
 }
 
 function readEntryForRef_(ref) {
@@ -273,7 +323,10 @@ function ensureCol_(sh, h, key, title) {
   return h.map[key];
 }
 
-function writeRow_(sh, row, tipo, nat, text, val, paid, meta, entryId, revision) {
+/* due: undefined = não mexe (app antigo salvando não apaga a data);
+   null = limpar; 'YYYY-MM-DD' = gravar. A coluna "Vence em" só é criada
+   quando algo é gravado com data naquele mês — mês antigo fica intocado. */
+function writeRow_(sh, row, tipo, nat, text, val, paid, meta, entryId, revision, due) {
   let vals = sh.getDataRange().getValues();
   let h = findHeader_(vals);
   let targetRow = row;
@@ -304,6 +357,16 @@ function writeRow_(sh, row, tipo, nat, text, val, paid, meta, entryId, revision)
   set('id', entryId || (row ? String(sh.getRange(row, m.id + 1).getValue() || '') : Utilities.getUuid()));
   set('revision', Math.max(1, Number(revision) || 1));
   writeExpenseMetadata_(sh, r, h, meta || {});
+  if (due !== undefined) {
+    if (due) {
+      const dueColumn = ensureCol_(sh, h, 'due', 'Vence em');
+      const dueCell = sh.getRange(r, dueColumn + 1);
+      dueCell.setNumberFormat('@');
+      dueCell.setValue(due);
+    } else if (m.due !== undefined) {
+      sh.getRange(r, m.due + 1).setValue('');
+    }
+  }
   sh.getRange(r, m.valor + 1).setNumberFormat('R$ #,##0.00');
   if (m.pago !== undefined) sh.getRange(r, m.pago + 1).insertCheckboxes();
 }
@@ -336,9 +399,20 @@ function save_(d) {
     if (!ref) throwConflict_('Este lançamento foi removido ou não existe mais. Sua edição offline não foi enviada.');
     const current = readEntryForRef_(ref);
     if (!current ||
-        entryFingerprint_(current) !== String(d.expectedFingerprint) ||
+        !fingerprintMatches_(current, d.expectedFingerprint, true) ||
         Number(current.revision || 0) !== Number(d.expectedRevision)) {
       throwConflict_('Lançamento alterado por outra pessoa. Sua edição offline não foi enviada.');
+    }
+  }
+
+  /* Vencimento: campo ausente = não mexe (app antigo); null/vazio = limpar;
+     data = gravar. Texto inválido é recusado, nunca vira limpeza silenciosa. */
+  let due;
+  if (Object.prototype.hasOwnProperty.call(d, 'venceEm')) {
+    if (d.venceEm === null || d.venceEm === '') due = null;
+    else {
+      due = normDue_(d.venceEm);
+      if (!due) throw new Error('Data de vencimento inválida.');
     }
   }
 
@@ -350,16 +424,17 @@ function save_(d) {
     const current = readEntryForRef_(ref);
     const nextRevision = Math.max(0, Number(current && current.revision) || 0) + 1;
     if (normMonth_(ref.sheet.getName()) === month) {
-      writeRow_(ref.sheet, ref.row, d.tipo, nat, text, val, d.pago, meta, entryId, nextRevision);
+      writeRow_(ref.sheet, ref.row, d.tipo, nat, text, val, d.pago, meta, entryId, nextRevision, due);
       return { ok: true, id: entryId, uuid: entryId, revision: nextRevision, updated: true };
     }
+    const movedDue = due !== undefined ? due : (current ? normDue_(current.venceEm) : null);
     ref.sheet.deleteRow(ref.row);
     const sh = findSheet_(month) || createSheet_(month);
-    writeRow_(sh, null, d.tipo, nat, text, val, !!d.pago, meta, entryId, nextRevision);
+    writeRow_(sh, null, d.tipo, nat, text, val, !!d.pago, meta, entryId, nextRevision, movedDue);
     return { ok: true, id: entryId, uuid: entryId, revision: nextRevision, created: true };
   }
   const sh = findSheet_(month) || createSheet_(month);
-  writeRow_(sh, null, d.tipo, nat, text, val, !!d.pago, meta, entryId, 1);
+  writeRow_(sh, null, d.tipo, nat, text, val, !!d.pago, meta, entryId, 1, due === undefined ? null : due);
   return { ok: true, id: entryId, uuid: entryId, revision: 1, created: true };
 }
 
@@ -417,7 +492,7 @@ function remove_(d) {
     if (!month) throwConflict_('A aba original do lançamento não existe mais.');
 
     const matches = readSheet_(sheet, month, true).filter(function (item) {
-      return entryDeleteFingerprint_(item) === String(d.expectedDeleteFingerprint);
+      return fingerprintMatches_(item, d.expectedDeleteFingerprint, false);
     });
     if (matches.length > 1) {
       throwConflict_('Há mais de um lançamento igual na aba. A exclusão foi bloqueada para evitar apagar o registro errado.');
@@ -443,7 +518,7 @@ function remove_(d) {
   if (!ref) return { ok: true, deleted: false };
   const current = readEntryForRef_(ref);
   if (!current ||
-      entryDeleteFingerprint_(current) !== String(d.expectedDeleteFingerprint) ||
+      !fingerprintMatches_(current, d.expectedDeleteFingerprint, false) ||
       Number(current.revision || 0) !== Number(d.expectedRevision)) {
     throwConflict_('O lançamento foi alterado desde a solicitação de exclusão. Nada foi apagado.');
   }

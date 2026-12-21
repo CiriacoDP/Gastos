@@ -174,6 +174,7 @@ async function collectWeeklyReportEntries() {
         category: String(isIncome ? 'Entrada'
           : item.categoriaDespesa || info.category || inferExpenseCategory(info.description) || 'Sem categoria').slice(0, 60),
         scheduled: item._virtual === true,
+        dueDate: normalizeVenceEm(item.venceEm) || '',
         person: String(item.pessoa || '').slice(0, 80),
         nature: String(info.nature || '').slice(0, 20),
         important: info.important === true,
@@ -707,7 +708,8 @@ async function exportMonthPdf() {
     return {
       id: String(item.id),
       description: info.description || 'Sem descrição',
-      meta: [categoryOf(item, info), info.nature, item.pessoa, item._virtual ? 'programada' : '']
+      meta: [categoryOf(item, info), info.nature, item.pessoa, item._virtual ? 'programada' : '',
+        normalizeVenceEm(item.venceEm) ? 'Vence ' + venceEmLabel(item.venceEm) + '/' + normalizeVenceEm(item.venceEm).slice(0, 4) : '']
         .filter(Boolean)
         .join(' · '),
       status: item.pago ? (isIncome ? 'Recebida' : 'Paga') : isIncome ? 'A receber' : 'Pendente',
@@ -1158,9 +1160,24 @@ function billInfoText(item){
   if(item.pessoa)lines.push('Pessoa: '+item.pessoa);
   if(info.nature)lines.push('Natureza: '+info.nature);
   if(info.important)lines.push('Importante: sim');
+  if(normalizeVenceEm(item.venceEm))lines.push('Vencimento: '+venceEmLabel(item.venceEm)+'/'+normalizeVenceEm(item.venceEm).slice(0,4));
   lines.push('Status: '+(item.pago?'Paga':'Pendente'));
   if(info.paymentCode)lines.push('',(info.paymentKind==='BOLETO'?'Código do boleto:':'Código Pix:'),info.paymentCode);
   return lines.join('\n');
+}
+/* Selo de vencimento: só pendente com data. Sem data, linha igual à de hoje. */
+function dueBadge(item){
+  if(item.pago||item.tipo==='Entrada')return '';
+  const due=normalizeVenceEm(item.venceEm);
+  if(!due)return '';
+  const today=new Date();
+  const todayKey=today.getFullYear()+'-'+pad(today.getMonth()+1)+'-'+pad(today.getDate());
+  const tomorrow=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
+  const tomorrowKey=tomorrow.getFullYear()+'-'+pad(tomorrow.getMonth()+1)+'-'+pad(tomorrow.getDate());
+  if(due<todayKey)return '<span class="badge due-late">Venceu '+venceEmLabel(due)+'</span>';
+  if(due===todayKey)return '<span class="badge due-soon">Vence hoje</span>';
+  if(due===tomorrowKey)return '<span class="badge due-soon">Vence amanhã</span>';
+  return '<span class="badge due">Vence '+venceEmLabel(due)+'</span>';
 }
 function txHTML(item){
   const info=decodeCategory(item.categoria);
@@ -1172,7 +1189,8 @@ function txHTML(item){
     '<span class="badge '+(item.pago?'paid':'pend')+'">'+(item.pago?(isIncome?'Recebida':'Paga'):(isIncome?'A receber':'Pendente'))+'</span>',
     info.paymentKind?'<span class="badge">'+(info.paymentKind==='BOLETO'?'Boleto':'Pix')+'</span>':'',
     installment?'<span class="badge">'+installment+'</span>':'',
-    item._virtual?'<span class="badge">Programada</span>':''
+    item._virtual?'<span class="badge">Programada</span>':'',
+    dueBadge(item)
   ].join('');
   return '<div class="tx" role="button" tabindex="0" data-edit="'+safe(item.id)+'">'
     +'<button type="button" class="pay-toggle'+(item.pago?' paid':'')+'" data-pay="'+safe(item.id)+'" aria-label="'+(item.pago?'Reabrir':'Marcar como '+(isIncome?'recebida':'paga'))+'">'+(item.pago?'✓':'')+'</button>'
@@ -1257,14 +1275,22 @@ function render(){
   if($('paidPercentLabel'))$('paidPercentLabel').textContent=paidPct+'% pago';
   if($('paidProgressBar'))$('paidProgressBar').style.width=paidPct+'%';
   const paidVals=$('paidPercentValues'); if(paidVals){paidVals.setAttribute('data-v',totals.paidExpenseTotal);paidVals.textContent=privacyMode?'R$ •••••':money(totals.paidExpenseTotal)+' de '+money(totals.expenseTotal);}
-  // faixa de resumo do desktop (versão A): próxima conta é a pendente
-  // em destaque (importante primeiro), pois lançamento não tem vencimento
+  // faixa de resumo do desktop (versão A): próxima conta é a pendente com
+  // vencimento mais próximo (vencida primeiro); sem nenhuma com data, cai
+  // no destaque atual (importante primeiro, depois maior valor)
   const nextBill=totals.pendingExpenses.slice().sort((a,b)=>{
+    const ad=normalizeVenceEm(a.venceEm), bd=normalizeVenceEm(b.venceEm);
+    if(ad&&bd&&ad!==bd)return ad<bd?-1:1;
+    if(ad&&!bd)return -1;
+    if(!ad&&bd)return 1;
     const ai=decodeCategory(a.categoria).important?1:0, bi=decodeCategory(b.categoria).important?1:0;
     if(ai!==bi)return bi-ai;
     return Number(b.valor)-Number(a.valor);
   })[0];
-  if($('stripNextBillName'))$('stripNextBillName').textContent=nextBill?(decodeCategory(nextBill.categoria).description||'Sem descrição'):'Nenhuma pendente';
+  if($('stripNextBillName'))$('stripNextBillName').textContent=nextBill
+    ?(decodeCategory(nextBill.categoria).description||'Sem descrição')
+      +(normalizeVenceEm(nextBill.venceEm)?' · vence '+venceEmLabel(nextBill.venceEm):'')
+    :'Nenhuma pendente';
   if($('stripNextBillSep'))$('stripNextBillSep').style.display=nextBill?'':'none';
   if($('stripNextBillValue')){$('stripNextBillValue').style.display=nextBill?'':'none';setMoney($('stripNextBillValue'),nextBill?Number(nextBill.valor):0);}
   if($('stripPaidPct'))$('stripPaidPct').textContent=paidPct+'% das despesas';
@@ -1734,6 +1760,7 @@ window.initProfileUIBindings=function(){
     if($('monthlyRecurrenceNote'))$('monthlyRecurrenceNote').hidden=!repeat;
     if($('installmentCountWrap'))$('installmentCountWrap').hidden=!parc;
     if($('installmentNote'))$('installmentNote').hidden=!parc;
+    if($('dueDayWrap'))$('dueDayWrap').hidden=!(repeat||parc);
     if($('fMonthLabel'))$('fMonthLabel').textContent=parc?'Mês da primeira parcela':'Mês';
   };
   $('repeatMonthly')?.addEventListener('change',syncRecur);
@@ -1746,7 +1773,7 @@ window.initProfileUIBindings=function(){
       try{
         const real=await materializeVirtualEntry(item,{pago:true,pagoEm:new Date().toISOString()});
         editingId=real.id;
-        editingSnapshot={id:String(real.id),revision:0,mes:real.mes,pessoa:real.pessoa,tipo:real.tipo,categoria:real.categoria,categoriaDespesa:real.categoriaDespesa||'',valor:Number(real.valor),pago:true};
+        editingSnapshot={id:String(real.id),revision:0,mes:real.mes,pessoa:real.pessoa,tipo:real.tipo,categoria:real.categoria,categoriaDespesa:real.categoriaDespesa||'',valor:Number(real.valor),pago:true,venceEm:normalizeVenceEm(real.venceEm)};
         render(); toast('Pagamento atualizado');
       }catch(err){$('fPaidEdit').checked=false;toast('Não foi possível salvar o pagamento: '+err.message,true);}
       return;

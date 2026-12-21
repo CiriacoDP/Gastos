@@ -76,6 +76,7 @@ const MD_SCHEDULES = (() => {
    mesFinal: raw.mesFinal,
    parcelas: kind === 'parcela' ? Math.max(0, Math.trunc(Number(raw.parcelas) || 0)) : null,
    mesesPulados: skipped,
+   venceDia: (() => { const dia = Math.trunc(Number(raw.venceDia) || 0); return dia >= 1 && dia <= 31 ? dia : null; })(),
    revision: Math.max(0, Math.trunc(Number(raw.revision) || 0)),
    updatedAt: String(raw.updatedAt || ''),
    ...(raw._pending ? { _pending: true } : {}),
@@ -90,6 +91,14 @@ const MD_SCHEDULES = (() => {
   return clean;
  }
  const occurrenceId = (scheduleId, monthKey) => 'prog-' + scheduleId + '-' + monthKey;
+ /* "Vence todo dia X": dia 31 em mês curto cai no último dia. */
+ function dueDateForMonth(monthKey, day) {
+  const dia = Math.trunc(Number(day) || 0);
+  if (!isMonth(monthKey) || dia < 1 || dia > 31) return null;
+  const [y, m] = monthKey.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  return monthKey + '-' + pad2(Math.min(dia, last));
+ }
  const scheduleCovers = (s, monthKey) =>
   !!s && !s._pendingDelete && isMonth(monthKey) &&
   monthKey >= s.mesInicial && monthKey <= s.mesFinal &&
@@ -149,6 +158,7 @@ const MD_SCHEDULES = (() => {
     valor: Number(schedule.valor) || 0,
     pago: false,
     pagoEm: '',
+    venceEm: dueDateForMonth(monthKey, schedule.venceDia),
     revision: 0,
     _virtual: true,
     _scheduleId: schedule.id,
@@ -176,6 +186,8 @@ const MD_SCHEDULES = (() => {
    valor: overrides.valor != null ? Number(overrides.valor) : Number(schedule.valor) || 0,
    pago: !!overrides.pago,
    pagoEm: overrides.pago ? String(overrides.pagoEm || new Date().toISOString()) : '',
+   venceEm: overrides.venceEm !== undefined ? overrides.venceEm
+    : dueDateForMonth(monthKey, schedule.venceDia),
    revision: 0
   };
  }
@@ -470,7 +482,7 @@ const MD_SCHEDULES = (() => {
   scheduleCovers, encodeOccurrenceCategory, equivalentRealRow,
   drawnOccurrences, withDrawn, materializedEntry, validateScheduleInput,
   planEditNext, planSkipMonth, planDeleteSeries, analyzeLegacyInstallments,
-  createScheduleStore
+  createScheduleStore, dueDateForMonth
  };
 })();
 

@@ -231,6 +231,7 @@ function normalizeEntry(x){
   valor:Number(x.valor??x.Valor??x.value??0),
   revision:Math.max(0,Number(x.revision??x.Revisao??x['Versão']??x.Versao??0)||0),
   pagoEm:String(x.pagoEm??x.PagoEm??x['Pago em']??x.paidAt??''),
+  venceEm:normalizeVenceEm(x.venceEm??x.VenceEm??x['Vence em']??x.vencimento??x.dueDate??null),
   pago:paid===true||paid===1||paid==='1'||
    String(paid).toLowerCase()==='true'||String(paid).toLowerCase()==='sim'
  };
@@ -503,7 +504,9 @@ async function checkDeferredInstallments(targetMonth,currentRows){
      categoria:installmentCategory,
      categoriaDespesa:source.categoriaDespesa||category.category||'',
      valor:Number(source.valor),
-     pago:false
+     pago:false,
+     venceEm:normalizeVenceEm(source.venceEm)
+      ? dueDateForMonthDay(targetMonth,Number(normalizeVenceEm(source.venceEm).slice(8,10))) : null
     });
     created++;
    }

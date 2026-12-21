@@ -140,3 +140,51 @@ Contrato novo:
   vínculo na mesma linha da aba `Documentos`. Repetir o vínculo com a
   mesma conta é idempotente; comprovante já vinculado a outra conta é
   recusado. Descartar usa o `deleteDocument` existente.
+
+## Vencimento opcional (2.31.0)
+
+Conta pode ter data de vencimento; sem data, tudo igual a antes e
+nenhuma conta antiga é reescrita. Para republicar o backend
+**editando a implantação existente** (nunca crie uma implantação
+nova, isso muda a URL de conexão), com backup antes
+(`salvarVersaoNoDrive()`):
+
+1. No arquivo principal (`Code.gs` do projeto), aplique as mudanças
+   de vencimento de `docs/backend/Code.gs` **sem substituir o arquivo
+   inteiro**: o `doPost` publicado tem as linhas que ligam as ações
+   de Programações (`handleScheduleAction_`), que não estão no
+   arquivo do repo. Confira o diff antes de salvar.
+2. Substitua `categorias.gs` pelo atual (a reorganização de aba
+   antiga passa a preservar "Pago em" e "Vence em").
+3. Substitua o arquivo de Programações do projeto por
+   `docs/backend/programacoes.gs` (confira nome e conteúdo atuais
+   antes; a aba "Programações" antiga, com 14 colunas, continua
+   valendo — a coluna "Vence dia" só nasce ao gravar dia).
+4. Não mexa no `appsscript.json` publicado sem conferir os escopos:
+   ele precisa do escopo completo de Planilhas
+   (`auth/spreadsheets`), corrigido na versão 18.
+5. Salve e publique uma **nova versão da implantação existente**,
+   mantendo a mesma URL. Verifique `doGet` do mês atual com
+   `ok:true` e um lançamento com `venceEm`.
+
+Contrato novo:
+
+- `doGet` devolve `venceEm` (`YYYY-MM-DD` ou `null`) em cada
+  lançamento. A coluna **"Vence em"** no fim da aba mensal só é
+  criada quando algo é salvo com data naquele mês.
+- `save` aceita `venceEm`: campo ausente = não mexe (app antigo
+  salvando não apaga a data), `null` = limpar, data = gravar.
+  Texto inválido é recusado, nunca vira limpeza silenciosa.
+- Fingerprint novo inclui `venceEm`; o backend aceita também o
+  fingerprint legado (sem o campo) em edição e exclusão, com a
+  revisão conferida do mesmo jeito — app antigo não cai em
+  conflito falso.
+- Programações ganham `venceDia` (1–31 ou `null`; ausente = não
+  mexe). O app desenha a ocorrência com a data do mês (dia 31 em
+  mês curto cai no último dia) e a linha real leva a data ao
+  pagar/editar.
+- Serviço de relatórios semanais (projeto separado): substituir o
+  `Code.gs` por `services/weekly-report/Code.gs` e republicar
+  editando a implantação existente dele. A cópia ganha `dueDate`;
+  cópia antiga sem o campo cai em "Pendentes sem data". Seções
+  novas: **Vencidas**, **Vencem em 7 dias**, **Pendentes sem data**.

@@ -5,7 +5,8 @@
 
 const MONTHLY_HEADERS = [
   'Tipo', 'Descrição', 'Valor', 'Pago', 'Natureza',
-  'Categoria da despesa', 'Importante', 'ID da recorrência', 'Recorrência até', 'ID', 'Versão'
+  'Categoria da despesa', 'Importante', 'ID da recorrência', 'Recorrência até', 'ID', 'Versão',
+  'Pago em', 'Vence em'
 ];
 
 function parseExpenseMetadata_(raw, categoryValue, importantValue, seriesIdValue, seriesEndValue) {
@@ -96,6 +97,8 @@ function organizarAbaMensal_(sh) {
     let paid = false;
     let meta;
     let revision = 0;
+    let paidAt = '';
+    let due = '';
 
     if (header && r > header.row) {
       const map = header.map;
@@ -108,6 +111,8 @@ function organizarAbaMensal_(sh) {
       }
       paid = map.pago !== undefined && isPaid_(source[map.pago]);
       revision = map.revision !== undefined ? Math.max(0, Number(source[map.revision]) || 0) : 0;
+      paidAt = map.paidAt !== undefined ? source[map.paidAt] : '';
+      due = map.due !== undefined ? (normDue_(source[map.due]) || '') : '';
       meta = readExpenseMetadata_(source, map, desc);
     } else {
       const legacy = legacyCols_(source);
@@ -132,7 +137,9 @@ function organizarAbaMensal_(sh) {
       header && header.map.id !== undefined && String(source[header.map.id] || '').trim()
         ? String(source[header.map.id]).trim()
         : (r + 1) + '@' + sh.getName(),
-      revision
+      revision,
+      paidAt instanceof Date ? paidAt.toISOString() : String(paidAt || ''),
+      due
     ]);
   }
 

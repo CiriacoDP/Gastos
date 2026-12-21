@@ -11,6 +11,7 @@ function setType(t){
  $('installmentOptionWrap').hidden=t==='Entrada';
  $('categoryCell').hidden=t==='Entrada';
  $('paymentPanel').hidden=t==='Entrada';
+ if($('dueFieldWrap'))$('dueFieldWrap').hidden=t==='Entrada';
  $('paidOnCreateWrap').hidden=t==='Entrada'||!!editingId;
 }
 
@@ -40,7 +41,7 @@ function setPendingDeleteState(value){
   ?'Exclusão marcada. Ao clicar em “Salvar exclusão”, toda a sequência mensal, incluindo este lançamento, será removida da planilha.'
   :'Exclusão marcada. Ao clicar em “Salvar exclusão”, este lançamento será removido da planilha.';
 
- ['description','amount','fMonth','importantFlag','repeatMonthly','repeatUntil','expenseCategory'].forEach(id=>{
+ ['description','amount','fMonth','importantFlag','repeatMonthly','repeatUntil','expenseCategory','dueDate','dueDay'].forEach(id=>{
   const field=$(id);
   if(field)field.disabled=pendingDelete;
  });
@@ -56,7 +57,8 @@ function openSheet(item,defaultType='Gasto'){
  pendingDelete=false;
  editingSnapshot=item?{
   id:String(item.id),revision:Number(item.revision)||0,mes:item.mes,pessoa:item.pessoa,tipo:item.tipo,
-  categoria:item.categoria,categoriaDespesa:item.categoriaDespesa||decodeCategory(item.categoria).category||'',valor:Number(item.valor),pago:!!item.pago
+  categoria:item.categoria,categoriaDespesa:item.categoriaDespesa||decodeCategory(item.categoria).category||'',valor:Number(item.valor),pago:!!item.pago,
+  venceEm:normalizeVenceEm(item.venceEm)
  }:null;
  const c=item?decodeCategory(item.categoria):null;
  categoryManuallySelected=!!(c&&c.category);
@@ -68,6 +70,9 @@ function openSheet(item,defaultType='Gasto'){
  $('expenseCategory').value=(item&&item.categoriaDespesa)|| (c&&c.category) || inferExpenseCategory(c?c.description:'');
  $('amount').value=item?formatAmountField(item.valor):'';
  $('fMonth').value=item?(item.mes||month):month;
+ const linkedDueSchedule=(item&&typeof scheduleForEntry==='function')?scheduleForEntry(item):null;
+ if($('dueDate'))$('dueDate').value=normalizeVenceEm(item&&item.venceEm)||'';
+ if($('dueDay'))$('dueDay').value=linkedDueSchedule&&linkedDueSchedule.venceDia?linkedDueSchedule.venceDia:'';
 
  setType(item?(item.tipo||'Gasto'):defaultType);
  setNature(c&&c.nature?c.nature:'Fixa');
@@ -94,7 +99,7 @@ function openSheet(item,defaultType='Gasto'){
  $('deletePendingNote').hidden=true;
  $('paymentPanel').hidden=type==='Entrada';
  $('saveBtn').textContent='Salvar';
- ['description','amount','fMonth','importantFlag','repeatMonthly','repeatUntil','deferredInstallments','installmentCount'].forEach(id=>{if($(id))$(id).disabled=false;});
+ ['description','amount','fMonth','importantFlag','repeatMonthly','repeatUntil','deferredInstallments','installmentCount','dueDate','dueDay'].forEach(id=>{if($(id))$(id).disabled=false;});
  $('natureSeg').querySelectorAll('button').forEach(button=>button.disabled=false);
  $('expenseCategory').disabled=false;
  if(typeof updateScheduleUiHints==='function')updateScheduleUiHints();
@@ -144,6 +149,7 @@ $('description').addEventListener('input',()=>{
 });
 
 $('cancelBtn').addEventListener('click',closeSheet);
+$('dueDateClear')?.addEventListener('click',()=>{if($('dueDate'))$('dueDate').value='';});
 
 $('overlay').addEventListener('click',e=>{
  if(e.target===$('overlay'))closeSheet();
@@ -204,6 +210,17 @@ $('entryForm').addEventListener('submit',async e=>{
  const seriesId=(wantsMonthly||wantsDeferred)?(wasSeriesId||createSeriesId()):'';
  const seriesEnd=wantsDeferred?monthOffset(installmentStart,installmentCount-1):(wantsMonthly?$('repeatUntil').value:'');
  const expenseCategoryValue=type==='Entrada'?'':$('expenseCategory').value;
+ const dueRaw=$('dueDate')?$('dueDate').value.trim():'';
+ const dueDateValue=type==='Entrada'?(old?normalizeVenceEm(old.venceEm):null):normalizeVenceEm(dueRaw);
+ if(type!=='Entrada'&&dueRaw&&!dueDateValue){toast('Data de vencimento inválida.',true);$('dueDate').focus();return;}
+ const dueDayRaw=$('dueDay')?$('dueDay').value.trim():'';
+ const dueDayValue=(wantsMonthly||wantsDeferred)&&dueDayRaw?Math.trunc(Number(dueDayRaw)):null;
+ if((wantsMonthly||wantsDeferred)&&dueDayRaw&&(!Number.isInteger(dueDayValue)||dueDayValue<1||dueDayValue>31)){
+  toast('Vence todo dia: informe um dia de 1 a 31.',true);$('dueDay').focus();return;
+ }
+ /* Dia da programação: o campo manda; sem ele, o dia da data escolhida. */
+ const scheduleDueDay=(wantsMonthly||wantsDeferred)
+  ?(dueDayValue||(dueDateValue?Number(dueDateValue.slice(8,10)):null)):null;
  const item={
   id:editingId||(typeof attachmentDraftId!=='undefined'&&attachmentDraftId)||createEntryUuid(),
   mes:$('fMonth').value,
@@ -212,6 +229,7 @@ $('entryForm').addEventListener('submit',async e=>{
   categoria:encodeCategory($('description').value.trim(),nature,type,$('importantFlag').checked,seriesId,seriesEnd,expenseCategoryValue,type==='Entrada'?'':$('paymentCodeInput').value,$('paymentCodeInput').value.trim()?(String($('paymentCodeKind').textContent).toLowerCase().includes('boleto')?'BOLETO':'PIX'):'',installmentStart,installmentCount),
   categoriaDespesa:expenseCategoryValue,
   valor:amountValue,
+  venceEm:dueDateValue,
   pago:old?!!old.pago:(type!=='Entrada'&&$('paidOnCreate').checked),
   revision:old?Number(old.revision)||0:0
  };
@@ -386,7 +404,8 @@ $('entryForm').addEventListener('submit',async e=>{
    valor:amountValue,
    categoriaDespesa:expenseCategoryValue,
    natureza:nature,
-   importante:$('importantFlag').checked
+   importante:$('importantFlag').checked,
+   venceDia:scheduleDueDay
   };
   const withPaymentCode=(categoria,source)=>{
    const marker=String(source||'').match(/\[!PGTO:(?:PIX|BOLETO):[A-Za-z0-9_-]+!\]/);
@@ -416,6 +435,7 @@ $('entryForm').addEventListener('submit',async e=>{
    if(wantsDeferred||item.pago||editingAtSubmit){
     initialReal={
      ...item,
+     venceEm:dueDateValue||dueDateForMonthDay(item.mes,scheduleDueDay),
      id:editingAtSubmit?item.id:MD_SCHEDULES.occurrenceId(seriesId,item.mes),
      categoria:withPaymentCode(MD_SCHEDULES.encodeOccurrenceCategory(schedule),item.categoria)
     };
@@ -451,6 +471,7 @@ $('entryForm').addEventListener('submit',async e=>{
   if(scope==='only'){
    const realItem={
     ...item,
+    venceEm:dueDateValue,
     id:old._virtual?MD_SCHEDULES.occurrenceId(linkedSchedule.id,old.mes):old.id,
     pago:!!old.pago,
     categoria:wantsSeries&&!kindSwitched
@@ -491,6 +512,7 @@ $('entryForm').addEventListener('submit',async e=>{
   );
   const currentReal={
    ...item,
+   venceEm:dueDateValue||dueDateForMonthDay(old.mes,scheduleDueDay),
    id:old._virtual?MD_SCHEDULES.occurrenceId(plan.created.id,old.mes):old.id,
    mes:old.mes,
    pago:!!old.pago,
@@ -550,7 +572,7 @@ $('entryForm').addEventListener('submit',async e=>{
  /* Salvar/editar/parcelas/mensal: mostra na hora, sincroniza atrás.
     Conflito é detectado pelo backend (fingerprint/revisão) na fila. */
  if(wantsMonthly&&!editingAtSubmit){
-  const occurrences=repeatMonths.map(monthKey=>monthKey===item.mes?item:{...item,id:createEntryUuid(),mes:monthKey,pago:false,revision:0});
+  const occurrences=repeatMonths.map(monthKey=>monthKey===item.mes?item:{...item,id:createEntryUuid(),mes:monthKey,pago:false,revision:0,venceEm:dueDateForMonthDay(monthKey,scheduleDueDay)});
   applySavedEntriesLocally(occurrences);
   closeSheet(); render(); signalSyncing();
   toast('Despesa mensal criada.');
@@ -590,12 +612,13 @@ $('entryForm').addEventListener('submit',async e=>{
     for(const existingItem of [...existingFuture,...legacyMatches]){
      const c=decodeCategory(existingItem.categoria);
      const category=encodeCategory(c.description,c.nature||'Fixa',existingItem.tipo,c.important,seriesId,seriesEnd,expenseCategoryValue,c.paymentCode,c.paymentKind);
-     if(category!==existingItem.categoria||existingItem.categoriaDespesa!==expenseCategoryValue){
-      await sendRawSave({...existingItem,categoria:category,categoriaDespesa:expenseCategoryValue},existingItem);
+     const futureDue=scheduleDueDay?dueDateForMonthDay(existingItem.mes,scheduleDueDay):normalizeVenceEm(existingItem.venceEm);
+     if(category!==existingItem.categoria||existingItem.categoriaDespesa!==expenseCategoryValue||futureDue!==normalizeVenceEm(existingItem.venceEm)){
+      await sendRawSave({...existingItem,categoria:category,categoriaDespesa:expenseCategoryValue,venceEm:futureDue},existingItem);
      }
     }
     for(const monthKey of repeatMonths.filter(k=>k!==item.mes&&!coveredMonths.has(k)&&!ambiguousMonths.includes(k))){
-     await sendRawSave({...item,id:createEntryUuid(),mes:monthKey,pago:false,revision:0});
+     await sendRawSave({...item,id:createEntryUuid(),mes:monthKey,pago:false,revision:0,venceEm:dueDateForMonthDay(monthKey,scheduleDueDay)});
     }
     return;
    }

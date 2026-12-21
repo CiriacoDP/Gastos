@@ -82,12 +82,45 @@ function formatAmountField(value){
   :'';
 }
 
+/* Vencimento opcional ('YYYY-MM-DD' ou null). Sem data, tudo igual a
+   antes: nenhum selo, nenhuma coluna nova, conta antiga intacta. */
+function normalizeVenceEm(value){
+ if(value instanceof Date&&!isNaN(value.getTime())){
+  return value.getFullYear()+'-'+pad(value.getMonth()+1)+'-'+pad(value.getDate());
+ }
+ const s=String(value??'').trim();
+ let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+ if(!m){
+  const br=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(br)m=[br[0],br[3],br[2],br[1]];
+ }
+ if(!m)return null;
+ const y=+m[1],mo=+m[2],d=+m[3];
+ if(y<2000||y>2100||mo<1||mo>12||d<1||d>31)return null;
+ const dt=new Date(Date.UTC(y,mo-1,d));
+ if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;
+ return y+'-'+pad(mo)+'-'+pad(d);
+}
+function venceEmLabel(value){
+ const due=normalizeVenceEm(value);
+ return due?due.slice(8,10)+'/'+due.slice(5,7):'';
+}
+/* Data do vencimento num mês a partir do dia (31 em mês curto cai no
+   último dia: 28/29 em fevereiro). */
+function dueDateForMonthDay(monthKey,day){
+ const dia=Math.trunc(Number(day)||0);
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(monthKey||''))||dia<1||dia>31)return null;
+ const [y,mo]=monthKey.split('-').map(Number);
+ const last=new Date(y,mo,0).getDate();
+ return monthKey+'-'+pad(Math.min(dia,last));
+}
+
 function entryFingerprint(item){
- return JSON.stringify([String(item.id),item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago]);
+ return JSON.stringify([String(item.id),item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago,normalizeVenceEm(item.venceEm)]);
 }
 
 function entryDeleteFingerprint(item){
- return JSON.stringify([item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago]);
+ return JSON.stringify([item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago,normalizeVenceEm(item.venceEm)]);
 }
 
 /* Consolidação financeira mensal compartilhada pelos perfis. */

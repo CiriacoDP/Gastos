@@ -264,18 +264,29 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest, 
     description:String(x.description || ''),
     category:String(x.category || ''),
     scheduled:x.scheduled === true,
+    dueDate:/^\d{4}-\d{2}-\d{2}$/.test(String(x.dueDate || '')) ? String(x.dueDate) : '',
     person:String(x.person || ''),
     nature:String(x.nature || ''),
     important:x.important === true,
     value:Math.max(0,Number(x.value)||0)
   })).filter(x => x.date && x.month);
 
-  const overdue = all.filter(x => !isIncome(x) && !x.paid && x.month < currentMonth)
+  /* Seções pelo vencimento real: vencida é data passada (qualquer mês);
+     sem data, pendente do mês atual ou de meses anteriores. Nada de
+     aproximar atraso pelo mês do lançamento. */
+  const in7Days = shiftReportDate_(localDate, 7);
+  const byDue = (a,b)=>a.dueDate.localeCompare(b.dueDate) || b.value-a.value;
+  const overdue = all.filter(x => !isIncome(x) && !x.paid && x.dueDate && x.dueDate < localDate)
+    .sort(byDue);
+  const dueSoon = all.filter(x => !isIncome(x) && !x.paid && x.dueDate && x.dueDate >= localDate && x.dueDate <= in7Days)
+    .sort(byDue);
+  const pendingNoDate = all.filter(x => !isIncome(x) && !x.paid && !x.dueDate && x.month <= currentMonth)
     .sort((a,b)=>a.month.localeCompare(b.month) || b.value-a.value);
   const pendingMonth = all.filter(x => !isIncome(x) && !x.paid && x.month === currentMonth)
     .sort((a,b)=>b.value-a.value);
   const nextMonth = shiftReportDate_(currentMonth + '-01', 32).slice(0,7);
-  const pendingNext = all.filter(x => !isIncome(x) && !x.paid && x.scheduled && x.month === nextMonth)
+  const pendingNext = all.filter(x => !isIncome(x) && !x.paid && x.scheduled && x.month === nextMonth &&
+      !(x.dueDate && x.dueDate <= in7Days))
     .sort((a,b)=>b.value-a.value);
   let paidList = all.filter(x => !isIncome(x) && x.paid && x.paidDate >= from && x.paidDate <= to)
     .sort((a,b)=>a.paidDate.localeCompare(b.paidDate));
@@ -297,27 +308,32 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest, 
   const paidMonthTotal = sum(all.filter(x => !isIncome(x) && x.paid && x.month === currentMonth));
   const pendingMonthTotal = sum(pendingMonth);
   const overdueTotal = sum(overdue);
+  const dueSoonTotal = sum(dueSoon);
+  const pendingNoDateTotal = sum(pendingNoDate);
   const paidListTotal = sum(paidList);
   const balance = incomeTotal - paidMonthTotal - pendingMonthTotal;
 
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   const summaryParts = [];
   if (pendingMonth.length) summaryParts.push('você tem ' + plural(pendingMonth.length,'conta pendente','contas pendentes') + ' em ' + monthName + ' (' + brl(pendingMonthTotal) + ')');
-  if (overdue.length) summaryParts.push(plural(overdue.length,'atrasada','atrasadas') + ' de meses anteriores (' + brl(overdueTotal) + ')');
+  if (overdue.length) summaryParts.push(plural(overdue.length,'vencida','vencidas') + ' (' + brl(overdueTotal) + ')');
+  if (dueSoon.length) summaryParts.push(plural(dueSoon.length,'vence','vencem') + ' nos próximos 7 dias (' + brl(dueSoonTotal) + ')');
   if (paidList.length) summaryParts.push('já pagou ' + brl(paidListTotal) + (paidTitle.indexOf('mês inteiro') >= 0 ? ' neste mês' : ' nesta semana'));
   const summary = summaryParts.length
     ? summaryParts.join(', ').replace(/^./, c => c.toUpperCase()) + '.'
     : 'Nenhuma conta pendente em ' + monthName + ' e nada pago nesta semana.';
 
   const dayLabel = x => {
-    const d = x.paid && x.paidDate ? x.paidDate : x.date;
+    const d = x.paid && x.paidDate ? x.paidDate : (!x.paid && x.dueDate ? x.dueDate : x.date);
     return d.slice(8,10) + '/' + d.slice(5,7);
   };
+  const dueMeta = x => !x.paid && x.dueDate
+    ? (x.dueDate < localDate ? 'venceu ' : 'vence ') + x.dueDate.slice(8,10) + '/' + x.dueDate.slice(5,7) : '';
   const row = (x, badge, badgeBg, valueColor) =>
     '<tr>' +
     '<td style="padding:9px 8px 9px 0;border-bottom:1px solid #e3ebef;vertical-align:top;width:52px"><span style="display:inline-block;background:#e8f1f4;color:#0f4c5c;font-weight:bold;font-size:12px;border-radius:7px;padding:4px 7px">' + dayLabel(x) + '</span></td>' +
     '<td style="padding:9px 8px;border-bottom:1px solid #e3ebef;vertical-align:top"><div style="font-weight:bold;color:#16303a">' + escapeHtml_(x.description || x.category || x.type) + (x.important ? ' ★' : '') + '</div>' +
-    '<div style="color:#7a8b93;font-size:12px">' + escapeHtml_([x.category, x.nature, x.person, x.scheduled ? 'programada' : '', x.month < currentMonth ? 'de ' + monthNames[Number(x.month.slice(5,7))-1] : ''].filter(Boolean).join(' · ')) + '</div></td>' +
+    '<div style="color:#7a8b93;font-size:12px">' + escapeHtml_([x.category, x.nature, x.person, x.scheduled ? 'programada' : '', dueMeta(x), x.month < currentMonth ? 'de ' + monthNames[Number(x.month.slice(5,7))-1] : ''].filter(Boolean).join(' · ')) + '</div></td>' +
     (badge ? '<td style="padding:9px 4px;border-bottom:1px solid #e3ebef;vertical-align:top;text-align:right"><span style="display:inline-block;background:' + badgeBg + ';color:#ffffff;font-weight:bold;font-size:10px;border-radius:999px;padding:3px 9px">' + badge + '</span></td>' : '') +
     '<td style="padding:9px 0 9px 8px;border-bottom:1px solid #e3ebef;vertical-align:top;text-align:right;font-weight:bold;color:' + valueColor + ';white-space:nowrap">' + brl(x.value) + '</td></tr>';
   const section = (dot, title, rowsHtml, totalLabel, totalValue, totalColor) => rowsHtml
@@ -336,7 +352,7 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest, 
     '<div style="color:#7a8b93;font-size:11px">' + sub + '</div></div></td>';
   const cards = '<table role="presentation" style="width:100%;border-collapse:collapse;margin:14px -4px 0"><tr>' +
     card('#fdf3e0','#b97a12','Pendentes do mês',pendingMonthTotal,plural(pendingMonth.length,'conta','contas')) +
-    card('#fdecea','#c0392b','Atrasadas',overdueTotal,plural(overdue.length,'conta','contas')) +
+    card('#fdecea','#c0392b','Vencidas',overdueTotal,plural(overdue.length,'conta','contas')) +
     card('#e8f1f4','#0f6f8c',paidTitle.indexOf('mês inteiro') >= 0 ? 'Pagas no mês' : 'Pagas na semana',paidListTotal,plural(paidList.length,'conta','contas')) +
     card('#e6f4ec','#1e7d4f','Saldo previsto · ' + monthName.slice(0,3),balance,'entradas - despesas') +
     '</tr></table>';
@@ -378,8 +394,9 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest, 
     attachmentNote +
     '<p style="font-size:16px;font-weight:bold;color:#16303a;line-height:1.45;margin:4px 0 0">' + escapeHtml_(summary) + '</p>' +
     cards +
-    section('#c0392b','Atrasadas — resolver primeiro', cap(overdue,10).map(x=>row(x,'ATRASADA','#c0392b','#c0392b')).join('') + moreNote(overdue,10), overdue.length ? 'Total atrasado' : '', overdueTotal, '#c0392b') +
-    section('#b97a12','Pendentes de ' + monthName, cap(pendingMonth,12).map(x=>row(x,'PENDENTE','#b97a12','#16303a')).join('') + moreNote(pendingMonth,12), pendingMonth.length ? 'Total pendente' : '', pendingMonthTotal, '#b97a12') +
+    section('#c0392b','Vencidas — resolver primeiro', cap(overdue,10).map(x=>row(x,'VENCIDA','#c0392b','#c0392b')).join('') + moreNote(overdue,10), overdue.length ? 'Total vencido' : '', overdueTotal, '#c0392b') +
+    section('#b97a12','Vencem em 7 dias', cap(dueSoon,12).map(x=>row(x,'VENCE LOGO','#b97a12','#16303a')).join('') + moreNote(dueSoon,12), dueSoon.length ? 'Total a vencer' : '', dueSoonTotal, '#b97a12') +
+    section('#7a8b93','Pendentes sem data', cap(pendingNoDate,12).map(x=>row(x,'PENDENTE','#7a8b93','#16303a')).join('') + moreNote(pendingNoDate,12), pendingNoDate.length ? 'Total sem data' : '', pendingNoDateTotal, '#7a8b93') +
     section('#1b7f9e',paidTitle, cap(paidList,12).map(x=>row(x,'PAGA','#1e7d4f','#5b6b72')).join('') + moreNote(paidList,12), paidList.length ? paidTotalLabel : '', paidListTotal, '#0f6f8c') +
     section('#1e7d4f','Entradas de ' + monthName, cap(incomeMonth,10).map(x=>row(x, x.paid ? 'RECEBIDA' : 'A RECEBER', x.paid ? '#1e7d4f' : '#b97a12', x.paid ? '#1e7d4f' : '#b97a12')).join('') + moreNote(incomeMonth,10), incomeMonth.length ? 'Total de entradas' : '', incomeTotal, '#1e7d4f') +
     section('#0f4c5c','Programadas para ' + monthNames[Number(nextMonth.slice(5,7))-1], cap(pendingNext,8).map(x=>row(x,'PROGRAMADA','#0f6f8c','#16303a')).join('') + moreNote(pendingNext,8), pendingNext.length ? 'Total programado' : '', sum(pendingNext), '#0f6f8c') +
@@ -395,7 +412,9 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest, 
     summary,
     '',
     'Pendentes de ' + monthName + ': ' + brl(pendingMonthTotal) + ' (' + plural(pendingMonth.length,'conta','contas') + ')',
-    'Atrasadas: ' + brl(overdueTotal) + ' (' + plural(overdue.length,'conta','contas') + ')',
+    'Vencidas: ' + brl(overdueTotal) + ' (' + plural(overdue.length,'conta','contas') + ')',
+    'Vencem em 7 dias: ' + brl(dueSoonTotal) + ' (' + plural(dueSoon.length,'conta','contas') + ')',
+    'Pendentes sem data: ' + brl(pendingNoDateTotal) + ' (' + plural(pendingNoDate.length,'conta','contas') + ')',
     paidTitle + ': ' + brl(paidListTotal) + ' (' + plural(paidList.length,'conta','contas') + ')',
     'Entradas de ' + monthName + ': ' + brl(incomeTotal),
     'Saldo previsto de ' + monthName + ': ' + brl(balance)
@@ -406,8 +425,9 @@ function buildReport_(entries, period, timezone, now, unsubscribeToken, isTest, 
     cap(list,12).forEach(x => textLines.push('- ' + dayLabel(x) + ' ' + (x.description || x.category || x.type) + ': ' + brl(x.value)));
     if (list.length > 12) textLines.push('- e mais ' + (list.length - 12) + ' no aplicativo…');
   };
-  textSection('Atrasadas', overdue);
-  textSection('Pendentes de ' + monthName, pendingMonth);
+  textSection('Vencidas', overdue);
+  textSection('Vencem em 7 dias', dueSoon);
+  textSection('Pendentes sem data', pendingNoDate);
   textSection(paidTitle, paidList);
   textSection('Entradas de ' + monthName, incomeMonth);
   if (hasAttachment) textLines.push('', 'Em anexo: relatório completo de ' + monthName + ' em PDF, com todas as despesas e entradas do mês.');
@@ -438,6 +458,7 @@ function monthPdfAttachment_(entries, timezone, now) {
       description:String(x.description || ''),
       category:String(x.category || ''),
       scheduled:x.scheduled === true,
+      dueDate:/^\d{4}-\d{2}-\d{2}$/.test(String(x.dueDate || '')) ? String(x.dueDate) : '',
       person:String(x.person || ''),
       nature:String(x.nature || ''),
       important:x.important === true,
@@ -446,7 +467,8 @@ function monthPdfAttachment_(entries, timezone, now) {
     const isIncome = x => x.type === 'Entrada';
     const expenses = all.filter(x => !isIncome(x)).sort((a,b)=>a.description.localeCompare(b.description,'pt-BR'));
     const incomes = all.filter(isIncome).sort((a,b)=>a.description.localeCompare(b.description,'pt-BR'));
-    const pending = expenses.filter(x => !x.paid).sort((a,b)=>b.value-a.value);
+    const pending = expenses.filter(x => !x.paid).sort((a,b)=>
+      (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31') || b.value-a.value);
     const totalIncome = sum(incomes);
     const totalExpenses = sum(expenses);
     const paidExpenses = sum(expenses.filter(x => x.paid));
@@ -457,7 +479,8 @@ function monthPdfAttachment_(entries, timezone, now) {
     const generatedAt = Utilities.formatDate(now, timezone, 'dd/MM/yyyy HH:mm');
 
     const row = x => {
-      const meta = [x.category, x.nature, x.person, x.scheduled ? 'programada' : ''].filter(Boolean).join(' · ');
+      const meta = [x.category, x.nature, x.person, x.scheduled ? 'programada' : '',
+        x.dueDate ? 'vence ' + x.dueDate.slice(8,10) + '/' + x.dueDate.slice(5,7) : ''].filter(Boolean).join(' · ');
       const status = x.paid ? (isIncome(x) ? 'Recebida' : 'Paga') : (isIncome(x) ? 'A receber' : 'Pendente');
       return '<tr><td><b>' + escapeHtml_(x.description || x.category || x.type) + (x.important ? ' ★' : '') + '</b>' +
         (meta ? '<br/><span class="meta">' + escapeHtml_(meta) + '</span>' : '') + '</td>' +
@@ -557,6 +580,8 @@ function validateEntries_(entries) {
     const month = /^\d{4}-\d{2}$/.test(String(x.month || '')) ? String(x.month) : date.slice(0,7);
     const paid = x.paid === undefined ? true : x.paid === true;
     const paidDate = paid && /^\d{4}-\d{2}-\d{2}$/.test(String(x.paidDate || '')) ? String(x.paidDate) : (paid ? date : '');
+    /* Vencimento opcional: cópia antiga sem o campo cai em "sem data". */
+    const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(String(x.dueDate || '')) ? String(x.dueDate) : '';
     return {
       date:date,
       month:month,
@@ -566,6 +591,7 @@ function validateEntries_(entries) {
       description:String(x.description || '').slice(0,180),
       category:String(x.category || '').slice(0,60),
       scheduled:x.scheduled === true,
+      dueDate:dueDate,
       person:String(x.person || '').slice(0,80),
       nature:String(x.nature || '').slice(0,20),
       important:x.important === true,
