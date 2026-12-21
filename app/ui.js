@@ -1250,6 +1250,70 @@ function renderMonthLabels(){
   document.querySelectorAll('.monthYearLabel').forEach(el=>el.textContent=month.slice(0,4));
   document.querySelectorAll('.monthLabel').forEach(el=>el.textContent=monthLabel(month));
 }
+
+/* Card "Fecha o mês com" (opção 1, referência Revolut/Muse Money):
+   número grande, selo de comparação com o mês anterior, linha de
+   tendência do saldo ao longo do mês e rodapé Hoje na mão / Falta
+   pagar. A tendência é o caminho do saldo: pago/recebido entra na
+   data do pagamento, pendente entra no vencimento (sem data, no fim
+   do mês) — o último ponto é exatamente o fechamento do mês. */
+function heroTrendPoints(monthEntries,monthKey){
+  const [y,mo]=monthKey.split('-').map(Number);
+  const lastDay=new Date(y,mo,0).getDate();
+  const perDay=new Array(lastDay+1).fill(0);
+  monthEntries.forEach(item=>{
+    const signed=(item.tipo==='Entrada'?1:-1)*Number(item.valor||0);
+    let day=lastDay;
+    if(item.pago){
+      const paidAt=item.pagoEm?new Date(item.pagoEm):null;
+      day=paidAt&&!isNaN(paidAt.getTime())
+        ?Math.min(lastDay,Math.max(1,paidAt.getFullYear()===y&&paidAt.getMonth()===mo-1?paidAt.getDate():(paidAt<new Date(y,mo-1,1)?1:lastDay)))
+        :1;
+    }else{
+      const due=normalizeVenceEm(item.venceEm);
+      if(due&&due.slice(0,7)===monthKey)day=Number(due.slice(8,10));
+      else if(due&&due<monthKey+'-01')day=1;
+    }
+    perDay[day]+=signed;
+  });
+  let acc=0; const daily=[0];
+  for(let d=1;d<=lastDay;d++){acc+=perDay[d];daily[d]=acc;}
+  const sampleDays=[...new Set([1,6,11,16,21,26,lastDay].filter(d=>d<=lastDay))];
+  return {lastDay,points:sampleDays.map(d=>({day:d,value:daily[d]}))};
+}
+function renderHeroCard(monthEntries,totals,prevRows,prevTotals,prevKey){
+  setMoney($('heroPending'),totals.pendingExpenseTotal);
+  const badge=$('heroCompare');
+  if(badge){
+    const show=!privacyMode&&prevRows.length&&Math.abs(prevTotals.balance)>=0.01;
+    badge.hidden=!show;
+    if(show){
+      const pct=Math.round((totals.balance-prevTotals.balance)/Math.abs(prevTotals.balance)*100);
+      const prevName=monthLabel(prevKey).split(' de ')[0].toLowerCase();
+      badge.textContent=(pct>0?'▲ ':pct<0?'▼ ':'')+Math.abs(pct)+'% vs '+prevName;
+      badge.className='hero-compare '+(pct>0?'up':pct<0?'down':'flat');
+    }
+  }
+  const svg=$('heroTrend');
+  if(svg){
+    svg.style.visibility=privacyMode?'hidden':'visible';
+    const {lastDay,points}=heroTrendPoints(monthEntries,month);
+    const W=320,H=72,PAD=6;
+    const values=points.map(pt=>pt.value);
+    let min=Math.min(0,...values),max=Math.max(0,...values);
+    if(max-min<1){max+=0.5;min-=0.5;}
+    const x=d=>PAD+(d-1)/Math.max(1,lastDay-1)*(W-PAD*2);
+    const y=v=>H-PAD-(v-min)/(max-min)*(H-PAD*2);
+    const line=points.map(pt=>x(pt.day).toFixed(1)+','+y(pt.value).toFixed(1)).join(' ');
+    const area=PAD+','+H+' '+line+' '+(W-PAD)+','+H;
+    const dots=points.map(pt=>'<circle cx="'+x(pt.day).toFixed(1)+'" cy="'+y(pt.value).toFixed(1)+'" r="3.2"/>').join('');
+    svg.innerHTML='<polygon class="hero-trend-area" points="'+area+'"/>'
+      +'<polyline class="hero-trend-line" points="'+line+'"/>'+dots;
+    const short=typeof monthShort==='function'?monthShort(month):'';
+    if($('heroAxisStart'))$('heroAxisStart').textContent='1 '+short;
+    if($('heroAxisEnd'))$('heroAxisEnd').textContent=lastDay+' '+short;
+  }
+}
 function render(){
   scheduleWeeklyReportSync();
   renderMonthLabels();
@@ -1311,6 +1375,7 @@ function render(){
   if($('cmpExpenseBar'))$('cmpExpenseBar').style.width=Math.round(totals.expenseTotal/maxCmp*100)+'%';
   setMoney($('cmpIncomeVal'),totals.incomeTotal); setMoney($('cmpExpenseVal'),totals.expenseTotal);
   if($('prevMonthCompare'))$('prevMonthCompare').textContent=prevRows.length?('Mês anterior: saldo '+(privacyMode?'oculto':money(prevTotals.balance))+' · despesas '+(privacyMode?'ocultas':money(prevTotals.expenseTotal))+'.'):'Sem dados do mês anterior carregados.';
+  renderHeroCard(monthEntries,totals,prevRows,prevTotals,prevKey);
   if($('indExpenses'))$('indExpenses').textContent=totals.expenses.length;
   if($('indPending'))$('indPending').textContent=totals.pendingExpenses.length;
   if($('indStar'))$('indStar').textContent=monthEntries.filter(x=>decodeCategory(x.categoria).important).length;

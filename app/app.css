@@ -710,3 +710,27 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
 @keyframes update-pig-bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1deg)}}
 @media (min-width:960px){.update-pig,.update-pig svg{height:5.5rem}}
 @media (prefers-reduced-motion: reduce){.update-pig svg{animation:none !important}}
+
+/* Card "Fecha o mês com" (opção 1): número grande + selo vs mês
+   anterior, linha de tendência do saldo no mês e rodapé
+   Hoje na mão / Falta pagar. Celular e desktop; no desktop o card
+   continua no bloco 2x2 e a tendência estica para preencher. */
+.card.hero .label{text-transform:uppercase;letter-spacing:.06em;font-size:.75rem;font-weight:800}
+.hero-top{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-top:.25rem}
+.card.hero .value{font-size:clamp(1.875rem,8vw,2.625rem);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.hero-compare{display:inline-flex;align-items:center;padding:.375rem .75rem;border-radius:999px;font-size:.8125rem;font-weight:800;white-space:nowrap}
+.hero-compare[hidden]{display:none}
+.hero-compare.up{background:rgba(47,191,113,.22);color:#5FE3A1}
+.hero-compare.down{background:rgba(240,147,138,.20);color:#FFB3AB}
+.hero-compare.flat{background:rgba(255,255,255,.14);color:#D7E8EC}
+.hero-trend{display:block;width:100%;height:4.5rem;margin-top:.75rem}
+.hero-trend-area{fill:rgba(53,184,201,.20)}
+.hero-trend-line{fill:none;stroke:#35B8C9;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.hero-trend circle{fill:#35B8C9}
+.hero-axis{display:flex;justify-content:space-between;margin-top:.375rem;font-size:.75rem;font-weight:600;color:#A9CBD4}
+.hero-available{gap:1rem}
+.hero-foot{display:inline-flex;align-items:baseline;gap:.5rem;min-width:0;flex-wrap:wrap}
+.hero-foot-right{margin-left:auto;text-align:right;justify-content:flex-end}
+@media (min-width:960px){
+  .card.hero .hero-trend{flex:1 1 auto;height:auto;min-height:4.5rem}
+}

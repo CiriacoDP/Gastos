@@ -1,8 +1,9 @@
 {
-  "version": "2.32.0",
+  "version": "2.33.0",
   "ready": true,
   "releasedAt": "2026-12-21",
   "notes": [
+    "Card do mês novo na Visão geral: no lugar de Saldo previsto e Disponível hoje, agora é “Fecha o mês com” em número grande, com selo de comparação com o mês anterior, linha de tendência do saldo ao longo do mês e rodapé com Hoje na mão e Falta pagar. Ocultar valores continua escondendo tudo, inclusive a linha e o selo.",
     "Cofrinho nas Atualizações: ao tocar em Ajustes > Aplicativo > Atualizações, o cofrinho do app procura a nova versão com a lupa — pequenininho dentro da linha no celular, maior no computador. Ele mostra procurando, já atualizado com selo verde, ou nova versão com selo dourado, conforme a checagem de verdade.",
     "Botão Copiar ao lado do campo da URL em Ajustes > Conexão: copia o endereço que estiver no campo com um toque, sem precisar selecionar o texto na mão.",
     "Vencimento opcional nas contas: no formulário dá para informar a data em que a conta vence (com Limpar), e a lista mostra selo Venceu, Vence hoje, Vence amanhã ou Vence dia/mês só nas pendentes com data — conta antiga sem data fica exatamente como estava. Repetir mensalmente e parcelas ganham \"Vence todo dia\" (dia 31 em mês curto cai no último dia), a faixa do desktop passa a mostrar a próxima conta pela data real e o relatório semanal separa Vencidas, Vencem em 7 dias e Pendentes sem data. A data fica guardada na planilha, numa coluna nova criada só quando uma conta com vencimento é salva naquele mês.",
