@@ -749,7 +749,10 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
   .quick-menu small{display:none}
   .quick-menu .quick-ic{width:1.75rem;height:1.75rem}
   .quick-menu .quick-ic svg{width:1rem;height:1rem}
-  .card.hero .hero-trend{flex:none;height:5.5rem;min-height:0;margin-top:auto}
+  /* Gráfico proporcional (2.34.1): o desenho é 320×72; no desktop o
+     elemento guarda essa proporção e centraliza, em vez de esticar pra
+     largura toda do card (pontinhos virando elipse). Celular igual. */
+  .card.hero .hero-trend{flex:none;width:min(100%,24.444rem);height:auto;aspect-ratio:320/72;min-height:0;margin-top:auto;margin-inline:auto}
   .card.hero .hero-trend-area{fill:rgba(53,184,201,.07)}
   .card.hero .hero-trend-line{stroke-width:2}
 }
