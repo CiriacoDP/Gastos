@@ -558,8 +558,213 @@ async function initGoogleAccount(){
  }catch(error){$('googleAccountStatus').textContent='Não foi possível carregar o login Google. Verifique sua conexão e tente novamente.';console.error(error)}
  $('googleAccountSignOut')?.addEventListener('click',()=>{
   try{localStorage.removeItem(GOOGLE_ACCOUNT_STORAGE_KEY)}catch(error){}
+  prefsDriveToken=null;prefsDriveTokenExpiresAt=0;
   window.google?.accounts?.id?.disableAutoSelect();renderGoogleAccount(null);renderWeeklyReportSettings();
  });
+ $('prefsBackupSave')?.addEventListener('click',()=>void savePreferencesBackup());
+ $('prefsBackupRestore')?.addEventListener('click',()=>void restorePreferencesBackup());
+ $('prefsBackupDelete')?.addEventListener('click',()=>void deletePreferencesBackup());
+}
+
+/* ===== Preferências na conta Google (ideia 3) =====
+   Cópia explícita na pasta oculta do app no Drive (drive.appdata). O
+   consentimento só aparece ao tocar em Salvar/Restaurar/Apagar; sem tocar,
+   o login continua só identificação. Nunca vai URL da planilha, lançamento
+   ou chave do relatório (lista branca em app/preferences-sync.js). */
+const PREFS_BACKUP_META_KEY='md-prefs-backup-meta-v1';
+const PREFS_RESERVE_KEY='md-prefs-reserve-v1';
+let prefsDriveToken=null;
+let prefsDriveTokenExpiresAt=0;
+let prefsBackupBusy=false;
+
+function prefsDeviceName(){
+ const ua=navigator.userAgent||'';
+ if(/iPhone/.test(ua))return 'iPhone';
+ if(/iPad/.test(ua))return 'iPad';
+ if(/Android/.test(ua))return 'Android';
+ if(/Macintosh|Mac OS/.test(ua))return 'Mac';
+ if(/Windows/.test(ua))return 'Windows';
+ return 'este aparelho';
+}
+function formatPrefsBackupDate(iso){
+ const date=new Date(iso||'');
+ if(isNaN(date.getTime()))return '';
+ const pad=n=>String(n).padStart(2,'0');
+ return pad(date.getDate())+'/'+pad(date.getMonth()+1)+'/'+date.getFullYear()
+  +' às '+pad(date.getHours())+':'+pad(date.getMinutes());
+}
+function readPrefsBackupMeta(){
+ try{return JSON.parse(localStorage.getItem(PREFS_BACKUP_META_KEY)||'null')}catch(error){return null}
+}
+function renderPrefsBackupStatus(){
+ const block=$('prefsBackupBlock');if(!block)return;
+ const account=readGoogleAccount();
+ block.hidden=!(account&&account.email);
+ if(block.hidden)return;
+ const meta=readPrefsBackupMeta();
+ const status=$('prefsBackupStatus');
+ if(meta&&meta.email===account.email&&formatPrefsBackupDate(meta.savedAt)){
+  status.textContent='Cópia salva em '+formatPrefsBackupDate(meta.savedAt)+' · deste aparelho';
+ }else{
+  status.textContent='Nenhuma cópia salva deste aparelho ainda. Se já salvou de outro aparelho, toque em Restaurar.';
+ }
+}
+function currentPreferencesState(){
+ return window.MDPreferencesSync.sanitizePreferencesState({
+  appSettings,
+  attachmentFolder:typeof attachmentFolderChoice==='function'?attachmentFolderChoice():{mode:'month'},
+  weeklyReport:weeklyReportSettings||{}
+ });
+}
+function applyPreferencesState(state){
+ const clean=window.MDPreferencesSync.sanitizePreferencesState(state);
+ appSettings={...appSettings,...clean.appSettings};
+ saveAppSettings();
+ applyAppearance();
+ applyScreenSettings();
+ if($('appearanceSetting'))$('appearanceSetting').value=appSettings.appearance;
+ if($('privacyStartupSetting'))$('privacyStartupSetting').checked=!!appSettings.privacyStartup;
+ if($('pendingReminderSetting'))$('pendingReminderSetting').checked=appSettings.pendingReminder!==false;
+ if($('screenBoldSetting'))$('screenBoldSetting').checked=!!appSettings.screenBold;
+ if($('screenContrastSetting'))$('screenContrastSetting').checked=!!appSettings.screenContrast;
+ if($('screenMotionSetting'))$('screenMotionSetting').checked=!!appSettings.screenReduceMotion;
+ setPrivacyMode(appSettings.privacyStartup);
+ if(typeof saveAttachmentFolderChoice==='function')saveAttachmentFolderChoice(clean.attachmentFolder);
+ if(weeklyReportSettings){
+  weeklyReportSettings={...weeklyReportSettings,...clean.weeklyReport};
+  saveWeeklyReportLocal();
+  renderWeeklyReportSettings();
+ }
+}
+/* Token OAuth só no toque do botão. Fica só na memória, nunca salvo. */
+async function prefsDriveAccessToken(){
+ if(prefsDriveToken&&Date.now()<prefsDriveTokenExpiresAt-60000)return prefsDriveToken;
+ await loadGoogleIdentityServices();
+ if(!window.google?.accounts?.oauth2)throw new Error('o login Google não ficou disponível');
+ const account=readGoogleAccount();
+ return new Promise((resolve,reject)=>{
+  const client=window.google.accounts.oauth2.initTokenClient({
+   client_id:GOOGLE_OAUTH_CLIENT_ID,
+   scope:window.MDPreferencesSync.DRIVE_SCOPE,
+   hint:account?.email||undefined,
+   callback:(response)=>{
+    if(response&&response.access_token){
+     prefsDriveToken=response.access_token;
+     prefsDriveTokenExpiresAt=Date.now()+Number(response.expires_in||3600)*1000;
+     resolve(prefsDriveToken);
+    }else reject(new Error('o Google não liberou o acesso à pasta do app'));
+   },
+   error_callback:()=>reject(new Error('permissão não concedida; nada foi alterado'))
+  });
+  client.requestAccessToken({prompt:''});
+ });
+}
+function prefsDriveClient(){
+ return window.MDPreferencesSync.createDriveAppDataClient({getToken:prefsDriveAccessToken});
+}
+function setPrefsBackupBusy(busy,label){
+ prefsBackupBusy=busy;
+ ['prefsBackupSave','prefsBackupRestore','prefsBackupDelete'].forEach(id=>{
+  const btn=$(id);if(btn)btn.disabled=busy;
+ });
+ const save=$('prefsBackupSave'),restore=$('prefsBackupRestore');
+ if(save)save.textContent=busy&&label==='save'?'Salvando cópia…':'Salvar cópia';
+ if(restore)restore.textContent=busy&&label==='restore'?'Buscando cópia…':'Restaurar';
+}
+function prefsBackupError(error,action){
+ if(error&&error.status===401){prefsDriveToken=null;prefsDriveTokenExpiresAt=0;}
+ toast('Não consegui '+action+': '+(error?.message||'erro desconhecido')+'. Suas preferências neste aparelho continuam como estavam.',true);
+}
+async function savePreferencesBackup(){
+ if(prefsBackupBusy)return;
+ const account=readGoogleAccount();
+ if(!account?.email){toast('Conecte a conta Google primeiro.',true);return;}
+ setPrefsBackupBusy(true,'save');
+ try{
+  const client=prefsDriveClient();
+  const existing=await client.listBackups();
+  if(existing.length){
+   const previous=await client.downloadBackup(existing[0].id).catch(()=>null);
+   const when=previous&&formatPrefsBackupDate(previous.savedAt);
+   const message=when
+    ?'Já existe uma cópia salva em '+when+(previous.deviceName?' ('+previous.deviceName+')':'')+'.\nTrocar pela cópia atual deste aparelho?'
+    :'Já existe uma cópia na conta, mas não consegui ler a data dela.\nTrocar pela cópia atual deste aparelho?';
+   if(!await appConfirm(message,'Salvar cópia'))return;
+  }
+  const backup=window.MDPreferencesSync.buildPreferencesBackup(currentPreferencesState(),{
+   savedAt:new Date().toISOString(),appVersion:APP_VERSION,deviceName:prefsDeviceName()
+  });
+  await client.uploadBackup(backup,existing[0]?.id||null);
+  /* Duplicatas antigas saem para a cópia ser uma só; falha aqui não desfaz o salvar. */
+  for(const extra of existing.slice(1))await client.deleteBackup(extra.id).catch(()=>{});
+  try{localStorage.setItem(PREFS_BACKUP_META_KEY,JSON.stringify({
+   savedAt:backup.savedAt,deviceName:backup.deviceName,email:account.email
+  }))}catch(error){}
+  renderPrefsBackupStatus();
+  toast('Cópia das preferências salva na sua conta Google.');
+ }catch(error){prefsBackupError(error,'salvar a cópia');}
+ finally{setPrefsBackupBusy(false);}
+}
+async function restorePreferencesBackup(){
+ if(prefsBackupBusy)return;
+ const account=readGoogleAccount();
+ if(!account?.email){toast('Conecte a conta Google primeiro.',true);return;}
+ setPrefsBackupBusy(true,'restore');
+ try{
+  const client=prefsDriveClient();
+  const existing=await client.listBackups();
+  if(!existing.length){toast('Nenhuma cópia de preferências nesta conta ainda. Toque em Salvar cópia para criar a primeira.');return;}
+  const backup=await client.downloadBackup(existing[0].id);
+  if(!backup){toast('A cópia na conta não pôde ser lida. Nada foi alterado neste aparelho.',true);return;}
+  const current=currentPreferencesState();
+  const changes=window.MDPreferencesSync.describePreferencesChanges(current,backup);
+  const when=formatPrefsBackupDate(backup.savedAt);
+  if(!changes.length){
+   toast('A cópia'+(when?' de '+when:'')+' é igual às preferências atuais. Nada a restaurar.');
+   return;
+  }
+  let message='Restaurar esta cópia?';
+  if(when)message+='\nSalva em '+when+(backup.deviceName?' · '+backup.deviceName:'');
+  message+='\n\n'+changes.join('\n');
+  if(changes.some(change=>change.includes('relatório')||change.includes('Relatório'))){
+   message+='\n\nO relatório só muda no serviço depois de Salvar configuração em Ajustes > Automação.';
+  }
+  if(!await appConfirm(message,'Restaurar'))return;
+  /* Reserva local antes de aplicar: Desfazer volta exatamente ao que estava. */
+  try{localStorage.setItem(PREFS_RESERVE_KEY,JSON.stringify(current))}catch(error){}
+  applyPreferencesState(backup.preferences);
+  try{localStorage.setItem(PREFS_BACKUP_META_KEY,JSON.stringify({
+   savedAt:backup.savedAt,deviceName:backup.deviceName,email:account.email
+  }))}catch(error){}
+  renderPrefsBackupStatus();
+  toastUndo('Preferências restauradas da conta Google.',()=>{
+   let reserve=null;
+   try{reserve=JSON.parse(localStorage.getItem(PREFS_RESERVE_KEY)||'null')}catch(error){}
+   if(reserve){
+    applyPreferencesState(reserve);
+    try{localStorage.removeItem(PREFS_RESERVE_KEY)}catch(error){}
+    toast('Restauração desfeita. Preferências anteriores de volta.');
+   }
+  });
+ }catch(error){prefsBackupError(error,'restaurar a cópia');}
+ finally{setPrefsBackupBusy(false);}
+}
+async function deletePreferencesBackup(){
+ if(prefsBackupBusy)return;
+ const account=readGoogleAccount();
+ if(!account?.email){toast('Conecte a conta Google primeiro.',true);return;}
+ if(!await appConfirm('Apagar a cópia das preferências da conta Google?\nAs preferências deste aparelho não mudam.','Apagar cópia'))return;
+ setPrefsBackupBusy(true,'delete');
+ try{
+  const client=prefsDriveClient();
+  const existing=await client.listBackups();
+  if(!existing.length){toast('Nenhuma cópia de preferências nesta conta.');return;}
+  for(const file of existing)await client.deleteBackup(file.id);
+  try{localStorage.removeItem(PREFS_BACKUP_META_KEY)}catch(error){}
+  renderPrefsBackupStatus();
+  toast('Cópia apagada da conta. Este aparelho continua como estava.');
+ }catch(error){prefsBackupError(error,'apagar a cópia');}
+ finally{setPrefsBackupBusy(false);}
 }
 
 
@@ -1013,7 +1218,7 @@ function toastUndo(message,onUndo,timeout=6500){toast(message,false,{label:'Desf
 
 
 let appDialogResolver=null;
-function showAppDialog(message,confirmMode=false){
+function showAppDialog(message,confirmMode=false,acceptLabel=''){
  const overlay=$('appDialogOverlay');
  const title=$('appDialogTitle');
  const content=$('appDialogMessage');
@@ -1040,7 +1245,7 @@ function showAppDialog(message,confirmMode=false){
   }
   const accept=document.createElement('button');
   accept.type='button';accept.className='app-dialog-accept';
-  accept.textContent=confirmMode?'OK':'Entendi';
+  accept.textContent=acceptLabel||(confirmMode?'OK':'Entendi');
   accept.addEventListener('click',()=>finish(true));
   actions.appendChild(accept);
   overlay.hidden=false;
@@ -1049,7 +1254,7 @@ function showAppDialog(message,confirmMode=false){
  });
 }
 function appAlert(message){return showAppDialog(message,false)}
-function appConfirm(message){return showAppDialog(message,true)}
+function appConfirm(message,acceptLabel=''){return showAppDialog(message,true,acceptLabel)}
 $('appDialogOverlay').addEventListener('click',event=>{
  if(event.target===$('appDialogOverlay')){
   const confirmMode=$('appDialogActions').children.length>1;
@@ -1306,14 +1511,16 @@ function renderHeroCard(monthEntries,totals,prevRows,prevTotals,prevKey){
     const {lastDay,points}=heroTrendPoints(monthEntries,month);
     const W=320,H=72,PAD=6;
     const values=points.map(pt=>pt.value);
-    let min=Math.min(0,...values),max=Math.max(0,...values);
-    if(max-min<1){max+=0.5;min-=0.5;}
+    /* Escala pelos valores, não pelo zero: saldo reto (tudo já pago) fica
+       no meio e sem preenchimento, em vez de colado no topo com um bloco
+       vazio embaixo. */
+    const scale=window.MDPreferencesSync.heroTrendScale(values);
     const x=d=>PAD+(d-1)/Math.max(1,lastDay-1)*(W-PAD*2);
-    const y=v=>H-PAD-(v-min)/(max-min)*(H-PAD*2);
+    const y=v=>H-PAD-(v-scale.min)/(scale.max-scale.min)*(H-PAD*2);
     const line=points.map(pt=>x(pt.day).toFixed(1)+','+y(pt.value).toFixed(1)).join(' ');
     const area=PAD+','+H+' '+line+' '+(W-PAD)+','+H;
     const dots=points.map(pt=>'<circle cx="'+x(pt.day).toFixed(1)+'" cy="'+y(pt.value).toFixed(1)+'" r="3.2"/>').join('');
-    svg.innerHTML='<polygon class="hero-trend-area" points="'+area+'"/>'
+    svg.innerHTML=(scale.showArea?'<polygon class="hero-trend-area" points="'+area+'"/>':'')
       +'<polyline class="hero-trend-line" points="'+line+'"/>'+dots;
     const short=typeof monthShort==='function'?monthShort(month):'';
     if($('heroAxisStart'))$('heroAxisStart').textContent='1 '+short;
@@ -1582,6 +1789,7 @@ function renderGoogleAccount(account){
     if(status)status.textContent='Só identificação — sem acesso a Drive ou planilhas';
     if(out)out.hidden=true; if(btn)btn.hidden=false;
   }
+  if(typeof renderPrefsBackupStatus==='function')renderPrefsBackupStatus();
 }
 /* ===== Atualizações ===== */
 function appUpdateDismissed(key){
