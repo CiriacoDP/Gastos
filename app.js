@@ -754,17 +754,17 @@ function inferExpenseCategory(description){
 }
 
 // Atualização de conferência em segundo plano. Navegação e toques não disparam leitura.
-const AUTO_SYNC_INTERVAL=30000;
+const AUTO_SYNC_INTERVAL=60000;
 const AUTO_SYNC_MAX_INTERVAL=300000;
 let pollInFlight=false;
 let pollFailures=0;
 function scheduleAutoSync(){
- /* Falhando, espaça: 30s, 1min, 2min, 4min, teto de 5min. Voltou, 30s. */
+ /* Falhando, espaça: 1min, 2min, 4min, teto de 5min. Voltou, 1min. */
  const delay=pollFailures?Math.min(AUTO_SYNC_INTERVAL*Math.pow(2,pollFailures),AUTO_SYNC_MAX_INTERVAL):AUTO_SYNC_INTERVAL;
  setTimeout(runAutoSync,delay);
 }
 async function runAutoSync(){
- if(document.hidden || !window.isEntrySheetOpen?.() || pollInFlight || writeInFlight ||
+ if(document.hidden || window.isEntrySheetOpen?.() || pollInFlight || writeInFlight ||
     paymentSyncInFlight || pendingPaymentChanges.size || paymentSyncTimer || !api()){
   scheduleAutoSync();
   return;

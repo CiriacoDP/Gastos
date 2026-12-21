@@ -201,6 +201,27 @@ async function writeMonthlyCache(targetMonth, payload) {
  });
 }
 
+/* Grava só o registro do cache mensal, sem reconciliar os lançamentos
+   locais: usado pelo histórico de analytics, que lê meses passados e não
+   pode apagar edição local pendente daquele mês. */
+async function writeMonthlyCacheOnly(targetMonth, rows, previous) {
+ const db = await openOutboxDatabase();
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction(MONTH_CACHE_STORE_NAME, 'readwrite');
+  tx.objectStore(MONTH_CACHE_STORE_NAME).put({
+   month: String(targetMonth),
+   rows: Array.isArray(rows) ? rows : [],
+   exists: previous ? previous.exists !== false : true,
+   hasBudget: !!previous?.hasBudget,
+   budget: previous?.budget,
+   savedAt: Date.now()
+  });
+  tx.oncomplete = () => resolve(true);
+  tx.onerror = () => reject(tx.error || new Error('Não foi possível gravar o cache local.'));
+  tx.onabort = () => reject(tx.error || new Error('Gravação do cache local cancelada.'));
+ });
+}
+
 async function outboxTransaction(mode, action) {
  const db = await openOutboxDatabase();
  return new Promise((resolve, reject) => {
@@ -1809,12 +1830,27 @@ async function fetchEntrySnapshot(targetMonth, entryId) {
  return { ok: true, reason: 'found', error: '', entry: latest };
 }
 
+/* Histórico de analytics: reaproveita o cache mensal do aparelho e só
+   busca na planilha o mês que falta ou está velho (mais de 30 min).
+   Cada chamada ao Apps Script custa segundos; abrir o app ou trocar de
+   mês não precisa rebater nos meses passados toda vez. Se a busca
+   falhar, o cache velho ainda serve para o gráfico não ficar vazio. */
+const MONTH_CACHE_FRESH_MS = 30 * 60 * 1000;
+
 async function fetchMonthsMap(monthKeys) {
  const url = api();
  if (!url) return new Map();
  const pairs = await Promise.all(monthKeys.map(async monthKey => {
+  let cached = null;
+  try { cached = await readMonthlyCache(monthKey); } catch (_) {}
+  const cachedRows = cached && Array.isArray(cached.rows) ? cached.rows : null;
+  if (cachedRows && cached.savedAt && Date.now() - cached.savedAt < MONTH_CACHE_FRESH_MS) {
+   return [monthKey, cachedRows];
+  }
   const res = await fetchMonthEntriesRaw(monthKey, url);
-  return [monthKey, res.ok ? res.rows : null];
+  if (!res.ok) return [monthKey, cachedRows];
+  try { await writeMonthlyCacheOnly(monthKey, res.rows, cached); } catch (_) {}
+  return [monthKey, res.rows];
  }));
  const loaded = new Map();
  pairs.forEach(([key, rows]) => {

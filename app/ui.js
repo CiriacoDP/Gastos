@@ -720,26 +720,42 @@ async function exportMonthPdf() {
 
   toast('Preparando o PDF do mês…');
 
-  /* Mês anterior para a comparação (se falhar, o relatório sai sem ela). */
+  /* Mês anterior (comparação) e comprovantes em paralelo: são duas
+     chamadas independentes ao servidor, não precisa esperar uma para
+     pedir a outra. O mês anterior reaproveita o histórico já carregado
+     para a Visão geral; só busca se ainda não tiver. Se falhar, o
+     relatório sai sem a comparação. */
   const prevMonth = monthOffset(month, -1);
-  let comparison = null;
-  try {
-    const prev = await fetchMonthEntriesRaw(prevMonth);
-    if (prev && prev.ok && Array.isArray(prev.rows)) {
-      const prevIncome = sum(prev.rows.filter((item) => item.tipo === 'Entrada'));
-      const prevExpenses = sum(prev.rows.filter((item) => item.tipo !== 'Entrada'));
-      comparison = [
-        { label: 'Entradas', current: totals.income, previous: prevIncome },
-        { label: 'Despesas', current: totals.expenses, previous: prevExpenses },
-        { label: 'Saldo do mês', current: totals.balance, previous: prevIncome - prevExpenses }
-      ];
+  const prevRowsPromise = (async () => {
+    if (typeof analyticsHistory !== 'undefined' && analyticsHistory.has(prevMonth)) {
+      return analyticsHistory.get(prevMonth);
     }
-  } catch (_) {}
+    try {
+      const loaded = await fetchMonthsMap([prevMonth]);
+      return loaded.get(prevMonth) || null;
+    } catch (_) { return null; }
+  })();
+  const documentsPromise = (async () => {
+    try { return await backendAction({ action: 'listMonthDocuments', month }); }
+    catch (_) { return null; }
+  })();
+  const [prevRows, documentsResult] = await Promise.all([prevRowsPromise, documentsPromise]);
+
+  let comparison = null;
+  if (Array.isArray(prevRows)) {
+    const prevIncome = sum(prevRows.filter((item) => item.tipo === 'Entrada'));
+    const prevExpenses = sum(prevRows.filter((item) => item.tipo !== 'Entrada'));
+    comparison = [
+      { label: 'Entradas', current: totals.income, previous: prevIncome },
+      { label: 'Despesas', current: totals.expenses, previous: prevExpenses },
+      { label: 'Saldo do mês', current: totals.balance, previous: prevIncome - prevExpenses }
+    ];
+  }
 
   /* Comprovantes do mês (backend novo); sem ele, a seção avisa no PDF. */
   let documents = null;
-  try {
-    const result = await backendAction({ action: 'listMonthDocuments', month });
+  {
+    const result = documentsResult;
     if (result && result.ok && result.data && Array.isArray(result.data.documents)) {
       const descriptionById = new Map(monthEntries.map((item) => [String(item.id), rowOf(item).description]));
       documents = result.data.documents
@@ -753,7 +769,7 @@ async function exportMonthPdf() {
         }))
         .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     }
-  } catch (_) {}
+  }
 
   const categoryTotals = new Map();
   expenseList.forEach((item) => {

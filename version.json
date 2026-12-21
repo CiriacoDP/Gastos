@@ -1,8 +1,9 @@
 {
-  "version": "2.30.3",
+  "version": "2.30.4",
   "ready": true,
-  "releasedAt": "2026-12-18",
+  "releasedAt": "2026-12-21",
   "notes": [
+    "App mais rápido sem mudar nada na tela: o histórico dos meses passados (gráfico e comparação) agora reaproveita a cópia guardada no aparelho e só busca na planilha o que falta ou está velho, então abrir o app e trocar de mês chamam bem menos o servidor. A sincronização automática em segundo plano foi corrigida — ela estava invertida e só rodava com o formulário aberto; agora confere sozinha a cada minuto com o app parado. O PDF do mês pede a comparação e os comprovantes ao mesmo tempo e reaproveita o mês anterior já carregado. E cada atualização do app baixa cerca de 218 KB a menos, porque os ícones grandes de instalação saíram do pacote baixado toda vez.",
     "Leitura do mês mais resistente: se a planilha demorar ou falhar, o app tenta de novo até 3 vezes com espera crescente e limite de tempo por tentativa, em vez de desistir na primeira. Se mesmo assim não atualizar, o aviso mostra o motivo curto (tempo esgotado, erro HTTP, planilha não respondeu) e as tentativas automáticas espaçam sozinhas até 5 minutos enquanto estiver falhando, sem martelar o servidor.",
     "Corrige o aviso de conexão: “Sem internet” só aparece quando o aparelho está offline de verdade. Se a atualização falhar estando online, o app avisa que não foi possível atualizar e mostra os dados salvos, sem botão de configurar conexão; esse botão só aparece quando falta a URL da planilha. O sinal de sincronização também não fica verde quando a leitura falhou.",
     "Corrige o efeito elástico no iPhone: puxar a tela para baixo não desliza mais o conteúdo nem dispara o puxar para atualizar (overscroll-behavior). A rolagem normal, o formulário, o cabeçalho fixo e a barra inferior seguem como estavam.",

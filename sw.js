@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='2.30.3';
+const APP_VERSION='2.30.4';
 const CACHE_PREFIX='gastos-app-shell-';
 const CACHE_NAME=CACHE_PREFIX+APP_VERSION;
 const CANDIDATE_NAME=CACHE_NAME+'-candidate';
@@ -8,8 +8,10 @@ let activeCachePromise=null;
 let updateFlight=null;
 let updateGeneration=0;
 let cancelledGeneration=0;
+/* Ícones 512 ficam fora do shell: são só para instalação (o manifesto
+   aponta para eles) e somam ~218 KB baixados a cada atualização. */
 const APP_SHELL=[
-'./','./index.html','./app.js','./core.js','./data-service.js','./schedules.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/favicon-32.png',
+'./','./index.html','./app.js','./core.js','./data-service.js','./schedules.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png','./assets/icon-192.png','./assets/favicon-32.png',
 './app/app.css','./app/report-pdf.js','./app/ui.js','./app/attachments.js','./app/form.js','./app/scanner.js'
 ];
 const keyFor=request=>{const u=new URL(request.url);u.search='';u.hash='';return new Request(u.href,{method:'GET'});};
