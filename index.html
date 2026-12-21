@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="2.31.0" />
+<meta name="app-version" content="2.31.1" />
 <meta name="theme-color" content="#093642" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Meu dinheiro" />
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script>try{var __sz=JSON.parse(localStorage.getItem('gastos2026_preferences_v1')||'{}').screenFont;if(__sz)document.documentElement.dataset.font=__sz;}catch(e){}</script>
-<link rel="stylesheet" href="./app/app.css?v=2.31.0" />
+<link rel="stylesheet" href="./app/app.css?v=2.31.1" />
 </head>
 <body>
 
@@ -253,7 +253,7 @@
             <button class="set-row" id="syncRow"><div class="set-main"><div class="set-name">Atualizar e sincronizar</div><div class="set-desc" id="lastSyncText">Ainda não sincronizado</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--petrol);flex:none"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
             <div class="set-row"><div class="set-main"><div class="set-name">Funcionar offline</div><div class="set-desc">Lançamentos ficam salvos no aparelho e sincronizam depois</div></div><span class="badge paid">Ativo</span></div>
             <div style="padding:1rem;border-top:1px solid var(--line)">
-              <div class="field"><label for="apiUrl">URL do Google Apps Script</label><input id="apiUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" /><p style="margin:0.5rem 0;font-size:0.8125rem;color:var(--muted);font-weight:600" id="connectionMessage">É por essa URL que o app fala com a sua planilha — o mesmo endereço da main.</p></div>
+              <div class="field"><label for="apiUrl">URL do Google Apps Script</label><div class="url-copy-row"><input id="apiUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" /><button type="button" class="btn btn-ghost url-copy-btn" id="copyApiUrlBtn">Copiar</button></div><p style="margin:0.5rem 0;font-size:0.8125rem;color:var(--muted);font-weight:600" id="connectionMessage">É por essa URL que o app fala com a sua planilha — o mesmo endereço da main.</p></div>
               <div class="btn-row"><button class="btn btn-ghost" id="apiTestBtn">Testar conexão</button><button class="btn btn-primary" id="connectBtn">Salvar URL</button></div>
             </div>
             </div>
@@ -338,9 +338,9 @@
           </div>
 
           <div class="set-group list-card">
-            <button type="button" class="set-group-head" aria-expanded="false" aria-controls="setGroup-aplicativo"><span class="set-main"><span class="set-group-name">Aplicativo</span><span class="set-desc">Versão 2.31.0 · atualizações</span></span><svg class="set-group-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <button type="button" class="set-group-head" aria-expanded="false" aria-controls="setGroup-aplicativo"><span class="set-main"><span class="set-group-name">Aplicativo</span><span class="set-desc">Versão 2.31.1 · atualizações</span></span><svg class="set-group-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="set-group-panel" id="setGroup-aplicativo" hidden>
-            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.31.0</span></div></div></div>
+            <div class="set-row"><div class="set-main"><div class="set-name">Sobre</div><div class="set-desc">Meu dinheiro · <span id="aboutAppVersion">versão 2.31.1</span></div></div></div>
             <button class="set-row" id="manualUpdateCheck"><div class="set-main"><div class="set-name">Atualizações</div><div class="set-desc" id="updateDesc">Toque para verificar</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--faint);flex:none"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
           </div>
@@ -538,16 +538,16 @@
     <div class="toast" id="toast" role="status"></div>
 
     
-<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.31.0';</script>
-<script src="./core.js?v=2.31.0"></script>
-<script src="./data-service.js?v=2.31.0"></script>
-<script src="./schedules.js?v=2.31.0"></script>
-<script src="./bridge.js?v=2.31.0"></script>
-<script src="./app/report-pdf.js?v=2.31.0"></script>
-<script src="./app/ui.js?v=2.31.0"></script>
-<script src="./app/attachments.js?v=2.31.0"></script>
-<script src="./app/form.js?v=2.31.0"></script>
-<script src="./app/scanner.js?v=2.31.0"></script>
-<script src="./app.js?v=2.31.0"></script>
+<script>window.__appProfile='unified';window.__overviewProfile='unified';window.__overviewVersion='2.31.1';</script>
+<script src="./core.js?v=2.31.1"></script>
+<script src="./data-service.js?v=2.31.1"></script>
+<script src="./schedules.js?v=2.31.1"></script>
+<script src="./bridge.js?v=2.31.1"></script>
+<script src="./app/report-pdf.js?v=2.31.1"></script>
+<script src="./app/ui.js?v=2.31.1"></script>
+<script src="./app/attachments.js?v=2.31.1"></script>
+<script src="./app/form.js?v=2.31.1"></script>
+<script src="./app/scanner.js?v=2.31.1"></script>
+<script src="./app.js?v=2.31.1"></script>
 </body>
 </html>

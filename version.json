@@ -1,8 +1,9 @@
 {
-  "version": "2.31.0",
+  "version": "2.31.1",
   "ready": true,
   "releasedAt": "2026-12-21",
   "notes": [
+    "Botão Copiar ao lado do campo da URL em Ajustes > Conexão: copia o endereço que estiver no campo com um toque, sem precisar selecionar o texto na mão.",
     "Vencimento opcional nas contas: no formulário dá para informar a data em que a conta vence (com Limpar), e a lista mostra selo Venceu, Vence hoje, Vence amanhã ou Vence dia/mês só nas pendentes com data — conta antiga sem data fica exatamente como estava. Repetir mensalmente e parcelas ganham \"Vence todo dia\" (dia 31 em mês curto cai no último dia), a faixa do desktop passa a mostrar a próxima conta pela data real e o relatório semanal separa Vencidas, Vencem em 7 dias e Pendentes sem data. A data fica guardada na planilha, numa coluna nova criada só quando uma conta com vencimento é salva naquele mês.",
     "App mais rápido sem mudar nada na tela: o histórico dos meses passados (gráfico e comparação) agora reaproveita a cópia guardada no aparelho e só busca na planilha o que falta ou está velho, então abrir o app e trocar de mês chamam bem menos o servidor. A sincronização automática em segundo plano foi corrigida — ela estava invertida e só rodava com o formulário aberto; agora confere sozinha a cada minuto com o app parado. O PDF do mês pede a comparação e os comprovantes ao mesmo tempo e reaproveita o mês anterior já carregado. E cada atualização do app baixa cerca de 218 KB a menos, porque os ícones grandes de instalação saíram do pacote baixado toda vez.",
     "Leitura do mês mais resistente: se a planilha demorar ou falhar, o app tenta de novo até 3 vezes com espera crescente e limite de tempo por tentativa, em vez de desistir na primeira. Se mesmo assim não atualizar, o aviso mostra o motivo curto (tempo esgotado, erro HTTP, planilha não respondeu) e as tentativas automáticas espaçam sozinhas até 5 minutos enquanto estiver falhando, sem martelar o servidor.",

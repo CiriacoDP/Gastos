@@ -1725,6 +1725,15 @@ window.initProfileUIBindings=function(){
     applyAppearance(); saveAppSettings();
   }));
   $('connectBtn')?.addEventListener('click',saveConnection);
+  $('copyApiUrlBtn')?.addEventListener('click',async()=>{
+    const btn=$('copyApiUrlBtn'), url=($('apiUrl')?.value||'').trim();
+    if(!url){toast('Não há URL para copiar.',true);return;}
+    try{
+      await navigator.clipboard.writeText(url);
+      if(btn){btn.textContent='Copiado';setTimeout(()=>{btn.textContent='Copiar';},1600);}
+      toast('URL copiada.');
+    }catch(_){$('apiUrl')?.select();toast('Selecione e copie a URL.',true);}
+  });
   $('apiTestBtn')?.addEventListener('click',testConnection);
   $('catToggle')?.addEventListener('click',()=>{catPanelOpen=!catPanelOpen;if(!catPanelOpen){expandedCat='';renamingCat='';deletingCat='';}render();});
   $('catClose')?.addEventListener('click',()=>{catPanelOpen=false;expandedCat='';renamingCat='';deletingCat='';render();$('catToggle')?.focus();});
