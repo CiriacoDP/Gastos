@@ -326,6 +326,9 @@ function applyAppearance() {
   const root = document.documentElement;
   root.dataset.theme = appSettings.appearance === 'system' ? 'auto' : appSettings.appearance;
   root.style.colorScheme = appSettings.appearance === 'system' ? '' : appSettings.appearance;
+  // Barra de status acompanha o cabeçalho: petróleo no claro, quase preto no escuro.
+  const darkNow = appSettings.appearance === 'dark' || (appSettings.appearance === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{ m.content = darkNow ? '#04161D' : '#093642'; });
   document.querySelectorAll('[data-theme-set]').forEach(b=>b.classList.toggle('on',(b.dataset.themeSet==='auto'?'system':b.dataset.themeSet)===appSettings.appearance));
 }
 

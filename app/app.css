@@ -70,8 +70,9 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .side-foot .row{display:flex;align-items:center;gap:0.5rem;padding:0.3125rem 0;font-weight:600}
       .dot{width:0.5rem;height:0.5rem;border-radius:50%;background:#4CC38A;flex:none}
       .dot.off{background:#E3B95C}
-      .topbar-mobile{ position:-webkit-sticky;position:sticky;top:0;z-index:50; background:var(--petrol-deep);color:#fff; padding:calc(0.875rem + env(safe-area-inset-top, 0px)) 1rem 0.875rem; margin:0 -1rem 1.125rem; display:flex;align-items:center;gap:0.75rem; box-shadow:0 1px 0 rgba(0,0,0,.08), 0 0.375rem 1rem rgba(9,54,66,.14); }
+      .topbar-mobile{ -webkit-backdrop-filter:none;backdrop-filter:none; position:-webkit-sticky;position:sticky;top:0;z-index:50; background:var(--petrol-deep);color:#fff; padding:calc(0.875rem + env(safe-area-inset-top, 0px)) 1rem 0.875rem; margin:0 -1rem 1.125rem; display:flex;align-items:center;gap:0.75rem; box-shadow:0 1px 0 rgba(0,0,0,.08), 0 0.375rem 1rem rgba(9,54,66,.14); }
       html[data-theme="dark"] .topbar-mobile{ background:#04161D; }
+      @media (prefers-color-scheme: dark){ html[data-theme="auto"] .topbar-mobile{ background:#04161D; } }
       .topbar-mobile .brand-mark{width:2.375rem;height:2.375rem}
       .topbar-mobile .brand-name{font-size:1rem}
       .topbar-mobile .brand-sub{color:#9DBEC7}

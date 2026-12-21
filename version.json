@@ -1,8 +1,9 @@
 {
-  "version": "2.33.2",
+  "version": "2.33.3",
   "ready": true,
   "releasedAt": "2026-12-21",
   "notes": [
+    "Corrige a faixa opaca no topo do iPhone: a barra de status agora combina com o cabeçalho no claro e no escuro, sem aquela faixa de outro tom acima do Meu dinheiro.",
     "Desktop arrumado: o menu do botão Novo lançamento ficou compacto, ancorado acima do botão sem cobrir a tela, o botão encostou na parte de baixo da barra lateral e o card Fecha o mês com mostra só a linha fina da tendência, sem o preenchimento gigante. Celular não muda.",
     "Valor oculto pelo olhinho agora mostra um pontinho por dígito do valor: 1,50 vira R$ •••, 968,86 vira R$ ••••• e 1.026,33 vira R$ ••••••, em todos os lugares que ocultam valor. Ocultar ao abrir continua igual.",
     "Card do mês novo na Visão geral: no lugar de Saldo previsto e Disponível hoje, agora é “Fecha o mês com” em número grande, com selo de comparação com o mês anterior, linha de tendência do saldo ao longo do mês e rodapé com Hoje na mão e Falta pagar. Ocultar valores continua escondendo tudo, inclusive a linha e o selo.",
