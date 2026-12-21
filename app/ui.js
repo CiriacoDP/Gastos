@@ -952,7 +952,7 @@ async function exportMonthPdf() {
   const [prevRows, documentsResult] = await Promise.all([prevRowsPromise, documentsPromise]);
 
   let comparison = null;
-  if (Array.isArray(prevRows)) {
+  if (Array.isArray(prevRows) && prevRows.length) {
     const prevIncome = sum(prevRows.filter((item) => item.tipo === 'Entrada'));
     const prevExpenses = sum(prevRows.filter((item) => item.tipo !== 'Entrada'));
     comparison = [

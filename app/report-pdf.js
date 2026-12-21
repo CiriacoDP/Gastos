@@ -224,34 +224,34 @@
   ];
 
   function sectionTitle(doc, title, rightText, sectionPages) {
-    doc.ensure(46);
+    doc.ensure(38);
     if (sectionPages && sectionPages[title] == null) sectionPages[title] = doc.pages.length;
-    doc.y -= 14;
-    doc.text(title, MARGIN, doc.y - 13, 14, true, COLORS.ink);
-    if (rightText) doc.textRight(rightText, PAGE_W - MARGIN, doc.y - 11, 9, false, COLORS.muted);
-    doc.y -= 22;
+    doc.y -= 10;
+    doc.text(title, MARGIN, doc.y - 11, 12, true, COLORS.ink);
+    if (rightText) doc.textRight(rightText, PAGE_W - MARGIN, doc.y - 10, 8.5, false, COLORS.muted);
+    doc.y -= 17;
     doc.line(MARGIN, doc.y, PAGE_W - MARGIN, doc.y, COLORS.line, 0.8);
-    doc.y -= 8;
+    doc.y -= 6;
   }
 
   function entryRow(doc, row) {
-    var descLines = doc.wrap(row.description + (row.important ? ' *' : ''), CONTENT_W - 190, 10.5, true);
+    var descLines = doc.wrap(row.description + (row.important ? ' *' : ''), CONTENT_W - 190, 9.5, true);
     var metaLines = row.meta ? doc.wrap(row.meta, CONTENT_W - 190, 8.5, false) : [];
-    var height = Math.max(30, descLines.length * 13 + metaLines.length * 11 + 10);
+    var height = Math.max(26, descLines.length * 12 + metaLines.length * 10 + 8);
     doc.ensure(height + 4);
     var top = doc.y;
     descLines.forEach(function (lineText, i) {
-      doc.text(lineText, MARGIN, top - 12 - i * 13, 10.5, true, COLORS.ink);
+      doc.text(lineText, MARGIN, top - 11 - i * 12, 9.5, true, COLORS.ink);
     });
     metaLines.forEach(function (lineText, i) {
-      doc.text(lineText, MARGIN, top - 12 - descLines.length * 13 - i * 11, 8.5, false, COLORS.muted);
+      doc.text(lineText, MARGIN, top - 11 - descLines.length * 12 - i * 10, 8, false, COLORS.muted);
     });
     // selo de status
     var statusW = textWidth(row.status, 8, true) + 16;
     var statusX = PAGE_W - MARGIN - 108 - statusW;
-    doc.rect(statusX, top - 3, statusW, 15, row.paid ? COLORS.green : COLORS.amber);
-    doc.text(row.status, statusX + 8, top - 14, 8, true, COLORS.white);
-    doc.textRight((row.positive ? '+ ' : '- ') + money(Math.abs(row.amount)), PAGE_W - MARGIN, top - 13, 10.5, true, row.positive ? COLORS.green : COLORS.ink);
+    doc.rect(statusX, top - 2, statusW, 14, row.paid ? COLORS.green : COLORS.amber);
+    doc.text(row.status, statusX + 8, top - 12, 7.5, true, COLORS.white);
+    doc.textRight((row.positive ? '+ ' : '- ') + money(Math.abs(row.amount)), PAGE_W - MARGIN, top - 11, 9.5, true, row.positive ? COLORS.green : COLORS.ink);
     doc.y = top - height;
     doc.line(MARGIN, doc.y + 4, PAGE_W - MARGIN, doc.y + 4, COLORS.line, 0.6);
   }
@@ -268,13 +268,13 @@
 
     /* Capa-resumo */
     doc.newPage();
-    doc.rect(0, PAGE_H, PAGE_W, 168, COLORS.band);
-    doc.text('Meu Dinheiro', MARGIN, PAGE_H - 62, 26, true, COLORS.white);
-    doc.text('Relatório financeiro completo', MARGIN, PAGE_H - 86, 12, false, COLORS.bandSoft);
-    doc.text(model.monthLabel + '  ·  gerado em ' + model.generatedAt, MARGIN, PAGE_H - 112, 10.5, false, COLORS.bandSoft);
-    doc.y = PAGE_H - 196;
-    doc.paragraph(model.summary, MARGIN, CONTENT_W, 12.5, true, COLORS.ink, 17);
-    doc.y -= 10;
+    doc.rect(0, PAGE_H, PAGE_W, 128, COLORS.band);
+    doc.text('Meu Dinheiro', MARGIN, PAGE_H - 48, 20, true, COLORS.white);
+    doc.text('Relatório financeiro completo', MARGIN, PAGE_H - 68, 9.5, false, COLORS.bandSoft);
+    doc.text(model.monthLabel + '  ·  gerado em ' + model.generatedAt, MARGIN, PAGE_H - 88, 9.5, false, COLORS.bandSoft);
+    doc.y = PAGE_H - 150;
+    doc.paragraph(model.summary, MARGIN, CONTENT_W, 9.5, true, COLORS.ink, 14);
+    doc.y -= 8;
 
     var cards = [
       { label: 'ENTRADAS', value: totals.income, sub: model.counts.income + (model.counts.income === 1 ? ' lançamento' : ' lançamentos'), bg: COLORS.greenBg, fg: COLORS.green },
@@ -285,38 +285,40 @@
     var cardW = (CONTENT_W - 12) / 2;
     cards.forEach(function (card, i) {
       var x = MARGIN + (i % 2) * (cardW + 12);
-      var top = doc.y - Math.floor(i / 2) * 86;
-      doc.rect(x, top, cardW, 76, card.bg);
-      doc.text(card.label, x + 14, top - 22, 8.5, true, card.fg);
-      doc.text(money(card.value), x + 14, top - 46, 17, true, COLORS.ink);
-      doc.text(card.sub, x + 14, top - 64, 9, false, COLORS.muted);
+      var top = doc.y - Math.floor(i / 2) * 68;
+      doc.rect(x, top, cardW, 60, card.bg);
+      doc.text(card.label, x + 12, top - 17, 7.5, true, card.fg);
+      doc.text(money(card.value), x + 12, top - 37, 14, true, COLORS.ink);
+      doc.text(card.sub, x + 12, top - 52, 8, false, COLORS.muted);
     });
-    doc.y -= 186;
+    doc.y -= 146;
 
     /* Índice (páginas preenchidas na segunda passagem) */
-    doc.text('Índice', MARGIN, doc.y - 13, 14, true, COLORS.ink);
-    doc.y -= 30;
+    doc.text('Índice', MARGIN, doc.y - 11, 12, true, COLORS.ink);
+    doc.y -= 24;
     SECTIONS.forEach(function (title) {
       var page = sectionPages && sectionPages[title] ? String(sectionPages[title]) : '–';
-      doc.text(title, MARGIN, doc.y - 11, 10.5, false, COLORS.ink);
-      doc.textRight(page, PAGE_W - MARGIN, doc.y - 11, 10.5, false, COLORS.muted);
-      var dotsStart = MARGIN + textWidth(title, 10.5, false) + 8;
-      var dotsEnd = PAGE_W - MARGIN - textWidth(page, 10.5, false) - 8;
-      for (var x = dotsStart; x < dotsEnd; x += 7) doc.text('.', x, doc.y - 11, 10.5, false, COLORS.line);
-      doc.y -= 20;
+      doc.text(title, MARGIN, doc.y - 10, 9.5, false, COLORS.ink);
+      doc.textRight(page, PAGE_W - MARGIN, doc.y - 10, 9.5, false, COLORS.muted);
+      var dotsStart = MARGIN + textWidth(title, 9.5, false) + 8;
+      var dotsEnd = PAGE_W - MARGIN - textWidth(page, 9.5, false) - 8;
+      for (var x = dotsStart; x < dotsEnd; x += 7) doc.text('.', x, doc.y - 10, 9.5, false, COLORS.line);
+      doc.y -= 16;
     });
 
     /* Resumo e comparação */
     doc.newPage();
-    sectionTitle(doc, SECTIONS[0], model.prevMonthLabel ? 'comparado a ' + model.prevMonthLabel.toLowerCase() : '', sectionPages);
-    if (model.comparison && model.comparison.length) {
+    var hasComparison = model.comparison && model.comparison.length &&
+      model.comparison.some(function (item) { return item.previous != null && item.previous !== 0; });
+    sectionTitle(doc, SECTIONS[0], hasComparison && model.prevMonthLabel ? 'comparado a ' + model.prevMonthLabel.toLowerCase() : '', sectionPages);
+    if (hasComparison) {
       model.comparison.forEach(function (item) {
-        doc.ensure(30);
+        doc.ensure(24);
         var top = doc.y;
-        doc.text(item.label, MARGIN, top - 13, 10.5, true, COLORS.ink);
-        doc.textRight(money(item.current), MARGIN + 300, top - 13, 10.5, false, COLORS.ink);
+        doc.text(item.label, MARGIN, top - 11, 9.5, true, COLORS.ink);
+        doc.textRight(money(item.current), MARGIN + 300, top - 11, 9.5, false, COLORS.ink);
         if (item.previous == null) {
-          doc.textRight('sem mês anterior', PAGE_W - MARGIN, top - 13, 9, false, COLORS.muted);
+          doc.textRight('sem mês anterior', PAGE_W - MARGIN, top - 11, 8.5, false, COLORS.muted);
         } else {
           var diff = item.current - item.previous;
           var pct = item.previous !== 0 ? (diff / Math.abs(item.previous)) * 100 : null;
@@ -324,22 +326,22 @@
           var flat = Math.abs(diff) < 0.005;
           var good = item.label === 'Despesas' ? !up : up;
           var color = flat ? COLORS.muted : good ? COLORS.green : COLORS.red;
-          if (!flat) doc.triangle(PAGE_W - MARGIN - 118, top - 10, up, color);
           var label = flat ? 'igual ao mês anterior'
-            : (pct == null ? money(Math.abs(diff)) : Math.abs(pct).toFixed(1).replace('.', ',') + '%') +
-              ' (' + (diff > 0 ? '+' : '-') + money(Math.abs(diff)).replace('R$ ', 'R$ ') + ')';
-          doc.textRight(label, PAGE_W - MARGIN, top - 13, 9.5, true, color);
+            : (pct == null ? '' : Math.abs(pct).toFixed(1).replace('.', ',') + '% ') +
+              '(' + (diff > 0 ? '+' : '-') + money(Math.abs(diff)) + ')';
+          if (!flat) doc.triangle(PAGE_W - MARGIN - textWidth(label, 9, true) - 12, top - 8, up, color);
+          doc.textRight(label, PAGE_W - MARGIN, top - 11, 9, true, color);
         }
-        doc.y = top - 26;
+        doc.y = top - 21;
         doc.line(MARGIN, doc.y + 5, PAGE_W - MARGIN, doc.y + 5, COLORS.line, 0.6);
       });
     } else {
-      doc.paragraph('Não foi possível buscar o mês anterior para comparar (sem conexão ou sem dados).', MARGIN, CONTENT_W, 10, false, COLORS.muted);
+      doc.paragraph('Não foi possível buscar o mês anterior para comparar (sem conexão ou sem dados).', MARGIN, CONTENT_W, 9, false, COLORS.muted);
     }
     doc.y -= 6;
     doc.paragraph('Já pago: ' + money(totals.paidExpenses) + '  ·  Já recebido: ' + money(totals.paidIncome) +
       (totals.pendingIncome ? '  ·  A receber: ' + money(totals.pendingIncome) : ''),
-      MARGIN, CONTENT_W, 10, false, COLORS.muted);
+      MARGIN, CONTENT_W, 9, false, COLORS.muted);
 
     /* Ainda falta pagar */
     sectionTitle(doc, SECTIONS[1], model.pending.length + (model.pending.length === 1 ? ' conta' : ' contas'), sectionPages);
@@ -350,7 +352,7 @@
       doc.rect(MARGIN - 8, boxTop + 6, CONTENT_W + 16, boxTop + 6 - doc.y, COLORS.amberLine, true);
     } else {
       doc.checkMark(MARGIN + 6, doc.y - 10, COLORS.green);
-      doc.text('Nada falta pagar: todas as despesas do mês estão pagas.', MARGIN + 20, doc.y - 14, 10.5, false, COLORS.ink);
+      doc.text('Nada falta pagar: todas as despesas do mês estão pagas.', MARGIN + 20, doc.y - 14, 9.5, false, COLORS.ink);
       doc.y -= 30;
     }
 
@@ -361,14 +363,14 @@
       model.categories.forEach(function (cat) {
         doc.ensure(34);
         var top = doc.y;
-        doc.text(cat.name, MARGIN, top - 11, 10, true, COLORS.ink);
+        doc.text(cat.name, MARGIN, top - 10, 9.5, true, COLORS.ink);
         doc.textRight(money(cat.total) + '  ·  ' + cat.percent.toFixed(1).replace('.', ',') + '%', PAGE_W - MARGIN, top - 11, 9.5, false, COLORS.muted);
         doc.rect(MARGIN, top - 17, CONTENT_W, 9, COLORS.petrolBg);
         doc.rect(MARGIN, top - 17, Math.max(6, CONTENT_W * (cat.total / (maxCat || 1))), 9, COLORS.bar);
         doc.y = top - 34;
       });
     } else {
-      doc.paragraph('Nenhuma despesa neste mês.', MARGIN, CONTENT_W, 10, false, COLORS.muted);
+      doc.paragraph('Nenhuma despesa neste mês.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
     }
 
     /* Top 5 */
@@ -379,14 +381,14 @@
         var top = doc.y;
         doc.text(String(i + 1) + '.', MARGIN, top - 13, 11, true, COLORS.petrol);
         var name = row.description + (row.important ? ' *' : '');
-        var lines = doc.wrap(name, CONTENT_W - 150, 10.5, true);
-        lines.forEach(function (lineText, j) { doc.text(lineText, MARGIN + 24, top - 13 - j * 13, 10.5, true, COLORS.ink); });
-        doc.textRight(money(Math.abs(row.amount)), PAGE_W - MARGIN, top - 13, 10.5, true, COLORS.ink);
+        var lines = doc.wrap(name, CONTENT_W - 150, 9.5, true);
+        lines.forEach(function (lineText, j) { doc.text(lineText, MARGIN + 24, top - 13 - j * 13, 9.5, true, COLORS.ink); });
+        doc.textRight(money(Math.abs(row.amount)), PAGE_W - MARGIN, top - 13, 9.5, true, COLORS.ink);
         doc.y = top - Math.max(26, lines.length * 13 + 10);
         doc.line(MARGIN, doc.y + 5, PAGE_W - MARGIN, doc.y + 5, COLORS.line, 0.6);
       });
     } else {
-      doc.paragraph('Nenhuma despesa neste mês.', MARGIN, CONTENT_W, 10, false, COLORS.muted);
+      doc.paragraph('Nenhuma despesa neste mês.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
     }
 
     /* Despesas e Entradas */
@@ -395,7 +397,7 @@
       model.expenses.forEach(function (row) { entryRow(doc, row); });
       totalLine(doc, 'Total de despesas', totals.expenses);
       totalLine(doc, 'Já pago', totals.paidExpenses);
-    } else doc.paragraph('Nenhuma despesa neste mês.', MARGIN, CONTENT_W, 10, false, COLORS.muted);
+    } else doc.paragraph('Nenhuma despesa neste mês.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
 
     sectionTitle(doc, SECTIONS[5], model.incomes.length + (model.incomes.length === 1 ? ' lançamento' : ' lançamentos'), sectionPages);
     if (model.incomes.length) {
@@ -403,26 +405,26 @@
       totalLine(doc, 'Total de entradas', totals.income);
       totalLine(doc, 'Já recebido', totals.paidIncome);
       if (totals.pendingIncome) totalLine(doc, 'A receber', totals.pendingIncome);
-    } else doc.paragraph('Nenhuma entrada neste mês.', MARGIN, CONTENT_W, 10, false, COLORS.muted);
+    } else doc.paragraph('Nenhuma entrada neste mês.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
 
     /* Comprovantes anexados */
     sectionTitle(doc, SECTIONS[6], model.documents ? model.documents.length + (model.documents.length === 1 ? ' arquivo' : ' arquivos') : '', sectionPages);
     if (model.documents == null) {
       doc.paragraph('Não foi possível listar os comprovantes do mês (backend desatualizado ou sem conexão). ' +
-        'Atualize o backend e gere de novo para incluir esta lista.', MARGIN, CONTENT_W, 10, false, COLORS.muted);
+        'Atualize o backend e gere de novo para incluir esta lista.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
     } else if (!model.documents.length) {
-      doc.paragraph('Nenhum comprovante anexado aos lançamentos deste mês.', MARGIN, CONTENT_W, 10, false, COLORS.muted);
+      doc.paragraph('Nenhum comprovante anexado aos lançamentos deste mês.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
     } else {
       model.documents.forEach(function (docItem) {
-        var nameLines = doc.wrap(docItem.name, CONTENT_W - 90, 10, true);
+        var nameLines = doc.wrap(docItem.name, CONTENT_W - 90, 9.5, true);
         var meta = [docItem.entryDescription, docItem.folderPath].filter(Boolean).join('  ·  ');
         var metaLines = meta ? doc.wrap(meta, CONTENT_W - 90, 8.5, false) : [];
         var height = nameLines.length * 13 + metaLines.length * 11 + 12;
         doc.ensure(height + 4);
         var top = doc.y;
-        nameLines.forEach(function (lineText, i) { doc.text(lineText, MARGIN, top - 12 - i * 13, 10, true, COLORS.petrol); });
+        nameLines.forEach(function (lineText, i) { doc.text(lineText, MARGIN, top - 11 - i * 12, 9.5, true, COLORS.petrol); });
         metaLines.forEach(function (lineText, i) {
-          doc.text(lineText, MARGIN, top - 12 - nameLines.length * 13 - i * 11, 8.5, false, COLORS.muted);
+          doc.text(lineText, MARGIN, top - 11 - nameLines.length * 12 - i * 11, 8.5, false, COLORS.muted);
         });
         if (docItem.url) {
           doc.textRight('Abrir', PAGE_W - MARGIN, top - 12, 9.5, true, COLORS.petrol);
@@ -436,21 +438,21 @@
     /* Checklist sem comprovante */
     sectionTitle(doc, SECTIONS[7], model.checklist ? model.checklist.length + (model.checklist.length === 1 ? ' conta' : ' contas') : '', sectionPages);
     if (model.checklist == null) {
-      doc.paragraph('Sem a lista de comprovantes não dá para montar o checklist deste mês.', MARGIN, CONTENT_W, 10, false, COLORS.muted);
+      doc.paragraph('Sem a lista de comprovantes não dá para montar o checklist deste mês.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
     } else if (!model.checklist.length) {
       doc.checkMark(MARGIN + 6, doc.y - 10, COLORS.green);
-      doc.text('Todas as contas pagas do mês têm comprovante anexado.', MARGIN + 20, doc.y - 14, 10.5, false, COLORS.ink);
+      doc.text('Todas as contas pagas do mês têm comprovante anexado.', MARGIN + 20, doc.y - 14, 9.5, false, COLORS.ink);
       doc.y -= 30;
     } else {
-      doc.paragraph('Contas pagas ainda sem comprovante anexado:', MARGIN, CONTENT_W, 10, false, COLORS.muted);
+      doc.paragraph('Contas pagas ainda sem comprovante anexado:', MARGIN, CONTENT_W, 9, false, COLORS.muted);
       doc.y -= 4;
       model.checklist.forEach(function (row) {
         doc.ensure(28);
         var top = doc.y;
         doc.rect(MARGIN, top - 4, 12, 12, COLORS.muted, true);
-        var lines = doc.wrap(row.description, CONTENT_W - 150, 10.5, true);
-        lines.forEach(function (lineText, i) { doc.text(lineText, MARGIN + 22, top - 13 - i * 13, 10.5, true, COLORS.ink); });
-        doc.textRight(money(Math.abs(row.amount)), PAGE_W - MARGIN, top - 13, 10.5, true, COLORS.ink);
+        var lines = doc.wrap(row.description, CONTENT_W - 150, 9.5, true);
+        lines.forEach(function (lineText, i) { doc.text(lineText, MARGIN + 22, top - 13 - i * 13, 9.5, true, COLORS.ink); });
+        doc.textRight(money(Math.abs(row.amount)), PAGE_W - MARGIN, top - 13, 9.5, true, COLORS.ink);
         doc.y = top - Math.max(26, lines.length * 13 + 10);
         doc.line(MARGIN, doc.y + 5, PAGE_W - MARGIN, doc.y + 5, COLORS.line, 0.6);
       });

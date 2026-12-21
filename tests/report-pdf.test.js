@@ -71,6 +71,15 @@ const semDocsText = Buffer.from(semDocs).toString('latin1');
 assert.ok(semDocsText.includes('backend desatualizado'), 'aviso sem lista de comprovantes');
 assert.ok(semDocsText.includes('m'), 'gera mesmo sem comparação');
 
+/* Mês anterior sem dados (zeros) não vira comparação falsa. */
+const semAnterior = buildMonthReportPdf({
+  ...model,
+  comparison: model.comparison.map((item) => ({ ...item, previous: 0 }))
+});
+const semAnteriorText = Buffer.from(semAnterior).toString('latin1');
+assert.ok(!semAnteriorText.includes('comparado a'), 'sem comparação quando mês anterior está vazio');
+assert.ok(semAnteriorText.includes('buscar o m'), 'avisa que não deu para comparar');
+
 assert.strictEqual(money(1234.56), 'R$ 1.234,56');
 assert.strictEqual(money(-50), '- R$ 50,00');
 console.log('report-pdf.test.js OK (' + pageCount + ' páginas, ' + bytes.length + ' bytes)');
