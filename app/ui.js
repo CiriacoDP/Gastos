@@ -1531,21 +1531,27 @@ function closeAppUpdate(){
   const banner=$('updateBanner');
   if(banner){banner.classList.remove('show');setTimeout(()=>banner.hidden=true,180);}
 }
+function setUpdatePigState(state){
+  const row=$('manualUpdateCheck'); if(row)row.dataset.updateState=state;
+}
 async function checkForAppUpdate(manual=false){
   if(appUpdateCheckRunning)return;
   appUpdateCheckRunning=true;
   const desc=$('updateDesc');
-  if(manual&&desc)desc.textContent='Verificando…';
+  const startedAt=Date.now();
+  if(manual){setUpdatePigState('search');if(desc)desc.textContent='Procurando atualização…';}
   try{
     const res=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
     if(!res.ok)throw new Error('consulta falhou');
     const release=await res.json();
     if(!release||release.ready!==true||!validAppVersion(release.version))throw new Error('versão não pronta');
+    if(manual){const wait=1000-(Date.now()-startedAt);if(wait>0)await new Promise(r=>setTimeout(r,wait));}
     if(compareAppVersions(release.version,APP_VERSION)>0){
+      setUpdatePigState('new');
       if(desc)desc.textContent='Nova versão v'+release.version+' disponível';
       showAppUpdate({type:'shared',version:release.version,notes:release.notes,key:'shared:'+release.version},manual);
-    }else if(desc)desc.textContent='Você já está na versão mais recente (v'+APP_VERSION+')';
-  }catch(_){if(desc)desc.textContent='Não foi possível verificar agora. Confira a conexão.';}
+    }else{setUpdatePigState('ok');if(desc)desc.textContent='Você já está na versão mais recente (v'+APP_VERSION+')';}
+  }catch(_){setUpdatePigState('ok');if(desc)desc.textContent='Não foi possível verificar agora. Confira a conexão.';}
   finally{appUpdateCheckRunning=false;}
 }
 function initAppUpdateChecker(){

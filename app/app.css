@@ -699,3 +699,14 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
 .report-pdf-buttons button{min-height:46px;border:0;border-radius:999px;background:#0b3542;color:#fff;font-weight:750;font-size:13px;cursor:pointer}
 .report-pdf-buttons button[data-act="open"],.report-pdf-buttons button[data-act="close"]{background:rgba(11,53,66,.1);color:inherit}
 @media(min-width:700px){.report-pdf-overlay{align-items:center}}
+
+/* Cofrinho das Atualizações (2.32.0): pequenininho dentro da linha no
+   celular, maior no desktop. Estados ligados à checagem real. */
+.update-pig{flex:none;display:flex;align-items:center;height:2.75rem}
+.update-pig svg{height:2.75rem;width:auto;display:none}
+#manualUpdateCheck[data-update-state="search"] .pig-search{display:block;animation:update-pig-bob 2.2s ease-in-out infinite;transform-origin:50% 85%}
+#manualUpdateCheck[data-update-state="ok"] .pig-ok{display:block}
+#manualUpdateCheck[data-update-state="new"] .pig-new{display:block;animation:update-pig-bob 1.4s ease-in-out infinite;transform-origin:50% 85%}
+@keyframes update-pig-bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1deg)}}
+@media (min-width:960px){.update-pig,.update-pig svg{height:5.5rem}}
+@media (prefers-reduced-motion: reduce){.update-pig svg{animation:none !important}}
