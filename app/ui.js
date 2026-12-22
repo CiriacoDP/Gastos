@@ -1893,7 +1893,7 @@ function renderFullList(monthEntries){
     });
   }
   if($('visibleCount'))$('visibleCount').textContent=list.length+' despesa(s) visível(is) em '+monthLabel(month);
-  if($('expenseSummary')){const exp=monthEntries.filter(x=>x.tipo!=='Entrada');const tot=exp.reduce((a,x)=>a+Number(x.valor||0),0);const pend=exp.filter(x=>!x.pago).reduce((a,x)=>a+Number(x.valor||0),0);const paid=tot-pend;const fmt=v=>privacyMode?maskedMoney(v):money(v);$('expenseSummary').innerHTML='<span class="sum-desktop">Total do mês <strong class="num">'+fmt(tot)+'</strong></span><span class="sum-desktop">Pendente <strong class="num">'+fmt(pend)+'</strong></span><span class="sum-desktop">Já pago <strong class="num">'+fmt(paid)+'</strong></span><span class="sum-mobile"><small>Falta pagar</small><strong class="num">'+fmt(pend)+'</strong></span><span class="sum-mobile sum-mobile-paid"><small>Já pago</small><strong class="num">'+fmt(paid)+'</strong></span>';}
+  if($('expenseSummary')){const exp=monthEntries.filter(x=>x.tipo!=='Entrada');const tot=exp.reduce((a,x)=>a+Number(x.valor||0),0);const pendList=exp.filter(x=>!x.pago);const pend=pendList.reduce((a,x)=>a+Number(x.valor||0),0);const paid=tot-pend;const starList=exp.filter(x=>decodeCategory(x.categoria).important);const cnt=(n,one,many)=>n+' '+(n===1?one:many);setMoney($('expPending'),pend);if($('expPendingHint'))$('expPendingHint').textContent=cnt(pendList.length,'conta','contas');setMoney($('expPaid'),paid);if($('expPaidHint'))$('expPaidHint').textContent=cnt(exp.length-pendList.length,'conta','contas');setMoney($('expTotal'),tot);if($('expTotalHint'))$('expTotalHint').textContent=cnt(exp.length,'despesa','despesas');setMoney($('expStar'),starList.reduce((a,x)=>a+Number(x.valor||0),0));if($('expStarHint'))$('expStarHint').textContent=cnt(starList.length,'conta','contas');const fmt=v=>privacyMode?maskedMoney(v):money(v);$('expenseSummary').innerHTML='<span class="sum-desktop">Total do mês <strong class="num">'+fmt(tot)+'</strong></span><span class="sum-desktop">Pendente <strong class="num">'+fmt(pend)+'</strong></span><span class="sum-desktop">Já pago <strong class="num">'+fmt(paid)+'</strong></span><span class="sum-mobile"><small>Falta pagar</small><strong class="num">'+fmt(pend)+'</strong></span><span class="sum-mobile sum-mobile-paid"><small>Já pago</small><strong class="num">'+fmt(paid)+'</strong></span>';}
   if($('fullList')){$('fullList').innerHTML=listHTML(list,'Nenhuma despesa encontrada.');bindTxRows($('fullList'));}
   const count=(adv.nature?1:0)+(adv.maxOn?1:0)+adv.cats.length+(adv.starOnly?1:0);
   const badge=$('advCount'); if(badge){badge.hidden=!count;badge.style.display=count?'':'none';badge.textContent=count;}
@@ -1903,11 +1903,12 @@ function renderIncome(monthEntries,totals){
   totals=totals||calculateMonthlyTotals(monthEntries);
   setMoney($('incReceived'),totals.receivedIncomeTotal); if($('incReceivedHint'))$('incReceivedHint').textContent=totals.receivedIncomes.length+' entradas';
   setMoney($('incPending'),totals.pendingIncomeTotal); if($('incPendingHint'))$('incPendingHint').textContent=totals.pendingIncomes.length+' entradas';
-  setMoney($('incTotal'),totals.incomeTotal);
+  setMoney($('incTotal'),totals.incomeTotal); if($('incTotalHint'))$('incTotalHint').textContent=totals.incomes.length+' entradas';
   setMoney($('incForecast'),totals.availableAfterPaid);
   let list=totals.incomes.filter(item=>{
     if(incomeChipFilter==='pend'&&item.pago)return false;
     if(incomeChipFilter==='paid'&&!item.pago)return false;
+    if(incomeChipFilter==='star'&&!decodeCategory(item.categoria).important)return false;
     return true;
   });
   const q=searchText($('incomeSearch')?.value||'');
@@ -2145,7 +2146,7 @@ function saveConnection(){
 }
 /* ===== Bindings ===== */
 window.initProfileUIBindings=function(){
-  document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.nav)));
+  document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{switchView(b.dataset.nav);if(b.dataset.nav==='busca')setTimeout(()=>$('globalSearchInput')?.focus(),60);}));
   document.querySelectorAll('[data-month-shift]').forEach(b=>b.addEventListener('click',()=>shiftMonth(Number(b.dataset.monthShift))));
   document.querySelectorAll('.eye-toggle').forEach(b=>b.addEventListener('click',()=>setPrivacyMode(!privacyMode)));
   const sync=async()=>{if(typeof setSyncSignal==='function')setSyncSignal('syncing','Sincronizando…');try{if(typeof syncOutbox==='function')await syncOutbox();}catch(_){}void load();};

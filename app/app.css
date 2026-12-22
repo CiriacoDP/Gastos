@@ -921,3 +921,46 @@ html[data-theme="dark"] .detail-pill.primary{background:var(--petrol);border-col
 }
 @media (prefers-reduced-motion:reduce){#fullList .tx.swipe-hint{animation:none}#fullList .tx,#incomeList .tx{transition:none}}
 html[data-motion="reduce"] #fullList .tx.swipe-hint{animation:none}
+
+/* Despesas e Entradas no mesmo padrão no celular (2.41.0):
+   cards de resumo menores nas duas abas, filtros numa linha,
+   lista compacta igual e Buscar como lupa na barra inferior.
+   Desktop intacto: cards de Despesas escondidos e a faixa de
+   resumo continua; a barra inferior só existe no celular. */
+.v-petrol{color:var(--petrol)}
+#expenseCards{display:none}
+.bottomnav{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:959px){
+  #expenseCards{display:grid}
+  #view-lancamentos .summary-cards,#view-entradas .summary-cards{gap:.625rem;margin-bottom:.75rem}
+  #view-lancamentos .summary-cards .card,#view-entradas .summary-cards .card{padding:.75rem .875rem;border-radius:.875rem}
+  #view-lancamentos .summary-cards .label,#view-entradas .summary-cards .label{font-size:.6875rem}
+  #view-lancamentos .summary-cards .value,#view-entradas .summary-cards .value{font-size:1.1875rem;margin-top:.1875rem;white-space:nowrap}
+  #view-lancamentos .summary-cards .hint,#view-entradas .summary-cards .hint{font-size:.75rem;margin-top:0}
+  /* Mês e ano numa linha só, igual à prévia. */
+  #view-lancamentos .month-name,#view-entradas .month-name{display:flex;align-items:baseline;justify-content:center;gap:.375rem}
+  #view-lancamentos .month-name small,#view-entradas .month-name small{display:inline;font-size:inherit;font-weight:inherit;color:inherit}
+  /* Buscar saiu das abas: virou a lupa da barra inferior. */
+  #view-lancamentos .search-wrap,#view-entradas .search-wrap{display:none}
+  /* A faixa Falta pagar/Já pago virou os cards; contagem e legenda saem. */
+  #view-lancamentos .month-summary,#view-lancamentos #visibleCount,#view-lancamentos .filter-legend{display:none}
+  /* Entradas com filtros numa linha, igual Despesas. */
+  #view-entradas .chips{flex-wrap:nowrap;gap:.375rem;margin-bottom:.625rem}
+  #view-entradas .chip{padding:0 .6875rem;min-height:2.25rem;font-size:.8125rem;white-space:nowrap}
+  #view-entradas .chip-star{padding:0 .625rem;color:var(--amber)}
+  #view-entradas .chip-star.active{color:#fff}
+  html[data-theme="dark"] #view-entradas .chip-star.active{color:#06222B}
+  #view-entradas .chip-label-full{display:none}
+  #view-entradas .chip-label-short{display:inline}
+  /* Lista de Entradas compacta igual à de Despesas. */
+  #incomeList .tx{padding:.625rem .75rem;gap:.5rem;min-height:0}
+  #incomeList .tx-ic{width:2rem;height:2rem;border-radius:.625rem;font-size:.875rem}
+  #incomeList .tx-name{font-size:.9062rem}
+  #incomeList .tx-value{font-size:.9062rem;white-space:nowrap}
+  #incomeList .tx-meta{font-size:.75rem;gap:.125rem .375rem;margin-top:.125rem}
+  #incomeList .tx-badges{display:flex;flex-basis:100%;flex-wrap:wrap;align-items:center;gap:.125rem .3125rem}
+  #incomeList .badge{background:none;padding:0;font-size:.75rem;font-weight:700;border-radius:0}
+  #incomeList .badge+.badge::before{content:"·";margin-right:.3125rem;color:var(--muted)}
+  #incomeList .badge.star,#incomeList .badge.pend{color:var(--amber)}
+  #incomeList .badge.paid{color:var(--green)}
+}
