@@ -1,8 +1,9 @@
 {
-  "version": "2.41.0",
+  "version": "2.41.1",
   "ready": true,
   "releasedAt": "2026-12-22",
   "notes": [
+    "Quarto card de Entradas no celular igual ao de Despesas: Importantes, com valor e contagem de entradas, no lugar de Previsão disponível. No computador não muda nada, a Previsão continua lá.",
     "Despesas e Entradas no celular agora têm a mesma cara: as duas ganham os quatro cards de resumo menores (em Despesas: Falta pagar, Já pago, Total do mês e Importantes), filtros numa linha só — Entradas ganhou a estrela de importantes — e lista compacta igual, com o arrastar tipo WhatsApp nas duas. O Buscar virou a lupa na barra de baixo, junto dos outros ícones, e abre já focando o campo. No computador não muda nada.",
     "Despesas e Entradas no celular agora arrastam igual ao WhatsApp: o marcador redondo saiu e puxar a linha para a esquerda revela Paga/Reabrir, Editar e Excluir — nada acontece só pelo arrasto, só ao clicar numa opção. Na primeira vez que entrar em Despesas, a primeira despesa dá uma leve arrastada sozinha para mostrar o gesto. No computador não muda nada.",
     "Três novidades só no front-end, sem servidor novo: excluir lançamento mostra aviso com botão Desfazer e barrinha de 5 segundos para voltar atrás num toque; Buscar (atalho na Visão geral e no menu do computador) acha descrição, categoria ou valor em vários meses de uma vez, agrupado por mês e com total; e Vencimentos mostra o calendário do mês com pontinhos nos dias que têm conta, as contas do dia tocado e quanto vence na semana. Busca e calendário usam os meses já guardados no aparelho.",

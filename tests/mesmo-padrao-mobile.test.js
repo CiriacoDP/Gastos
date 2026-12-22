@@ -35,4 +35,12 @@ assert.ok(ui.includes("b.dataset.nav==='busca'"), 'lupa foca a busca');
 assert.ok(css.includes('#expenseCards{display:none}'), 'desktop sem cards novos');
 assert.ok(css.includes('#incomeList .tx{padding:.625rem .75rem'), 'Entradas compacta igual Despesas');
 assert.ok(css.includes('#view-lancamentos .search-wrap,#view-entradas .search-wrap{display:none}'), 'busca das abas sai no celular');
+/* Quarto card de Entradas igual ao de Despesas no celular (2.41.1). */
+assert.ok(html.includes('id="incStar"') && html.includes('id="incStarHint"'), 'card Importantes em Entradas');
+assert.ok(ui.includes("setMoney($('incStar')"), 'preenche incStar');
+assert.ok(css.includes('.card-inc-star{display:none}'), 'desktop sem card novo');
+assert.ok(css.includes('#view-entradas .card-inc-forecast{display:none}'), 'celular sem Previsão');
+assert.ok(css.includes('#view-entradas .card-inc-star{display:block}'), 'celular com Importantes');
+assert.ok(css.includes('grid-auto-rows:1fr'), 'cards com mesma altura');
+assert.ok(css.includes('.summary-cards .hint{font-size:.75rem;margin-top:0;white-space:nowrap'), 'hint numa linha só');
 console.log('mesmo-padrao-mobile: ok');

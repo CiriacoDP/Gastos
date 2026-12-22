@@ -929,14 +929,18 @@ html[data-motion="reduce"] #fullList .tx.swipe-hint{animation:none}
    resumo continua; a barra inferior só existe no celular. */
 .v-petrol{color:var(--petrol)}
 #expenseCards{display:none}
+.card-inc-star{display:none}
 .bottomnav{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media (max-width:959px){
   #expenseCards{display:grid}
-  #view-lancamentos .summary-cards,#view-entradas .summary-cards{gap:.625rem;margin-bottom:.75rem}
+  /* Quarto card igual ao de Despesas: Importantes no lugar da Previsão. */
+  #view-entradas .card-inc-forecast{display:none}
+  #view-entradas .card-inc-star{display:block}
+  #view-lancamentos .summary-cards,#view-entradas .summary-cards{gap:.625rem;margin-bottom:.75rem;grid-auto-rows:1fr}
   #view-lancamentos .summary-cards .card,#view-entradas .summary-cards .card{padding:.75rem .875rem;border-radius:.875rem}
   #view-lancamentos .summary-cards .label,#view-entradas .summary-cards .label{font-size:.6875rem}
   #view-lancamentos .summary-cards .value,#view-entradas .summary-cards .value{font-size:1.1875rem;margin-top:.1875rem;white-space:nowrap}
-  #view-lancamentos .summary-cards .hint,#view-entradas .summary-cards .hint{font-size:.75rem;margin-top:0}
+  #view-lancamentos .summary-cards .hint,#view-entradas .summary-cards .hint{font-size:.75rem;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* Mês e ano numa linha só, igual à prévia. */
   #view-lancamentos .month-name,#view-entradas .month-name{display:flex;align-items:baseline;justify-content:center;gap:.375rem}
   #view-lancamentos .month-name small,#view-entradas .month-name small{display:inline;font-size:inherit;font-weight:inherit;color:inherit}

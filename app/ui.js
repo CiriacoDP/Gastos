@@ -1905,6 +1905,7 @@ function renderIncome(monthEntries,totals){
   setMoney($('incPending'),totals.pendingIncomeTotal); if($('incPendingHint'))$('incPendingHint').textContent=totals.pendingIncomes.length+' entradas';
   setMoney($('incTotal'),totals.incomeTotal); if($('incTotalHint'))$('incTotalHint').textContent=totals.incomes.length+' entradas';
   setMoney($('incForecast'),totals.availableAfterPaid);
+  const incStarList=totals.incomes.filter(item=>decodeCategory(item.categoria).important);setMoney($('incStar'),incStarList.reduce((a,x)=>a+Number(x.valor||0),0));if($('incStarHint'))$('incStarHint').textContent=incStarList.length+(incStarList.length===1?' entrada':' entradas');
   let list=totals.incomes.filter(item=>{
     if(incomeChipFilter==='pend'&&item.pago)return false;
     if(incomeChipFilter==='paid'&&!item.pago)return false;
