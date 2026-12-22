@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='2.38.0';
+const APP_VERSION='2.39.0';
 const CACHE_PREFIX='gastos-app-shell-';
 const CACHE_NAME=CACHE_PREFIX+APP_VERSION;
 const CANDIDATE_NAME=CACHE_NAME+'-candidate';
@@ -12,7 +12,7 @@ let cancelledGeneration=0;
    aponta para eles) e somam ~218 KB baixados a cada atualização. */
 const APP_SHELL=[
 './','./index.html','./app.js','./core.js','./data-service.js','./schedules.js','./bridge.js','./manifest.webmanifest','./assets/app-icon.png','./assets/icon-192.png','./assets/favicon-32.png',
-'./app/app.css','./app/report-pdf.js','./app/category-suggest.js','./app/preferences-sync.js','./app/ui.js','./app/attachments.js','./app/form.js','./app/scanner.js'
+'./app/app.css','./app/report-pdf.js','./app/category-suggest.js','./app/global-tools.js','./app/preferences-sync.js','./app/ui.js','./app/attachments.js','./app/form.js','./app/scanner.js'
 ];
 const keyFor=request=>{const u=new URL(request.url);u.search='';u.hash='';return new Request(u.href,{method:'GET'});};
 const networkOnly=(request,url)=>request.method!=='GET'||url.origin!==self.location.origin||url.pathname.endsWith('/version.json')||url.pathname.endsWith('/sw.js')||url.searchParams.has('check')||url.searchParams.has('_update_install')||url.searchParams.has('_sw_bypass');

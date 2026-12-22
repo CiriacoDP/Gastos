@@ -1220,12 +1220,16 @@ function toast(t,err=false,action=null){
   btn.type='button';btn.className='toast-action';btn.textContent=action.label;
   btn.addEventListener('click',()=>{clearTimeout(tt);el.className='toast';void action.onClick();});
   el.appendChild(btn);
+  const bar=document.createElement('span');
+  bar.className='toast-progress';bar.setAttribute('aria-hidden','true');
+  bar.style.animationDuration=(action.timeout||5000)+'ms';
+  el.appendChild(bar);
  }
  el.className='toast show'+(err?' error':'')+(action?' has-action':'');
  clearTimeout(tt);
  tt=setTimeout(()=>{el.className='toast'},action?.timeout||(err?7000:3600));
 }
-function toastUndo(message,onUndo,timeout=6500){toast(message,false,{label:'Desfazer',onClick:onUndo,timeout});}
+function toastUndo(message,onUndo,timeout=window.MDGlobalTools?window.MDGlobalTools.UNDO_MS:5000){toast(message,false,{label:'Desfazer',onClick:onUndo,timeout});}
 
 
 let appDialogResolver=null;
@@ -1285,7 +1289,7 @@ let activeView='inicio';
 let chipFilter='all';
 let incomeChipFilter='all';
 let appUpdatePending=null, appUpdateCheckRunning=false, appUpdateDismissedVersion='';
-const VIEW_TITLES={inicio:'Visão geral',lancamentos:'Despesas',entradas:'Entradas',ajustes:'Ajustes',overview:'Visão geral',transactions:'Despesas',income:'Entradas',connection:'Ajustes',settings:'Ajustes'};
+const VIEW_TITLES={inicio:'Visão geral',lancamentos:'Despesas',entradas:'Entradas',busca:'Buscar',vencimentos:'Vencimentos',ajustes:'Ajustes',overview:'Visão geral',transactions:'Despesas',income:'Entradas',connection:'Ajustes',settings:'Ajustes'};
 function normView(name){return {overview:'inicio',transactions:'lancamentos',income:'entradas',connection:'ajustes',settings:'ajustes'}[name]||name;}
 function switchView(name){
   activeView=normView(name);
@@ -1293,6 +1297,8 @@ function switchView(name){
   document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===activeView));
   const sub=$('topSubtitle'); if(sub)sub.textContent=VIEW_TITLES[activeView]||'';
   window.scrollTo(0,0);
+  if(activeView==='vencimentos')void renderCalendar();
+  if(activeView==='busca'&&($('globalSearchInput')?.value||'').trim().length>=2)void renderGlobalSearch();
 }
 function setStatus(t,ok){
   const desc=$('lastSyncText'); if(desc&&ok)desc.textContent=t;
@@ -1623,9 +1629,163 @@ function render(){
   }
   renderFullList(monthEntries);
   renderIncome(monthEntries,totals);
+  globalMonthsCache.set(month,monthEntries);
+  if(activeView==='vencimentos')void renderCalendar(false);
   renderCatManage(monthEntries);
   applyHiddenValues();
 }
+
+/* ===== Busca global + calendário de vencimentos (só front-end) =====
+   Meses vêm do cache do aparelho (fetchMonthsMap) e das ocorrências
+   desenhadas das programações; nenhum servidor novo. */
+const globalMonthsCache=new Map();
+let globalSearchSeq=0;
+let calendarMonth='';
+let calendarSelected='';
+let calendarSeq=0;
+async function collectMonthRows(keys){
+  const missing=[];
+  keys.forEach(key=>{
+    if(key===month){globalMonthsCache.set(key,entries.filter(x=>x.mes===month));return;}
+    if(globalMonthsCache.has(key))return;
+    if(analyticsHistory.has(key)){globalMonthsCache.set(key,analyticsHistory.get(key)||[]);return;}
+    missing.push(key);
+  });
+  for(let i=0;i<missing.length;i+=6){
+    const loaded=await fetchMonthsMap(missing.slice(i,i+6));
+    loaded.forEach((rows,key)=>{
+      globalMonthsCache.set(key,typeof withDrawnOccurrences==='function'?withDrawnOccurrences(rows,key):rows);
+    });
+    missing.slice(i,i+6).forEach(key=>{if(!globalMonthsCache.has(key))globalMonthsCache.set(key,[]);});
+  }
+  return keys.map(key=>({key,rows:globalMonthsCache.get(key)||[]}));
+}
+function globalSearchRow(item){
+  const info=decodeCategory(item.categoria);
+  return {item,month:item.mes,description:info.description||'Sem descrição',
+    category:catDisplay(catLabel(item)),person:item.pessoa||'',
+    type:item.tipo,paid:!!item.pago,amount:Number(item.valor||0)};
+}
+async function openEntryFromAnyMonth(item){
+  if(!item)return;
+  if(item.mes!==month){
+    month=item.mes;saveCurrentMonth();entries=[];
+    await load();
+    document.dispatchEvent(new CustomEvent('monthchange',{detail:{month}}));
+  }
+  const found=entries.find(x=>String(x.id)===String(item.id))||item;
+  openSheet(found);
+}
+function bindGlobalRows(container,items){
+  if(!container)return;
+  container.querySelectorAll('.tx').forEach((row,index)=>{
+    const item=items[index];if(!item)return;
+    row.addEventListener('click',async e=>{
+      if(e.target.closest('[data-copy-bill]')){
+        e.stopPropagation();
+        try{await navigator.clipboard.writeText(billInfoText(item));toast('Informações da conta copiadas. É só colar no WhatsApp.');}
+        catch(_){toast('Não consegui copiar automaticamente.',true);}
+        return;
+      }
+      if(e.target.closest('[data-whats-bill]')){
+        e.stopPropagation();
+        window.open('https://wa.me/5511991700674?text='+encodeURIComponent(billInfoText(item)),'_blank');
+        return;
+      }
+      void openEntryFromAnyMonth(item);
+    });
+    row.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();void openEntryFromAnyMonth(item);}
+    });
+  });
+}
+async function renderGlobalSearch(){
+  const input=$('globalSearchInput'),host=$('globalSearchResults'),summary=$('globalSearchSummary');
+  if(!input||!host||!summary)return;
+  const query=input.value.trim();
+  const seq=++globalSearchSeq;
+  if(query.length<2){
+    host.innerHTML='';
+    summary.textContent='Digite pelo menos 2 letras. Busca nos últimos 24 meses e nos próximos 12.';
+    return;
+  }
+  summary.textContent='Buscando em vários meses…';
+  const keys=window.MDGlobalTools.monthKeysAround(month,23,12);
+  let months;
+  try{months=await collectMonthRows(keys);}
+  catch(error){if(seq===globalSearchSeq)summary.textContent='Não consegui buscar agora: '+error.message;return;}
+  if(seq!==globalSearchSeq||input.value.trim()!==query)return;
+  const rows=months.flatMap(({rows})=>rows.map(globalSearchRow));
+  const result=window.MDGlobalTools.searchAll(rows,query);
+  const fmt=v=>privacyMode?maskedMoney(v):money(v);
+  if(!result.count){
+    host.innerHTML='<div class="list-card"><div class="empty">Nada encontrado para “'+safe(query)+'”.</div></div>';
+    summary.textContent='0 resultados.';
+    return;
+  }
+  const parts=[result.count+(result.count===1?' resultado':' resultados')];
+  if(result.expenseTotal)parts.push('− '+fmt(result.expenseTotal)+' em despesas');
+  if(result.incomeTotal)parts.push('+ '+fmt(result.incomeTotal)+' em entradas');
+  summary.textContent=parts.join(' · ');
+  const flat=[];
+  host.innerHTML=result.groups.map(group=>{
+    const items=group.items.map(row=>row.item);
+    flat.push(...items);
+    return '<h2 class="section-title search-group-title">'+safe(monthLabel(group.month))+'</h2>'
+      +'<div class="list-card global-list">'+items.map(txHTML).join('')+'</div>';
+  }).join('');
+  bindGlobalRows(host,flat);
+}
+function calendarTodayKey(){
+  const now=new Date();
+  return now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+}
+async function renderCalendar(loadMissing=true){
+  const grid=$('calGrid');if(!grid)return;
+  const GT=window.MDGlobalTools;
+  if(!calendarMonth)calendarMonth=month;
+  if($('calMonthName'))$('calMonthName').textContent=monthLabel(calendarMonth).split(' de ')[0];
+  if($('calMonthYear'))$('calMonthYear').textContent=calendarMonth.slice(0,4);
+  const seq=++calendarSeq;
+  const keys=[GT.monthOffsetKey(calendarMonth,-1),calendarMonth,GT.monthOffsetKey(calendarMonth,1)];
+  let months;
+  try{months=loadMissing?await collectMonthRows(keys):keys.map(key=>({key,rows:globalMonthsCache.get(key)||(key===month?entries.filter(x=>x.mes===month):[])}));}
+  catch(error){if(seq===calendarSeq)grid.innerHTML='<div class="empty">Não consegui carregar o mês: '+safe(error.message)+'</div>';return;}
+  if(seq!==calendarSeq)return;
+  const allItems=months.flatMap(({rows})=>rows);
+  const monthItems=allItems.filter(item=>item.mes===calendarMonth);
+  const today=calendarTodayKey();
+  if(!calendarSelected||calendarSelected.slice(0,7)!==calendarMonth){
+    const firstDue=monthItems.filter(item=>normalizeVenceEm(item.venceEm)).map(item=>normalizeVenceEm(item.venceEm)).sort()[0];
+    calendarSelected=today.slice(0,7)===calendarMonth?today:(firstDue||calendarMonth+'-01');
+  }
+  const model=GT.calendarModel(calendarMonth,monthItems.map(item=>({...item,venceEm:normalizeVenceEm(item.venceEm)})),today);
+  grid.innerHTML=model.cells.map(cell=>{
+    if(!cell.inMonth)return '<span class="cal-day empty" aria-hidden="true"></span>';
+    const dots=cell.dots.map(kind=>'<span class="cal-dot '+kind+'"></span>').join('');
+    return '<button type="button" class="cal-day'+(cell.isToday?' today':'')+(cell.date===calendarSelected?' selected':'')
+      +'" data-cal-day="'+cell.date+'" role="gridcell" aria-pressed="'+(cell.date===calendarSelected)+'" aria-label="Dia '+cell.day+(cell.count?', '+cell.count+' vencimento(s)':'')+'">'
+      +'<span>'+cell.day+'</span><span class="cal-dots">'+dots+'</span></button>';
+  }).join('');
+  grid.querySelectorAll('[data-cal-day]').forEach(btn=>btn.addEventListener('click',()=>{
+    calendarSelected=btn.dataset.calDay;void renderCalendar(false);
+  }));
+  const selectedDate=new Date(calendarSelected+'T12:00:00');
+  const dayLabel=selectedDate.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  if($('calDayTitle'))$('calDayTitle').textContent=dayLabel.charAt(0).toUpperCase()+dayLabel.slice(1);
+  const dayItems=allItems.filter(item=>normalizeVenceEm(item.venceEm)===calendarSelected)
+    .sort((a,b)=>(a.pago?1:0)-(b.pago?1:0)||Number(b.valor)-Number(a.valor));
+  const list=$('calDayList');
+  if(list){
+    list.innerHTML=dayItems.length?dayItems.map(txHTML).join(''):'<div class="empty">Nada vence neste dia.</div>';
+    bindGlobalRows(list,dayItems);
+  }
+  const week=GT.weekDueTotal(allItems.map(item=>({...item,venceEm:normalizeVenceEm(item.venceEm)})),calendarSelected);
+  if($('calWeekTotal'))$('calWeekTotal').textContent=week.count
+    ?'Na semana: '+(privacyMode?maskedMoney(week.total):money(week.total))+' a vencer ('+week.count+(week.count===1?' conta':' contas')+')'
+    :'Na semana: nada a vencer.';
+}
+
 function advState(){
   const cats=[...document.querySelectorAll('#advCats input:checked')].map(i=>i.value);
   return {nature:$('advNature')?.value||'',maxOn:!!$('advMaxOn')?.checked,max:Number($('advMax')?.value||10000),cats,starOnly:!!$('advStarOnly')?.checked};
@@ -1971,7 +2131,12 @@ window.initProfileUIBindings=function(){
     if(e.key==='Escape'&&quickMenu&&!quickMenu.hidden)closeQuickMenu(true);
   });
   window.addEventListener('resize',()=>closeQuickMenu(false));
-  $('shortcutSearch')?.addEventListener('click',()=>{switchView('lancamentos');setTimeout(()=>$('searchInput')?.focus(),60);});
+  $('shortcutSearch')?.addEventListener('click',()=>{switchView('busca');setTimeout(()=>$('globalSearchInput')?.focus(),60);});
+  $('shortcutCalendar')?.addEventListener('click',()=>switchView('vencimentos'));
+  let globalSearchTimer;
+  $('globalSearchInput')?.addEventListener('input',()=>{clearTimeout(globalSearchTimer);globalSearchTimer=setTimeout(()=>void renderGlobalSearch(),250);});
+  $('calPrev')?.addEventListener('click',()=>{calendarMonth=window.MDGlobalTools.monthOffsetKey(calendarMonth||month,-1);calendarSelected='';void renderCalendar();});
+  $('calNext')?.addEventListener('click',()=>{calendarMonth=window.MDGlobalTools.monthOffsetKey(calendarMonth||month,1);calendarSelected='';void renderCalendar();});
   $('shortcutPdf')?.addEventListener('click',exportMonthPdf);
   /* Atalhos do desktop: cada um cai no filtro, tela ou ação certa. */
   const shortcutFilter=filter=>{switchView('lancamentos');document.querySelector(`[data-filter="${filter}"]`)?.click();};

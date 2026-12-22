@@ -1,8 +1,9 @@
 {
-  "version": "2.38.0",
+  "version": "2.39.0",
   "ready": true,
   "releasedAt": "2026-12-22",
   "notes": [
+    "Três novidades só no front-end, sem servidor novo: excluir lançamento mostra aviso com botão Desfazer e barrinha de 5 segundos para voltar atrás num toque; Buscar (atalho na Visão geral e no menu do computador) acha descrição, categoria ou valor em vários meses de uma vez, agrupado por mês e com total; e Vencimentos mostra o calendário do mês com pontinhos nos dias que têm conta, as contas do dia tocado e quanto vence na semana. Busca e calendário usam os meses já guardados no aparelho.",
     "Categoria automática bem mais esperta, sem IA paga nem chave: ao escrever uma despesa nova, o app compara a descrição com o seu histórico já carregado e com o que aprendeu das suas correções — inclusive categorias personalizadas. Com certeza, preenche sozinho e avisa a origem; em dúvida, mostra “Parece ser” com botão Usar, sem sobrescrever escolha sua. Erro de digitação tipo “supermercdo” também reconhece. O aprendizado agora vai junto na cópia de preferências da conta Google, para recuperar em outro aparelho.",
     "Comprovante só em despesa: ao criar ou editar uma entrada, a seção Comprovante/anexo não aparece mais (nem o título Pagamento e anexos). Nas despesas fica tudo igual.",
     "Despesas no celular em linhas compactas, do jeito da opção A aprovada: os filtros ficam numa linha só (Todas, Pendentes, Pagas, ★ de importantes e ☰ de filtros avançados), entra a faixa Falta pagar / Já pago e cada despesa fica enxuta, com importante, pendente ou paga, parcela e vencimento como texto colorido na mesma linha, sem os selos empilhados. Cabem bem mais despesas na tela. No computador não muda nada.",

@@ -497,7 +497,7 @@ $('entryForm').addEventListener('submit',async e=>{
      try{
       const result=await saveScheduleFlow(MD_SCHEDULES.planSkipMonth(linkedSchedule,target.mes),linkedSchedule.revision);
       skippedSchedule=result.schedule;
-      if(!wasVirtual)await sendRawDelete(target,{undoWindowMs:6500});
+      if(!wasVirtual)await sendRawDelete(target,{undoWindowMs:5000});
       refreshEntriesWithDrawn();
      }catch(error){
       toast('A exclusão ficou pendente: '+error.message,true);
@@ -592,9 +592,9 @@ $('entryForm').addEventListener('submit',async e=>{
      linked.forEach(r=>collected.set(String(r.id),{...r}));
     }
     if(undone)return;
-    for(const linkedItem of linked){if(undone)return;await sendRawDelete(linkedItem,{undoWindowMs:6500});}
+    for(const linkedItem of linked){if(undone)return;await sendRawDelete(linkedItem,{undoWindowMs:5000});}
     if(undone)return;
-    await sendRawDelete(target,{undoWindowMs:6500});
+    await sendRawDelete(target,{undoWindowMs:5000});
    }catch(error){
     if(!undone)toast('A exclusão ficou pendente: '+error.message,true);
     if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
