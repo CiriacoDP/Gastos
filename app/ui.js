@@ -613,7 +613,9 @@ function currentPreferencesState(){
  return window.MDPreferencesSync.sanitizePreferencesState({
   appSettings,
   attachmentFolder:typeof attachmentFolderChoice==='function'?attachmentFolderChoice():{mode:'month'},
-  weeklyReport:weeklyReportSettings||{}
+  weeklyReport:weeklyReportSettings||{},
+  categoryLearning:typeof learnedCategoryRules==='function'?learnedCategoryRules():[],
+  customCategories:typeof customCategories==='function'?customCategories():[]
  });
 }
 function applyPreferencesState(state){
@@ -634,6 +636,14 @@ function applyPreferencesState(state){
   weeklyReportSettings={...weeklyReportSettings,...clean.weeklyReport};
   saveWeeklyReportLocal();
   renderWeeklyReportSettings();
+ }
+ /* null = cópia antiga sem o campo: não apaga o que este aparelho aprendeu. */
+ if(clean.categoryLearning&&typeof saveLearnedCategoryRules==='function'){
+  saveLearnedCategoryRules(clean.categoryLearning);
+ }
+ if(clean.customCategories&&typeof saveCustomCategories==='function'){
+  saveCustomCategories(clean.customCategories);
+  if(typeof renderCatSelect==='function')renderCatSelect();
  }
 }
 /* Token OAuth só no toque do botão. Fica só na memória, nunca salvo. */
@@ -830,6 +840,7 @@ function fillEntryFromSpeech(transcript){
  if(category){categoryMap.filter(([,value])=>value===category).forEach(([word])=>{description=description.replace(new RegExp('\\b'+word+'\\b','ig'),'').trim();});}
  if(!description&&category)description=category;
  if(description)$('description').value=description.slice(0,90);
+ if(!income&&typeof updateCategorySuggestion==='function')updateCategorySuggestion();
  if(!amountMatch)toast('Reconheci a descrição, mas não identifiquei o valor. Confira os campos.',true);
  else toast('Lançamento interpretado. Confira os campos antes de salvar.');
 }

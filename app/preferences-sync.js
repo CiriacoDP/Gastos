@@ -70,12 +70,43 @@
     };
   }
 
+  /* Aprendizado da categoria automática e categorias personalizadas.
+     Cópia antiga, sem esses campos, devolve null = "não mexe no que está
+     neste aparelho", para restaurar cópia velha não apagar aprendizado. */
+  function sanitizeCategoryLearning(raw) {
+    if (!Array.isArray(raw)) return null;
+    const seen = new Map();
+    for (const item of raw) {
+      if (!isObject(item)) continue;
+      const term = typeof item.term === 'string' ? item.term.trim().slice(0, 60) : '';
+      const category = typeof item.category === 'string' ? item.category.trim().slice(0, 30) : '';
+      if (!term || !category || category === 'Sem categoria') continue;
+      const count = Math.max(1, Math.min(999, Math.trunc(Number(item.count) || 1)));
+      const updatedAt = Math.max(0, Math.trunc(Number(item.updatedAt) || 0));
+      const previous = seen.get(term);
+      if (!previous || updatedAt >= previous.updatedAt) {
+        seen.set(term, { term, category, count, updatedAt });
+      }
+    }
+    return [...seen.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 300);
+  }
+
+  function sanitizeCustomCategories(raw) {
+    if (!Array.isArray(raw)) return null;
+    return [...new Set(raw
+      .filter((name) => typeof name === 'string')
+      .map((name) => name.trim().slice(0, 30))
+      .filter((name) => name && name !== 'Sem categoria'))].slice(0, 100);
+  }
+
   function sanitizePreferencesState(raw) {
     const s = isObject(raw) ? raw : {};
     return {
       appSettings: sanitizeAppSettings(s.appSettings),
       attachmentFolder: sanitizeAttachmentFolder(s.attachmentFolder),
-      weeklyReport: sanitizeWeeklyReportSchedule(s.weeklyReport)
+      weeklyReport: sanitizeWeeklyReportSchedule(s.weeklyReport),
+      categoryLearning: sanitizeCategoryLearning(s.categoryLearning),
+      customCategories: sanitizeCustomCategories(s.customCategories)
     };
   }
 
@@ -152,6 +183,16 @@
     }
     if (w.period !== x.period) {
       changes.push('Período do relatório: ' + PERIOD_LABELS[w.period] + ' → ' + PERIOD_LABELS[x.period]);
+    }
+    if (next.categoryLearning
+      && JSON.stringify(current.categoryLearning || []) !== JSON.stringify(next.categoryLearning)) {
+      changes.push('Aprendizado de categorias: ' + (current.categoryLearning || []).length
+        + ' regra(s) → ' + next.categoryLearning.length + ' regra(s)');
+    }
+    if (next.customCategories
+      && JSON.stringify(current.customCategories || []) !== JSON.stringify(next.customCategories)) {
+      changes.push('Categorias personalizadas: ' + (current.customCategories || []).length
+        + ' → ' + next.customCategories.length);
     }
     return changes;
   }
@@ -266,6 +307,8 @@
     sanitizeAppSettings,
     sanitizeAttachmentFolder,
     sanitizeWeeklyReportSchedule,
+    sanitizeCategoryLearning,
+    sanitizeCustomCategories,
     sanitizePreferencesState,
     buildPreferencesBackup,
     sanitizePreferencesBackup,

@@ -1,5 +1,46 @@
 /* Formulário de lançamento — layout único. */
 let categoryManuallySelected=false;
+let categorySuggestion=null;
+/* Categoria automática: certeza preenche sozinha; dúvida só sugere com
+   botão Usar, sem sobrescrever escolha manual nem chutar no escuro. */
+function hideCategoryHint(){
+ categorySuggestion=null;
+ const hint=$('inferHint'); if(hint)hint.hidden=true;
+ const btn=$('inferHintBtn'); if(btn)btn.hidden=true;
+}
+function updateCategorySuggestion(){
+ if(editingId||type==='Entrada'||categoryManuallySelected){hideCategoryHint();return;}
+ const description=$('description')?.value||'';
+ const amount=parseAmountField($('amount')?.value)||0;
+ const result=typeof suggestExpenseCategory==='function'
+  ?suggestExpenseCategory(description,amount):{category:'',level:''};
+ const hint=$('inferHint'),text=$('inferHintText'),btn=$('inferHintBtn');
+ if(!result.category){$('expenseCategory').value='';hideCategoryHint();updateDetailSummaries();return;}
+ const label=typeof catDisplay==='function'?catDisplay(result.category):result.category;
+ const select=$('expenseCategory');
+ if(select&&![...select.options].some(option=>option.value===result.category)){
+  const option=document.createElement('option');
+  option.value=result.category;option.textContent=label;select.appendChild(option);
+  if(typeof customCategories==='function'&&typeof saveCustomCategories==='function'
+     &&!EXPENSE_CATEGORY_META[result.category]){
+   saveCustomCategories([...new Set([...customCategories(),result.category])]);
+  }
+ }
+ if(result.level==='certain'){
+  $('expenseCategory').value=result.category;
+  categorySuggestion=null;
+  if(text)text.textContent='Categoria: '+label+(result.source==='historico'?' · pelo seu histórico':result.source==='aprendizado'?' · você já corrigiu assim':'');
+  if(btn)btn.hidden=true;
+  if(hint)hint.hidden=false;
+ }else{
+  $('expenseCategory').value='';
+  categorySuggestion=result.category;
+  if(text)text.textContent='Parece ser '+label;
+  if(btn)btn.hidden=false;
+  if(hint)hint.hidden=false;
+ }
+ updateDetailSummaries();
+}
 
 /* controles do formulário */
 function setType(t){
@@ -177,6 +218,7 @@ function openSheet(item,defaultType='Gasto'){
   :(defaultType==='Entrada'?'Nova entrada':'Nova despesa');
  $('description').value=c?c.description:'';
  $('expenseCategory').value=(item&&item.categoriaDespesa)|| (c&&c.category) || inferExpenseCategory(c?c.description:'');
+ hideCategoryHint();
  $('amount').value=item?formatAmountField(item.valor):'';
  $('fMonth').value=item?(item.mes||month):month;
  const linkedDueSchedule=(item&&typeof scheduleForEntry==='function')?scheduleForEntry(item):null;
@@ -296,14 +338,22 @@ $('natureSeg').addEventListener('click',e=>{
  if(b)setNature(b.dataset.nature);
 });
 
-$('expenseCategory').addEventListener('change',()=>{categoryManuallySelected=true;});
+$('expenseCategory').addEventListener('change',()=>{categoryManuallySelected=true;hideCategoryHint();updateDetailSummaries();});
+$('inferHintBtn')?.addEventListener('click',()=>{
+ if(!categorySuggestion)return;
+ $('expenseCategory').value=categorySuggestion;
+ categoryManuallySelected=true;
+ hideCategoryHint();
+ updateDetailSummaries();
+});
 $('description').addEventListener('input',()=>{
  if(editingId||type==='Entrada')return;
  const description=$('description').value;
  const detected=inferNatureFromDescription(description);
  if(detected)setNature(detected);
- if(!categoryManuallySelected)$('expenseCategory').value=inferExpenseCategory(description);
+ updateCategorySuggestion();
 });
+$('amount').addEventListener('input',()=>{if(!editingId&&type!=='Entrada')updateCategorySuggestion();});
 
 $('cancelBtn').addEventListener('click',closeSheet);
 $('dueDateClear')?.addEventListener('click',()=>{if($('dueDate'))$('dueDate').value='';updateDetailSummaries();});

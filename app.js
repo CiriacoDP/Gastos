@@ -704,56 +704,59 @@ const EXPENSE_CATEGORY_META={
  Outros:{label:'Outros',icon:'package',color:'other'}
 };
 const CATEGORY_LEARNING_KEY='meuDinheiro.categoryLearning.v1';
-const CATEGORY_LEARNING_STOPWORDS=new Set(['conta','pagamento','despesa','gasto','compra','mensalidade','fatura','debito','credito','cartao','servico','servicos','de','da','do','das','dos']);
 function learnedCategoryRules(){
  try{
   const saved=JSON.parse(localStorage.getItem(CATEGORY_LEARNING_KEY)||'[]');
-  return Array.isArray(saved)?saved.filter(x=>x&&typeof x.term==='string'&&typeof x.category==='string'):[];
+  return window.MDCategorySuggest.sanitizeCategoryLearning(saved);
  }catch(error){return [];}
 }
-function categoryLearningTerm(description){
- const words=searchText(description).split(/\s+/).filter(Boolean);
- return words.find(word=>word.length>=3&&!CATEGORY_LEARNING_STOPWORDS.has(word))||'';
-}
-function learnExpenseCategory(description,category){
- const term=categoryLearningTerm(description);
- if(!term||!EXPENSE_CATEGORY_META[category])return false;
- const rules=learnedCategoryRules();
- const existing=rules.findIndex(rule=>rule.term===term);
- const updated={term,category,updatedAt:Date.now()};
- if(existing>=0)rules[existing]=updated;
- else rules.push(updated);
- try{localStorage.setItem(CATEGORY_LEARNING_KEY,JSON.stringify(rules));return true;}
+function saveLearnedCategoryRules(rules){
+ try{localStorage.setItem(CATEGORY_LEARNING_KEY,JSON.stringify(
+  window.MDCategorySuggest.sanitizeCategoryLearning(rules)));return true;}
  catch(error){return false;}
 }
-function inferLearnedCategory(description){
- const words=searchText(description).split(/\s+/).filter(Boolean);
- if(!words.length)return '';
- const matches=learnedCategoryRules().filter(rule=>words.includes(rule.term)).sort((a,b)=>b.term.length-a.term.length);
- return matches[0]?.category||'';
+/* Aprende com a correção manual, inclusive categoria personalizada. */
+function learnExpenseCategory(description,category){
+ const before=learnedCategoryRules();
+ const after=window.MDCategorySuggest.learnCategoryRule(before,description,category);
+ if(JSON.stringify(after)===JSON.stringify(before))return false;
+ return saveLearnedCategoryRules(after);
 }
-
+/* Histórico já carregado: mês atual + meses do analytics, sem chamada nova
+   ao servidor. Só entra lançamento com categoria de verdade salva — nunca
+   a categoria inferida, para o app não aprender com o próprio palpite. */
+function categoryHistoryEntries(){
+ const rows=[];
+ const seen=new Set();
+ const add=item=>{
+  if(!item||item.tipo==='Entrada')return;
+  const info=decodeCategory(item.categoria);
+  const category=item.categoriaDespesa||info.category||'';
+  if(!category||!info.description)return;
+  const key=String(item.mes||'')+'|'+String(item.id||info.description+'|'+category);
+  if(seen.has(key))return;
+  seen.add(key);
+  rows.push({description:info.description,category,amount:Number(item.valor)||0});
+ };
+ (entries||[]).forEach(add);
+ if(typeof analyticsHistory!=='undefined')analyticsHistory.forEach(list=>(list||[]).forEach(add));
+ return rows;
+}
+function suggestExpenseCategory(description,amount){
+ return window.MDCategorySuggest.suggestCategory({
+  description,
+  amount:Number(amount)||0,
+  history:categoryHistoryEntries(),
+  learnedRules:learnedCategoryRules()
+ });
+}
+/* Para exibição de lançamento sem categoria salva: só o palpite com
+   certeza (aprendizado ou palavra-chave), sem usar o histórico. */
 function inferExpenseCategory(description){
- const key=searchText(description);
- if(!key)return '';
- const learned=inferLearnedCategory(description);
- if(learned)return learned;
- const rules=[
-  {category:'Streaming',test:/\b(spotify|netflix|disney\+?|prime video|amazon prime|hbo max|max|paramount\+?|globoplay|youtube premium|deezer|apple music)\b/},
-  {category:'Combustivel',test:/\b(shell|ipiranga|ale combustiveis|posto|abastecimento|gasolina|etanol|diesel|combustivel)\b/},
-  {category:'Mercado',test:/\b(atacadao|assai|carrefour|fort atacadista|comper|supermercado|mercado|hortifruti|feira|acougue)\b/},
-  {category:'Alimentacao',test:/\b(ifood|rappi|ubereats|restaurante|lanchonete|pizzaria|hamburgueria|padaria|cafeteria|delivery|almoco|jantar)\b/},
-  {category:'Saude',test:/\b(farmacia|drogasil|droga raia|pague menos|remedio|medicamento|medico|consulta|hospital|dentista|exame|laboratorio|plano de saude)\b/},
-  {category:'Moradia',test:/\b(aluguel|condominio|iptu|agua|luz|energia|eletricidade|esgoto|saneamento|reforma|moveis|gas de cozinha)\b/},
-  {category:'Transporte',test:/\b(uber|99 app|taxi|onibus|passagem|estacionamento|pedagio|oficina|mecanica|lavagem automotiva)\b/},
-  {category:'Educacao',test:/\b(escola|faculdade|curso|livro|material escolar|mensalidade escolar)\b/},
-  {category:'Lazer',test:/\b(cinema|viagem|passeio|jogo|show|parque|teatro|lazer)\b/},
-  {category:'Compras',test:/\b(cartao(?: de credito)?(?: madalena)?|roupa|vestuario|calcado|tenis|shopping|loja|presente|eletronico|mercado livre|amazon|shopee|magazine luiza|magalu|shein)\b/},
-  {category:'Assinaturas',test:/\b(internet|telefone|celular|plano de celular|assinatura|mensalidade)\b/},
-  {category:'Impostos',test:/\b(imposto|ipva|irpf|taxa|multa|licenciamento)\b/}
- ];
- const match=rules.find(rule=>rule.test.test(key));
- return match?match.category:'';
+ const result=window.MDCategorySuggest.suggestCategory({
+  description,history:[],learnedRules:learnedCategoryRules()
+ });
+ return result.level==='certain'?result.category:'';
 }
 
 // Atualização de conferência em segundo plano. Navegação e toques não disparam leitura.

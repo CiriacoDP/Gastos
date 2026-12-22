@@ -149,5 +149,42 @@ function test(name, fn) {
     await assert.rejects(() => client.listBackups(), /permissão negada/);
   });
 
+  await test('aprendizado de categorias e personalizadas vão na cópia', () => {
+    const backup = P.buildPreferencesBackup({
+      appSettings: {},
+      categoryLearning: [
+        { term: 'bicho', category: 'Pets', count: 3, updatedAt: 10 },
+        { term: 'natura', category: 'Compras', count: 2, updatedAt: 9 },
+        { term: '', category: 'Pets' },
+        { term: 'x', category: 'Sem categoria' }
+      ],
+      customCategories: ['Pets', 'Pets', '  Igreja  ', 'Sem categoria', 42]
+    }, {});
+    assert.deepStrictEqual(backup.preferences.categoryLearning, [
+      { term: 'bicho', category: 'Pets', count: 3, updatedAt: 10 },
+      { term: 'natura', category: 'Compras', count: 2, updatedAt: 9 }
+    ]);
+    assert.deepStrictEqual(backup.preferences.customCategories, ['Pets', 'Igreja']);
+    const changes = P.describePreferencesChanges(
+      { appSettings: {}, categoryLearning: [], customCategories: [] }, backup);
+    assert.ok(changes.some((c) => c.startsWith('Aprendizado de categorias: 0 regra(s) → 2')));
+    assert.ok(changes.some((c) => c.startsWith('Categorias personalizadas: 0 → 2')));
+  });
+
+  await test('cópia antiga sem aprendizado não apaga o do aparelho', () => {
+    const old = P.sanitizePreferencesBackup({
+      format: 'meu-dinheiro-preferencias', formatVersion: 1,
+      preferences: { appSettings: { appearance: 'dark' } }
+    });
+    assert.strictEqual(old.preferences.categoryLearning, null);
+    assert.strictEqual(old.preferences.customCategories, null);
+    const changes = P.describePreferencesChanges(
+      { appSettings: { appearance: 'dark' },
+        categoryLearning: [{ term: 'bicho', category: 'Pets', count: 1, updatedAt: 1 }],
+        customCategories: ['Pets'] },
+      old);
+    assert.deepStrictEqual(changes, []);
+  });
+
   console.log('\n' + passed + ' testes passaram.');
 })().catch((error) => { console.error(error); process.exit(1); });
