@@ -1,8 +1,9 @@
 {
-  "version": "2.36.0",
+  "version": "2.37.0",
   "ready": true,
   "releasedAt": "2026-12-21",
   "notes": [
+    "Despesas no celular em linhas compactas, do jeito da opção A aprovada: os filtros ficam numa linha só (Todas, Pendentes, Pagas, ★ de importantes e ☰ de filtros avançados), entra a faixa Falta pagar / Já pago e cada despesa fica enxuta, com importante, pendente ou paga, parcela e vencimento como texto colorido na mesma linha, sem os selos empilhados. Cabem bem mais despesas na tela. No computador não muda nada.",
     "Editar despesa sem poluição, do jeito da opção A aprovada: cabeçalho azul petróleo com descrição, valor grande e selo Pendente/Paga; embaixo, cada campo vira uma linha limpa com resumo — categoria, vencimento, mês, natureza, importante, código Pix/boleto, comprovante e repetir/parcelas — e tocar numa linha abre só aquele campo. Marcar paga, Copiar Pix e WhatsApp viraram pílulas, excluir foi para o menu ••• e nenhuma função sumiu. Lançamento novo continua com o formulário aberto, como antes.",
     "PDF do mês em fluxo compacto, do jeito da prévia aprovada: sem capa nem índice, o conteúdo começa já na primeira página — faixa petróleo fina, frase-resumo, os quatro cartões, comparação com o mês anterior, gastos por categoria, Top 5 e as listas uma atrás da outra, com rodapé e número de página. Acabou a primeira página metade vazia.",
     "Corrige a comparação com o mês anterior no PDF do mês: o triângulo não fica mais sobreposto ao valor e, quando o mês anterior não tem dados, o relatório não inventa comparação com zero. E o relatório inteiro ficou menor, com cara de relatório: tipografia e espaçamentos reduzidos, mantendo legível.",

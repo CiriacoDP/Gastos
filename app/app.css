@@ -832,3 +832,44 @@ html[data-theme="dark"] .detail-pill.primary{background:var(--petrol);border-col
   #entrySheet:not(.detail-mode) [data-detail-section="category"]{grid-column:auto}
   #entrySheet:not(.detail-mode) .sheet-actions{grid-column:1/-1}
 }
+
+/* Despesas no celular em linhas compactas (opção A, 2.37.0):
+   filtros numa linha só, faixa Falta pagar/Já pago e selos como
+   texto colorido na mesma linha. Só abaixo de 960px — no
+   computador a tela continua exatamente como estava. */
+.chip-label-short,.adv-label-short,.filter-legend,.sum-mobile{display:none}
+.tx-badges{display:contents}
+@media (min-width:960px){.filter-bar{display:contents}}
+@media (max-width:959px){
+  #view-lancamentos .filter-bar{display:flex;align-items:center;gap:.375rem;margin-bottom:.375rem}
+  #view-lancamentos .chips{flex:1;min-width:0;flex-wrap:nowrap;gap:.375rem;margin:0}
+  #view-lancamentos .chip{padding:0 .6875rem;min-height:2.25rem;font-size:.8125rem;white-space:nowrap}
+  #view-lancamentos .chip-star{padding:0 .625rem;color:var(--amber)}
+  #view-lancamentos .chip-star.active{color:#fff}
+  html[data-theme="dark"] #view-lancamentos .chip-star.active{color:#06222B}
+  #view-lancamentos .chip-label-full,#view-lancamentos .adv-label-full{display:none}
+  #view-lancamentos .chip-label-short,#view-lancamentos .adv-label-short{display:inline}
+  #view-lancamentos #advToggle{width:auto;flex:none;min-height:2.25rem;margin:0!important;padding:0 .75rem;border-radius:62.4375rem;font-size:.9375rem}
+  #view-lancamentos .filter-legend{display:block;margin:0 0 .625rem;font-size:.75rem;font-weight:600;color:var(--muted)}
+  #view-lancamentos #visibleCount{font-size:.8125rem!important;margin-bottom:.5rem!important}
+  #view-lancamentos .month-summary{display:flex;justify-content:space-between;gap:1rem;padding:.625rem .875rem;margin-bottom:.625rem;background:var(--surface);border:1px solid var(--line);border-radius:.875rem;box-shadow:var(--shadow)}
+  #view-lancamentos .sum-desktop{display:none}
+  #view-lancamentos .sum-mobile{display:flex;flex-direction:column;gap:.125rem}
+  #view-lancamentos .sum-mobile small{font-size:.75rem;font-weight:600;color:var(--muted)}
+  #view-lancamentos .sum-mobile strong{font-size:1.0625rem;font-weight:800;color:var(--ink)}
+  #view-lancamentos .sum-mobile-paid{text-align:right;align-items:flex-end}
+  #view-lancamentos .sum-mobile-paid strong{color:var(--green)}
+  #fullList .tx{padding:.625rem .75rem;gap:.5rem;min-height:0}
+  #fullList .pay-toggle{width:1.875rem;height:1.875rem;min-height:1.875rem;font-size:.8125rem}
+  #fullList .tx-ic{width:2rem;height:2rem;border-radius:.625rem;font-size:.875rem}
+  #fullList .tx-name{font-size:.9062rem}
+  #fullList .tx-value{font-size:.9062rem;white-space:nowrap}
+  #fullList .tx-meta{font-size:.75rem;gap:.125rem .375rem;margin-top:.125rem}
+  #fullList .tx-badges{display:flex;flex-basis:100%;flex-wrap:wrap;align-items:center;gap:.125rem .3125rem}
+  #fullList .badge{background:none;padding:0;font-size:.75rem;font-weight:700;border-radius:0}
+  #fullList .badge+.badge::before{content:"·";margin-right:.3125rem;color:var(--muted)}
+  #fullList .badge.star,#fullList .badge.pend,#fullList .badge.due,#fullList .badge.due-soon{color:var(--amber)}
+  #fullList .badge.paid{color:var(--green)}
+  #fullList .badge.due-late{color:var(--red)}
+  #fullList .copy-bill{width:1.625rem;height:1.625rem;min-width:1.625rem;min-height:1.625rem}
+}
