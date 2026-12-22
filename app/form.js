@@ -13,11 +13,114 @@ function setType(t){
  $('paymentPanel').hidden=t==='Entrada';
  if($('dueFieldWrap'))$('dueFieldWrap').hidden=t==='Entrada';
  $('paidOnCreateWrap').hidden=t==='Entrada'||!!editingId;
+ const income=t==='Entrada';
+ if($('categorySection'))$('categorySection').hidden=income;
+ if($('natureSection'))$('natureSection').hidden=income;
+ if($('dueSection'))$('dueSection').hidden=income;
+ if($('paymentSection'))$('paymentSection').hidden=income;
+ if($('recurSection'))$('recurSection').hidden=income;
+ if($('paymentGroupTitle'))$('paymentGroupTitle').hidden=income&&!editingId;
+ updateDetailSummaries();
 }
 
 function setNature(n){
  nature=n;
  [...$('natureSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.nature===n));
+ updateDetailSummaries();
+}
+
+/* Editar em detalhes (opção A): valor herói e campos em linhas com
+   resumo; tocar numa linha abre só aquele campo. Lançamento novo
+   continua com o formulário aberto, como antes. */
+let detailMode=false;
+function detailSummary(key,value){
+ const el=document.querySelector('[data-detail-summary="'+key+'"]');
+ if(el)el.textContent=value;
+}
+function detailStatusLabel(){
+ const paid=!!$('fPaidEdit')?.checked;
+ return type==='Entrada'?(paid?'Recebida':'A receber'):(paid?'Paga':'Pendente');
+}
+function updateDetailSummaries(){
+ if(!$('entryForm'))return;
+ const amountValue=parseAmountField($('amount')?.value);
+ detailSummary('type',type==='Entrada'?'Entrada':'Despesa');
+ detailSummary('description',$('description')?.value.trim()||'Sem descrição');
+ detailSummary('amount',Number.isFinite(amountValue)?(typeof privacyMode!=='undefined'&&privacyMode?maskedMoney(amountValue):money(amountValue)):'—');
+ const category=$('expenseCategory');
+ detailSummary('category',category?(typeof catDisplay==='function'?catDisplay(category.value):category.value):'—');
+ const due=normalizeVenceEm($('dueDate')?.value);
+ detailSummary('due',due?new Date(due+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'short'}).replace('.',''):'Sem data');
+ detailSummary('month',$('fMonth')?.value?monthLabel($('fMonth').value).split(' de ')[0]:'—');
+ detailSummary('nature',nature||'—');
+ detailSummary('important',$('importantFlag')?.checked?'Sim':'Não');
+ detailSummary('status',detailStatusLabel());
+ const code=$('paymentCodeInput')?.value.trim()||'';
+ const kind=String($('paymentCodeKind')?.textContent||'').trim();
+ detailSummary('payment',code?('Salvo'+(kind?' · '+kind:'')):'Sem código');
+ const attachments=document.querySelectorAll('#attachmentList .attachment-row').length;
+ detailSummary('attachment',attachments?(attachments+(attachments===1?' anexo':' anexos')):'Nenhum');
+ detailSummary('recur',$('deferredInstallments')?.checked
+  ?($('installmentCount')?.value||2)+' parcelas'
+  :$('repeatMonthly')?.checked?'Mensal':'Não repete');
+ if($('entryHeroDesc'))$('entryHeroDesc').textContent=$('description')?.value.trim()||'Sem descrição';
+ if($('entryHeroAmount'))$('entryHeroAmount').textContent=Number.isFinite(amountValue)
+  ?(typeof privacyMode!=='undefined'&&privacyMode?maskedMoney(amountValue):money(amountValue)):'—';
+ const pill=$('entryStatusPill');
+ if(pill){pill.textContent='● '+detailStatusLabel();pill.classList.toggle('paid',!!$('fPaidEdit')?.checked);}
+ const paidBtn=$('detailPaidBtn');
+ if(paidBtn)paidBtn.textContent=$('fPaidEdit')?.checked
+  ?(type==='Entrada'?'Reabrir entrada':'Reabrir conta')
+  :(type==='Entrada'?'Marcar recebida':'Marcar paga');
+ const showBillActions=detailMode&&type!=='Entrada'&&!!code;
+ if($('detailCopyBtn'))$('detailCopyBtn').hidden=!showBillActions;
+ if($('detailWhatsBtn'))$('detailWhatsBtn').hidden=!showBillActions;
+}
+function openDetailSection(key,focus=true){
+ document.querySelectorAll('[data-detail-section]').forEach(section=>{
+  const open=section.dataset.detailSection===key;
+  const body=section.querySelector('[data-detail-body]');
+  const toggle=section.querySelector('[data-detail-toggle]');
+  if(body)body.hidden=detailMode&&!open;
+  if(toggle)toggle.setAttribute('aria-expanded',String(open));
+  section.classList.toggle('open',open);
+ });
+ if(focus&&key){
+  const body=document.querySelector('[data-detail-body="'+key+'"]');
+  const field=body?.querySelector('input:not([type="checkbox"]):not([hidden]),select,textarea,button:not([hidden])');
+  if(field&&field.id!=='voiceBtn')setTimeout(()=>field.focus({preventScroll:true}),30);
+ }
+}
+function setDetailMode(on){
+ detailMode=!!on;
+ $('entrySheet')?.classList.toggle('detail-mode',detailMode);
+ if($('entryHero'))$('entryHero').hidden=!detailMode;
+ if($('entryMenuBtn'))$('entryMenuBtn').hidden=!detailMode;
+ if($('closeSheet'))$('closeSheet').hidden=detailMode;
+ if($('sheetSub'))$('sheetSub').hidden=detailMode;
+ if($('detailActions'))$('detailActions').hidden=!detailMode;
+ if($('cancelBtn'))$('cancelBtn').hidden=detailMode;
+ if($('entryMenu'))$('entryMenu').hidden=true;
+ if($('entryMenuBtn'))$('entryMenuBtn').setAttribute('aria-expanded','false');
+ openDetailSection(null,false);
+ updateDetailSummaries();
+}
+function currentFormBillItem(){
+ const old=editingId?entries.find(x=>String(x.id)===String(editingId)):null;
+ const code=$('paymentCodeInput')?.value.trim()||'';
+ const kind=String($('paymentCodeKind')?.textContent||'').toLowerCase().includes('boleto')?'BOLETO':'PIX';
+ return {
+  ...(old||{}),
+  id:editingId||'',
+  mes:$('fMonth')?.value||month,
+  pessoa:old?.pessoa||'',
+  tipo:type,
+  categoria:encodeCategory($('description')?.value.trim()||'',nature,type,!!$('importantFlag')?.checked,'','',$('expenseCategory')?.value||'',code,code?kind:'','',0),
+  categoriaDespesa:$('expenseCategory')?.value||'',
+  valor:parseAmountField($('amount')?.value)||0,
+  venceEm:normalizeVenceEm($('dueDate')?.value),
+  pago:!!$('fPaidEdit')?.checked
+ };
 }
 
 
@@ -47,6 +150,9 @@ function setPendingDeleteState(value){
  });
  $('natureSeg').querySelectorAll('button').forEach(button=>button.disabled=pendingDelete);
  $('expenseCategory').disabled=pendingDelete;
+ if($('entryMenu'))$('entryMenu').hidden=true;
+ if($('entryMenuBtn'))$('entryMenuBtn').setAttribute('aria-expanded','false');
+ ['detailPaidBtn','detailCopyBtn','detailWhatsBtn','entryStatusPill'].forEach(id=>{if($(id))$(id).disabled=pendingDelete;});
 }
 
 
@@ -104,6 +210,7 @@ function openSheet(item,defaultType='Gasto'){
  $('expenseCategory').disabled=false;
  if(typeof updateScheduleUiHints==='function')updateScheduleUiHints();
  if(typeof initAttachments==='function')initAttachments(item);
+ setDetailMode(!!item);
  document.body.classList.add('sheet-open');
  $('overlay').hidden=false;
  $('overlay').querySelector('.sheet').scrollTop=0;const ef=$('entryForm');if(ef)ef.scrollTop=0;
@@ -113,6 +220,7 @@ function openSheet(item,defaultType='Gasto'){
 }
 
 function closeSheet(){
+ if($('entryMenu'))$('entryMenu').hidden=true;
  $('overlay').classList.remove('open');
  setTimeout(()=>{
   $('overlay').hidden=true;
@@ -124,6 +232,52 @@ function closeSheet(){
 
 window.initEntryFormBindings=function(){
 if(typeof initAttachmentBindings==='function')initAttachmentBindings();
+document.querySelectorAll('[data-detail-toggle]').forEach(toggle=>{
+ toggle.addEventListener('click',()=>{
+  if(!detailMode)return;
+  const key=toggle.dataset.detailToggle;
+  const section=toggle.closest('[data-detail-section]');
+  openDetailSection(section?.classList.contains('open')?null:key);
+ });
+});
+$('entryHeroDesc')?.addEventListener('click',()=>openDetailSection('description'));
+$('entryHeroAmount')?.addEventListener('click',()=>openDetailSection('amount'));
+const togglePaidFromDetail=()=>{
+ const field=$('fPaidEdit'); if(!field||pendingDelete)return;
+ field.checked=!field.checked;
+ field.dispatchEvent(new Event('change',{bubbles:true}));
+ setTimeout(updateDetailSummaries,0);
+};
+$('entryStatusPill')?.addEventListener('click',togglePaidFromDetail);
+$('detailPaidBtn')?.addEventListener('click',togglePaidFromDetail);
+$('detailCopyBtn')?.addEventListener('click',async()=>{
+ const code=$('paymentCodeInput')?.value.trim()||'';
+ if(!code){toast('Não há código para copiar.',true);return;}
+ try{await navigator.clipboard.writeText(code);toast('Código copiado.');}
+ catch(_){openDetailSection('payment');$('paymentCodeInput')?.select();toast('Selecione e copie o código.',true);}
+});
+$('detailWhatsBtn')?.addEventListener('click',()=>{
+ if(typeof billInfoText!=='function')return;
+ window.open('https://wa.me/5511991700674?text='+encodeURIComponent(billInfoText(currentFormBillItem())),'_blank');
+});
+$('entryMenuBtn')?.addEventListener('click',e=>{
+ e.stopPropagation();
+ const menu=$('entryMenu'); if(!menu)return;
+ menu.hidden=!menu.hidden;
+ $('entryMenuBtn').setAttribute('aria-expanded',String(!menu.hidden));
+});
+$('entryMenuClose')?.addEventListener('click',closeSheet);
+document.addEventListener('click',e=>{
+ const menu=$('entryMenu');
+ if(menu&&!menu.hidden&&!e.target.closest('#entryMenu')&&!e.target.closest('#entryMenuBtn')){
+  menu.hidden=true;$('entryMenuBtn')?.setAttribute('aria-expanded','false');
+ }
+});
+$('entryForm')?.addEventListener('input',updateDetailSummaries);
+$('entryForm')?.addEventListener('change',()=>setTimeout(updateDetailSummaries,0));
+if($('attachmentList')&&typeof MutationObserver!=='undefined'){
+ new MutationObserver(updateDetailSummaries).observe($('attachmentList'),{childList:true,subtree:true});
+}
 $('amount').addEventListener('blur',()=>{
  const value=parseAmountField($('amount').value);
  if(Number.isFinite(value))$('amount').value=formatAmountField(value);
@@ -149,14 +303,17 @@ $('description').addEventListener('input',()=>{
 });
 
 $('cancelBtn').addEventListener('click',closeSheet);
-$('dueDateClear')?.addEventListener('click',()=>{if($('dueDate'))$('dueDate').value='';});
+$('dueDateClear')?.addEventListener('click',()=>{if($('dueDate'))$('dueDate').value='';updateDetailSummaries();});
 
 $('overlay').addEventListener('click',e=>{
  if(e.target===$('overlay'))closeSheet();
 });
 
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!$('overlay').hidden)closeSheet();
+ if(e.key!=='Escape'||$('overlay').hidden)return;
+ const menu=$('entryMenu');
+ if(menu&&!menu.hidden){menu.hidden=true;$('entryMenuBtn')?.setAttribute('aria-expanded','false');return;}
+ closeSheet();
 });
 async function validateEditingSnapshot() {
  if (!editingId || !editingSnapshot) return true;

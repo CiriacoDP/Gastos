@@ -1,8 +1,9 @@
 {
-  "version": "2.35.0",
+  "version": "2.36.0",
   "ready": true,
   "releasedAt": "2026-12-21",
   "notes": [
+    "Editar despesa sem poluição, do jeito da opção A aprovada: cabeçalho azul petróleo com descrição, valor grande e selo Pendente/Paga; embaixo, cada campo vira uma linha limpa com resumo — categoria, vencimento, mês, natureza, importante, código Pix/boleto, comprovante e repetir/parcelas — e tocar numa linha abre só aquele campo. Marcar paga, Copiar Pix e WhatsApp viraram pílulas, excluir foi para o menu ••• e nenhuma função sumiu. Lançamento novo continua com o formulário aberto, como antes.",
     "PDF do mês em fluxo compacto, do jeito da prévia aprovada: sem capa nem índice, o conteúdo começa já na primeira página — faixa petróleo fina, frase-resumo, os quatro cartões, comparação com o mês anterior, gastos por categoria, Top 5 e as listas uma atrás da outra, com rodapé e número de página. Acabou a primeira página metade vazia.",
     "Corrige a comparação com o mês anterior no PDF do mês: o triângulo não fica mais sobreposto ao valor e, quando o mês anterior não tem dados, o relatório não inventa comparação com zero. E o relatório inteiro ficou menor, com cara de relatório: tipografia e espaçamentos reduzidos, mantendo legível.",
     "Corrige a linha de tendência do card Fecha o mês com no computador: ela estava esticada para caber na largura toda do card e os pontinhos viravam elipse. Agora o gráfico guarda a proporção, centralizado, com pontinhos redondos. No celular não muda nada.",

@@ -1312,6 +1312,7 @@ function setPrivacyMode(hidden,persist=true){
     btn.setAttribute('aria-label',privacyMode?'Mostrar saldos':'Ocultar saldos');
   });
   applyHiddenValues();
+  if(typeof updateDetailSummaries==='function')updateDetailSummaries();
   if(persist){try{localStorage.setItem(PRIVACY_STORAGE_KEY,privacyMode?'1':'0');}catch(_){}}
 }
 function applyHiddenValues(){

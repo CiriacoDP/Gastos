@@ -756,3 +756,79 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
   .card.hero .hero-trend-area{fill:rgba(53,184,201,.07)}
   .card.hero .hero-trend-line{stroke-width:2}
 }
+
+/* Editar lançamento em detalhes (opção A, 2.36.0): cabeçalho petróleo
+   com descrição, valor herói e status; campos em linhas limpas com
+   resumo, tocando abre só aquele campo; ações em pílulas e excluir no
+   menu •••. Lançamento novo continua com o formulário aberto. */
+.entry-head-top{display:flex;align-items:flex-start;gap:.75rem}
+.entry-head-top>div:first-child{flex:1;min-width:0}
+.entry-head-actions{display:flex;align-items:center;gap:.25rem;flex:none}
+.entry-menu-btn{font-size:1.125rem;font-weight:900;letter-spacing:.08em}
+.entry-sheet-head{position:relative}
+.entry-menu{position:absolute;top:3.25rem;right:1rem;z-index:8;min-width:13rem;padding:.375rem;background:var(--surface);border:1px solid var(--line);border-radius:.875rem;box-shadow:0 .875rem 2.25rem rgba(9,54,66,.24);display:grid;gap:2px}
+.entry-menu[hidden]{display:none!important}
+.entry-menu-item{border:0;background:transparent;color:var(--ink);text-align:left;border-radius:.625rem;padding:.625rem .75rem;min-height:2.75rem;font-weight:750;width:100%}
+.entry-menu-item:hover{background:var(--surface-2)}
+.entry-menu-item.danger{color:var(--red)}
+.entry-menu-item.marked{background:var(--red-bg)}
+.detail-row,.detail-group-title,.detail-actions{display:none}
+.detail-body{min-width:0}
+#entrySheet.detail-mode .entry-sheet-head{background:var(--petrol-deep);color:#fff;border-bottom:0}
+html[data-theme="dark"] #entrySheet.detail-mode .entry-sheet-head{background:#0E3D4D}
+@media (prefers-color-scheme:dark){html[data-theme="auto"] #entrySheet.detail-mode .entry-sheet-head{background:#0E3D4D}}
+#entrySheet.detail-mode .entry-sheet-head::before{background:rgba(255,255,255,.28)}
+#entrySheet.detail-mode .close-x,#entrySheet.detail-mode .entry-menu-btn{color:#fff}
+.entry-hero{margin-top:.875rem}
+.entry-hero-desc{display:block;border:0;background:transparent;color:#B9D4DC;text-align:left;padding:0;min-height:1.75rem;font-size:1rem;font-weight:650;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry-hero-line{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:.125rem}
+.entry-hero-amount{border:0;background:transparent;color:#fff;text-align:left;padding:0;min-height:3rem;font-size:clamp(2rem,9vw,2.75rem);line-height:1.05;font-weight:850;letter-spacing:-.03em}
+.entry-status-pill{margin-left:auto;border:0;border-radius:999px;background:#fff;color:var(--petrol-deep);min-height:2.625rem;padding:0 1rem;font-weight:850;box-shadow:var(--shadow)}
+.entry-status-pill.paid{background:var(--green-bg);color:var(--green)}
+#entrySheet.detail-mode #entryForm{gap:0}
+#entrySheet.detail-mode .detail-section{border-bottom:1px solid var(--line)}
+#entrySheet.detail-mode .detail-row{display:flex;align-items:center;gap:1rem;width:100%;border:0;background:transparent;color:var(--ink);text-align:left;padding:.875rem .125rem;min-height:3.375rem}
+#entrySheet.detail-mode .detail-label{color:var(--muted);font-weight:650;flex:1;min-width:0}
+#entrySheet.detail-mode .detail-summary{font-weight:850;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#entrySheet.detail-mode .detail-chevron{color:var(--faint);font-size:1.375rem;line-height:1;flex:none;transition:transform .15s}
+#entrySheet.detail-mode .detail-section.open .detail-chevron{transform:rotate(90deg)}
+#entrySheet.detail-mode .detail-body{padding:.25rem .125rem 1rem}
+#entrySheet.detail-mode .detail-body[hidden]{display:none!important}
+#entrySheet.detail-mode .detail-group-title{display:block;margin:1.25rem .125rem .25rem;font-size:.75rem;font-weight:850;letter-spacing:.07em;text-transform:uppercase;color:var(--petrol)}
+#entrySheet.detail-mode .pay-panel{border:0;background:transparent;padding:0}
+#entrySheet.detail-mode .pay-panel h3{display:none}
+#entrySheet.detail-mode .toggle-row{border-bottom:0;padding:.375rem 0}
+#entrySheet.detail-mode .detail-actions{display:flex;gap:.625rem;flex-wrap:wrap;margin-top:1.125rem}
+.detail-pill{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;min-height:2.875rem;padding:0 1.125rem;font-weight:850}
+.detail-pill.primary{background:var(--petrol-deep);border-color:var(--petrol-deep);color:#fff}
+html[data-theme="dark"] .detail-pill.primary{background:var(--petrol);border-color:var(--petrol);color:#06222B}
+@media (prefers-color-scheme:dark){html[data-theme="auto"] .detail-pill.primary{background:var(--petrol);border-color:var(--petrol);color:#06222B}}
+.detail-pill[hidden]{display:none!important}
+.detail-pill:disabled,.entry-status-pill:disabled{opacity:.55}
+#entrySheet.detail-mode .sheet-actions{grid-template-columns:minmax(0,1fr)}
+#entrySheet.detail-mode #saveBtn{border-radius:999px;min-height:3.375rem}
+@media (prefers-reduced-motion:reduce){#entrySheet.detail-mode .detail-chevron{transition:none}}
+/* Lançamento novo mantém a ordem e os pares de campos de antes. */
+#entrySheet:not(.detail-mode) [data-detail-section="type"]{order:1}
+#entrySheet:not(.detail-mode) [data-detail-section="amount"]{order:2}
+#entrySheet:not(.detail-mode) [data-detail-section="month"]{order:3}
+#entrySheet:not(.detail-mode) [data-detail-section="description"]{order:4}
+#entrySheet:not(.detail-mode) [data-detail-section="nature"]{order:5}
+#entrySheet:not(.detail-mode) [data-detail-section="category"]{order:6}
+#entrySheet:not(.detail-mode) [data-detail-section="due"]{order:7}
+#entrySheet:not(.detail-mode) [data-detail-section="payment"]{order:8}
+#entrySheet:not(.detail-mode) [data-detail-section="attachment"]{order:9}
+#entrySheet:not(.detail-mode) [data-detail-section="important"]{order:10}
+#entrySheet:not(.detail-mode) [data-detail-section="status"]{order:11}
+#entrySheet:not(.detail-mode) [data-detail-section="recur"]{order:12}
+#entrySheet:not(.detail-mode) #deletePendingNote{order:13}
+#entrySheet:not(.detail-mode) .sheet-actions{order:14}
+@media (min-width:560px){
+  #entrySheet:not(.detail-mode) #entryForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #entrySheet:not(.detail-mode) .detail-section{grid-column:1/-1}
+  #entrySheet:not(.detail-mode) [data-detail-section="amount"],
+  #entrySheet:not(.detail-mode) [data-detail-section="month"],
+  #entrySheet:not(.detail-mode) [data-detail-section="nature"],
+  #entrySheet:not(.detail-mode) [data-detail-section="category"]{grid-column:auto}
+  #entrySheet:not(.detail-mode) .sheet-actions{grid-column:1/-1}
+}
