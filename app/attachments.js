@@ -330,6 +330,8 @@ async function deleteAttachment(doc){
  }catch(error){toast(error.message,true);}
 }
 async function handleAttachmentFiles(fileList){
+ /* Comprovante só em despesa: nada de anexo escondido em entrada. */
+ if(typeof type!=='undefined'&&type==='Entrada')return 0;
  const files=[...(fileList||[])];
  if(!files.length)return 0;
  if(!api()){toast('Configure a conexão com a planilha primeiro.',true);return 0;}
@@ -413,6 +415,7 @@ function hideAttachmentPasteZone(){
  if(zone){zone.hidden=true;zone.textContent='';}
 }
 async function pasteAttachmentFromClipboard(){
+ if(typeof type!=='undefined'&&type==='Entrada')return;
  if(attachmentVirtual){toast('Salve esta ocorrência para poder anexar o comprovante.',true);return;}
  if(!api()){toast('Configure a conexão com a planilha primeiro.',true);return;}
  const read=navigator.clipboard&&navigator.clipboard.read;
@@ -449,6 +452,7 @@ async function pasteAttachmentFromClipboard(){
  showAttachmentPasteZone('Toque e segure aqui e escolha “Colar” para colar o comprovante copiado (imagem ou PDF).');
 }
 async function handleAttachmentPasteEvent(event){
+ if(typeof type!=='undefined'&&type==='Entrada')return false;
  const data=event.clipboardData;
  if(!data)return false;
  let files=[...(data.files||[])].filter(file=>attachmentMimeType(file));

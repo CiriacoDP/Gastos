@@ -18,8 +18,11 @@ function setType(t){
  if($('natureSection'))$('natureSection').hidden=income;
  if($('dueSection'))$('dueSection').hidden=income;
  if($('paymentSection'))$('paymentSection').hidden=income;
+ /* Comprovante só em despesa: entrada não mostra a seção de anexo. */
+ if($('attachmentSection'))$('attachmentSection').hidden=income;
+ if($('attachmentPanel'))$('attachmentPanel').hidden=income;
  if($('recurSection'))$('recurSection').hidden=income;
- if($('paymentGroupTitle'))$('paymentGroupTitle').hidden=income&&!editingId;
+ if($('paymentGroupTitle'))$('paymentGroupTitle').hidden=income;
  updateDetailSummaries();
 }
 
@@ -406,7 +409,7 @@ $('entryForm').addEventListener('submit',async e=>{
  /* Anexo preparado em lançamento novo vai junto ao salvar, dependente
     do lançamento na fila. Em parcelado/repetição a ocorrência ainda não
     é uma linha real, então o anexo entra depois, editando a ocorrência. */
- if(!pendingDelete&&typeof attachmentStaged!=='undefined'&&attachmentStaged.length){
+ if(!pendingDelete&&type!=='Entrada'&&typeof attachmentStaged!=='undefined'&&attachmentStaged.length){
   if(wantsMonthly||wantsDeferred){
    toast('Com repetição ou parcelas, salve primeiro e anexe o comprovante editando a ocorrência.',true);
    return;
