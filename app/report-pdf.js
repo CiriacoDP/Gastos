@@ -1,8 +1,9 @@
 /* PDF do mês gerado no aparelho, sem biblioteca externa e sem internet:
    PDF vetorial com texto selecionável/pesquisável (fontes padrão Helvetica),
-   arquivo leve, capa-resumo, índice com páginas, comparação com o mês
-   anterior, gráfico por categoria, Top 5, comprovantes com link e
-   checklist de contas pagas sem comprovante. */
+   arquivo leve e fluxo compacto: sem capa nem índice, o conteúdo começa
+   na primeira página (faixa petróleo fina, frase-resumo, cartões,
+   comparação com o mês anterior, gráfico por categoria, Top 5, listas,
+   comprovantes com link e checklist de contas pagas sem comprovante). */
 (function (global) {
   'use strict';
 
@@ -223,9 +224,8 @@
     'Checklist: contas sem comprovante'
   ];
 
-  function sectionTitle(doc, title, rightText, sectionPages) {
+  function sectionTitle(doc, title, rightText) {
     doc.ensure(38);
-    if (sectionPages && sectionPages[title] == null) sectionPages[title] = doc.pages.length;
     doc.y -= 10;
     doc.text(title, MARGIN, doc.y - 11, 12, true, COLORS.ink);
     if (rightText) doc.textRight(rightText, PAGE_W - MARGIN, doc.y - 10, 8.5, false, COLORS.muted);
@@ -262,18 +262,18 @@
     doc.y -= 18;
   }
 
-  function renderReport(model, sectionPages) {
+  function renderReport(model) {
     var doc = new PdfDoc();
     var totals = model.totals;
 
-    /* Capa-resumo */
+    /* Faixa fina no topo e conteúdo já na primeira página, sem capa. */
     doc.newPage();
-    doc.rect(0, PAGE_H, PAGE_W, 128, COLORS.band);
-    doc.text('Meu Dinheiro', MARGIN, PAGE_H - 48, 20, true, COLORS.white);
-    doc.text('Relatório financeiro completo', MARGIN, PAGE_H - 68, 9.5, false, COLORS.bandSoft);
-    doc.text(model.monthLabel + '  ·  gerado em ' + model.generatedAt, MARGIN, PAGE_H - 88, 9.5, false, COLORS.bandSoft);
-    doc.y = PAGE_H - 150;
-    doc.paragraph(model.summary, MARGIN, CONTENT_W, 9.5, true, COLORS.ink, 14);
+    doc.rect(0, PAGE_H, PAGE_W, 86, COLORS.band);
+    doc.text('Meu Dinheiro', MARGIN, PAGE_H - 40, 19, true, COLORS.white);
+    doc.text('Relatório de ' + model.monthLabel.toLowerCase(), MARGIN, PAGE_H - 60, 9.5, false, COLORS.bandSoft);
+    doc.textRight('gerado em ' + model.generatedAt, PAGE_W - MARGIN, PAGE_H - 40, 8.5, false, COLORS.bandSoft);
+    doc.y = PAGE_H - 108;
+    doc.paragraph(model.summary, MARGIN, CONTENT_W, 10, true, COLORS.ink, 14);
     doc.y -= 8;
 
     var cards = [
@@ -293,24 +293,10 @@
     });
     doc.y -= 146;
 
-    /* Índice (páginas preenchidas na segunda passagem) */
-    doc.text('Índice', MARGIN, doc.y - 11, 12, true, COLORS.ink);
-    doc.y -= 24;
-    SECTIONS.forEach(function (title) {
-      var page = sectionPages && sectionPages[title] ? String(sectionPages[title]) : '–';
-      doc.text(title, MARGIN, doc.y - 10, 9.5, false, COLORS.ink);
-      doc.textRight(page, PAGE_W - MARGIN, doc.y - 10, 9.5, false, COLORS.muted);
-      var dotsStart = MARGIN + textWidth(title, 9.5, false) + 8;
-      var dotsEnd = PAGE_W - MARGIN - textWidth(page, 9.5, false) - 8;
-      for (var x = dotsStart; x < dotsEnd; x += 7) doc.text('.', x, doc.y - 10, 9.5, false, COLORS.line);
-      doc.y -= 16;
-    });
-
-    /* Resumo e comparação */
-    doc.newPage();
+    /* Resumo e comparação, ainda na primeira página se couber */
     var hasComparison = model.comparison && model.comparison.length &&
       model.comparison.some(function (item) { return item.previous != null && item.previous !== 0; });
-    sectionTitle(doc, SECTIONS[0], hasComparison && model.prevMonthLabel ? 'comparado a ' + model.prevMonthLabel.toLowerCase() : '', sectionPages);
+    sectionTitle(doc, SECTIONS[0], hasComparison && model.prevMonthLabel ? 'comparado a ' + model.prevMonthLabel.toLowerCase() : '');
     if (hasComparison) {
       model.comparison.forEach(function (item) {
         doc.ensure(24);
@@ -344,7 +330,7 @@
       MARGIN, CONTENT_W, 9, false, COLORS.muted);
 
     /* Ainda falta pagar */
-    sectionTitle(doc, SECTIONS[1], model.pending.length + (model.pending.length === 1 ? ' conta' : ' contas'), sectionPages);
+    sectionTitle(doc, SECTIONS[1], model.pending.length + (model.pending.length === 1 ? ' conta' : ' contas'));
     if (model.pending.length) {
       var boxTop = doc.y + 4;
       model.pending.forEach(function (row) { entryRow(doc, row); });
@@ -357,7 +343,7 @@
     }
 
     /* Gastos por categoria */
-    sectionTitle(doc, SECTIONS[2], '', sectionPages);
+    sectionTitle(doc, SECTIONS[2], '');
     if (model.categories.length) {
       var maxCat = Math.max.apply(null, model.categories.map(function (c) { return c.total; }));
       model.categories.forEach(function (cat) {
@@ -374,7 +360,7 @@
     }
 
     /* Top 5 */
-    sectionTitle(doc, SECTIONS[3], '', sectionPages);
+    sectionTitle(doc, SECTIONS[3], '');
     if (model.top5.length) {
       model.top5.forEach(function (row, i) {
         doc.ensure(28);
@@ -392,14 +378,14 @@
     }
 
     /* Despesas e Entradas */
-    sectionTitle(doc, SECTIONS[4], model.expenses.length + (model.expenses.length === 1 ? ' lançamento' : ' lançamentos'), sectionPages);
+    sectionTitle(doc, SECTIONS[4], model.expenses.length + (model.expenses.length === 1 ? ' lançamento' : ' lançamentos'));
     if (model.expenses.length) {
       model.expenses.forEach(function (row) { entryRow(doc, row); });
       totalLine(doc, 'Total de despesas', totals.expenses);
       totalLine(doc, 'Já pago', totals.paidExpenses);
     } else doc.paragraph('Nenhuma despesa neste mês.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
 
-    sectionTitle(doc, SECTIONS[5], model.incomes.length + (model.incomes.length === 1 ? ' lançamento' : ' lançamentos'), sectionPages);
+    sectionTitle(doc, SECTIONS[5], model.incomes.length + (model.incomes.length === 1 ? ' lançamento' : ' lançamentos'));
     if (model.incomes.length) {
       model.incomes.forEach(function (row) { entryRow(doc, row); });
       totalLine(doc, 'Total de entradas', totals.income);
@@ -408,7 +394,7 @@
     } else doc.paragraph('Nenhuma entrada neste mês.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
 
     /* Comprovantes anexados */
-    sectionTitle(doc, SECTIONS[6], model.documents ? model.documents.length + (model.documents.length === 1 ? ' arquivo' : ' arquivos') : '', sectionPages);
+    sectionTitle(doc, SECTIONS[6], model.documents ? model.documents.length + (model.documents.length === 1 ? ' arquivo' : ' arquivos') : '');
     if (model.documents == null) {
       doc.paragraph('Não foi possível listar os comprovantes do mês (backend desatualizado ou sem conexão). ' +
         'Atualize o backend e gere de novo para incluir esta lista.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
@@ -436,7 +422,7 @@
     }
 
     /* Checklist sem comprovante */
-    sectionTitle(doc, SECTIONS[7], model.checklist ? model.checklist.length + (model.checklist.length === 1 ? ' conta' : ' contas') : '', sectionPages);
+    sectionTitle(doc, SECTIONS[7], model.checklist ? model.checklist.length + (model.checklist.length === 1 ? ' conta' : ' contas') : '');
     if (model.checklist == null) {
       doc.paragraph('Sem a lista de comprovantes não dá para montar o checklist deste mês.', MARGIN, CONTENT_W, 9, false, COLORS.muted);
     } else if (!model.checklist.length) {
@@ -473,11 +459,7 @@
   }
 
   function buildMonthReportPdf(model) {
-    /* Duas passagens: a primeira descobre em que página cada seção cai
-       para o índice sair com os números certos. */
-    var sectionPages = {};
-    renderReport(model, sectionPages);
-    var doc = renderReport(model, sectionPages);
+    var doc = renderReport(model);
     return doc.build('Meu Dinheiro · ' + model.monthLabel);
   }
 

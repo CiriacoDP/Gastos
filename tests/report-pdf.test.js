@@ -64,6 +64,11 @@ assert.ok(text.includes('drive.google.com'), 'URL do comprovante');
 const pageCount = (text.match(/\/Type \/Page[^s]/g) || []).length;
 assert.ok(pageCount >= 3, 'várias páginas: ' + pageCount);
 assert.ok(text.includes('de ' + pageCount), 'número de página com total');
+/* Fluxo compacto: sem capa nem índice, conteúdo já na primeira página. */
+assert.ok(!text.includes('ndice'), 'sem índice');
+const firstPage = text.split('stream\n')[1] || '';
+assert.ok(firstPage.includes('Resumo e compara'), 'resumo já na primeira página');
+assert.ok(firstPage.includes('Gastos por categoria'), 'categorias já na primeira página');
 
 /* Sem backend atualizado: seções avisam em vez de fingir. */
 const semDocs = buildMonthReportPdf({ ...model, documents: null, checklist: null, comparison: null });

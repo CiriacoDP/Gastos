@@ -1,8 +1,9 @@
 {
-  "version": "2.34.2",
+  "version": "2.35.0",
   "ready": true,
   "releasedAt": "2026-12-21",
   "notes": [
+    "PDF do mês em fluxo compacto, do jeito da prévia aprovada: sem capa nem índice, o conteúdo começa já na primeira página — faixa petróleo fina, frase-resumo, os quatro cartões, comparação com o mês anterior, gastos por categoria, Top 5 e as listas uma atrás da outra, com rodapé e número de página. Acabou a primeira página metade vazia.",
     "Corrige a comparação com o mês anterior no PDF do mês: o triângulo não fica mais sobreposto ao valor e, quando o mês anterior não tem dados, o relatório não inventa comparação com zero. E o relatório inteiro ficou menor, com cara de relatório: tipografia e espaçamentos reduzidos, mantendo legível.",
     "Corrige a linha de tendência do card Fecha o mês com no computador: ela estava esticada para caber na largura toda do card e os pontinhos viravam elipse. Agora o gráfico guarda a proporção, centralizado, com pontinhos redondos. No celular não muda nada.",
     "Preferências na conta Google: em Ajustes > Conta, Salvar cópia guarda aparência, ocultar valores, tamanho e as escolhas do app (pasta dos comprovantes e agenda do relatório semanal) na pasta oculta do app no seu Drive, para recuperar em outro aparelho com Restaurar. Restaurar mostra a data da cópia e o que muda antes de confirmar, e dá para desfazer. Nada é salvo ou restaurado sem você tocar, o Google só pede permissão nesse toque, e a cópia nunca leva a URL da planilha nem os lançamentos. Junto, o card Fecha o mês com arrumou a linha de tendência: quando o saldo fica reto (tudo já pago), a linha fica no meio, sem aquele bloco vazio embaixo.",
