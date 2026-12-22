@@ -899,3 +899,25 @@ html[data-theme="dark"] .detail-pill.primary{background:var(--petrol);border-col
 .cal-legend{margin:0.75rem 0 0;color:var(--muted);font-size:0.8125rem;font-weight:600;display:flex;gap:0.375rem;align-items:center;flex-wrap:wrap}
 .cal-week-total{margin:0.875rem 0 0;font-weight:800;color:#B98A2F}
 @media (min-width:960px){.cal-card{max-width:34rem}.cal-day{min-height:3.25rem}}
+
+/* Arrastar tipo WhatsApp na lista do celular (2.40.0): marcador
+   redondo sai, puxar revela Paga/Reabrir, Editar e Excluir atrás
+   da linha; só clicar numa opção faz algo. Desktop intacto:
+   invólucro transparente e opções escondidas. */
+.tx-swipe{display:contents}
+.tx-actions{display:none}
+@media (max-width:959px){
+  #fullList .tx-swipe,#incomeList .tx-swipe{display:block;position:relative;overflow:hidden;border-radius:.875rem}
+  #fullList .pay-toggle,#incomeList .pay-toggle{display:none}
+  #fullList .tx,#incomeList .tx{position:relative;z-index:1;background:var(--surface);touch-action:pan-y;transition:transform .22s ease;will-change:transform}
+  #fullList .tx.swipe-dragging,#incomeList .tx.swipe-dragging{transition:none}
+  #fullList .tx-actions,#incomeList .tx-actions{display:flex;position:absolute;top:0;right:0;bottom:0;width:10.5rem}
+  .tx-act{flex:1;border:0;color:#fff;font:inherit;font-size:.8125rem;font-weight:700;cursor:pointer;padding:0 .25rem}
+  .act-pay{background:var(--green)}
+  .act-edit{background:var(--petrol)}
+  .act-delete{background:var(--red)}
+  @keyframes swipeHint{0%{transform:translateX(0)}35%{transform:translateX(-4.5rem)}65%{transform:translateX(-4.5rem)}100%{transform:translateX(0)}}
+  #fullList .tx.swipe-hint{animation:swipeHint 1s ease}
+}
+@media (prefers-reduced-motion:reduce){#fullList .tx.swipe-hint{animation:none}#fullList .tx,#incomeList .tx{transition:none}}
+html[data-motion="reduce"] #fullList .tx.swipe-hint{animation:none}

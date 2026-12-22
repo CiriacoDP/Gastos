@@ -1291,12 +1291,32 @@ let incomeChipFilter='all';
 let appUpdatePending=null, appUpdateCheckRunning=false, appUpdateDismissedVersion='';
 const VIEW_TITLES={inicio:'Visão geral',lancamentos:'Despesas',entradas:'Entradas',busca:'Buscar',vencimentos:'Vencimentos',ajustes:'Ajustes',overview:'Visão geral',transactions:'Despesas',income:'Entradas',connection:'Ajustes',settings:'Ajustes'};
 function normView(name){return {overview:'inicio',transactions:'lancamentos',income:'entradas',connection:'ajustes',settings:'ajustes'}[name]||name;}
+
+/* Dica do arrasto: ao entrar em Despesas, a primeira despesa dá
+   uma leve arrastada sozinha, uma vez só, pra ensinar o gesto.
+   Respeita reduzir movimento (do aparelho e do ajuste do app). */
+function maybeSwipeHint(){
+  try{
+    if(localStorage.getItem('md-swipe-hint-done'))return;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(document.documentElement.dataset.motion==='reduce')return;
+    if(!window.matchMedia('(max-width:959px)').matches)return;
+    setTimeout(()=>{
+      const row=document.querySelector('#fullList .tx');
+      if(!row||activeView!=='lancamentos')return;
+      localStorage.setItem('md-swipe-hint-done','1');
+      row.classList.add('swipe-hint');
+      setTimeout(()=>row.classList.remove('swipe-hint'),1100);
+    },400);
+  }catch(_){/* sem dica, sem problema */}
+}
 function switchView(name){
   activeView=normView(name);
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+activeView));
   document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===activeView));
   const sub=$('topSubtitle'); if(sub)sub.textContent=VIEW_TITLES[activeView]||'';
   window.scrollTo(0,0);
+  if(activeView==='lancamentos')maybeSwipeHint();
   if(activeView==='vencimentos')void renderCalendar();
   if(activeView==='busca'&&($('globalSearchInput')?.value||'').trim().length>=2)void renderGlobalSearch();
 }
@@ -1421,7 +1441,12 @@ function txHTML(item){
     item._virtual?'<span class="badge">Programada</span>':'',
     dueBadge(item)
   ].join('');
-  return '<div class="tx" role="button" tabindex="0" data-edit="'+safe(item.id)+'">'
+  const payLabel=item.pago?'Reabrir':(isIncome?'Receber':'Paga');
+  return '<div class="tx-swipe"><div class="tx-actions">'
+    +'<button type="button" class="tx-act act-pay" data-pay="'+safe(item.id)+'" aria-label="'+(item.pago?'Reabrir':('Marcar como '+(isIncome?'recebida':'paga')))+'">'+payLabel+'</button>'
+    +'<button type="button" class="tx-act act-edit" data-swipe-edit="'+safe(item.id)+'">Editar</button>'
+    +'<button type="button" class="tx-act act-delete" data-swipe-delete="'+safe(item.id)+'">Excluir</button></div>'
+    +'<div class="tx" role="button" tabindex="0" data-edit="'+safe(item.id)+'">'
     +'<button type="button" class="pay-toggle'+(item.pago?' paid':'')+'" data-pay="'+safe(item.id)+'" aria-label="'+(item.pago?'Reabrir':'Marcar como '+(isIncome?'recebida':'paga'))+'">'+(item.pago?'✓':'')+'</button>'
     +'<span class="tx-ic '+(isIncome?'in':'out')+'">'+(isIncome?'↗':'↙')+'</span>'
     +'<span class="tx-main"><span class="tx-name">'+safe(info.description||'Sem descrição')+'</span>'
@@ -1429,7 +1454,7 @@ function txHTML(item){
     +'<span class="tx-side"><span class="tx-value num money" data-v="'+Number(item.valor)+'" data-prefix="'+(isIncome?'+ ':'− ')+'">'+(privacyMode?maskedMoney(item.valor):(isIncome?'+ ':'− ')+money(item.valor))+'</span>'
     +(!item.pago&&!isIncome&&String(info.paymentCode||'').trim()?'<span class="bill-actions"><button type="button" class="copy-bill" data-copy-bill="'+safe(item.id)+'" aria-label="Copiar informações da conta" title="Copiar informações da conta"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>'
       +'<button type="button" class="copy-bill whats-bill" data-whats-bill="'+safe(item.id)+'" aria-label="Enviar informações da conta para o Assistente PicPay no WhatsApp" title="Enviar para o Assistente PicPay no WhatsApp"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.94 6.45 17.5 2 12.04 2zm0 18.13a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.36c0-4.54 3.7-8.23 8.24-8.23 4.54 0 8.23 3.7 8.23 8.23 0 4.54-3.69 8.22-8.23 8.22zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.6.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.28z"/></svg></button></span>':'')
-    +'</span></div>';
+    +'</span></div></div>';
 }
 function bindTxRows(container){
   if(!container)return;
@@ -1464,6 +1489,59 @@ function bindTxRows(container){
     /* Assistente PicPay no WhatsApp, número oficial (11) 99170-0674. */
     window.open('https://wa.me/5511991700674?text='+encodeURIComponent(billInfoText(item)),'_blank');
   }));
+  /* Arrastar tipo WhatsApp (só celular, Despesas/Entradas): puxar
+     revela Paga/Reabrir, Editar e Excluir; nada acontece pelo
+     arrasto, só ao clicar numa opção. */
+  const swipeList=['fullList','incomeList'].includes(container.id);
+  if(swipeList){
+    const OPEN=-168;
+    const closeRow=row=>{row.classList.remove('swipe-open');row.style.transform='';};
+    container.querySelectorAll('[data-swipe-edit]').forEach(btn=>btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const item=entries.find(x=>String(x.id)===btn.dataset.swipeEdit); if(item)openSheet(item);
+    }));
+    container.querySelectorAll('[data-swipe-delete]').forEach(btn=>btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const item=entries.find(x=>String(x.id)===btn.dataset.swipeDelete); if(!item)return;
+      /* Mesmo fluxo do excluir no formulário: Desfazer de 5s e, em
+         programação, pergunta só esta ou a série toda. */
+      openSheet(item); setPendingDeleteState(true); closeSheet();
+      $('entryForm')?.requestSubmit();
+    }));
+    container.querySelectorAll('[data-edit]').forEach(row=>{
+      let startX=0,startY=0,dx=0,dragging=false,moved=false;
+      row.addEventListener('pointerdown',e=>{
+        if(!window.matchMedia('(max-width:959px)').matches)return;
+        startX=e.clientX;startY=e.clientY;dx=row.classList.contains('swipe-open')?OPEN:0;dragging=true;moved=false;
+        row.classList.add('swipe-dragging');
+      });
+      row.addEventListener('pointermove',e=>{
+        if(!dragging)return;
+        const mx=e.clientX-startX,my=e.clientY-startY;
+        if(!moved&&Math.abs(my)>Math.abs(mx)&&Math.abs(my)>8){dragging=false;row.classList.remove('swipe-dragging');return;}
+        if(Math.abs(mx)>8)moved=true;
+        if(!moved)return;
+        const base=row.classList.contains('swipe-open')?OPEN:0;
+        dx=Math.max(OPEN,Math.min(0,base+mx));
+        row.style.transform='translateX('+dx+'px)';
+      });
+      const end=()=>{
+        if(!dragging)return; dragging=false; row.classList.remove('swipe-dragging');
+        if(!moved)return;
+        if(dx<OPEN/3){
+          container.querySelectorAll('.tx.swipe-open').forEach(other=>{if(other!==row)closeRow(other);});
+          row.classList.add('swipe-open'); row.style.transform='translateX('+OPEN+'px)';
+        }else closeRow(row);
+        row.dataset.swipeMoved='1'; setTimeout(()=>delete row.dataset.swipeMoved,350);
+      };
+      row.addEventListener('pointerup',end);
+      row.addEventListener('pointercancel',end);
+      row.addEventListener('click',e=>{
+        if(row.dataset.swipeMoved){e.stopPropagation();e.preventDefault();return;}
+        if(row.classList.contains('swipe-open')){e.stopPropagation();e.preventDefault();closeRow(row);}
+      },true);
+    });
+  }
   container.querySelectorAll('[data-edit]').forEach(row=>{
     const open=()=>{const item=entries.find(x=>String(x.id)===row.dataset.edit);if(item)openSheet(item);};
     row.addEventListener('click',open);
