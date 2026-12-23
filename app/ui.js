@@ -1818,6 +1818,18 @@ function calendarTodayKey(){
   const now=new Date();
   return now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
 }
+/* Linha do dia em Vencimentos: pontinho, nome, categoria e valor.
+   Tocar abre o lançamento (editar, copiar Pix etc. ficam lá). */
+function calTxHTML(item){
+  const info=decodeCategory(item.categoria);
+  const kind=item.tipo==='Entrada'?'income':(item.pago?'paid':'pending');
+  const meta=[catDisplay(catLabel(item)),item.pago?(item.tipo==='Entrada'?'Recebida':'Paga'):(item.tipo==='Entrada'?'A receber':'Pendente')].join(' · ');
+  return '<div class="tx cal-tx" role="button" tabindex="0" data-edit="'+safe(item.id)+'">'
+    +'<span class="cal-dot '+kind+'"></span>'
+    +'<span class="cal-tx-main"><span class="cal-tx-name">'+safe(info.description||'Sem descrição')+'</span>'
+    +'<span class="cal-tx-meta">'+safe(meta)+'</span></span>'
+    +'<span class="cal-tx-value num">'+(privacyMode?maskedMoney(item.valor):money(item.valor))+'</span></div>';
+}
 async function renderCalendar(loadMissing=true){
   const grid=$('calGrid');if(!grid)return;
   const GT=window.MDGlobalTools;
@@ -1843,7 +1855,7 @@ async function renderCalendar(loadMissing=true){
     const dots=cell.dots.map(kind=>'<span class="cal-dot '+kind+'"></span>').join('');
     return '<button type="button" class="cal-day'+(cell.isToday?' today':'')+(cell.date===calendarSelected?' selected':'')
       +'" data-cal-day="'+cell.date+'" role="gridcell" aria-pressed="'+(cell.date===calendarSelected)+'" aria-label="Dia '+cell.day+(cell.count?', '+cell.count+' vencimento(s)':'')+'">'
-      +'<span>'+cell.day+'</span><span class="cal-dots">'+dots+'</span></button>';
+      +'<span class="cal-day-num">'+cell.day+'</span><span class="cal-dots">'+dots+'</span></button>';
   }).join('');
   grid.querySelectorAll('[data-cal-day]').forEach(btn=>btn.addEventListener('click',()=>{
     calendarSelected=btn.dataset.calDay;void renderCalendar(false);
@@ -1853,15 +1865,53 @@ async function renderCalendar(loadMissing=true){
   if($('calDayTitle'))$('calDayTitle').textContent=dayLabel.charAt(0).toUpperCase()+dayLabel.slice(1);
   const dayItems=allItems.filter(item=>normalizeVenceEm(item.venceEm)===calendarSelected)
     .sort((a,b)=>(a.pago?1:0)-(b.pago?1:0)||Number(b.valor)-Number(a.valor));
+  const fmt=v=>privacyMode?maskedMoney(v):money(v);
+  const hint=$('calDayHint');
+  if(hint){
+    const pendingDue=dayItems.some(item=>item.tipo!=='Entrada'&&!item.pago);
+    hint.className='cal-day-hint'+(pendingDue&&calendarSelected<today?' due-late':pendingDue&&calendarSelected===today?' due-today':'');
+    hint.textContent=pendingDue&&calendarSelected<today?'Venceu neste dia'
+      :pendingDue&&calendarSelected===today?'Vence hoje'
+      :dayItems.length?dayItems.length+(dayItems.length===1?' lançamento':' lançamentos'):'';
+  }
   const list=$('calDayList');
   if(list){
-    list.innerHTML=dayItems.length?dayItems.map(txHTML).join(''):'<div class="empty">Nada vence neste dia.</div>';
+    list.innerHTML=dayItems.length?dayItems.map(calTxHTML).join(''):'<div class="cal-empty">Nada vence neste dia.</div>';
     bindGlobalRows(list,dayItems);
   }
-  const week=GT.weekDueTotal(allItems.map(item=>({...item,venceEm:normalizeVenceEm(item.venceEm)})),calendarSelected);
-  if($('calWeekTotal'))$('calWeekTotal').textContent=week.count
-    ?'Na semana: '+(privacyMode?maskedMoney(week.total):money(week.total))+' a vencer ('+week.count+(week.count===1?' conta':' contas')+')'
-    :'Na semana: nada a vencer.';
+  /* Card Na semana: total a vencer, próxima conta depois do dia
+     selecionado e se o resto da semana está livre. */
+  const dated=allItems.map(item=>({...item,venceEm:normalizeVenceEm(item.venceEm)}));
+  const week=GT.weekDueTotal(dated,calendarSelected);
+  if($('calWeekTotal'))$('calWeekTotal').textContent=fmt(week.total);
+  if($('calWeekHint'))$('calWeekHint').textContent=week.count
+    ?'a vencer nesta semana · '+week.count+(week.count===1?' conta':' contas')
+    :'Nada a vencer nesta semana.';
+  const weekPending=dated.filter(item=>item.tipo!=='Entrada'&&!item.pago&&item.venceEm&&item.venceEm>=week.start&&item.venceEm<=week.end)
+    .sort((a,b)=>a.venceEm<b.venceEm?-1:a.venceEm>b.venceEm?1:Number(b.valor)-Number(a.valor));
+  const next=weekPending.find(item=>item.venceEm>calendarSelected);
+  const nextBox=$('calWeekNext');
+  if(nextBox){
+    nextBox.hidden=!next;
+    if(next){
+      const nextDate=new Date(next.venceEm+'T12:00:00');
+      const weekday=nextDate.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
+      const name=decodeCategory(next.categoria).description||'Sem descrição';
+      if($('calWeekNextLabel'))$('calWeekNextLabel').textContent=weekday.charAt(0).toUpperCase()+weekday.slice(1)+' '+nextDate.getDate()+' · '+name;
+      if($('calWeekNextValue'))$('calWeekNextValue').textContent=fmt(next.valor);
+      const after=weekPending.filter(item=>item.venceEm>next.venceEm).length;
+      if($('calWeekNextSub'))$('calWeekNextSub').textContent=after
+        ?'E mais '+after+(after===1?' conta':' contas')+' depois dela.'
+        :'Resto da semana livre.';
+    }
+  }
+  /* Faixa das pendentes sem data: é o motivo da tela parecer vazia. */
+  const noDate=monthItems.filter(item=>item.tipo!=='Entrada'&&!item.pago&&!item._virtual&&!normalizeVenceEm(item.venceEm));
+  const strip=$('calNoDate');
+  if(strip){
+    strip.hidden=!noDate.length;
+    if(noDate.length&&$('calNoDateText'))$('calNoDateText').textContent=noDate.length+(noDate.length===1?' conta pendente sem data de vencimento':' contas pendentes sem data de vencimento');
+  }
 }
 
 function advState(){
@@ -2217,6 +2267,15 @@ window.initProfileUIBindings=function(){
   $('globalSearchInput')?.addEventListener('input',()=>{clearTimeout(globalSearchTimer);globalSearchTimer=setTimeout(()=>void renderGlobalSearch(),250);});
   $('calPrev')?.addEventListener('click',()=>{calendarMonth=window.MDGlobalTools.monthOffsetKey(calendarMonth||month,-1);calendarSelected='';void renderCalendar();});
   $('calNext')?.addEventListener('click',()=>{calendarMonth=window.MDGlobalTools.monthOffsetKey(calendarMonth||month,1);calendarSelected='';void renderCalendar();});
+  $('calNoDate')?.addEventListener('click',async()=>{
+    if(calendarMonth&&calendarMonth!==month){
+      month=calendarMonth;saveCurrentMonth();entries=[];
+      await load();
+      document.dispatchEvent(new CustomEvent('monthchange',{detail:{month}}));
+    }
+    switchView('lancamentos');
+    document.querySelector('[data-filter="pend"]')?.click();
+  });
   $('shortcutPdf')?.addEventListener('click',exportMonthPdf);
   /* Atalhos do desktop: cada um cai no filtro, tela ou ação certa. */
   const shortcutFilter=filter=>{switchView('lancamentos');document.querySelector(`[data-filter="${filter}"]`)?.click();};
