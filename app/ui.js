@@ -464,9 +464,114 @@ function initWeeklyReportSettings() {
   });
 }
 
+
+/* Ajustes desktop (2.44.0): menu de seções fixo à esquerda com
+   busca; abrir uma seção troca só o conteúdo da direita. No
+   celular nada muda: os grupos seguem recolhidos ao tocar. */
+function initDesktopSettingsNav(){
+  const nav=document.querySelector('.set-desktop-nav');
+  if(!nav)return;
+  const mq=window.matchMedia('(min-width:960px)');
+  const buttons=[...nav.querySelectorAll('[data-set-target]')];
+  let current=buttons.find(b=>b.dataset.setTarget==='setGroup-personalizacao')||buttons[0];
+  const apply=(btn,anchor)=>{
+    current=btn;
+    buttons.forEach(b=>b.classList.toggle('on',b===btn));
+    document.querySelectorAll('#view-ajustes>.set-group').forEach(group=>{
+      const panel=group.querySelector('.set-group-panel');
+      const active=panel&&panel.id===btn.dataset.setTarget;
+      group.classList.toggle('set-desktop-active',!!active);
+      if(active&&mq.matches){panel.hidden=false;group.querySelector('.set-group-head')?.setAttribute('aria-expanded','true');}
+    });
+    if(anchor&&mq.matches){
+      const el=document.getElementById(anchor);
+      el?.closest('.set-row')?.scrollIntoView({block:'center',behavior:'smooth'});
+    }
+  };
+  buttons.forEach(btn=>btn.addEventListener('click',()=>apply(btn,btn.dataset.setAnchor)));
+  const search=$('setDesktopSearch');
+  search?.addEventListener('input',()=>{
+    const q=search.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    let visible=0;
+    buttons.forEach(btn=>{
+      const panel=document.getElementById(btn.dataset.setTarget);
+      const hay=(btn.textContent+' '+(panel?panel.textContent:'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+      const show=!q||hay.includes(q);
+      btn.hidden=!show;if(show)visible++;
+    });
+    nav.querySelectorAll('.set-desktop-label').forEach(label=>{
+      let el=label.nextElementSibling,any=false;
+      while(el&&!el.classList.contains('set-desktop-label')){if(el.matches('[data-set-target]')&&!el.hidden)any=true;el=el.nextElementSibling;}
+      label.hidden=!any;
+    });
+    if($('setDesktopEmpty'))$('setDesktopEmpty').hidden=visible>0;
+  });
+  search?.addEventListener('keydown',e=>{
+    if(e.key!=='Enter')return;
+    const first=buttons.find(b=>!b.hidden);
+    if(first)apply(first,first.dataset.setAnchor);
+  });
+  const syncMode=()=>{if(mq.matches)apply(current);};
+  mq.addEventListener?mq.addEventListener('change',syncMode):mq.addListener(syncMode);
+  syncMode();
+}
+
+/* Rodapé da sidebar em loop calmo (2.44.0, só desktop): próxima
+   conta, sincronização e pendentes da semana a cada ~6s, fade
+   suave, pontinhos, pausa no hover, respeita reduzir movimento. */
+let sideLoopSlides=[
+  {label:'Próxima conta',title:'Nenhuma pendente',sub:'Tudo em dia neste mês',color:'#e8b64c'},
+  {label:'Sincronização',title:'Funciona offline',sub:'Dados no aparelho',color:'#2fbf71'},
+  {label:'Na semana',title:'Pendentes da semana',sub:'Nada vence nos próximos 7 dias',color:'#9DBEC7'}
+];
+let sideLoopIndex=0,sideLoopTimer=null,sideLoopHover=false;
+function renderSideLoop(){
+  const body=$('sideLoopBody');if(!body)return;
+  const slide=sideLoopSlides[sideLoopIndex%sideLoopSlides.length];
+  if($('sideLoopLabel'))$('sideLoopLabel').textContent=slide.label;
+  if($('sideLoopTitle'))$('sideLoopTitle').textContent=slide.title;
+  if($('sideLoopSub'))$('sideLoopSub').textContent=slide.sub;
+  if($('sideLoopDot'))$('sideLoopDot').style.background=slide.color;
+  document.querySelectorAll('.side-loop-dots i').forEach((dot,i)=>dot.classList.toggle('on',i===sideLoopIndex%sideLoopSlides.length));
+}
+function updateSideLoopSlides(nextBill,pendingExpenses){
+  const syncText=($('syncTextSide')?.textContent||'Sincronizado').trim();
+  const today=new Date();today.setHours(12,0,0,0);
+  const limit=new Date(today);limit.setDate(limit.getDate()+6);
+  const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const week=(pendingExpenses||[]).filter(item=>{const due=normalizeVenceEm(item.venceEm);return due&&due>=key(today)&&due<=key(limit);});
+  const weekTotal=week.reduce((sum,item)=>sum+Number(item.valor||0),0);
+  sideLoopSlides=[
+    nextBill?{label:'Próxima conta',title:decodeCategory(nextBill.categoria).description||'Sem descrição',
+      sub:(privacyMode?maskedMoney(nextBill.valor):money(nextBill.valor))+(normalizeVenceEm(nextBill.venceEm)?' · vence '+venceEmLabel(nextBill.venceEm):' · sem data'),color:'#e8b64c'}
+      :{label:'Próxima conta',title:'Nenhuma pendente',sub:'Tudo em dia neste mês',color:'#e8b64c'},
+    {label:'Sincronização',title:syncText,sub:/sincronizado/i.test(syncText)?'Tudo salvo na planilha':'Dados guardados no aparelho',color:/erro/i.test(syncText)?'#e0655a':'#2fbf71'},
+    {label:'Na semana',title:'Pendentes da semana',sub:week.length?week.length+(week.length===1?' conta':' contas')+' · '+(privacyMode?maskedMoney(weekTotal):money(weekTotal)):'Nada vence nos próximos 7 dias',color:'#9DBEC7'}
+  ];
+  renderSideLoop();
+}
+function initSideLoop(){
+  const box=$('sideLoop');if(!box||sideLoopTimer)return;
+  box.addEventListener('mouseenter',()=>{sideLoopHover=true;});
+  box.addEventListener('mouseleave',()=>{sideLoopHover=false;});
+  renderSideLoop();
+  sideLoopTimer=setInterval(()=>{
+    if(sideLoopHover||document.hidden)return;
+    if(!window.matchMedia('(min-width:960px)').matches)return;
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.motion==='reduce';
+    const body=$('sideLoopBody');
+    if(reduce||!body){sideLoopIndex=(sideLoopIndex+1)%sideLoopSlides.length;renderSideLoop();return;}
+    body.classList.add('fading');
+    setTimeout(()=>{sideLoopIndex=(sideLoopIndex+1)%sideLoopSlides.length;renderSideLoop();body.classList.remove('fading');},460);
+  },6000);
+}
+
 function initAppSettings() {
+  initDesktopSettingsNav();
+  initSideLoop();
   /* Ajustes recolhidos: cada grupo abre ao tocar no cabeçalho, igual ao filtro. */
   document.querySelectorAll('.set-group-head').forEach(head=>head.addEventListener('click',()=>{
+    if(window.matchMedia('(min-width:960px)').matches)return; /* desktop: quem troca é o menu de seções */
     const panel=document.getElementById(head.getAttribute('aria-controls'));
     if(!panel)return;
     const open=head.getAttribute('aria-expanded')==='true';
@@ -1866,6 +1971,7 @@ function render(){
     :'Nenhuma pendente';
   if($('stripNextBillSep'))$('stripNextBillSep').style.display=nextBill?'':'none';
   if($('stripNextBillValue')){$('stripNextBillValue').style.display=nextBill?'':'none';setMoney($('stripNextBillValue'),nextBill?Number(nextBill.valor):0);}
+  if(typeof updateSideLoopSlides==='function')updateSideLoopSlides(nextBill,totals.pendingExpenses);
   if($('stripPaidPct'))$('stripPaidPct').textContent=paidPct+'% das despesas';
   if($('stripPaidBar'))$('stripPaidBar').style.width=paidPct+'%';
   const [selYear,selMonth]=month.split('-').map(Number);

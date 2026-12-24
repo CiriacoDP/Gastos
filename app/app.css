@@ -649,12 +649,40 @@ html[data-theme="dark"] .seg-4 button.on{color:#06222B}
    Conta e Dados. Abrir um grupo empurra só os de baixo da mesma
    coluna (float + clear por lado), a outra não se mexe. Só a
    partir de 960px — no celular continua um embaixo do outro. */
+/* Ajustes desktop (2.44.0): menu de seções fixo à esquerda,
+   agrupado, com busca; abrir uma seção troca só o conteúdo da
+   direita, em linhas alinhadas. Celular intacto. */
+.set-desktop-nav{display:none}
 @media (min-width:960px){
-  #view-ajustes.active{display:flow-root}
-  #view-ajustes>.set-group{width:calc(50% - 0.375rem)}
-  #view-ajustes>.set-group:nth-of-type(odd){float:left;clear:left}
-  #view-ajustes>.set-group:nth-of-type(even){float:right;clear:right}
+  #view-ajustes.active{display:grid;grid-template-columns:15.5rem minmax(0,1fr);column-gap:1.75rem;align-items:start}
+  #view-ajustes>.page-head{grid-column:1/-1}
+  #view-ajustes>div[style]{display:none}
+  .set-desktop-nav{display:block;grid-column:1;position:sticky;top:1.25rem}
+  .set-desktop-nav input{width:100%;box-sizing:border-box;padding:0.625rem 0.875rem;border:1px solid var(--line);border-radius:0.625rem;background:var(--surface);color:var(--ink);font:inherit;font-size:0.875rem;margin-bottom:1rem}
+  .set-desktop-label{font-size:0.6875rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0.75rem 0.75rem 0.375rem}
+  .set-desktop-nav button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:0.625rem;padding:0.625rem 0.75rem;color:var(--ink);font:inherit;font-size:0.9375rem;font-weight:600;cursor:pointer}
+  .set-desktop-nav button:hover{background:var(--surface-2)}
+  .set-desktop-nav button.on{background:var(--surface-2);color:var(--petrol);font-weight:800}
+  .set-desktop-empty{color:var(--muted);font-size:0.875rem;font-weight:600;padding:0.5rem 0.75rem}
+  #view-ajustes>.set-group{grid-column:2;width:auto;float:none;clear:none;display:none;margin-bottom:0}
+  #view-ajustes>.set-group.set-desktop-active{display:block}
+  #view-ajustes .set-group-head{cursor:default;padding:1.25rem 1.5rem 0.75rem}
+  #view-ajustes .set-group-head:hover{background:transparent}
+  #view-ajustes .set-group-name{font-size:1.375rem}
+  #view-ajustes .set-group-chevron{display:none}
+  #view-ajustes .set-row{padding-left:1.5rem;padding-right:1.5rem}
 }
+/* Rodapé da sidebar em loop calmo (2.44.0, só desktop: a sidebar
+   nem existe no celular). */
+.side-loop-body{transition:opacity .45s ease}
+.side-loop-body.fading{opacity:0}
+.side-loop-label{display:flex;align-items:center;gap:0.4375rem;font-size:0.6875rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sidebar-muted)}
+.side-loop-dot{width:0.5rem;height:0.5rem;border-radius:50%;background:#e8b64c;flex:none}
+.side-loop-title{color:var(--sidebar-ink);font-size:1.0625rem;font-weight:800;margin-top:0.375rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-loop-sub{color:var(--sidebar-muted);font-size:0.8125rem;font-weight:600;margin-top:0.125rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-loop-dots{display:flex;gap:0.375rem;margin-top:0.75rem}
+.side-loop-dots i{width:0.4375rem;height:0.4375rem;border-radius:50%;background:rgba(255,255,255,.28)}
+.side-loop-dots i.on{background:#fff}
 
 /* Relógio e data no cabeçalho do desktop, centralizados entre o
    título da tela e o seletor de mês (saiu da sidebar). Só a
