@@ -483,9 +483,10 @@ function initDesktopSettingsNav(){
       group.classList.toggle('set-desktop-active',!!active);
       if(active&&mq.matches){panel.hidden=false;group.querySelector('.set-group-head')?.setAttribute('aria-expanded','true');}
     });
+    document.querySelectorAll('#view-ajustes .set-row-anchor').forEach(row=>row.classList.remove('set-row-anchor'));
     if(anchor&&mq.matches){
-      const el=document.getElementById(anchor);
-      el?.closest('.set-row')?.scrollIntoView({block:'center',behavior:'smooth'});
+      /* Sem rolar a página: rolar mexia a lateral junto. Só destaca a linha. */
+      document.getElementById(anchor)?.closest('.set-row')?.classList.add('set-row-anchor');
     }
   };
   buttons.forEach(btn=>btn.addEventListener('click',()=>apply(btn,btn.dataset.setAnchor)));

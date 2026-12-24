@@ -15,6 +15,12 @@ test('só desktop: nav escondida fora de 960px e grupos trocam à direita',()=>{
   assert.ok(css.includes('#view-ajustes.active{display:grid;grid-template-columns:15.5rem minmax(0,1fr)'));
   assert.ok(css.includes('#view-ajustes>.set-group.set-desktop-active{display:block}'));
   assert.ok(css.includes('position:sticky;top:1.25rem'));
+  assert.ok(css.includes('grid-template-rows:auto minmax(0,1fr)'),'lateral e conteúdo na mesma linha da grade');
+  assert.ok(css.includes('.set-desktop-nav{display:block;grid-column:1;grid-row:2'));
+  assert.ok(css.includes('#view-ajustes>.set-group{grid-column:2;grid-row:2'));
+  assert.ok(css.includes('html{scrollbar-gutter:stable}'),'barra de rolagem não empurra a lateral');
+  assert.ok(css.includes('#view-ajustes>.set-group:not(.set-desktop-active)'),'só uma seção visível, sem sobreposição');
+  assert.ok(ui.includes("classList.add('set-row-anchor')"),'Acessibilidade destaca sem rolar a página nem a lateral');
   assert.ok(ui.includes("if(window.matchMedia('(min-width:960px)').matches)return;"));
 });
 test('busca filtra seções e Enter abre a primeira',()=>{

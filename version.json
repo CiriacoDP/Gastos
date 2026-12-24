@@ -1,8 +1,9 @@
 {
-  "version": "2.44.0",
+  "version": "2.44.1",
   "ready": true,
   "releasedAt": "2026-12-24",
   "notes": [
+    "Corrige os Ajustes no computador e o conflito que voltava: a lateral de seções fica fixa e estável em todas as seções, sem se mover no hover nem rolar junto, e só o conteúdo da direita troca, sem sobreposição. E editar um lançamento que caía em conflito não envenena mais o aparelho: ao recusar ou descartar, o app volta o lançamento ao que está na planilha na hora, então tentar de novo funciona — a mensagem também parou de falar em offline/outra pessoa quando o desencontro é da versão guardada aqui. No celular não muda nada.",
     "Ajustes no computador do jeito da prévia aprovada: menu de seções fixo à esquerda, agrupado em Você e App, com busca de ajuste; abrir uma seção troca só o conteúdo da direita, em linhas alinhadas, sem nada desalinhar. E o rodapé da barra lateral virou um loop calmo: próxima conta, sincronização e pendentes da semana alternam a cada 6 segundos com fade suave e pontinhos, pausa ao passar o mouse e respeita reduzir movimento. No celular não muda nada.",
     "Edição em massa em Despesas: no celular, segurar o dedo numa despesa entra na seleção já com ela marcada, tocar marca ou desmarca e o X sai; no computador, a caixinha aparece ao passar o mouse e Ctrl+clique também marca. Com as selecionadas dá para trocar a categoria, definir ou limpar o vencimento e marcar paga ou reabrir, tudo de uma vez. E o formulário de edição no computador virou uma janela contida e centralizada, sem consumir a tela inteira — no celular continua igual.",
     "Corrige de verdade a exclusão de sequência mensal antiga que já tinha sido editada alguma vez: essas contas guardam uma versão maior que zero na planilha, mas o servidor só aceitava excluir conta antiga com versão zero, então a exclusão era recusada sempre e a sequência voltava. Agora o servidor confere a versão atual da conta, como nas contas novas. Precisa do servidor (Apps Script) atualizado com esta correção para a exclusão passar.",

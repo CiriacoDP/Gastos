@@ -520,14 +520,20 @@ async function enqueueOutboxUnlocked(type, url, body, dependencyId) {
  };
 }
 
-async function requestWithOutbox(url, body, type, dependencyId) {
+async function requestWithOutbox(url, body, type, dependencyId, previousItemOverride) {
  // Criações e edições são registradas localmente antes de qualquer envio remoto.
  if (type === 'save') {
   try {
    const operationId = operationIdFor(type, body);
-   const previousItem = Array.isArray(entries)
+   /* A fotografia de restauração é a ORIGINAL (snapshot de antes da
+      edição), nunca a linha já editada na tela: restaurar a editada
+      envenenava o aparelho e toda nova tentativa caía em conflito. */
+   const currentItem = Array.isArray(entries)
     ? entries.find(item => String(item.id) === String(body.id || body.uuid))
     : null;
+   const previousItem = previousItemOverride
+    ? { ...(currentItem || {}), ...previousItemOverride }
+    : currentItem;
    const existingOps = await getOutboxOperations().catch(() => []);
    let resolvedDependency = dependencyId || '';
    if (!resolvedDependency) {
@@ -635,6 +641,29 @@ async function hydrateOutboxState() {
  return operations;
 }
 
+/* Conflito/descarte: volta a linha em memória para a fotografia
+   original na hora, sem esperar recarregar o mês da planilha. */
+function restoreEntryInMemory(previousItem, fallbackId) {
+ const id = String(previousItem?.id || fallbackId || '');
+ if (!id) return;
+ locallySavedEntries.delete(id);
+ if (Array.isArray(entries)) {
+  if (previousItem) {
+   const restored = { ...previousItem };
+   ['action', 'uuid', 'expectedFingerprint', 'expectedDeleteFingerprint', 'expectedRevision', 'isCreate']
+    .forEach(field => delete restored[field]);
+   const index = entries.findIndex(item => String(item.id) === id);
+   if (index >= 0) entries[index] = restored;
+   else if (typeof month === 'undefined' || restored.mes === month) entries.push(restored);
+  } else {
+   entries = entries.filter(item => String(item.id) !== id);
+  }
+ }
+ if (typeof window !== 'undefined' && typeof window.__uiBridge?.notify === 'function') {
+  window.__uiBridge.notify('load');
+ }
+}
+
 async function syncOutboxUnlocked(options = {}) {
  if (navigator.onLine === false){void refreshSyncSignal();return { ok: false, sent: 0, reason: 'offline' };}
  setSyncSignal('syncing','Sincronizando…');
@@ -712,6 +741,9 @@ async function syncOutboxUnlocked(options = {}) {
      } else if (operation.type === 'delete') {
       locallyDeletedEntries.delete(String(operation.body.id));
      }
+     if (operation.type === 'save') {
+      restoreEntryInMemory(operation.previousItem, operation.body.id || operation.body.uuid);
+     }
      try {
       if (operation.previousItem) await putLocalEntry(operation.previousItem);
       else if (operation.type === 'save' && operation.body.isCreate) await deleteLocalEntry(operation.body.id || operation.body.uuid);
@@ -735,12 +767,12 @@ async function syncOutboxUnlocked(options = {}) {
      if (!wasNotified) {
       notifyOutboxToast(
        operation.type === 'payment'
-        ? 'Pagamento alterado por outra pessoa. Sua alteração offline não foi aplicada.'
+        ? 'A planilha recusou a alteração de pagamento: a versão guardada neste aparelho não bate com a atual. Confira em Ajustes > Dados.'
         : operation.type === 'delete'
          ? 'O lançamento mudou desde a solicitação de exclusão. Nada foi apagado; o registro foi restaurado para conferência.'
          : operation.type === 'saveSchedule' || operation.type === 'deleteSchedule'
          ? 'A programação mudou em outro aparelho. Sua alteração ficou para revisão em Ajustes > Dados.'
-         : 'Lançamento alterado por outra pessoa. Sua edição offline não foi enviada.',
+         : 'A planilha recusou a edição: a versão guardada neste aparelho não bate com a atual. Nada foi enviado; confira em Ajustes > Dados.',
        true
       );
      }
@@ -1061,8 +1093,10 @@ function outboxOperationReason(operation) {
    'Tentar de novo reenvia as duas na ordem certa.';
  }
  if (operation.status === 'conflict') {
-  return (reason || 'O registro mudou em outro aparelho.') +
-   ' Tentar de novo só envia se a planilha aceitar a revisão atual.';
+  const honest = /alterado por outra pessoa|edição offline|alteração offline/i.test(reason)
+   ? 'A versão guardada neste aparelho não bate com a que está na planilha, então a edição não foi enviada. Descartar volta o lançamento ao que está na planilha; aí é só editar de novo.'
+   : (reason || 'O registro mudou em outro aparelho.');
+  return honest + ' Tentar de novo só envia se a planilha aceitar a revisão atual.';
  }
  return reason || 'A planilha recusou esta operação.';
 }
@@ -1250,6 +1284,7 @@ async function discardOutboxOperation(operationId) {
   } else if (op.type === 'save') {
    const id = String(op.body.id || op.body.uuid || '');
    locallySavedEntries.delete(id);
+   restoreEntryInMemory(op.previousItem, id);
    try {
     if (op.previousItem) await putLocalEntry(op.previousItem);
     else if (op.body.isCreate) await deleteLocalEntry(id);
@@ -1683,7 +1718,7 @@ async function sendRawSave(item, expectedSnapshot) {
   ...(expectedFingerprint ? { expectedFingerprint } : {}),
   ...(expectedRevision !== undefined ? { expectedRevision } : {})
  };
- const result = await requestWithOutbox(url, body, 'save');
+ const result = await requestWithOutbox(url, body, 'save', '', snapshot ? { ...snapshot } : null);
  if (!result.ok) {
   const label = typeof monthLabel === 'function' ? monthLabel(item.mes) : item.mes;
   throw new Error(result.error?.message || ('Falha ao salvar ' + label + '.'));
