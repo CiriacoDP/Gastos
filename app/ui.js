@@ -1316,6 +1316,7 @@ function switchView(name){
   document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===activeView));
   const sub=$('topSubtitle'); if(sub)sub.textContent=VIEW_TITLES[activeView]||'';
   window.scrollTo(0,0);
+  if(activeView!=='lancamentos')exitBulkSelection();
   if(activeView==='lancamentos')maybeSwipeHint();
   if(activeView==='vencimentos')void renderCalendar();
   if(activeView==='busca'&&($('globalSearchInput')?.value||'').trim().length>=2)void renderGlobalSearch();
@@ -1428,7 +1429,7 @@ function dueBadge(item){
   if(due===tomorrowKey)return '<span class="badge due-soon">Vence amanhã</span>';
   return '<span class="badge due">Vence '+venceEmLabel(due)+'</span>';
 }
-function txHTML(item){
+function txHTML(item,bulk){
   const info=decodeCategory(item.categoria);
   const isIncome=item.tipo==='Entrada';
   const cat=catLabel(item);
@@ -1447,6 +1448,7 @@ function txHTML(item){
     +'<button type="button" class="tx-act act-edit" data-swipe-edit="'+safe(item.id)+'">Editar</button>'
     +'<button type="button" class="tx-act act-delete" data-swipe-delete="'+safe(item.id)+'">Excluir</button></div>'
     +'<div class="tx" role="button" tabindex="0" data-edit="'+safe(item.id)+'">'
+    +(bulk&&!isIncome?'<button type="button" class="bulk-check" data-bulk-check="'+safe(item.id)+'" aria-label="Selecionar despesa" aria-pressed="false"><span aria-hidden="true">✓</span></button>':'')
     +'<button type="button" class="pay-toggle'+(item.pago?' paid':'')+'" data-pay="'+safe(item.id)+'" aria-label="'+(item.pago?'Reabrir':'Marcar como '+(isIncome?'recebida':'paga'))+'">'+(item.pago?'✓':'')+'</button>'
     +'<span class="tx-ic '+(isIncome?'in':'out')+'">'+(isIncome?'↗':'↙')+'</span>'
     +'<span class="tx-main"><span class="tx-name">'+safe(info.description||'Sem descrição')+'</span>'
@@ -1458,6 +1460,7 @@ function txHTML(item){
 }
 function bindTxRows(container){
   if(!container)return;
+  if(container.id==='fullList')bindBulkRows(container);
   container.querySelectorAll('[data-pay]').forEach(btn=>btn.addEventListener('click',async e=>{
     e.stopPropagation();
     const item=entries.find(x=>String(x.id)===btn.dataset.pay); if(!item)return;
@@ -1548,10 +1551,207 @@ function bindTxRows(container){
     row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
   });
 }
-function listHTML(list,emptyText){
+function listHTML(list,emptyText,bulk){
   if(!list.length)return '<div class="empty">'+emptyText+'</div>';
-  return sortedEntries(list).map(txHTML).join('');
+  return sortedEntries(list).map(item=>txHTML(item,bulk)).join('');
 }
+
+/* ===== Edição em massa (só Despesas, 2.43.0) =====
+   Celular: segurar o dedo numa despesa entra na seleção já com ela
+   marcada; tocar marca/desmarca; X sai. Computador: caixinha ao
+   passar o mouse e Ctrl+clique também marcam. Ações só categoria,
+   vencimento e marcar paga/reabrir — nome em massa não entra.
+   Cada despesa salva pelo mesmo caminho de sempre (fila offline,
+   fingerprint/revisão); ocorrência desenhada de programação vira
+   linha real uma vez só, igual ao pagar/editar de hoje. */
+let bulkMode=false, bulkMonth='';
+const bulkSelected=new Set();
+function exitBulkSelection(){
+  if(!bulkMode&&!bulkSelected.size)return;
+  bulkMode=false; bulkMonth=''; bulkSelected.clear();
+  closeBulkSheet(); syncBulkUi();
+}
+function syncBulkUi(){
+  const bar=$('bulkBar');
+  if(bar){
+    bar.hidden=!bulkMode;
+    const n=bulkSelected.size;
+    if($('bulkCount'))$('bulkCount').textContent=n+(n===1?' selecionada':' selecionadas');
+    bar.querySelectorAll('[data-bulk-open]').forEach(b=>{b.disabled=!n;});
+  }
+  document.body.classList.toggle('bulk-selecting',bulkMode);
+  document.querySelectorAll('#fullList [data-edit]').forEach(row=>{
+    const on=bulkSelected.has(String(row.dataset.edit));
+    row.classList.toggle('bulk-selected',on);
+    const check=row.querySelector('[data-bulk-check]');
+    if(check)check.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
+function toggleBulkRow(id,force){
+  const key=String(id);
+  const on=force!==undefined?force:!bulkSelected.has(key);
+  if(on){bulkMode=true;bulkMonth=month;bulkSelected.add(key);}
+  else bulkSelected.delete(key);
+  if(bulkMode&&!bulkSelected.size){exitBulkSelection();return;}
+  syncBulkUi();
+}
+function bindBulkRows(container){
+  container.querySelectorAll('[data-edit]').forEach(row=>{
+    let timer=null,startX=0,startY=0;
+    const cancel=()=>{if(timer){clearTimeout(timer);timer=null;}};
+    row.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse')return;
+      startX=e.clientX;startY=e.clientY;cancel();
+      timer=setTimeout(()=>{
+        timer=null;
+        row.dataset.bulkLong='1';
+        if(navigator.vibrate)navigator.vibrate(10);
+        toggleBulkRow(row.dataset.edit,true);
+      },450);
+    });
+    row.addEventListener('pointermove',e=>{
+      if(timer&&(Math.abs(e.clientX-startX)>8||Math.abs(e.clientY-startY)>8))cancel();
+    });
+    row.addEventListener('pointerup',cancel);
+    row.addEventListener('pointercancel',cancel);
+    row.addEventListener('contextmenu',e=>{if(bulkMode||row.dataset.bulkLong)e.preventDefault();});
+    row.addEventListener('click',e=>{
+      if(row.dataset.bulkLong){
+        delete row.dataset.bulkLong;
+        e.stopPropagation();e.preventDefault();return;
+      }
+      const check=e.target.closest('[data-bulk-check]');
+      if(check||bulkMode||e.ctrlKey||e.metaKey){
+        e.stopPropagation();e.preventDefault();
+        toggleBulkRow(row.dataset.edit);
+      }
+    },true);
+  });
+}
+function openBulkSheet(section){
+  const overlay=$('bulkOverlay'); if(!overlay||!bulkSelected.size)return;
+  const n=bulkSelected.size;
+  if($('bulkTitle'))$('bulkTitle').textContent='Aplicar nas '+n+(n===1?' selecionada':' selecionadas');
+  const sel=$('bulkCategory');
+  if(sel&&typeof allCategories==='function'){
+    sel.innerHTML='<option value="">Sem categoria</option>'+allCategories().filter(c=>c!=='Sem categoria')
+      .map(c=>'<option value="'+safe(c)+'">'+safe(catDisplay(c))+'</option>').join('');
+  }
+  overlay.querySelectorAll('[data-bulk-section]').forEach(sec=>{
+    sec.classList.toggle('bulk-section-focus',sec.dataset.bulkSection===section);
+  });
+  overlay.hidden=false;
+  requestAnimationFrame(()=>overlay.classList.add('open'));
+  const focusEl=section==='category'?$('bulkCategory'):section==='due'?$('bulkDue'):$('bulkPay');
+  if(focusEl)setTimeout(()=>focusEl.focus(),60);
+}
+function closeBulkSheet(){
+  const overlay=$('bulkOverlay'); if(!overlay)return;
+  overlay.classList.remove('open'); overlay.hidden=true;
+}
+function bulkSnapshot(item){
+  return {
+    id:String(item.id),revision:Number(item.revision)||0,mes:item.mes,pessoa:item.pessoa,tipo:item.tipo,
+    categoria:item.categoria,
+    categoriaDespesa:item.categoriaDespesa||decodeCategory(item.categoria).category||'',
+    valor:Number(item.valor),pago:!!item.pago,venceEm:normalizeVenceEm(item.venceEm)
+  };
+}
+async function applyBulkChange(change){
+  const items=[...bulkSelected]
+    .map(id=>entries.find(x=>String(x.id)===id))
+    .filter(item=>item&&item.tipo!=='Entrada');
+  if(!items.length){exitBulkSelection();return;}
+  if(typeof api==='function'&&!api()){toast('Configure a conexão com a planilha primeiro.',true);return;}
+  closeBulkSheet();
+  let done=0,skipped=0,failed=0;
+  if(typeof setSyncSignal==='function')setSyncSignal(navigator.onLine===false?'pending':'syncing',navigator.onLine===false?'Pendente':'Sincronizando…');
+  for(const item of items){
+    try{
+      if(change.paid!==undefined){
+        if(!!item.pago===change.paid){skipped++;continue;}
+        if(item._virtual){
+          if(!change.paid){skipped++;continue;}
+          await materializeVirtualEntry(item,{pago:true,pagoEm:new Date().toISOString()});
+          done++;continue;
+        }
+        const prevPaid=item.pago,prevPagoEm=item.pagoEm,prevRevision=item.revision;
+        item.pago=change.paid;item.pagoEm=change.paid?new Date().toISOString():'';
+        try{await queuePaymentChange(item.id,change.paid,prevPaid,prevRevision,item.pagoEm);done++;}
+        catch(err){item.pago=prevPaid;item.pagoEm=prevPagoEm;throw err;}
+        continue;
+      }
+      if(change.category!==undefined){
+        const current=item.categoriaDespesa||decodeCategory(item.categoria).category||'';
+        if(current===change.category){skipped++;continue;}
+        if(item._virtual){
+          const real=await materializeVirtualEntry(item,{categoriaDespesa:change.category});
+          if((real.categoriaDespesa||'')!==change.category){
+            const updated={...real,categoriaDespesa:change.category,
+              categoria:String(real.categoria||'').replace(/\s*\[!CAT:[^!\]]+!\]/,'')+(/^[A-Za-z]+$/.test(change.category)?' [!CAT:'+change.category+'!]':'')};
+            applySavedEntryLocally(updated);
+            await sendRawSave(updated,bulkSnapshot(real));
+          }
+          done++;continue;
+        }
+        const updated={...item,categoriaDespesa:change.category,
+          categoria:String(item.categoria||'').replace(/\s*\[!CAT:[^!\]]+!\]/,'')+(/^[A-Za-z]+$/.test(change.category)?' [!CAT:'+change.category+'!]':'')};
+        Object.keys(updated).forEach(k=>{if(k.startsWith('_'))delete updated[k];});
+        applySavedEntryLocally(updated);
+        await sendRawSave(updated,bulkSnapshot(item));
+        done++;continue;
+      }
+      if(change.due!==undefined){
+        if(normalizeVenceEm(item.venceEm)===change.due){skipped++;continue;}
+        if(item._virtual){
+          const real=await materializeVirtualEntry(item,{venceEm:change.due});
+          if(normalizeVenceEm(real.venceEm)!==change.due){
+            const updated={...real,venceEm:change.due};
+            applySavedEntryLocally(updated);
+            await sendRawSave(updated,bulkSnapshot(real));
+          }
+          done++;continue;
+        }
+        const updated={...item,venceEm:change.due};
+        Object.keys(updated).forEach(k=>{if(k.startsWith('_'))delete updated[k];});
+        applySavedEntryLocally(updated);
+        await sendRawSave(updated,bulkSnapshot(item));
+        done++;continue;
+      }
+    }catch(err){failed++;}
+  }
+  exitBulkSelection();
+  render();
+  if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
+  const parts=[];
+  if(done)parts.push(done+(done===1?' despesa atualizada':' despesas atualizadas'));
+  if(skipped)parts.push(skipped+' já estava'+(skipped===1?'':'m')+' assim');
+  if(failed)parts.push(failed+' não sincronizou'+(failed===1?'':'aram')+' — confira em Ajustes > Dados');
+  toast(parts.join(' · ')||'Nada para mudar.',!!failed&&!done);
+}
+function initBulkSelection(){
+  if(window.__bulkBound)return; window.__bulkBound=true;
+  $('bulkClose')?.addEventListener('click',exitBulkSelection);
+  document.querySelectorAll('[data-bulk-open]').forEach(btn=>
+    btn.addEventListener('click',()=>openBulkSheet(btn.dataset.bulkOpen)));
+  $('bulkSheetClose')?.addEventListener('click',closeBulkSheet);
+  $('bulkOverlay')?.addEventListener('click',e=>{if(e.target===$('bulkOverlay'))closeBulkSheet();});
+  $('bulkApplyCategory')?.addEventListener('click',()=>void applyBulkChange({category:$('bulkCategory')?.value||''}));
+  $('bulkApplyDue')?.addEventListener('click',()=>{
+    const due=normalizeVenceEm($('bulkDue')?.value);
+    if(!due){toast('Escolha a data de vencimento.',true);$('bulkDue')?.focus();return;}
+    void applyBulkChange({due});
+  });
+  $('bulkClearDue')?.addEventListener('click',()=>void applyBulkChange({due:null}));
+  $('bulkPay')?.addEventListener('click',()=>void applyBulkChange({paid:true}));
+  $('bulkReopen')?.addEventListener('click',()=>void applyBulkChange({paid:false}));
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    if($('bulkOverlay')&&!$('bulkOverlay').hidden)closeBulkSheet();
+    else if(bulkMode)exitBulkSelection();
+  });
+}
+initBulkSelection();
 function renderMonthLabels(){
   document.querySelectorAll('.monthNameLabel').forEach(el=>el.textContent=monthLabel(month).split(' de ')[0]);
   document.querySelectorAll('.monthYearLabel').forEach(el=>el.textContent=month.slice(0,4));
@@ -1944,7 +2144,8 @@ function renderFullList(monthEntries){
   }
   if($('visibleCount'))$('visibleCount').textContent=list.length+' despesa(s) visível(is) em '+monthLabel(month);
   if($('expenseSummary')){const exp=monthEntries.filter(x=>x.tipo!=='Entrada');const tot=exp.reduce((a,x)=>a+Number(x.valor||0),0);const pendList=exp.filter(x=>!x.pago);const pend=pendList.reduce((a,x)=>a+Number(x.valor||0),0);const paid=tot-pend;const starList=exp.filter(x=>decodeCategory(x.categoria).important);const cnt=(n,one,many)=>n+' '+(n===1?one:many);setMoney($('expPending'),pend);if($('expPendingHint'))$('expPendingHint').textContent=cnt(pendList.length,'conta','contas');setMoney($('expPaid'),paid);if($('expPaidHint'))$('expPaidHint').textContent=cnt(exp.length-pendList.length,'conta','contas');setMoney($('expTotal'),tot);if($('expTotalHint'))$('expTotalHint').textContent=cnt(exp.length,'despesa','despesas');setMoney($('expStar'),starList.reduce((a,x)=>a+Number(x.valor||0),0));if($('expStarHint'))$('expStarHint').textContent=cnt(starList.length,'conta','contas');const fmt=v=>privacyMode?maskedMoney(v):money(v);$('expenseSummary').innerHTML='<span class="sum-desktop">Total do mês <strong class="num">'+fmt(tot)+'</strong></span><span class="sum-desktop">Pendente <strong class="num">'+fmt(pend)+'</strong></span><span class="sum-desktop">Já pago <strong class="num">'+fmt(paid)+'</strong></span><span class="sum-mobile"><small>Falta pagar</small><strong class="num">'+fmt(pend)+'</strong></span><span class="sum-mobile sum-mobile-paid"><small>Já pago</small><strong class="num">'+fmt(paid)+'</strong></span>';}
-  if($('fullList')){$('fullList').innerHTML=listHTML(list,'Nenhuma despesa encontrada.');bindTxRows($('fullList'));}
+  if(bulkMonth&&bulkMonth!==month)exitBulkSelection();
+  if($('fullList')){$('fullList').innerHTML=listHTML(list,'Nenhuma despesa encontrada.',true);bindTxRows($('fullList'));syncBulkUi();}
   const count=(adv.nature?1:0)+(adv.maxOn?1:0)+adv.cats.length+(adv.starOnly?1:0);
   const badge=$('advCount'); if(badge){badge.hidden=!count;badge.style.display=count?'':'none';badge.textContent=count;}
   if($('filterSummary'))$('filterSummary').textContent=count?count+' filtro(s) avançado(s) ativo(s).':'';

@@ -1003,3 +1003,52 @@ html[data-motion="reduce"] #fullList .tx.swipe-hint{animation:none}
   #incomeList .badge.star,#incomeList .badge.pend{color:var(--amber)}
   #incomeList .badge.paid{color:var(--green)}
 }
+
+/* Edição em massa só em Despesas (2.43.0): celular segura o dedo e
+   entra na seleção; computador mostra a caixinha ao passar o mouse
+   (Ctrl+clique também marca). Barra petróleo com as três ações e
+   folha "Aplicar nas selecionadas". Entradas não muda. */
+.bulk-check{flex:none;width:1.625rem;height:1.625rem;min-width:1.625rem;min-height:1.625rem;border-radius:50%;border:2px solid var(--line);background:transparent;color:#fff;display:none;place-items:center;padding:0;cursor:pointer}
+.bulk-check span{font-size:.8125rem;font-weight:900;line-height:1;opacity:0}
+#fullList .tx.bulk-selected{background:var(--petrol-soft)}
+#fullList .tx.bulk-selected .bulk-check{background:var(--petrol);border-color:var(--petrol)}
+#fullList .tx.bulk-selected .bulk-check span{opacity:1}
+body.bulk-selecting #fullList .bulk-check{display:grid}
+body.bulk-selecting #fullList .tx{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media (min-width:960px){
+  #fullList .tx:hover .bulk-check{display:grid}
+  #fullList .tx:hover .bulk-check:hover{border-color:var(--petrol)}
+}
+.bulk-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5.25rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:55;width:min(34rem,calc(100vw - 1.5rem));background:var(--petrol-deep);color:#fff;border-radius:1rem;box-shadow:0 1rem 2.5rem rgba(4,34,44,.35);overflow:hidden}
+html[data-theme="dark"] .bulk-bar{background:#0E3D4D}
+@media (prefers-color-scheme:dark){html[data-theme="auto"] .bulk-bar{background:#0E3D4D}}
+.bulk-bar[hidden]{display:none!important}
+.bulk-bar-head{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem .25rem}
+.bulk-bar-head>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.bulk-bar-head strong{font-size:1.0625rem;font-weight:850}
+.bulk-bar-head span{font-size:.8125rem;color:#B9D4DC;font-weight:600}
+.bulk-close{flex:none;border:0;background:transparent;color:#fff;width:2.5rem;height:2.5rem;min-height:2.5rem;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.bulk-bar-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:.5rem;border-top:1px solid rgba(255,255,255,.18)}
+.bulk-bar-actions button{border:0;background:transparent;color:#fff;font:inherit;font-weight:800;font-size:.9375rem;min-height:3.25rem;padding:.5rem .25rem;cursor:pointer}
+.bulk-bar-actions button+button{border-left:1px solid rgba(255,255,255,.18)}
+.bulk-bar-actions button:disabled{opacity:.45;cursor:default}
+@media (min-width:960px){.bulk-bar{bottom:1.5rem}}
+.bulk-overlay{z-index:62}
+.bulk-sheet{max-width:30rem}
+.bulk-sheet-head{display:flex;align-items:center;gap:.75rem;margin-bottom:.5rem}
+.bulk-sheet-head h2{flex:1;min-width:0}
+.bulk-section{padding:.875rem 0;border-bottom:1px solid var(--line)}
+.bulk-section:last-child{border-bottom:0;padding-bottom:.25rem}
+.bulk-section h3{margin:0 0 .625rem;font-size:.8125rem;font-weight:850;letter-spacing:.07em;text-transform:uppercase;color:var(--petrol)}
+.bulk-section .field{margin-bottom:.625rem}
+.bulk-section .btn-row{margin-top:0}
+.bulk-apply{width:100%}
+.bulk-section-focus{background:var(--petrol-soft);border-radius:.875rem;padding-left:.875rem;padding-right:.875rem;margin:0 -.875rem}
+
+/* Formulário de edição contido no computador (2.43.0): janela
+   centralizada com respiro em volta, sem consumir a tela inteira.
+   Só desktop — no celular a folha continua como estava. */
+@media (min-width:960px){
+  #overlay{padding:3rem 1.5rem}
+  #overlay .sheet{width:min(30rem,100%);max-width:30rem;max-height:min(44rem,calc(100dvh - 6rem))}
+}
