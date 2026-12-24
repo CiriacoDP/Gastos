@@ -106,10 +106,21 @@ function openOutboxDatabase() {
     };
    }
   };
-  request.onsuccess = () => resolve(request.result);
+  request.onsuccess = () => {
+   const db = request.result;
+   /* Se outra aba pedir upgrade ou o banco fechar, solta o cache para a
+      próxima leitura reabrir em vez de falhar para sempre. */
+   db.onversionchange = () => { db.close(); outboxDatabasePromise = null; };
+   db.onclose = () => { outboxDatabasePromise = null; };
+   resolve(db);
+  };
   request.onerror = () => reject(request.error || new Error('Não foi possível abrir a fila offline.'));
   request.onblocked = () => reject(new Error('A fila offline está bloqueada por outra aba do aplicativo.'));
  });
+ /* Erro/bloqueio na abertura não pode envenenar a sessão: sem limpar o
+    cache, toda leitura seguinte repetia "Erro ao ler a fila" até fechar
+    o app, mesmo com a fila íntegra. */
+ outboxDatabasePromise.catch(() => { outboxDatabasePromise = null; });
  return outboxDatabasePromise;
 }
 

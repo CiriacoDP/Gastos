@@ -117,12 +117,35 @@ function dueDateForMonthDay(monthKey,day){
  return monthKey+'-'+pad(Math.min(dia,last));
 }
 
+/* O backend reconstrói `categoria` a partir das colunas: descrição com
+   natureza + [!CAT:categoria!] (qualquer categoria, inclusive
+   personalizada com espaço/acento) + [!IMPORTANTE!] + [!SERIE:...!].
+   Código Pix/boleto e parcelas vivem só no aparelho e NÃO voltam na
+   leitura. Fingerprint com a categoria local crua nunca batia com o do
+   servidor em conta com código salvo/categoria personalizada: excluir
+   (ou editar) caía em conflito falso e a sequência legada restaurava.
+   Canonicaliza para a mesma forma que o backend monta. */
+function canonicalCategoriaForFingerprint(item){
+ let text=String(item.categoria||'')
+  .replace(/\s*\[!PGTO:(?:PIX|BOLETO):[A-Za-z0-9_-]+!\]/g,'')
+  .replace(/\s*\[!PARCELAS:[^!\]]+!\]/g,'')
+  .replace(/\s*\[!CAT:[^!\]]+!\]/g,'')
+  .trim();
+ const category=String(item.categoriaDespesa||'').trim();
+ if(category){
+  const marker=' [!CAT:'+category+'!]';
+  const tail=text.match(/\s+(\[!IMPORTANTE!\]|\[!SERIE:[^!\]]+!\])/);
+  text=tail?text.slice(0,tail.index)+marker+text.slice(tail.index):text+marker;
+ }
+ return text;
+}
+
 function entryFingerprint(item){
- return JSON.stringify([String(item.id),item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago,normalizeVenceEm(item.venceEm)]);
+ return JSON.stringify([String(item.id),item.mes,item.pessoa,item.tipo,canonicalCategoriaForFingerprint(item),item.categoriaDespesa||'',Number(item.valor),!!item.pago,normalizeVenceEm(item.venceEm)]);
 }
 
 function entryDeleteFingerprint(item){
- return JSON.stringify([item.mes,item.pessoa,item.tipo,item.categoria,item.categoriaDespesa||'',Number(item.valor),!!item.pago,normalizeVenceEm(item.venceEm)]);
+ return JSON.stringify([item.mes,item.pessoa,item.tipo,canonicalCategoriaForFingerprint(item),item.categoriaDespesa||'',Number(item.valor),!!item.pago,normalizeVenceEm(item.venceEm)]);
 }
 
 /* Consolidação financeira mensal compartilhada pelos perfis. */

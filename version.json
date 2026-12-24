@@ -1,8 +1,9 @@
 {
-  "version": "2.42.0",
+  "version": "2.42.1",
   "ready": true,
-  "releasedAt": "2026-12-23",
+  "releasedAt": "2026-12-24",
   "notes": [
+    "Corrige a exclusão de sequência mensal antiga que voltava sozinha: conta com código Pix/boleto salvo ou categoria personalizada caía em conflito falso na sincronização e o lançamento era restaurado. Agora excluir (e editar) essas contas sincroniza de verdade. Também corrige o “Erro ao ler a fila” que ficava grudado depois de uma falha ao abrir a fila offline.",
     "Vencimentos redesenhado no computador e no celular: calendário limpo no azul petróleo do app, sem azulão, dia selecionado discreto e pontinhos a vencer/paga/entrada. Do lado (ou embaixo, no celular) ficam as contas do dia tocado e o card Na semana, com o total a vencer e a próxima conta. Conta pendente sem data de vencimento aparece numa faixa embaixo, com botão Ver que cai direto nas pendentes.",
     "Quarto card de Entradas no celular igual ao de Despesas: Importantes, com valor e contagem de entradas, no lugar de Previsão disponível. No computador não muda nada, a Previsão continua lá.",
     "Despesas e Entradas no celular agora têm a mesma cara: as duas ganham os quatro cards de resumo menores (em Despesas: Falta pagar, Já pago, Total do mês e Importantes), filtros numa linha só — Entradas ganhou a estrela de importantes — e lista compacta igual, com o arrastar tipo WhatsApp nas duas. O Buscar virou a lupa na barra de baixo, junto dos outros ícones, e abre já focando o campo. No computador não muda nada.",
