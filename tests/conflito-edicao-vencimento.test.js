@@ -10,6 +10,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const MD = require('../schedules.js');
 const root = path.join(__dirname, '..');
 let passed = 0;
 function test(name, fn) {
@@ -34,7 +35,13 @@ function loadBackend(sheets) {
   };
   vm.createContext(sandbox);
   vm.runInContext(code, sandbox);
-  return sandbox;
+  const parse = vm.runInContext('s => JSON.parse(s)', sandbox);
+  const json = x => parse(JSON.stringify(x));
+  return {
+    readSheet_: (sh, m) => sandbox.readSheet_(sh, m),
+    save_: d => sandbox.save_(json(d)),
+    handleScheduleAction_: d => sandbox.handleScheduleAction_(json(d))
+  };
 }
 function loadFrontend() {
   const core = fs.readFileSync(path.join(root, 'core.js'), 'utf8');
@@ -50,17 +57,25 @@ function fakeSheet(name, rows) {
     getName: () => name,
     getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) }),
     getLastRow: () => rows.length,
+    getMaxRows: () => Math.max(rows.length, 100),
+    getMaxColumns: () => 26,
     getLastColumn: () => Math.max(...rows.map(r => r.length), 0),
     getRange: (row, col, numRows, numCols) => ({
       getValue: () => (rows[row - 1] || [])[col - 1],
-      setValue: v => {
+      getValues: () => Array.from({ length: numRows || 1 }, (_, i) =>
+        Array.from({ length: numCols || 1 }, (_, j) => (rows[row + i - 1] || [])[col + j - 1] ?? '')),
+      setValue(v) {
         while (rows.length < row) rows.push([]);
         rows[row - 1][col - 1] = v;
+        return this;
       },
-      setValues: values => values.forEach((vals, i) => vals.forEach((v, j) => {
-        while (rows.length < row + i) rows.push([]);
-        rows[row + i - 1][col + j - 1] = v;
-      })),
+      setValues(values) {
+        values.forEach((vals, i) => vals.forEach((v, j) => {
+          while (rows.length < row + i) rows.push([]);
+          rows[row + i - 1][col + j - 1] = v;
+        }));
+        return this;
+      },
       setFontWeight() { return this; },
       setNumberFormat() { return this; },
       insertCheckboxes() { return this; }
@@ -138,7 +153,7 @@ test('fila guarda a fotografia original e restaura em memória no conflito/desca
   assert.ok(ds.includes("requestWithOutbox(url, body, 'save', '', snapshot ? { ...snapshot } : null)"),
     'sendRawSave passa o snapshot de antes da edição');
   assert.ok(ds.includes('function restoreEntryInMemory'), 'restaura a linha em memória');
-  assert.ok((ds.match(/restoreEntryInMemory\(/g) || []).length >= 3,
+  assert.ok((ds.match(/restoreRefusedOperation\(/g) || []).length >= 5,
     'conflito e descarte restauram em memória');
 });
 
@@ -146,6 +161,77 @@ test('mensagem de conflito não inventa offline nem outra pessoa', () => {
   const ds = fs.readFileSync(path.join(root, 'data-service.js'), 'utf8');
   assert.ok(!ds.includes('Sua edição offline não foi enviada'));
   assert.ok(ds.includes('a versão guardada neste aparelho não bate com a atual'));
+});
+
+
+/* Ocorrência parcelada: desenhada (fev) e linha real (jan) contra o
+   backend fiel, incluindo o saveSchedule do mês pulado antes da
+   edição — o caminho exato do formulário "só esta". */
+function naturaSchedule() {
+  return MD.normalizeSchedule({
+    id: 'serieNatura', kind: 'parcela', descricao: 'Natura cartão Madalena',
+    tipo: 'Gasto', valor: 47.90, categoriaDespesa: 'Compras',
+    natureza: 'Variável', importante: false, mesInicial: '2027-01',
+    mesFinal: '2027-03', parcelas: 3, mesesPulados: [], venceDia: null,
+    revision: 1
+  });
+}
+function seedSchedule(b) {
+  const r = b.handleScheduleAction_({
+    action: 'saveSchedule',
+    schedule: MD.scheduleForBackend({ ...naturaSchedule(), revision: 0 }),
+    expectedRevision: 0
+  });
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+}
+function skipMonth(b, monthKey) {
+  const r = b.handleScheduleAction_({
+    action: 'saveSchedule',
+    schedule: MD.scheduleForBackend(MD.planSkipMonth(naturaSchedule(), monthKey)),
+    expectedRevision: 1
+  });
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+}
+
+test('ocorrência desenhada: editar vencimento só esta cria a linha real', () => {
+  const sheet = naturaSheet();
+  const b = loadBackend([sheet]);
+  seedSchedule(b);
+  const drawn = MD.drawnOccurrences([naturaSchedule()], [], '2027-02')[0];
+  assert.strictEqual(drawn._virtual, true);
+  skipMonth(b, '2027-02');
+  const result = b.save_({
+    action: 'save', id: drawn.id, uuid: drawn.id, isCreate: true,
+    mes: '2027-02', pessoa: '', tipo: 'Gasto',
+    categoria: MD.encodeOccurrenceCategory(naturaSchedule()),
+    categoriaDespesa: 'Compras', valor: 47.90, pago: false,
+    venceEm: '2027-02-06', revision: 0
+  });
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(result.created, true);
+});
+
+test('linha real da parcela: editar vencimento só esta salva sem conflito', () => {
+  const sheet = naturaSheet();
+  const b = loadBackend([sheet]);
+  const f = loadFrontend();
+  seedSchedule(b);
+  skipMonth(b, '2027-01');
+  const result = b.save_(dueEditBody(f, naturaSnapshot(b, sheet)));
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(sheet._rows[1][12], '2027-01-06');
+});
+
+test('operação recusada/bloqueada não envenena a próxima edição', () => {
+  const ds = fs.readFileSync(path.join(root, 'data-service.js'), 'utf8');
+  assert.ok(ds.includes('async function restoreRefusedOperation'),
+    'restaura a linha quando a operação é recusada');
+  assert.ok((ds.match(/restoreRefusedOperation\(/g) || []).length >= 5,
+    'conflito, dependência bloqueada, recusa permanente e descarte restauram');
+  assert.ok(ds.includes("operation.status === 'conflict' || operation.status === 'failed') continue"),
+    'hidratar a fila não sobrepõe operação recusada ao estado da planilha');
+  assert.ok(ds.includes('body.isCreate === true ? null : currentItem'),
+    'criação/ocorrência desenhada não guarda a linha otimista como fotografia anterior');
 });
 
 console.log(passed + ' testes ok');

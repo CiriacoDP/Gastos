@@ -531,9 +531,14 @@ async function requestWithOutbox(url, body, type, dependencyId, previousItemOver
    const currentItem = Array.isArray(entries)
     ? entries.find(item => String(item.id) === String(body.id || body.uuid))
     : null;
+   /* Criação (inclusive ocorrência desenhada que vira linha real) não
+      tem fotografia original: a linha atual na tela já é a versão
+      otimista editada. Guardá-la como "anterior" envenenava o aparelho
+      quando a operação era recusada/bloqueada — a próxima edição
+      nascia com vencimento/revisão que a planilha nunca teve. */
    const previousItem = previousItemOverride
     ? { ...(currentItem || {}), ...previousItemOverride }
-    : currentItem;
+    : body.isCreate === true ? null : currentItem;
    const existingOps = await getOutboxOperations().catch(() => []);
    let resolvedDependency = dependencyId || '';
    if (!resolvedDependency) {
@@ -592,7 +597,7 @@ async function hydrateOutboxState() {
    operation.version = Number(operation.version || 0) + 1;
    await putOutboxOperation(operation);
   }
-  if (operation.status === 'conflict') continue;
+  if (operation.status === 'conflict' || operation.status === 'failed') continue;
   const unsafeLegacyPayment = operation.type === 'payment' &&
    (operation.body.expectedPaid === undefined || operation.body.expectedRevision === undefined);
   const unsafeLegacyEdit = operation.type === 'save' && operation.body.isCreate !== true &&
@@ -664,6 +669,37 @@ function restoreEntryInMemory(previousItem, fallbackId) {
  }
 }
 
+/* Operação recusada/bloqueada não pode continuar sobreposta ao estado
+   da planilha: sem restaurar, a linha editada (vencimento/revisão
+   previstos) virava a fotografia da próxima tentativa e ela caía em
+   conflito de novo — era o caso da ocorrência parcelada cuja
+   programação recusava e a edição dependente ficava bloqueada. */
+async function restoreRefusedOperation(operation) {
+ if (!operation) return;
+ const id = String(operation.body?.id || operation.body?.uuid || '');
+ if (operation.type === 'saveSchedule' || operation.type === 'deleteSchedule') {
+  if (typeof window !== 'undefined' &&
+      typeof window.onScheduleOperationConflict === 'function') {
+   window.onScheduleOperationConflict(operation);
+  }
+  return;
+ }
+ if (!id) return;
+ const previous = operation.type === 'save' && operation.body?.isCreate === true
+  ? null : operation.previousItem;
+ if (operation.type === 'save') locallySavedEntries.delete(id);
+ else if (operation.type === 'payment') pendingPaymentChanges.delete(id);
+ else if (operation.type === 'delete') locallyDeletedEntries.delete(id);
+ else return;
+ restoreEntryInMemory(previous, id);
+ try {
+  if (previous) await putLocalEntry(previous);
+  else await deleteLocalEntry(id);
+ } catch (restoreError) {
+  console.error('[IndexedDB] Falha ao restaurar estado anterior:', restoreError);
+ }
+}
+
 async function syncOutboxUnlocked(options = {}) {
  if (navigator.onLine === false){void refreshSyncSignal();return { ok: false, sent: 0, reason: 'offline' };}
  setSyncSignal('syncing','Sincronizando…');
@@ -706,6 +742,7 @@ async function syncOutboxUnlocked(options = {}) {
     };
     await putOutboxOperation(dependencyBlocked);
     pendingById.set(operation.operationId, dependencyBlocked);
+    await restoreRefusedOperation(dependencyBlocked);
     notifyOutboxToast(
      'Uma operação ficou aguardando revisão em Ajustes > Dados, porque a operação da qual dependia não sincronizou.',
      true
@@ -734,22 +771,6 @@ async function syncOutboxUnlocked(options = {}) {
     if (data?.conflict === true || data?.code === 'CONFLICT') {
      const wasNotified = !!operation.conflictNotified;
      hadConflict = true;
-     if (operation.type === 'save') {
-      locallySavedEntries.delete(String(operation.body.id || operation.body.uuid));
-     } else if (operation.type === 'payment') {
-      pendingPaymentChanges.delete(String(operation.body.id));
-     } else if (operation.type === 'delete') {
-      locallyDeletedEntries.delete(String(operation.body.id));
-     }
-     if (operation.type === 'save') {
-      restoreEntryInMemory(operation.previousItem, operation.body.id || operation.body.uuid);
-     }
-     try {
-      if (operation.previousItem) await putLocalEntry(operation.previousItem);
-      else if (operation.type === 'save' && operation.body.isCreate) await deleteLocalEntry(operation.body.id || operation.body.uuid);
-     } catch (restoreError) {
-      console.error('[IndexedDB] Falha ao restaurar estado anterior após conflito:', restoreError);
-     }
      await putOutboxOperation({
       ...operation,
       status: 'conflict',
@@ -757,10 +778,7 @@ async function syncOutboxUnlocked(options = {}) {
       conflictNotified: true,
       lastError: data.error || 'Registro alterado por outra pessoa.'
      });
-     if ((operation.type === 'saveSchedule' || operation.type === 'deleteSchedule') &&
-         typeof window.onScheduleOperationConflict === 'function') {
-      window.onScheduleOperationConflict(operation);
-     }
+     await restoreRefusedOperation(operation);
      pendingIds.add(operation.operationId);
      pendingById.set(operation.operationId, { ...operation, status: 'conflict' });
      conflicts++;
@@ -875,6 +893,7 @@ async function syncOutboxUnlocked(options = {}) {
     };
     await putOutboxOperation(failedOperation);
     pendingById.set(operation.operationId, failedOperation);
+    await restoreRefusedOperation(failedOperation);
     notifyOutboxToast(
      'Uma operação foi recusada e ficou para revisão em Ajustes > Dados: ' +
       (error?.message || 'erro permanente.'),
@@ -1282,13 +1301,7 @@ async function discardOutboxOperation(operationId) {
       typeof window.onScheduleOperationDiscarded === 'function') {
    window.onScheduleOperationDiscarded(op);
   } else if (op.type === 'save') {
-   const id = String(op.body.id || op.body.uuid || '');
-   locallySavedEntries.delete(id);
-   restoreEntryInMemory(op.previousItem, id);
-   try {
-    if (op.previousItem) await putLocalEntry(op.previousItem);
-    else if (op.body.isCreate) await deleteLocalEntry(id);
-   } catch (_) {}
+   await restoreRefusedOperation(op);
   } else if (op.type === 'delete') {
    locallyDeletedEntries.delete(String(op.body.id));
    if (op.previousItem) {
