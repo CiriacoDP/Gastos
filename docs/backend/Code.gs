@@ -506,7 +506,13 @@ function remove_(d) {
     if (!currentRow || currentRow[2] !== sheet.getName()) {
       throwConflict_('O lançamento legado recebeu uma identidade persistente. Atualize a lista antes de excluir.');
     }
-    if (Number(matches[0].revision || 0) !== Number(d.expectedRevision) || Number(d.expectedRevision) !== 0) {
+    /* Legado já editado/marcado mantém o ID "linha@aba" e tem Versão >= 1
+       (save_/togglePaid_ sobem a revisão sem trocar a identidade).
+       Exigir expectedRevision 0 tornava essas linhas impossíveis de
+       excluir: com a revisão real caía aqui, com 0 não batia com a
+       planilha. A conferência certa é só igualdade com a revisão atual,
+       igual ao caminho de ID persistente abaixo. */
+    if (Number(matches[0].revision || 0) !== Number(d.expectedRevision)) {
       throwConflict_('A revisão do lançamento legado mudou. Atualize a lista e tente novamente.');
     }
     sheet.deleteRow(Number(matches[0]._rowNumber));

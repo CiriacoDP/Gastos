@@ -1,8 +1,9 @@
 {
-  "version": "2.42.1",
+  "version": "2.42.2",
   "ready": true,
   "releasedAt": "2026-12-24",
   "notes": [
+    "Corrige de verdade a exclusão de sequência mensal antiga que já tinha sido editada alguma vez: essas contas guardam uma versão maior que zero na planilha, mas o servidor só aceitava excluir conta antiga com versão zero, então a exclusão era recusada sempre e a sequência voltava. Agora o servidor confere a versão atual da conta, como nas contas novas. Precisa do servidor (Apps Script) atualizado com esta correção para a exclusão passar.",
     "Corrige a exclusão de sequência mensal antiga que voltava sozinha: conta com código Pix/boleto salvo ou categoria personalizada caía em conflito falso na sincronização e o lançamento era restaurado. Agora excluir (e editar) essas contas sincroniza de verdade. Também corrige o “Erro ao ler a fila” que ficava grudado depois de uma falha ao abrir a fila offline.",
     "Vencimentos redesenhado no computador e no celular: calendário limpo no azul petróleo do app, sem azulão, dia selecionado discreto e pontinhos a vencer/paga/entrada. Do lado (ou embaixo, no celular) ficam as contas do dia tocado e o card Na semana, com o total a vencer e a próxima conta. Conta pendente sem data de vencimento aparece numa faixa embaixo, com botão Ver que cai direto nas pendentes.",
     "Quarto card de Entradas no celular igual ao de Despesas: Importantes, com valor e contagem de entradas, no lugar de Previsão disponível. No computador não muda nada, a Previsão continua lá.",

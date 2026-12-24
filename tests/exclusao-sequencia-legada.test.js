@@ -18,14 +18,17 @@ function test(name, fn) {
   catch (error) { console.error('FALHOU -', name); throw error; }
 }
 
-function loadBackend() {
+function loadBackend(sheets) {
   const code = ['docs/backend/Code.gs', 'docs/backend/categorias.gs', 'docs/backend/programacoes.gs']
     .map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
   const sandbox = {
     console,
     Utilities: { formatDate: () => '', getUuid: () => 'uuid-teste' },
     Session: { getScriptTimeZone: () => 'America/Sao_Paulo' },
-    SpreadsheetApp: { getActiveSpreadsheet: () => { throw new Error('sem planilha'); } },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({
+      getSheets: () => sheets || [],
+      getSheetByName: name => (sheets || []).find(sh => sh.getName() === name) || null
+    }) },
     ContentService: { createTextOutput: t => ({ setMimeType: () => t }), MimeType: { JSON: 'json' } },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }
   };
@@ -88,6 +91,76 @@ test('fila: erro ao abrir não envenena a sessão (cache da promessa é limpo)',
   const ds = fs.readFileSync(path.join(root, 'data-service.js'), 'utf8');
   assert(ds.includes('outboxDatabasePromise.catch(() => { outboxDatabasePromise = null; })'));
   assert(ds.includes('db.onversionchange'));
+});
+
+
+function fakeSheet(name, rows) {
+  return {
+    getName: () => name,
+    getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) }),
+    getLastRow: () => rows.length,
+    deleteRow: n => { rows.splice(n - 1, 1); },
+    _rows: rows
+  };
+}
+
+const MONTHLY_HEADER = ['Tipo', 'Descrição', 'Valor', 'Pago', 'Natureza',
+  'Categoria da despesa', 'Importante', 'ID da recorrência', 'Recorrência até', 'ID', 'Versão',
+  'Pago em', 'Vence em'];
+
+/* Linha legada (ID "linha@aba") que já foi editada/marcada alguma vez:
+   save_/togglePaid_ mantêm o ID legado e sobem a Versão para >= 1.
+   O app lê revision=3 e manda expectedRevision=3 ao excluir. */
+function legacySheet(revision) {
+  return fakeSheet('Janeiro 2027', [
+    MONTHLY_HEADER.slice(),
+    ['Gasto', 'Habitação', 774.95, false, 'Fixa', 'Moradia', false, '', '', '2@Janeiro 2027', 1, '', '2027-01-15'],
+    ['Gasto', 'Habitação', 850, false, 'Fixa', 'Moradia', false, 'serie123', '2027-04', '3@Janeiro 2027', revision, '', '']
+  ]);
+}
+
+test('backend exclui legado já editado (revisão >= 1) com a revisão lida pelo app', () => {
+  const sheet = legacySheet(3);
+  const b = loadBackend([sheet]);
+  const f = loadFrontendFingerprints();
+  const item = b.readSheet_(sheet, '2027-01').find(x => x.valor === 850);
+  assert.strictEqual(item.id, '3@Janeiro 2027');
+  assert.strictEqual(item.revision, 3);
+  const result = b.remove_({
+    id: item.id,
+    expectedDeleteFingerprint: f.entryDeleteFingerprint(item),
+    expectedRevision: item.revision
+  });
+  assert.strictEqual(result.deleted, true);
+  assert.strictEqual(sheet._rows.length, 2, 'só a Habitação de 850 sai; a de 774,95 fica');
+  assert.strictEqual(sheet._rows[1][2], 774.95);
+});
+
+test('backend continua recusando legado com revisão velha (conflito real)', () => {
+  const sheet = legacySheet(3);
+  const b = loadBackend([sheet]);
+  const f = loadFrontendFingerprints();
+  const item = b.readSheet_(sheet, '2027-01').find(x => x.valor === 850);
+  assert.throws(() => b.remove_({
+    id: item.id,
+    expectedDeleteFingerprint: f.entryDeleteFingerprint(item),
+    expectedRevision: 2
+  }), /revisão do lançamento legado mudou/);
+  assert.strictEqual(sheet._rows.length, 3, 'nada é apagado em conflito real');
+});
+
+test('backend exclui legado nunca editado (revisão 0) como antes', () => {
+  const sheet = legacySheet(0);
+  const b = loadBackend([sheet]);
+  const f = loadFrontendFingerprints();
+  const item = b.readSheet_(sheet, '2027-01').find(x => x.valor === 850);
+  const result = b.remove_({
+    id: item.id,
+    expectedDeleteFingerprint: f.entryDeleteFingerprint(item),
+    expectedRevision: 0
+  });
+  assert.strictEqual(result.deleted, true);
+  assert.strictEqual(sheet._rows.length, 2);
 });
 
 console.log(passed + ' testes passaram');
