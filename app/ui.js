@@ -923,6 +923,7 @@ function fillEntryFromSpeech(transcript){
  const normalized=original.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const income=/\b(recebi|recebimento|entrada|salario|ganhei|caiu na conta|me pagaram)\b/.test(normalized);
  const paid=/\b(paguei|pago|paga|pagas|quitado|quitada|ja paguei)\b/.test(normalized);
+ const received=/\b(recebi|recebido|recebida|ganhei|caiu na conta|me pagaram)\b/.test(normalized);
  const fixed=/\b(fixa|fixo|mensal|todo mes)\b/.test(normalized);
  const variable=/\b(variavel|eventual|avulsa|avulso)\b/.test(normalized);
  const amountMatch=normalized.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:reais?)?/);
@@ -932,8 +933,8 @@ function fillEntryFromSpeech(transcript){
  openSheet(null,income?'Entrada':'Gasto');
  if(amountMatch)$('amount').value=formatAmountField(amountMatch[1]);
  if(category){$('expenseCategory').value=category;categoryManuallySelected=true;}
+ $('paidOnCreate').checked=paid||received;
  if(!income){
-  $('paidOnCreate').checked=paid;
   if(fixed)setNature('Fixa');else if(variable)setNature('Variável');
   else if(['Mercado','Alimentacao','Combustivel','Compras','Lazer','Transporte'].includes(category))setNature('Variável');
  }

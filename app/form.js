@@ -53,8 +53,10 @@ function setType(t){
  $('categoryCell').hidden=t==='Entrada';
  $('paymentPanel').hidden=t==='Entrada';
  if($('dueFieldWrap'))$('dueFieldWrap').hidden=t==='Entrada';
- $('paidOnCreateWrap').hidden=t==='Entrada'||!!editingId;
+ $('paidOnCreateWrap').hidden=!!editingId;
  const income=t==='Entrada';
+ if($('paidOnCreateName'))$('paidOnCreateName').textContent=income?'Já recebida':'Já paga';
+ if($('paidOnCreateDesc'))$('paidOnCreateDesc').textContent=income?'Marcar como recebida agora':'Marcar como quitada agora';
  if($('categorySection'))$('categorySection').hidden=income;
  if($('natureSection'))$('natureSection').hidden=income;
  if($('dueSection'))$('dueSection').hidden=income;
@@ -230,7 +232,7 @@ function openSheet(item,defaultType='Gasto'){
 
  $('importantFlag').checked=!!(c&&c.important);
  $('paidOnCreate').checked=!!(item&&item.pago);
- $('paidOnCreateWrap').hidden=type==='Entrada'||!!item;
+ $('paidOnCreateWrap').hidden=!!item;
  $('paymentCodeInput').value=c&&c.paymentCode?c.paymentCode:'';
  $('paymentCodeStatus').textContent=c&&c.paymentCode?'Código salvo nesta conta.':'Nenhum código salvo nesta conta.';
  $('paymentCodeKind').textContent=c&&c.paymentKind?(c.paymentKind==='BOLETO'?'Boleto':'Pix'):'';
@@ -440,7 +442,7 @@ $('entryForm').addEventListener('submit',async e=>{
   categoriaDespesa:expenseCategoryValue,
   valor:amountValue,
   venceEm:dueDateValue,
-  pago:old?!!old.pago:(type!=='Entrada'&&$('paidOnCreate').checked),
+  pago:old?!!old.pago:$('paidOnCreate').checked,
   revision:old?Number(old.revision)||0:0
  };
  let repeatMonths=[];

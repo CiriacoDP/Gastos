@@ -1,8 +1,9 @@
 {
-  "version": "2.44.2",
+  "version": "2.44.3",
   "ready": true,
-  "releasedAt": "2026-12-24",
+  "releasedAt": "2026-12-25",
   "notes": [
+    "Corrige a entrada já recebida na criação: o interruptor agora aparece também em Nova entrada, como “Já recebida”, e o que você marcar fica salvo como recebida de verdade — antes a entrada nova nascia sempre “a receber”, mesmo marcando. Por voz, “recebi” também já marca. Despesa continua com “Já paga” como antes.",
     "Corrige a edição de vencimento em ocorrência parcelada/programada que caía em conflito de revisão: quando a programação recusava ou a edição dependente ficava bloqueada, a linha editada continuava sobreposta neste aparelho e a próxima tentativa nascia desencontrada da planilha. Agora operação recusada, bloqueada ou descartada restaura a linha ao que está na planilha na hora — vale para a ocorrência desenhada que vira linha real e para a parcela já lançada. Tentar de novo depois de atualizar funciona.",
     "Corrige os Ajustes no computador e o conflito que voltava: a lateral de seções fica fixa e estável em todas as seções, sem se mover no hover nem rolar junto, e só o conteúdo da direita troca, sem sobreposição. E editar um lançamento que caía em conflito não envenena mais o aparelho: ao recusar ou descartar, o app volta o lançamento ao que está na planilha na hora, então tentar de novo funciona — a mensagem também parou de falar em offline/outra pessoa quando o desencontro é da versão guardada aqui. No celular não muda nada.",
     "Ajustes no computador do jeito da prévia aprovada: menu de seções fixo à esquerda, agrupado em Você e App, com busca de ajuste; abrir uma seção troca só o conteúdo da direita, em linhas alinhadas, sem nada desalinhar. E o rodapé da barra lateral virou um loop calmo: próxima conta, sincronização e pendentes da semana alternam a cada 6 segundos com fade suave e pontinhos, pausa ao passar o mouse e respeita reduzir movimento. No celular não muda nada.",
