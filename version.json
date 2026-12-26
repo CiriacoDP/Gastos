@@ -1,8 +1,9 @@
 {
-  "version": "2.44.3",
+  "version": "2.45.0",
   "ready": true,
-  "releasedAt": "2026-12-25",
+  "releasedAt": "2026-12-26",
   "notes": [
+    "Card Saldo do jeito da prévia aprovada: o número grande agora é o Hoje na mão — é isso que tem agora, sem depender de ninguém — e embaixo a conta se explica sozinha: A receber, Falta pagar e Fecha o mês se receber tudo e não gastar mais nada. A linha de tendência continua, e ocultar valores esconde todos os números do card e a linha. Celular e computador iguais.",
     "Corrige a entrada já recebida na criação: o interruptor agora aparece também em Nova entrada, como “Já recebida”, e o que você marcar fica salvo como recebida de verdade — antes a entrada nova nascia sempre “a receber”, mesmo marcando. Por voz, “recebi” também já marca. Despesa continua com “Já paga” como antes.",
     "Corrige a edição de vencimento em ocorrência parcelada/programada que caía em conflito de revisão: quando a programação recusava ou a edição dependente ficava bloqueada, a linha editada continuava sobreposta neste aparelho e a próxima tentativa nascia desencontrada da planilha. Agora operação recusada, bloqueada ou descartada restaura a linha ao que está na planilha na hora — vale para a ocorrência desenhada que vira linha real e para a parcela já lançada. Tentar de novo depois de atualizar funciona.",
     "Corrige os Ajustes no computador e o conflito que voltava: a lateral de seções fica fixa e estável em todas as seções, sem se mover no hover nem rolar junto, e só o conteúdo da direita troca, sem sobreposição. E editar um lançamento que caía em conflito não envenena mais o aparelho: ao recusar ou descartar, o app volta o lançamento ao que está na planilha na hora, então tentar de novo funciona — a mensagem também parou de falar em offline/outra pessoa quando o desencontro é da versão guardada aqui. No celular não muda nada.",

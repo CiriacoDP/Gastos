@@ -1865,12 +1865,13 @@ function renderMonthLabels(){
   document.querySelectorAll('.monthLabel').forEach(el=>el.textContent=monthLabel(month));
 }
 
-/* Card "Fecha o mês com" (opção 1, referência Revolut/Muse Money):
-   número grande, selo de comparação com o mês anterior, linha de
-   tendência do saldo ao longo do mês e rodapé Hoje na mão / Falta
-   pagar. A tendência é o caminho do saldo: pago/recebido entra na
-   data do pagamento, pendente entra no vencimento (sem data, no fim
-   do mês) — o último ponto é exatamente o fechamento do mês. */
+/* Card Saldo (2.45.0): número grande é Hoje na mão (recebido menos
+   pago); embaixo, a conta explicada — a receber, falta pagar e fecha
+   o mês se receber tudo: hoje + a receber − falta pagar = fechamento.
+   A tendência é o caminho do saldo: pago/recebido entra na data do
+   pagamento, pendente entra no vencimento (sem data, no fim do mês) —
+   o último ponto é exatamente o fechamento do mês. Ocultar valores
+   esconde todos os números do card e a linha. */
 function heroTrendPoints(monthEntries,monthKey){
   const [y,mo]=monthKey.split('-').map(Number);
   const lastDay=new Date(y,mo,0).getDate();
@@ -1896,18 +1897,9 @@ function heroTrendPoints(monthEntries,monthKey){
   return {lastDay,points:sampleDays.map(d=>({day:d,value:daily[d]}))};
 }
 function renderHeroCard(monthEntries,totals,prevRows,prevTotals,prevKey){
-  setMoney($('heroPending'),totals.pendingExpenseTotal);
-  const badge=$('heroCompare');
-  if(badge){
-    const show=!privacyMode&&prevRows.length&&Math.abs(prevTotals.balance)>=0.01;
-    badge.hidden=!show;
-    if(show){
-      const pct=Math.round((totals.balance-prevTotals.balance)/Math.abs(prevTotals.balance)*100);
-      const prevName=monthLabel(prevKey).split(' de ')[0].toLowerCase();
-      badge.textContent=(pct>0?'▲ ':pct<0?'▼ ':'')+Math.abs(pct)+'% vs '+prevName;
-      badge.className='hero-compare '+(pct>0?'up':pct<0?'down':'flat');
-    }
-  }
+  setMoney($('heroReceivable'),totals.pendingIncomeTotal,totals.pendingIncomeTotal>0?'+ ':'');
+  setMoney($('heroPending'),totals.pendingExpenseTotal,totals.pendingExpenseTotal>0?'− ':'');
+  setMoney($('heroFinalBalance'),totals.balance);
   const svg=$('heroTrend');
   if(svg){
     svg.style.visibility=privacyMode?'hidden':'visible';
@@ -1935,7 +1927,6 @@ function render(){
   renderMonthLabels();
   const monthEntries=entries.filter(x=>x.mes===month);
   const totals=calculateMonthlyTotals(monthEntries);
-  setMoney($('kpiBalance'),totals.balance);
   setMoney($('kpiIncome'),totals.incomeTotal); $('kpiIncomeHint').textContent=totals.incomes.length+' lançamentos';
   setMoney($('kpiExpense'),totals.expenseTotal); $('kpiExpenseHint').textContent=totals.expenses.length+' lançamentos';
   setMoney($('kpiPending'),totals.pendingExpenseTotal); $('kpiPendingHint').textContent=totals.pendingExpenses.length+' contas a pagar';
