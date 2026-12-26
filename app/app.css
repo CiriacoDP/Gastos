@@ -131,6 +131,9 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .whats-bill{color:#128c4a;background:var(--green-bg)}
       html[data-theme="dark"] .whats-bill{color:#5cc48a}
       .tx-value{font-weight:800;font-size:0.9375rem}
+      /* Entrada a receber: só valor e seta amarelos (prévia aprovada). */
+      #incomeList .tx-ic.in.pend-in{background:var(--amber-bg);color:var(--amber)}
+      #incomeList .tx-value.pend-in{color:var(--amber)}
       .pay-toggle{ width:2.25rem;height:2.25rem;min-height:2.25rem;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--faint);display:grid;place-items:center;flex:none; }
       .pay-toggle.paid{ background:var(--green);border-color:var(--green);color:#fff; }
       .badge{white-space:nowrap;font-size:0.6875rem;font-weight:700;padding:2px 0.5rem;border-radius:62.4375rem;background:var(--surface-2);color:var(--muted)}
