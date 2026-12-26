@@ -12,14 +12,21 @@ let syncSignalState='synced';
 let lastReadFailed=false;
 let lastReadError='';
 function setSyncSignal(state,label){
+ /* Sem internet é Offline, nunca Erro: o detalhe (pendente/conflito)
+    continua no título/lateral e volta a aparecer quando conectar. */
+ const isOffline=typeof navigator!=='undefined'&&navigator.onLine===false;
+ if(isOffline&&state!=='offline'){
+  state='offline';label=label&&label!=='Pendente'?('Offline · '+label.replace(/^Erro ao /,'').replace(/^Pendente · /,'')):'Offline';
+ }
  syncSignalState=state;
  if(typeof document==='undefined')return;
- const labels={synced:'Sincronizado',syncing:'Sincronizando…',pending:'Pendente',error:'Erro ao sincronizar'};
- const text=label||labels[state]||labels.synced;
+ const labels={synced:'Online · Sincronizado',syncing:'Online · Sincronizando…',pending:'Online · Pendente',offline:'Offline',error:'Erro ao sincronizar'};
+ let text=label||labels[state]||labels.synced;
+ if((state==='synced'||state==='syncing'||state==='pending')&&!/^Online/.test(text))text='Online · '+text;
  const pill=document.getElementById('syncPill');
  if(pill){pill.className='sync-pill '+state;pill.title=text;pill.setAttribute('aria-label',text);}
  /* Na pílula do cabeçalho vai só o texto curto; o detalhe fica no title/lateral. */
- const pillText=document.getElementById('syncPillText'); if(pillText)pillText.textContent=state==='error'?'Erro':text;
+ const pillText=document.getElementById('syncPillText'); if(pillText)pillText.textContent=state==='error'?'Erro':state==='synced'?'Online':state==='offline'?'Offline':state==='syncing'?'Sincronizando…':state==='pending'?'Pendente':text;
  const side=document.getElementById('syncTextSide'); if(side)side.textContent=text;
  const sideBtn=document.getElementById('syncBtnSide'); if(sideBtn){sideBtn.className='side-sync-btn '+state;sideBtn.title=text;sideBtn.setAttribute('aria-label','Atualizar e sincronizar · '+text);}
  const btn=document.getElementById('syncBtnTop'); if(btn)btn.classList.toggle('syncing',state==='syncing');
@@ -30,7 +37,8 @@ async function refreshSyncSignal(){
   const conflict=ops.some(o=>o.status==='conflict');
   const failed=ops.some(o=>o.status==='failed');
   const active=ops.filter(o=>o.status!=='conflict'&&o.status!=='failed');
-  if(conflict)setSyncSignal('error','Conflito ao sincronizar');
+  if(navigator.onLine===false)setSyncSignal('offline',active.length?('Offline · '+active.length+' pendente'+(active.length>1?'s':'')):'Offline');
+  else if(conflict)setSyncSignal('error','Conflito ao sincronizar');
   else if(failed)setSyncSignal('error','Erro ao sincronizar');
   else if(active.length)setSyncSignal(navigator.onLine===false?'pending':'syncing',navigator.onLine===false?('Pendente · '+active.length):'Sincronizando…');
   else if(lastReadFailed)setSyncSignal('error','Erro ao atualizar');
@@ -1346,7 +1354,7 @@ window.addEventListener('online', async () => {
  updateOfflineIndicator();
  try {
   const pending = await getOutboxOperations();
-  if (!pending.length) return;
+  if(!pending.length){await refreshSyncSignal();return;}
   notifyOutboxToast('Conexão restabelecida. Sincronizando dados...');
   await syncOutbox();
  } catch (error) {

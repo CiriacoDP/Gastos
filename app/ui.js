@@ -1432,7 +1432,8 @@ function setStatus(t,ok){
   const desc=$('lastSyncText'); if(desc&&ok)desc.textContent=t;
   if(typeof setSyncSignal==='function'){
     if(/sincronizando|salvando|carregando|atualizando/i.test(t))setSyncSignal('syncing','Sincronizando…');
-    else if(!ok&&/offline|aguardando/i.test(t))setSyncSignal('pending','Pendente');
+    else if(!ok&&/offline|sem internet/i.test(t))setSyncSignal('offline','Offline');
+    else if(!ok&&/aguardando/i.test(t))setSyncSignal('pending','Pendente');
     else if(!ok)setSyncSignal('error','Erro ao sincronizar');
     else if(typeof refreshSyncSignal==='function')void refreshSyncSignal();
     else setSyncSignal('synced','Sincronizado');
