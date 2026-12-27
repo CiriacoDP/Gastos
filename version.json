@@ -1,8 +1,9 @@
 {
-  "version": "2.45.3",
+  "version": "2.45.4",
   "ready": true,
   "releasedAt": "2026-12-27",
   "notes": [
+    "Corrige a pílula da barra lateral no computador: “Online · Sincronizado” não invade mais o olhinho ao lado — texto, ícones e divisória ficam cada um no seu lugar. No celular não muda nada.",
     "Seletor de mês mais fino, do jeito da prévia aprovada: virou uma pílula baixinha, com as setas redondas continuando fáceis de tocar. Sobra mais tela para os lançamentos.",
     "Entrada a receber mais fácil de enxergar: na lista de Entradas, o valor e a setinha de quem ainda não foi recebido ficam amarelos. O resto continua igual, sem agrupar nem mudar a ordem.",
     "Indicador de conexão claro: a pílula do topo mostra Online quando há internet e Offline quando não há — sem internet nunca mais aparece “Erro”. Sincronizando, Pendente e erro real de servidor continuam aparecendo quando há internet; offline, o detalhe de pendentes fica no título e na lateral do computador.",
