@@ -27,7 +27,10 @@ function setSyncSignal(state,label){
  if(pill){pill.className='sync-pill '+state;pill.title=text;pill.setAttribute('aria-label',text);}
  /* Na pílula do cabeçalho vai só o texto curto; o detalhe fica no title/lateral. */
  const pillText=document.getElementById('syncPillText'); if(pillText)pillText.textContent=state==='error'?'Erro':state==='synced'?'Online':state==='offline'?'Offline':state==='syncing'?'Sincronizando…':state==='pending'?'Pendente':text;
- const side=document.getElementById('syncTextSide'); if(side)side.textContent=text;
+ /* Na lateral do computador vai só o texto curto (Online/Offline/…):
+    "Online · Sincronizado" cortava na largura real da sidebar; o detalhe
+    continua no title/aria-label. Celular não usa a lateral. */
+ const side=document.getElementById('syncTextSide'); if(side)side.textContent=state==='error'?'Erro':state==='synced'?'Online':state==='offline'?'Offline':state==='syncing'?'Sincronizando…':state==='pending'?'Pendente':text;
  const sideBtn=document.getElementById('syncBtnSide'); if(sideBtn){sideBtn.className='side-sync-btn '+state;sideBtn.title=text;sideBtn.setAttribute('aria-label','Atualizar e sincronizar · '+text);}
  const btn=document.getElementById('syncBtnTop'); if(btn)btn.classList.toggle('syncing',state==='syncing');
 }
