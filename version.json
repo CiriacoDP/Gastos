@@ -1,8 +1,9 @@
 {
-  "version": "2.45.5",
+  "version": "2.45.6",
   "ready": true,
   "releasedAt": "2026-12-31",
   "notes": [
+    "Corrige a pílula Online da barra lateral no computador que sumia no tamanho Normal (e nos maiores) ou em tela mais baixa: a lateral espremia a pílula até ela virar um risquinho. Agora a pílula não encolhe e a lateral rola se precisar. No celular não muda nada.",
     "Corrige de vez a pílula da barra lateral no computador: agora ela mostra só “Online” (ou “Offline”), sem o “· Sincronizado” que cortava na largura da lateral, e o olhinho ao lado ganhou respiro. O detalhe da sincronização continua no título ao passar o mouse. No celular não muda nada.",
     "Corrige a pílula da barra lateral no computador: “Online · Sincronizado” não invade mais o olhinho ao lado — texto, ícones e divisória ficam cada um no seu lugar. No celular não muda nada.",
     "Seletor de mês mais fino, do jeito da prévia aprovada: virou uma pílula baixinha, com as setas redondas continuando fáceis de tocar. Sobra mais tela para os lançamentos.",

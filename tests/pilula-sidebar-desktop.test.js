@@ -12,3 +12,7 @@ assert.ok(css.includes('.side-sync-row .eye-toggle{flex:none;width:3.25rem'), 'o
 assert.ok(css.includes('.side-sync-btn>svg{flex:none}'), 'ícones não encolhem');
 assert.ok(css.includes('#syncTextSide{overflow:hidden;text-overflow:ellipsis'), 'texto corta sem vazar');
 console.log('ok pilula-sidebar-desktop');
+// Pílula não encolhe na coluna flex da sidebar (sumia no tamanho
+// Normal+ / tela baixa, espremida até virar um risquinho)
+assert.ok(css.includes('.side-sync-row{display:flex;flex:none;'), 'pílula não encolhe na sidebar');
+assert.ok(css.includes('height:100vh; flex-direction:column;gap:0.5rem; overflow-y:auto;'), 'sidebar rola sem espremer');
