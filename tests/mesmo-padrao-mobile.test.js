@@ -31,14 +31,14 @@ assert.ok(nav.indexOf('data-nav="busca"') < nav.indexOf('data-nav="ajustes"'), '
 assert.ok(css.includes('.bottomnav{grid-template-columns:repeat(5,minmax(0,1fr))}'), 'barra com 5 itens');
 assert.ok(ui.includes("b.dataset.nav==='busca'"), 'lupa foca a busca');
 
-/* Só celular: cards de Despesas escondidos no desktop, lista compacta igual. */
-assert.ok(css.includes('#expenseCards{display:none}'), 'desktop sem cards novos');
+/* Celular: lista compacta igual. (Desktop ganhou os cards em
+   Despesas na 2.46.0 — coberto em despesas-cards-desktop.test.js.) */
 assert.ok(css.includes('#incomeList .tx{padding:.625rem .75rem'), 'Entradas compacta igual Despesas');
 assert.ok(css.includes('#view-lancamentos .search-wrap,#view-entradas .search-wrap{display:none}'), 'busca das abas sai no celular');
 /* Quarto card de Entradas igual ao de Despesas no celular (2.41.1). */
 assert.ok(html.includes('id="incStar"') && html.includes('id="incStarHint"'), 'card Importantes em Entradas');
 assert.ok(ui.includes("setMoney($('incStar')"), 'preenche incStar');
-assert.ok(css.includes('.card-inc-star{display:none}'), 'desktop sem card novo');
+assert.ok(css.includes('.card-inc-star,.card-exp-forecast{display:none}'), 'desktop sem card novo');
 assert.ok(css.includes('#view-entradas .card-inc-forecast{display:none}'), 'celular sem Previsão');
 assert.ok(css.includes('#view-entradas .card-inc-star{display:block}'), 'celular com Importantes');
 assert.ok(css.includes('grid-auto-rows:1fr'), 'cards com mesma altura');
